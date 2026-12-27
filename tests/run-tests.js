@@ -35,8 +35,8 @@ const results = [], fails = [];
 const check = (name, ok, extra) => { results.push([name, !!ok, extra || ""]); if (!ok) fails.push(name + " " + (extra || "")); };
 const cats = ["effects", "components", "tools", "three", "biz"];
 const counts = {}; cats.forEach(c => counts[c] = CAT.filter(i => i.cat === c).length);
-check("总数>=2500", CAT.length >= 2500, "实际 " + CAT.length);
-cats.forEach(c => check("分类 " + c + " >=500", counts[c] >= 500, "实际 " + counts[c]));
+check("总数>=2600", CAT.length >= 2600, "实际 " + CAT.length);
+cats.forEach(c => check("分类 " + c + " >=520", counts[c] >= 520, "实际 " + counts[c]));
 check("id唯一", new Set(CAT.map(i => i.id)).size === CAT.length);
 check("名称唯一", new Set(CAT.map(i => i.name)).size === CAT.length);
 check("主类合法唯一", CAT.every(i => cats.includes(i.cat)));
@@ -100,7 +100,7 @@ check("点击数写入localStorage", (JSON.parse(window.localStorage.getItem("ml
 ML.state.tab = "home"; ML.render();
 /* 卡片实际预览 + 去重审计 */
 const sigs = CAT.map(i => ML.previewSig(i));
-check("2500条卡片预览签名唯一(重复率0)", new Set(sigs).size === CAT.length,
+check("2600条卡片预览签名唯一(重复率0)", new Set(sigs).size === CAT.length,
   "唯一签名 " + new Set(sigs).size + "/" + CAT.length);
 check("封面非通用星星占位", CAT.every(i => { const svg = ML.previewSVG(i);
   return svg.length > 300 && (svg.match(/<(rect|circle|path|polyline|polygon|line|ellipse|text)/g)||[]).length >= 3; }));

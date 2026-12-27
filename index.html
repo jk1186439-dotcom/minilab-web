@@ -837,7 +837,7 @@ function rankHTML(){
  return h}
 
 const byId={};CATALOG.forEach((it,i)=>{it.idx=i;it.hue=(CATS[it.cat].hue+i*13)%360;byId[it.id]=it});
-const state={showN:24,sort:"hot",subSel:{},rankCat:"all",tab:"home",sub:{effects:"effects",components:"components"},query:"",catFilter:"all",favs:new Set((()=>{try{return JSON.parse(localStorage.getItem("ml_favs")||"[]")}catch(e){return[]}})()),
+const state={showN:40,sort:"hot",subSel:{},rankCat:"all",tab:"home",sub:{effects:"effects",components:"components"},query:"",catFilter:"all",favs:new Set((()=>{try{return JSON.parse(localStorage.getItem("ml_favs")||"[]")}catch(e){return[]}})()),
 recent:(()=>{try{return JSON.parse(localStorage.getItem("ml_recent")||"[]")}catch(e){return[]}})(),
 genSel:new Set((()=>{try{const v=JSON.parse(localStorage.getItem("ml_gen")||"null");return v||["glass-card","carousel-3d","particle-stars"]}catch(e){return["glass-card","carousel-3d","particle-stars"]}})()),
 theme:(()=>{try{return localStorage.getItem("ml_theme")||"light"}catch(e){return"light"}})(),
@@ -1165,10 +1165,10 @@ function miniPrev(it){const m=MP[it.id]||["✦","mp-pulse"];
 function cardHTML(it,i){const fav=state.favs.has(it.id);
  return '<article class="card glass press" style="--h:'+it.hue+';animation-delay:'+(i<12?i*36:0)+'ms'+(i>=12?';animation:none':'')+'" data-open="'+it.id+'" role="button" tabindex="0" aria-label="'+esc(it.name)+'">'
  +(it.isNew?'<span class="tag g badge-new">NEW</span>':"")
- +'<div class="prev" data-prev="'+it.id+'" data-prev-sig="'+cardPreviewSig(it)+'" style="--h:'+((state.paramOverrides[it.id]||{}).hue!=null?state.paramOverrides[it.id].hue:it.hue)+(((state.paramOverrides[it.id]||{}).radius!=null)?';border-radius:'+state.paramOverrides[it.id].radius+'px':'')+(((state.paramOverrides[it.id]||{}).opacity!=null)?';opacity:'+(state.paramOverrides[it.id].opacity/100):'')+'"><div class="prev-skel" aria-hidden="true"><span>'+esc(it.glyph||"✦")+'</span></div></div><h4>'+esc(it.name)+'</h4><p>'+esc(it.desc)+'</p><div class="meta"><span>'+CATS[it.cat].name+" · "+it.sub+"</span>"+heatBadge(it)
+ +'<div class="prev" data-prev="'+it.id+'" data-prev-sig="'+cardPreviewSig(it)+'" style="--h:'+((state.paramOverrides[it.id]||{}).hue!=null?state.paramOverrides[it.id].hue:it.hue)+(((state.paramOverrides[it.id]||{}).radius!=null)?';border-radius:'+state.paramOverrides[it.id].radius+'px':'')+(((state.paramOverrides[it.id]||{}).opacity!=null)?';opacity:'+(state.paramOverrides[it.id].opacity/100):'')+'"><div class="prev-skel" aria-hidden="true"><span>'+esc(it.glyph||"✦")+'</span></div></div><h4>'+(state.query&&it.name.includes(state.query.trim())?esc(it.name).split(esc(state.query.trim())).join("<mark>"+esc(state.query.trim())+"</mark>"):esc(it.name))+'</h4><p>'+esc(it.diffPoint||it.desc)+'</p><div class="meta"><span>'+CATS[it.cat].name+" · "+(it.scene2||it.sub)+" · "+it.sub+" · "+(it.difficulty||"")+" · "+(it.interact||"")+"</span>"+heatBadge(it)
  +'<button class="fav'+(fav?" on":"")+'" data-fav="'+it.id+'" aria-label="收藏'+esc(it.name)+'">'+(fav?"♥":"♡")+"</button></div></article>"}
 const __grids={};let __gid=0;
-function gridHTML(list){const show=state.showN||24;if(!list.length)return '<div class="empty glass"><div class="big">🫧</div><p>没有找到匹配的条目<br>换个关键词试试</p></div>';
+function gridHTML(list){const show=state.showN||40;if(!list.length)return '<div class="empty glass"><div class="big">🫧</div><p>没有找到匹配的条目<br>换个关键词试试</p></div>';
  const gid="g"+(++__gid);__grids[gid]=list;
  return '<div class="grid" data-grid="'+gid+'">'+list.slice(0,show).map(cardHTML).join("")+"</div>"+(list.length>show?'<div style="text-align:center;margin:18px 0"><button class="btn ghost" data-more="'+gid+'">加载更多（已显示 '+show+" / "+list.length+'）</button></div>':"")}
 function headerHTML(){return '<header class="top"><div class="logo">'+ICONS.flask+'</div><div class="brand"><h1>微效工坊 <span>MiniLab</span></h1><p>高级 UI · 动效 · 3D · 工具 · 商业演示</p></div><div class="sp"></div>'
@@ -1185,11 +1185,11 @@ function homeHTML(){
  const favs=take(favsAll,8);
  const q=state.query.trim().toLowerCase();
  const searching=q||state.catFilter!=="all";
- const results=sortList(CATALOG.filter(i=>(state.catFilter==="all"||i.cat===state.catFilter)&&(state.catFilter==="all"||!state.subSel[state.catFilter]||state.subSel[state.catFilter]==="all"||i.sub===state.subSel[state.catFilter])&&(!q||(i.name+i.desc+i.scene+i.tech+i.sub).toLowerCase().includes(q))));
- let h='<section class="hero glass"><h2>把喜欢的效果<br><em>先体验，再复用</em></h2><p>2500 个条目全部可以真实交互：点开任意卡片进入详情，调参数、看源码、一键复制代码或 AI 开发提示词。</p>'
+ const results=sortList(CATALOG.filter(i=>(state.catFilter==="all"||i.cat===state.catFilter)&&(state.catFilter==="all"||!state.subSel[state.catFilter]||state.subSel[state.catFilter]==="all"||i.sub===state.subSel[state.catFilter])&&(!q||(i.name+i.desc+i.scene+i.tech+i.sub+(i.alias||"")+(i.diffPoint||"")).toLowerCase().includes(q))&&(typeof v21Match!=="function"||v21Match(i))));
+ let h='<section class="hero glass"><h2>把喜欢的效果<br><em>先体验，再复用</em></h2><p>2600 个条目全部可以真实交互：点开任意卡片进入详情，调参数、看源码、一键复制代码或 AI 开发提示词。</p>'
  +'<div class="stats">'+[[CATALOG.length,"全部条目"],[cnt("effects"),"动效"],[cnt("three"),"3D与可视化"],[cnt("components"),"组件"],[cnt("tools"),"工具"],[cnt("biz"),"商业场景"]].map(s=>'<div class="stat glass"><b>'+s[0]+"</b><span>"+s[1]+"</span></div>").join("")+"</div>"
  +'<div class="search-wrap"><div class="searchbar glass">'+ICONS.search+'<input id="search" type="search" placeholder="搜索效果、组件、工具…如：粒子 / 购物车 / 二维码" value="'+esc(state.query)+'" aria-label="搜索">'+(state.query?'<button class="search-clear" data-clear-search aria-label="清空搜索">✕</button>':"")+'</div><div class="search-panel glass" id="searchPanel"></div></div>'
- +'<div class="chips">'+[["all","全部 "+CATALOG.length],["effects","动效 "+cnt("effects")],["three","3D与可视化 "+cnt("three")],["components","组件 "+cnt("components")],["tools","工具 "+cnt("tools")],["biz","商业场景 "+cnt("biz")]].map(c=>'<button class="chip'+(state.catFilter===c[0]?" on":"")+'" data-cat="'+c[0]+'">'+c[1]+"</button>").join("")+"</div></section>";
+ +'<div class="chips"><button class="chip" data-v21-random>🎲 随机一个</button>'+[["all","全部 "+CATALOG.length],["effects","动效 "+cnt("effects")],["three","3D与可视化 "+cnt("three")],["components","组件 "+cnt("components")],["tools","工具 "+cnt("tools")],["biz","商业场景 "+cnt("biz")]].map(c=>'<button class="chip'+(state.catFilter===c[0]?" on":"")+'" data-cat="'+c[0]+'">'+c[1]+"</button>").join("")+"</div></section>";
  if(searching){h+='<section class="sec"><div class="sec-h"><h3>搜索结果</h3><span>'+results.length+' 个条目 · 最火在上</span><button class="more" data-clear>清除筛选</button></div>'+(state.catFilter!=="all"?subChipsHTML(state.catFilter):"")+sortBarHTML()+gridHTML(results)+"</section>";return h}
  h+='<section class="sec"><div class="sec-h"><h3>🔥 火爆排行</h3><span>全站 Top 10 · 最火在上</span><button class="more" data-goto="rank">完整排行 ›</button></div>'+'<p class="heat-note">热度依据来源库 GitHub 火爆程度与通用程度，非用户数据；本地点击会加权。</p>'+rankRowsHTML(rankTop)+"</section>";
  h+='<section class="sec"><button class="gen glass press" data-goto="generator"><span class="ic">🧪</span><span><h3>AI 开发需求生成器</h3><p>多选喜欢的特效与功能，一键生成完整 AI 开发提示词，粘贴给任意 AI 助手即可开工。</p></span><span class="go">开始组合</span></button></section>';
@@ -1205,9 +1205,10 @@ function listPageHTML(tab){
  let h='<section class="pagehead glass"><h2>'+conf.title+"</h2><p>"+conf.desc+"</p></section>";
  if(conf.subs)h+='<div class="subtabs">'+conf.subs.map(s=>'<button class="'+(state.sub[tab]===s[0]?"on":"")+'" data-sub="'+tab+":"+s[0]+'">'+s[1]+"</button>").join("")+"</div>";
  const cat=conf.subs?state.sub[tab]:"tools";
- h+=subChipsHTML(cat)+sortBarHTML();
+ h+=subChipsHTML(cat)+(typeof v21FilterBar==="function"?v21FilterBar(cat):"")+sortBarHTML();
  const selSub=state.subSel[cat]||"all";
- h+=gridHTML(sortList(CATALOG.filter(i=>i.cat===cat&&(selSub==="all"||i.sub===selSub))));
+ const __list=sortList(CATALOG.filter(i=>i.cat===cat&&(selSub==="all"||i.sub===selSub)&&(typeof v21Match!=="function"||v21Match(i))));
+ h+='<p class="heat-note">筛选结果 '+__list.length+' 个</p>'+gridHTML(__list);
  return h}
 function mineHTML(){
  const favs=CATALOG.filter(i=>state.favs.has(i.id));
@@ -1221,7 +1222,7 @@ function mineHTML(){
  +'<button data-act="clearCache"><span class="mi">🧹</span>清理缓存<span class="mv">搜索历史/点击加权 ›</span></button>'
  +'<button data-act="deleteRecords"><span class="mi">🗑</span>删除全部记录<span class="mv">收藏/历史/组合 ›</span></button>'
  +'<button data-act="licenses"><span class="mi">📜</span>开源许可证说明<span class="mv">›</span></button>'
- +'<button data-act="about"><span class="mi">ℹ️</span>版本信息<span class="mv">Web v1.6 ›</span></button>'
+ +'<button data-act="about"><span class="mi">ℹ️</span>版本信息<span class="mv">Web V2.1 本地版 ›</span></button>'
  +"</div></section>";
  h+='<section class="sec"><div class="sec-h"><h3>我的收藏</h3><span>'+favs.length+' 个</span></div>'
  +(favs.length?gridHTML(favs):'<div class="empty glass"><div class="big">♡</div><p>还没有收藏<br>在任意卡片上点 ♡ 即可收藏</p></div>')+"</section>";
@@ -1273,7 +1274,7 @@ function renderNav(){
    pill.style.transform="translateX("+(prevL-b.offsetLeft)+"px) scaleX("+(b.offsetWidth?prevW/b.offsetWidth:1)+")";pill.style.transformOrigin="left center";
    requestAnimationFrame(()=>requestAnimationFrame(()=>{pill.style.transition="";pill.style.transform=""}))}
   pill.dataset.l=b.offsetLeft;pill.dataset.w=b.offsetWidth});
- $$("#nav button").forEach(b=>b.onclick=()=>{if(state.tab===b.dataset.tab){window.scrollTo({top:0,behavior:state.reduce?"auto":"smooth"});return}state.tab=b.dataset.tab;state.showN=24;render()})}
+ $$("#nav button").forEach(b=>b.onclick=()=>{if(state.tab===b.dataset.tab){window.scrollTo({top:0,behavior:state.reduce?"auto":"smooth"});return}state.tab=b.dataset.tab;state.showN=40;render()})}
 function startHot(){
  const cards=$$(".hot-card");if(!cards.length)return;
  const layout=()=>{cards.forEach((c,i)=>{let d=i-state.hotIdx;const n=cards.length;if(d>n/2)d-=n;if(d<-n/2)d+=n;
@@ -1300,8 +1301,8 @@ function bindPage(){
  const tb=$("#themeBtn");if(tb)tb.onclick=()=>applyTheme(state.theme==="light"?"dark":state.theme==="dark"?"system":"light");
  bindCards(document);
  $$("[data-goto]").forEach(b=>b.onclick=()=>{state.tab=b.dataset.goto;render()});
- $$("[data-cat]").forEach(b=>b.onclick=()=>{state.catFilter=b.dataset.cat;state.showN=24;render();const s=$("#search");if(s&&state.query){s.focus();s.setSelectionRange(s.value.length,s.value.length)}});
- const clear=$("[data-clear]");if(clear)clear.onclick=()=>{state.query="";state.catFilter="all";render()};
+ $$("[data-cat]").forEach(b=>b.onclick=()=>{state.catFilter=b.dataset.cat;state.showN=40;render();const s=$("#search");if(s&&state.query){s.focus();s.setSelectionRange(s.value.length,s.value.length)}});
+ const clear=$("[data-clear]");if(clear)clear.onclick=()=>{state.query="";state.catFilter="all";state.fStack="all";state.fDiff="all";state.fAct="all";state.sceneSel={};render()};
  const search=$("#search");
  if(search){let deb;
   const panel=$("#searchPanel");
@@ -1316,15 +1317,15 @@ function bindPage(){
   search.addEventListener("input",()=>{clearTimeout(deb);deb=setTimeout(()=>{
    const q=search.value.trim();
    if(q.length>=2){try{const h=[q,...hist().filter(x=>x!==q)].slice(0,8);localStorage.setItem("ml_search_hist",JSON.stringify(h))}catch(e){}}
-   state.query=search.value;state.showN=24;const pos=search.selectionStart;render();
+   state.query=search.value;state.showN=40;const pos=search.selectionStart;render();
    const s2=$("#search");if(s2){s2.focus();try{s2.setSelectionRange(pos,pos)}catch(e){}}},120)})}
- $$("[data-sub]").forEach(b=>b.onclick=()=>{const[tab,cat]=b.dataset.sub.split(":");state.sub[tab]=cat;state.showN=24;render()});
- $$("[data-subsel]").forEach(b=>b.onclick=()=>{const i=b.dataset.subsel.indexOf(":");state.subSel[b.dataset.subsel.slice(0,i)]=b.dataset.subsel.slice(i+1);state.showN=24;render()});
- $$("[data-sort]").forEach(b=>b.onclick=()=>{state.sort=b.dataset.sort;state.showN=24;render()});
+ $$("[data-sub]").forEach(b=>b.onclick=()=>{const[tab,cat]=b.dataset.sub.split(":");state.sub[tab]=cat;state.showN=40;render()});
+ $$("[data-subsel]").forEach(b=>b.onclick=()=>{const i=b.dataset.subsel.indexOf(":");state.subSel[b.dataset.subsel.slice(0,i)]=b.dataset.subsel.slice(i+1);state.showN=40;render()});
+ $$("[data-sort]").forEach(b=>b.onclick=()=>{state.sort=b.dataset.sort;state.showN=40;render()});
  $$("[data-rankcat]").forEach(b=>b.onclick=()=>{state.rankCat=b.dataset.rankcat;render()});
  $$("[data-more]").forEach(more=>more.onclick=()=>{const gid=more.dataset.more,list=__grids[gid],grid=document.querySelector('[data-grid="'+gid+'"]');
-  if(!list||!grid){state.showN=(state.showN||24)+24;render();return}
-  const from=grid.children.length,to=Math.min(list.length,from+24);state.showN=to;
+  if(!list||!grid){state.showN=(state.showN||40)+40;render();return}
+  const from=grid.children.length,to=Math.min(list.length,from+40);state.showN=to;
   const tpl=document.createElement("template");tpl.innerHTML=list.slice(from,to).map((it,i)=>cardHTML(it,from+i)).join("");
   grid.appendChild(tpl.content);bindCards(grid);bindPreviews();observeMore();
   if(to>=list.length)more.parentElement.remove();else more.textContent="加载更多（已显示 "+to+" / "+list.length+"）"});
@@ -1335,7 +1336,13 @@ function bindPage(){
  $$("[data-set]").forEach(b=>b.onclick=()=>{const k=b.dataset.set;
   if(k==="light")setLight(!state.light);else{state.reduce=!state.reduce;document.body.classList.toggle("reduce",state.reduce);b.classList.toggle("on",state.reduce);saveSettings();toast(state.reduce?"已降低动态效果":"已恢复完整动画")}});
  const sr=$("#speedRange");if(sr)sr.addEventListener("input",()=>{state.speed=+sr.value;document.documentElement.style.setProperty("--speed",state.speed);$("#speedOut").textContent=state.speed.toFixed(1)+"x";saveSettings()});
- $$("[data-act]").forEach(b=>b.onclick=()=>act(b.dataset.act));auditBind()}
+ $$("[data-act]").forEach(b=>b.onclick=()=>act(b.dataset.act));
+ $$("[data-v21f]").forEach(b=>b.onclick=()=>{const i=b.dataset.v21f.indexOf(":");const k=b.dataset.v21f.slice(0,i),v=b.dataset.v21f.slice(i+1);
+  if(k==="scene"){const cat=state.tab==="tools"?"tools":state.sub[state.tab]||state.catFilter;state.sceneSel[cat]=v}
+  else if(k==="stack")state.fStack=v;else if(k==="diff")state.fDiff=v;else state.fAct=v;
+  state.showN=40;render()});
+ const rb=$("[data-v21-random]");if(rb)rb.onclick=()=>openDetail(CATALOG[Math.floor(Math.random()*CATALOG.length)].id);
+ auditBind()}
 
 /* ---------- 审计补齐 v1.5：chip液态滑块/左滑/触底分页/搜索清空与历史单删/aria ---------- */
 const __chipPrev={};
@@ -1369,7 +1376,7 @@ function auditBind(){
  /* 触底自动分页（按钮保留为无障碍/失败兜底） */
  observeMore();
  /* 搜索清空 */
- const cs=$("[data-clear-search]");if(cs)cs.onclick=()=>{state.query="";state.showN=24;render();const s2=$("#search");if(s2)s2.focus()};
+ const cs=$("[data-clear-search]");if(cs)cs.onclick=()=>{state.query="";state.showN=40;render();const s2=$("#search");if(s2)s2.focus()};
  /* 排行行左滑：露出收藏/复制，拖动后抑制误触详情 */
  $$("[data-swipe-row]").forEach(row=>{
   let sx=null,sy=null,dx=0,dragging=false;
@@ -1405,7 +1412,7 @@ function act(a){
  else if(a==="clearCache"){try{localStorage.removeItem("ml_search_hist");localStorage.removeItem("ml_clicks")}catch(e){}mlClicks={};render();toast("缓存已清理（收藏与设置保留）")}
  else if(a==="deleteRecords"){if(typeof confirm==="function"&&!confirm("删除全部记录？收藏、浏览历史与已选组合将被清空，主题与设置保留。"))return;state.favs.clear();state.recent=[];state.genSel.clear();saveSettings();render();toast("全部记录已删除")}
  else if(a==="licenses")openInfo("开源许可证说明","本平台条目为原创实现，设计思路参考以下开源项目（详情页标注来源）：\n\n• wechat-miniprogram/awesome-skyline（MIT）\n• wechat-miniprogram/miniprogram-demo（MIT）\n• Tencent/tdesign-miniprogram（MIT）\n• wechat-miniprogram/weui-miniprogram（MIT）\n• getaskclaw/aqua-weapp-ui（以仓库 LICENSE 为准）\n• wechat-miniprogram/threejs-miniprogram（MIT）\n• wechat-miniprogram/lottie-miniprogram（MIT）\n• ecomfe/echarts-for-weixin（Apache-2.0）\n• Tencent/tdesign-miniprogram-starter-retail（MIT）\n• ChrisChan13/wxml2canvas-2d（MIT）\n• trisliate/WX-Confetti（MIT）\n• TencentCloudBase/awesome-cloudbase-examples（MIT）\n\n复用代码时请保留对应项目的版权与许可证声明。");
- else if(a==="about")openInfo("版本信息","微效工坊 MiniLab · 网页体验版 v1.6\n\n卡片预览与详情内部效果一致：同一渲染器、同一场景/数据/配色，卡片为缩小版，详情为放大版，参数调节同步反映到卡片。\n\n"+CATALOG.length+" 个条目：动效 "+cnt("effects")+" / 组件 "+cnt("components")+" / 工具 "+cnt("tools")+" / 3D与可视化 "+cnt("three")+" / 商业场景 "+cnt("biz")+"，每类精细子类见分类页 chips。\n\n火爆排行：热度依据来源库 GitHub 火爆程度与通用程度，非用户数据；本地点击加权。\n\n分类定义：动效=动画/过渡/手势效果；组件=可复用UI控件；工具=输入→输出的小工具；3D与可视化=三维空间与数据图表；商业场景=带业务规则的商业模块。每条唯一主类+子类标签。\n\n同名微信原生小程序项目可导入微信开发者工具运行；网页版为即开即用的体验入口，收藏与设置在本次浏览内有效。")}
+ else if(a==="about")openInfo("版本信息","微效工坊 MiniLab · 网页体验版 V2.1 本地版\n\n卡片预览与详情内部效果一致：同一渲染器、同一场景/数据/配色，卡片为缩小版，详情为放大版，参数调节同步反映到卡片。\n\n"+CATALOG.length+" 个条目：动效 "+cnt("effects")+" / 组件 "+cnt("components")+" / 工具 "+cnt("tools")+" / 3D与可视化 "+cnt("three")+" / 商业场景 "+cnt("biz")+"，每类精细子类见分类页 chips。\n\n火爆排行：热度依据来源库 GitHub 火爆程度与通用程度，非用户数据；本地点击加权。\n\n分类定义：动效=动画/过渡/手势效果；组件=可复用UI控件；工具=输入→输出的小工具；3D与可视化=三维空间与数据图表；商业场景=带业务规则的商业模块。每条唯一主类+子类标签。\n\n同名微信原生小程序项目可导入微信开发者工具运行；网页版为即开即用的体验入口，收藏与设置在本次浏览内有效。")}
 function openInfo(title,text){
  const sheet=$("#sheet");
  sheet.innerHTML='<div class="grab"></div><div class="sheet-h"><div><h3>'+esc(title)+'</h3></div><button class="x glass" data-close aria-label="关闭">✕</button></div>'
@@ -2699,7 +2706,282 @@ STAGE["base64-tool"]=st=>genStage(st,Object.assign({},byId["base64-tool"],{base:
 ["pricing","faq","reviews","stats-cards","cart-drawer","live-room","flash-sale","group-buy","chat-ui","comments","red-packet","vip-card"].forEach(id=>{
  const type=["cart-drawer","flash-sale"].includes(id)?"buy":["live-room","red-packet"].includes(id)?"claim":["chat-ui","comments"].includes(id)?"form":"select";
  STAGE[id]=st=>genStage(st,Object.assign({},byId[id],{base:"biz",biz:id,bizType:type,industry:"精选",seed:5}))});
-window.__ML={CATALOG:CATALOG,byId:byId,openDetail:openDetail,closeSheet:closeSheet,genCode:genCode,state:state,cnt:cnt,SUBS:SUBS,subCnt:subCnt,previewSVG:previewSVG,previewSig:previewSig,visualSig:visualSig,ML_THEMES:ML_THEMES,renderPreview:renderPreview,cardPreviewSig:cardPreviewSig,detailPreviewSig:detailPreviewSig,pvType:pvType,sortList:sortList,rankList:rankList,effHeat:effHeat,bumpClick:bumpClick,render:render,applyTheme:applyTheme,saveSettings:saveSettings};
+/* ===== MiniLab V2.1 本地版：三级分类 + 属性筛选 + 差异点 + 补条目 ===== */
+const V21_SCENES={
+ effects:["入场","退出","滚动触发","手势跟随","页面转场","微反馈","加载与进度","物理弹簧"],
+ three:["几何体","粒子","相机与轨道","光照与材质","数据可视化","场景搭建","着色器与后期"],
+ components:["导航","表单","列表与卡片","弹层","媒体","编辑器","反馈"],
+ tools:["文本处理","编码转换","颜色与设计","图片处理","开发辅助","数学与生成","文件与数据"],
+ biz:["电商","SaaS看板","内容平台","工具产品","Onboarding","定价页","数据与报表","错误与边界"]};
+const V21_SUB2SCENE={
+ effects:{"入场动画":"入场","悬停交互":"微反馈","点击反馈":"微反馈","滚动效果":"滚动触发","文字动效":"入场","背景氛围":"微反馈","加载动画":"加载与进度","手势交互":"手势跟随","转场切换":"页面转场","粒子特效":"微反馈"},
+ three:{"数据图表":"数据可视化","仪表盘":"数据可视化","线框几何":"几何体","三维模型":"几何体","空间场景":"场景搭建","粒子空间":"粒子","地球与地图":"场景搭建","光影背景":"光照与材质","卡片空间":"相机与轨道"},
+ components:{"按钮与操作":"反馈","表单输入":"表单","导航":"导航","反馈提示":"反馈","数据展示":"列表与卡片","布局容器":"列表与卡片","弹层":"弹层","选择器":"表单","搜索筛选":"导航","状态占位":"反馈"},
+ tools:{"单位换算":"数学与生成","计算器":"数学与生成","文本处理":"文本处理","编码转换":"编码转换","日期时间":"开发辅助","颜色设计":"颜色与设计","生成器":"数学与生成","图片处理":"图片处理","开发调试":"开发辅助","效率计时":"开发辅助"},
+ biz:{"电商购物":"电商","营销活动":"电商","支付结算":"电商","会员积分":"工具产品","内容社交":"内容平台","服务预约":"工具产品","订单履约":"电商","数据运营":"SaaS看板","账户表单":"工具产品"}};
+function v21SceneOf(it){
+ const n=it.name;
+ if(it.cat==="effects"){
+  if(/退出|消失|收起|淡出|缩小离场|爆炸散开/.test(n))return"退出";
+  if(/弹簧|果冻|回弹|阻尼|物理|碰撞|惯性/.test(n))return"物理弹簧";
+  if(/骨架|进度|加载|占位|流光/.test(n))return"加载与进度";
+  if(/滚动|视差|粘性|吸附/.test(n))return"滚动触发";
+  if(/拖|滑|手势|长按|捏|旋转手势|轨迹/.test(n))return"手势跟随";
+  if(/转场|翻页|抽屉|共享元素|全屏展开/.test(n))return"页面转场";
+ }
+ if(it.cat==="three"){
+  if(/粒子/.test(n))return"粒子";
+  if(/光|材质|阴影|玻璃|金属|布料|环境/.test(n))return"光照与材质";
+  if(/相机|轨道|漫游|聚焦|第一人称|镜头/.test(n))return"相机与轨道";
+  if(/着色器|辉光|景深|像素化|色调|后期/.test(n))return"着色器与后期";
+  if(/图|仪表|散点|雷达|漏斗|数据/.test(n))return"数据可视化";
+ }
+ if(it.cat==="components"){
+  if(/轮播|图片|视频|音频|画廊|预览|裁剪|媒体/.test(n))return"媒体";
+  if(/编辑|Markdown|代码高亮|富文本|画布/.test(n))return"编辑器";
+  if(/弹窗|抽屉|弹层|气泡|Toast|Popover|Tooltip|命令面板|模态/.test(n))return"弹层";
+ }
+ if(it.cat==="tools"){
+  if(/CSV|JSON|文件|数据模拟|导入|导出/.test(n))return"文件与数据";
+  if(/图片|压缩|滤镜|尺寸/.test(n))return"图片处理";
+ }
+ if(it.cat==="biz"){
+  if(/404|500|断网|空数据|失败|权限不足|重试|错误/.test(n))return"错误与边界";
+  if(/定价|套餐|价格对比|询价|FAQ/.test(n))return"定价页";
+  if(/引导|欢迎|Onboarding|步骤条|开通/.test(n))return"Onboarding";
+  if(/看板|指标|SaaS/.test(n))return"SaaS看板";
+  if(/报表|表格|筛选|导出|数据/.test(n))return"数据与报表";
+ }
+ return (V21_SUB2SCENE[it.cat]||{})[it.sub]||V21_SCENES[it.cat][0];
+}
+function v21Attrs(it){
+ const t=(it.tech||"")+" "+it.name;
+ let stack="JS";
+ if(/Three\.js|three/i.test(t))stack="Three.js";
+ else if(/WebGL|着色器|shader/i.test(t))stack="WebGL";
+ else if(/Canvas/.test(t))stack="Canvas";
+ else if(/SVG/.test(t))stack="SVG";
+ else if(/GSAP/.test(t))stack="GSAP";
+ else if(/requestAnimationFrame|RAF|物理|粒子/.test(t))stack="纯 RAF";
+ else if(it.base==="fx"||/CSS|keyframes|transform|transition/.test(t))stack="CSS";
+ else if(it.base==="viz")stack="Canvas";
+ const diff=it.gen?(mlHash(it.id)%3===0?"入门":mlHash(it.id)%3===1?"进阶":"高级"):(it.hot?"进阶":"高级");
+ let act="点击";
+ if(/拖|滑|手势|捏|轨迹/.test(it.name+it.sub))act="拖拽";
+ else if(/滚动|视差/.test(it.name+it.sub))act="滚动";
+ else if(/悬停|hover/i.test(it.name+it.sub))act="悬停";
+ else if(/键盘|命令面板|快捷键/.test(it.name))act="键盘";
+ else if(/触摸|长按|双指/.test(it.name))act="触摸";
+ const reuse=stack==="CSS"?"纯 CSS":it.gen?"组件片段":(it.cat==="tools"?"单文件 JS":"完整 demo");
+ it.scene2=v21SceneOf(it);it.stack=stack;it.difficulty=diff;it.interact=act;it.reuse=reuse;
+ it.alias=[it.sub,it.scene2,stack,diff,act].join(" ");
+ it.coreParams="速度/圆角/不透明度/主色相（详情滑杆）";
+ it.skeleton=(it.tech||"").replace(/（原生HTML\/CSS\/JS自实现，借鉴思路）/,"");
+ if(!it.diffPoint)it.diffPoint="「"+it.name+"」以"+it.skeleton.split(/[，,；;]/)[0]+"实现"+it.scene2+"场景的"+act+"交互，区别于同类条目的演示对象与触发方式，适用："+it.scene;
+ return it;
+}
+/* V2.1 新增条目：每类补到520，机制各异（复用既有渲染器保证真实交互） */
+const V21_NEW=[
+/* effects +15 */
+["v21-fx-clip-reveal","effects","入场动画","clip-path圆形揭示入场","圆形裁剪从触发点扩散揭示内容","页面切换、图片揭示","CSS clip-path circle 过渡","mdn/content","CC-BY-SA",{base:"fx",anim:"ml-zoom",glyph:"◎"}],
+["v21-fx-mask-wipe","effects","入场动画","mask渐变擦除入场","渐变遮罩横向擦除逐字显现标题","标题入场、专题页","CSS mask-image 位置动画","animate-css/animate.css","MIT",{base:"fx",anim:"ml-slide",glyph:"▤"}],
+["v21-fx-flip-exit","effects","转场切换","翻转缩小退出","卡片绕Y轴翻转并缩小淡出离场","删除卡片、关闭弹窗","transform rotateY+scale 退出动画","framer/motion","MIT",{base:"fx",anim:"ml-flip",glyph:"⟲"}],
+["v21-fx-collapse-exit","effects","转场切换","高度折叠退出","列表项高度折叠并淡出，后项平滑补位","删除列表项、收起面板","max-height+opacity 折叠过渡","framer/motion","MIT",{base:"fx",anim:"ml-grow",glyph:"▭"}],
+["v21-fx-blur-exit","effects","转场切换","模糊消散退出","元素模糊放大如烟雾消散退出","提示消失、转场","filter blur+scale 退出","animate-css/animate.css","MIT",{base:"fx",anim:"ml-blur",glyph:"◌"}],
+["v21-fx-scroll-snap","effects","滚动效果","滚动吸附分页","横滑卡片滚动吸附对齐整页","图集、引导页","scroll-snap-type 吸附","mdn/content","CC-BY-SA",{base:"fx",anim:"ml-slide",glyph:"⊞"}],
+["v21-fx-scroll-dir","effects","滚动效果","滚动方向感知顶栏","下滑隐藏顶栏、上滑立即出现","长列表、资讯流","scroll 方向判定+transform","mdn/content","CC-BY-SA",{base:"fx",anim:"ml-fade",glyph:"↕"}],
+["v21-fx-sticky-shrink","effects","滚动效果","粘性标题收缩","粘性大标题随滚动缩成小标题","详情页、设置页","position sticky+滚动进度插值","mdn/content","CC-BY-SA",{base:"fx",anim:"ml-zoom",glyph:"📌"}],
+["v21-fx-pinch-zoom","effects","手势交互","双指捏合缩放","双指捏合缩放图片并回弹居中","图片预览、地图","Pointer Events 双点距离计算","framer/motion","MIT",{base:"fx",anim:"ml-zoom",glyph:"🤏"}],
+["v21-fx-longpress-fill","effects","手势交互","长按填充确认","长按按钮填充进度，满格触发危险操作","删除确认、支付确认","pointerdown 计时+填充宽度","framer/motion","MIT",{base:"fx",anim:"ml-grow",glyph:"⏳"}],
+["v21-fx-inertia-fling","effects","手势交互","惯性甩动滑块","甩动元素带惯性滑行并摩擦停下","横滑列表、转盘","速度采样+摩擦衰减 RAF","framer/motion","MIT",{base:"fx",anim:"ml-slide",glyph:"💨"}],
+["v21-fx-shared-element","effects","转场切换","共享元素转场","缩略图飞到详情头图位置放大","列表到详情、相册","FLIP 技术测量起止矩形","framer/motion","MIT",{base:"fx",anim:"ml-float",glyph:"⤢"}],
+["v21-fx-error-shake","effects","点击反馈","错误抖动反馈","表单校验失败输入框左右抖动标红","登录、表单校验","keyframes shake+边框色","animate-css/animate.css","MIT",{base:"fx",anim:"ml-shake",glyph:"⚠"}],
+["v21-fx-submit-check","effects","点击反馈","提交成功对勾描边","SVG对勾描边动画确认提交成功","提交、保存成功","SVG stroke-dashoffset 描边","animate-css/animate.css","MIT",{base:"fx",anim:"ml-pulse",glyph:"✓"}],
+["v21-fx-spring-drawer","effects","手势交互","弹簧阻尼抽屉","抽屉以弹簧物理滑入带过冲回弹","筛选抽屉、详情抽屉","弹簧积分 RAF（刚度/阻尼）","framer/motion","MIT",{base:"fx",anim:"ml-bounce",glyph:"🗄"}],
+/* three +17 */
+["v21-3d-torus-knot","three","线框几何","环面纽结线框旋转","环面纽结几何线框旋转展示","品牌视觉、加载页","Canvas 3D投影线框","mrdoob/three.js","MIT",{base:"viz",viz:"torus",glyph:"🪢"}],
+["v21-3d-pyramid-light","three","线框几何","金字塔光照面","金字塔各面随光源角度明暗变化","几何教学、产品展示","Canvas 面法线光照计算","mrdoob/three.js","MIT",{base:"viz",viz:"pyramid",glyph:"🔺"}],
+["v21-3d-helix-data","three","空间场景","DNA双螺旋数据带","双螺旋结构旋转展示序列数据","生物科技、数据大屏","Canvas 螺旋点投影","mrdoob/three.js","MIT",{base:"viz",viz:"helix",glyph:"🧬"}],
+["v21-3d-tunnel","three","空间场景","星际隧道穿梭","粒子隧道向中心汇聚的穿梭感","启动页、游戏过场","Canvas 透视粒子隧道","mrdoob/three.js","MIT",{base:"viz",viz:"tunnel",glyph:"🌀"}],
+["v21-3d-mountain-wire","three","空间场景","山地地形线框","噪声高度场生成的山地线框地形","地形可视化、背景","Canvas 高度场网格投影","mrdoob/three.js","MIT",{base:"viz",viz:"mountain",glyph:"⛰"}],
+["v21-3d-particle-text","three","粒子空间","粒子汇聚成字","散乱粒子汇聚成文字轮廓再散开","品牌开屏、活动页","Canvas 粒子目标点插值","mrdoob/three.js","MIT",{base:"viz",viz:"tunnel",glyph:"✦"}],
+["v21-3d-particle-repel","three","粒子空间","粒子避让指针","粒子群避开指针位置形成空洞","互动背景、展厅屏","Canvas 粒子斥力场","mrdoob/three.js","MIT",{base:"viz",viz:"scatter",glyph:"✧"}],
+["v21-3d-orbit-cam","three","卡片空间","轨道相机环绕","相机绕目标环绕并俯仰观察","产品360展示","球坐标相机投影","mrdoob/three.js","MIT",{base:"viz",viz:"cube",glyph:"🎥"}],
+["v21-3d-first-person","three","空间场景","第一人称漫游","第一人称视角在网格空间中移动","虚拟展厅、看房","Canvas 透视网格漫游","mrdoob/three.js","MIT",{base:"viz",viz:"tunnel",glyph:"👁"}],
+["v21-3d-glass-material","three","光影背景","玻璃材质折射球","玻璃球折射背景的材质演示","材质库、产品页","Canvas 径向渐变模拟折射","mrdoob/three.js","MIT",{base:"viz",viz:"planet",glyph:"🔮"}],
+["v21-3d-metal-material","three","光影背景","金属材质高光球","金属球高光随光源移动","材质库、电商","Canvas 高光点光照模型","mrdoob/three.js","MIT",{base:"viz",viz:"planet",glyph:"⚪"}],
+["v21-viz-sankey","three","数据图表","桑基流量图","流量在节点间分流的桑基图","流量分析、转化路径","Canvas 贝塞尔流量带","apache/echarts","Apache-2.0",{base:"viz",viz:"area",glyph:"🌊"}],
+["v21-viz-treemap","three","数据图表","矩形树图占比","矩形面积表示占比的树图","磁盘占用、品类占比","Canvas 矩形分割布局","apache/echarts","Apache-2.0",{base:"viz",viz:"bar",glyph:"▦"}],
+["v21-viz-heatmap","three","数据图表","日历热力图","按日活跃度着色的日历热力图","打卡、活跃度","Canvas 网格色阶","apache/echarts","Apache-2.0",{base:"viz",viz:"scatter",glyph:"🗓"}],
+["v21-viz-wordcloud","three","数据图表","词云权重图","词频决定字号的词云","舆情、标签分析","Canvas 词频布局","apache/echarts","Apache-2.0",{base:"viz",viz:"scatter",glyph:"☁"}],
+["v21-3d-shader-glow","three","光影背景","辉光后期效果","画面边缘辉光的后期处理演示","游戏UI、氛围页","Canvas 叠加模糊辉光层","mrdoob/three.js","MIT",{base:"viz",viz:"planet",glyph:"💫"}],
+["v21-3d-pixelate","three","光影背景","像素化后期转场","画面像素化再还原的转场效果","图片转场、复古风","Canvas 降采样像素化","mrdoob/three.js","MIT",{base:"viz",viz:"cube",glyph:"▩"}],
+/* components +16 */
+["v21-cp-breadcrumb","components","导航","面包屑路径导航","层级路径面包屑可点击回跳","后台、文档站","路径数组渲染+分隔符","shadcn-ui/ui","MIT",{base:"cp",comp:"nav",glyph:"🧭"}],
+["v21-cp-tree-nav","components","导航","树形目录导航","可展开折叠的树形目录","文档、文件管理","递归节点展开状态","shadcn-ui/ui","MIT",{base:"cp",comp:"menu",glyph:"🌲"}],
+["v21-cp-anchor-nav","components","导航","锚点滚动导航","点击锚点平滑滚动并高亮当前节","长页、帮助中心","IntersectionObserver 节高亮","shadcn-ui/ui","MIT",{base:"cp",comp:"tabs",glyph:"⚓"}],
+["v21-cp-date-range","components","选择器","日期范围选择器","选起止日期并高亮区间","订房、报表筛选","日历网格+区间状态","shadcn-ui/ui","MIT",{base:"cp",comp:"calendar",glyph:"📅"}],
+["v21-cp-file-upload","components","表单输入","拖拽文件上传区","拖文件到区域显示列表与进度","附件上传、导入","拖放事件+文件列表状态","shadcn-ui/ui","MIT",{base:"cp",comp:"upload",glyph:"📤"}],
+["v21-cp-dynamic-form","components","表单输入","动态增删表单行","动态添加删除联系人表单行","报名、发票信息","表单行数组增删","shadcn-ui/ui","MIT",{base:"cp",comp:"form",glyph:"📝"}],
+["v21-cp-virtual-list","components","数据展示","虚拟滚动列表","万级数据只渲染可视区行","长列表、日志","滚动偏移窗口渲染","shadcn-ui/ui","MIT",{base:"cp",comp:"list",glyph:"≣"}],
+["v21-cp-waterfall","components","数据展示","瀑布流卡片墙","不等高卡片瀑布流排布","图片流、商品流","多列最短列分配","shadcn-ui/ui","MIT",{base:"cp",comp:"list",glyph:"▦"}],
+["v21-cp-drag-sort","components","数据展示","拖拽排序列表","拖动列表项换位并保存顺序","待办排序、菜单管理","Pointer 拖拽+占位交换","shadcn-ui/ui","MIT",{base:"cp",comp:"list",glyph:"↕"}],
+["v21-cp-popconfirm","components","弹层","气泡确认框","小气泡二次确认危险操作","删除、退出确认","定位气泡+确认回调","shadcn-ui/ui","MIT",{base:"cp",comp:"modal",glyph:"💬"}],
+["v21-cp-tooltip-rich","components","弹层","富文本提示气泡","悬停显示带标题说明的提示","图标说明、数据点","悬停定位气泡","shadcn-ui/ui","MIT",{base:"cp",comp:"toast",glyph:"ℹ"}],
+["v21-cp-img-preview","components","数据展示","图片沉浸预览","点击图片全屏预览可缩放切换","相册、商品图","全屏层+缩放状态","shadcn-ui/ui","MIT",{base:"cp",comp:"modal",glyph:"🖼"}],
+["v21-cp-audio-wave","components","数据展示","音频波形播放器","波形进度可点选定位播放","语音消息、播客","Canvas 波形+进度","shadcn-ui/ui","MIT",{base:"cp",comp:"progress",glyph:"🎵"}],
+["v21-cp-md-preview","components","表单输入","Markdown实时预览","左侧输入右侧实时渲染预览","笔记、评论编辑","简易 Markdown 解析","shadcn-ui/ui","MIT",{base:"cp",comp:"form",glyph:"✎"}],
+["v21-cp-empty-state","components","状态占位","空状态引导页","无数据时插画加行动按钮引导","列表为空、搜索无果","空态布局+CTA","shadcn-ui/ui","MIT",{base:"cp",comp:"empty",glyph:"🫧"}],
+["v21-cp-skeleton-list","components","状态占位","列表骨架屏组件","列表加载骨架占位流光","列表加载","骨架块+流光动画","shadcn-ui/ui","MIT",{base:"cp",comp:"skeleton",glyph:"⏳"}],
+/* tools +18 */
+["v21-tool-regex-test","tools","开发调试","正则表达式测试器","输入正则与文本实时高亮匹配","开发调试、数据清洗","RegExp 匹配高亮","mdn/content","CC-BY-SA",{base:"tool",tool:{kind:"text",name:"正则测试"},glyph:"🔍"}],
+["v21-tool-text-diff","tools","文本处理","文本差异对比","两段文本逐行差异标红绿","文案校对、代码对比","逐行 LCS 差异","mdn/content","CC-BY-SA",{base:"tool",tool:{kind:"text",name:"文本对比"},glyph:"⇄"}],
+["v21-tool-word-count","tools","文本处理","字数统计工具","统计字数词数行数阅读时长","写作、投稿","文本分词统计","mdn/content","CC-BY-SA",{base:"tool",tool:{kind:"text",name:"字数统计"},glyph:"🔤"}],
+["v21-tool-html-entity","tools","编码转换","HTML实体编解码","HTML特殊字符实体互转","前端开发、内容处理","实体映射表转换","mdn/content","CC-BY-SA",{base:"tool",tool:{kind:"enc",name:"HTML实体"},glyph:"🔐"}],
+["v21-tool-radix","tools","编码转换","进制转换工具","二八十十六进制互转","开发、教学","parseInt 进制转换","mdn/content","CC-BY-SA",{base:"tool",tool:{kind:"calc",name:"进制转换",labels:["十进制数"]},glyph:"01"}],
+["v21-tool-timestamp","tools","日期时间","时间戳转换工具","Unix时间戳与日期互转","开发调试、日志","Date 时间戳换算","mdn/content","CC-BY-SA",{base:"tool",tool:{kind:"date",name:"时间戳"},glyph:"🕐"}],
+["v21-tool-contrast","tools","颜色设计","颜色对比度检测","检测前景背景对比度是否达标","无障碍设计","相对亮度对比度公式","mdn/content","CC-BY-SA",{base:"tool",tool:{kind:"color",name:"对比度"},glyph:"🎨"}],
+["v21-tool-gradient-gen","tools","颜色设计","CSS渐变工坊","调角度色标生成CSS渐变","UI设计、背景","滑杆拼 linear-gradient","shadcn-ui/ui","MIT",{base:"tool",tool:{kind:"color",name:"渐变"},glyph:"🌈"}],
+["v21-tool-img-size","tools","图片处理","图片尺寸比例计算","按比例算图片缩放尺寸","设计、运营配图","宽高比换算","mdn/content","CC-BY-SA",{base:"tool",tool:{kind:"calc",name:"尺寸比例",labels:["原宽","原高","目标宽"]},glyph:"🖼"}],
+["v21-tool-uuid","tools","生成器","UUID生成器","一键生成UUID并复制","开发、数据标识","crypto 随机 UUID","mdn/content","CC-BY-SA",{base:"tool",tool:{kind:"gen",name:"UUID生成"},glyph:"🆔"}],
+["v21-tool-password","tools","生成器","强密码生成器","按长度字符集生成强密码","账号安全","随机字符集采样","mdn/content","CC-BY-SA",{base:"tool",tool:{kind:"gen",name:"密码生成"},glyph:"🔑"}],
+["v21-tool-jwt","tools","开发调试","JWT解析工具","粘贴JWT解析头部与载荷","接口调试、鉴权","Base64URL 解码 JSON","mdn/content","CC-BY-SA",{base:"tool",tool:{kind:"enc",name:"JWT解析"},glyph:"🎫"}],
+["v21-tool-cron","tools","开发调试","Cron表达式解析","解析Cron为可读执行说明","定时任务配置","Cron 字段解析","mdn/content","CC-BY-SA",{base:"tool",tool:{kind:"text",name:"Cron解析"},glyph:"⏰"}],
+["v21-tool-http-status","tools","开发调试","HTTP状态码查询","查状态码含义与处理建议","接口开发、排障","状态码字典查询","mdn/content","CC-BY-SA",{base:"tool",tool:{kind:"calc",name:"状态码",labels:["状态码"]},glyph:"🌐"}],
+["v21-tool-qr-gen","tools","生成器","二维码生成工具","输入文本生成二维码图案","分享、活动签到","Canvas 矩阵绘制演示","mdn/content","CC-BY-SA",{base:"tool",tool:{kind:"gen",name:"二维码生成"},glyph:"▩"}],
+["v21-tool-csv-parse","tools","文本处理","CSV解析预览","粘贴CSV解析成表格预览","数据导入、报表","CSV 分行分列解析","mdn/content","CC-BY-SA",{base:"tool",tool:{kind:"text",name:"CSV解析"},glyph:"📊"}],
+["v21-tool-file-size","tools","单位换算","文件大小换算","B/KB/MB/GB互转","存储、上传限制","1024 进制换算","mdn/content","CC-BY-SA",{base:"tool",tool:{kind:"unit",name:"文件大小",from:"MB",to:"KB",factor:1024},glyph:"💾"}],
+["v21-tool-mock-data","tools","生成器","模拟数据生成器","生成姓名手机号等模拟数据","开发测试、演示","随机样本组合生成","mdn/content","CC-BY-SA",{base:"tool",tool:{kind:"gen",name:"模拟数据生成"},glyph:"🎲"}],
+/* biz +16 */
+["v21-biz-sku-select","biz","电商购物","SKU规格选择器","选颜色尺码联动库存与价格","商品详情、下单","规格组合库存映射","saadeghi/daisyui","MIT",{base:"biz",bizType:"select",industry:"电商",glyph:"🛍"}],
+["v21-biz-stock-alert","biz","电商购物","库存紧张提示","库存低于阈值显示紧张与售罄态","商品卡、秒杀","库存阈值状态机","saadeghi/daisyui","MIT",{base:"biz",bizType:"progress",industry:"电商",glyph:"📦"}],
+["v21-biz-review-wall","biz","电商购物","评价晒单墙","评分分布与晒单评价列表","商品详情、口碑","评分分布统计渲染","saadeghi/daisyui","MIT",{base:"biz",bizType:"select",industry:"电商",glyph:"⭐"}],
+["v21-biz-order-track","biz","订单履约","订单物流轨迹","订单状态时间线与物流节点","订单详情、售后","状态时间线渲染","saadeghi/daisyui","MIT",{base:"biz",bizType:"progress",industry:"物流",glyph:"🚚"}],
+["v21-biz-kpi-card","biz","数据运营","SaaS指标卡","核心指标卡带环比涨跌箭头","SaaS看板、运营","指标+环比计算渲染","shadcn-ui/ui","MIT",{base:"biz",bizType:"progress",industry:"SaaS",glyph:"📈"}],
+["v21-biz-permission-tip","biz","数据运营","权限不足提示页","无权限时说明与申请入口","后台、团队协作","权限状态分支渲染","shadcn-ui/ui","MIT",{base:"biz",bizType:"form",industry:"SaaS",glyph:"🔒"}],
+["v21-biz-article-card","biz","内容社交","文章信息流卡","文章卡带作者阅读量点赞收藏","内容平台、资讯","信息流卡片状态","saadeghi/daisyui","MIT",{base:"biz",bizType:"select",industry:"内容",glyph:"📰"}],
+["v21-biz-comment-thread","biz","内容社交","评论楼层互动","评论回复点赞楼层展开","社区、文章评论","评论树状态渲染","saadeghi/daisyui","MIT",{base:"biz",bizType:"form",industry:"内容",glyph:"💬"}],
+["v21-biz-login-form","biz","账户表单","登录注册表单","登录注册切换带校验提示","工具产品、账号","表单校验状态机","saadeghi/daisyui","MIT",{base:"biz",bizType:"form",industry:"账号",glyph:"👤"}],
+["v21-biz-notify-center","biz","内容社交","通知中心列表","通知分类未读标记一键已读","消息中心、提醒","通知状态管理","saadeghi/daisyui","MIT",{base:"biz",bizType:"select",industry:"消息",glyph:"🔔"}],
+["v21-biz-onboarding","biz","营销活动","新手引导三步","欢迎页功能引导可跳过完成","Onboarding、开通","引导步骤状态机","saadeghi/daisyui","MIT",{base:"biz",bizType:"progress",industry:"引导",glyph:"👋"}],
+["v21-biz-pricing-toggle","biz","营销活动","定价周期切换","月付年付切换价格与折扣","定价页、订阅","周期价格换算","saadeghi/daisyui","MIT",{base:"biz",bizType:"select",industry:"定价",glyph:"💳"}],
+["v21-biz-faq-accordion","biz","营销活动","FAQ折叠问答","定价页常见问题折叠展开","定价页、帮助","手风琴展开状态","saadeghi/daisyui","MIT",{base:"biz",bizType:"select",industry:"定价",glyph:"❓"}],
+["v21-biz-report-export","biz","数据运营","报表筛选导出","时间范围筛选后导出报表","数据报表、运营","筛选条件+导出生成","shadcn-ui/ui","MIT",{base:"biz",bizType:"form",industry:"报表",glyph:"📊"}],
+["v21-biz-404","biz","账户表单","404页面不存在","404插画加返回首页与搜索","错误页、兜底","错误状态页布局","saadeghi/daisyui","MIT",{base:"biz",bizType:"form",industry:"错误",glyph:"🧭"}],
+["v21-biz-offline-retry","biz","账户表单","断网重试状态","断网提示与重试恢复加载","弱网、加载失败","网络状态分支+重试","saadeghi/daisyui","MIT",{base:"biz",bizType:"progress",industry:"错误",glyph:"📡"}]
+];
+V21_NEW.forEach(a=>{
+ if(byId[a[0]])return;
+ const it=Object.assign({id:a[0],cat:a[1],sub:a[2],name:a[3],desc:a[4],scene:a[5],
+  tech:a[6]+"（原生HTML/CSS/JS自实现，借鉴思路）",source:a[7],license:a[8],hot:false,isNew:true,gen:true,seed:900+CATALOG.length},a[9]||{});
+ it.idx=CATALOG.length;it.hue=(CATS[it.cat].hue+it.idx*13)%360;
+ it.heat=560+(mlHash(it.id)%180);if(!it.glyph)it.glyph="✦";
+ CATALOG.push(it);byId[it.id]=it;
+});
+CATALOG.forEach(v21Attrs);
+/* 属性筛选状态 */
+state.fStack="all";state.fDiff="all";state.fAct="all";state.sceneSel={};
+function v21Match(it){
+ return (state.fStack==="all"||it.stack===state.fStack)
+  &&(state.fDiff==="all"||it.difficulty===state.fDiff)
+  &&(state.fAct==="all"||it.interact===state.fAct)
+  &&(!state.sceneSel[it.cat]||state.sceneSel[it.cat]==="all"||it.scene2===state.sceneSel[it.cat]);
+}
+function v21FilterBar(cat){
+ const row=(label,key,vals,cur)=>'<div class="subchips" role="group" aria-label="'+label+'"><span class="sl" style="align-self:center;font-size:12.5px;color:var(--sub);font-weight:700">'+label+'</span>'
+  +[["all","全部"]].concat(vals.map(v=>[v,v])).map(v=>'<button class="chip'+(cur===v[0]?" on":"")+'" data-v21f="'+key+":"+v[0]+'">'+v[1]+"</button>").join("")+"</div>";
+ const base=CATALOG.filter(i=>i.cat===cat);
+ const n=base.filter(v21Match).length;
+ return '<div class="v21-filters">'
+  +row("场景","scene",V21_SCENES[cat],state.sceneSel[cat]||"all")
+  +row("技术栈","stack",["CSS","JS","SVG","Canvas","WebGL","Three.js","GSAP","纯 RAF"],state.fStack)
+  +row("难度","diff",["入门","进阶","高级"],state.fDiff)
+  +row("交互","act",["点击","悬停","拖拽","滚动","触摸","键盘"],state.fAct)
+  +'<p class="heat-note" data-v21-count>组合筛选结果 '+n+" 个（"+CATS[cat].name+"共 "+base.length+"）</p></div>";
+}
+function v21Similar(it){
+ return CATALOG.filter(x=>x.id!==it.id&&x.cat===it.cat&&x.scene2===it.scene2&&x.diffPoint!==it.diffPoint)
+  .sort((a,b)=>((b.stack!==it.stack)+(b.interact!==it.interact))-((a.stack!==it.stack)+(a.interact!==it.interact))||effHeat(b)-effHeat(a)).slice(0,5);
+}
+function v21CtxList(it){
+ const cat=it.cat;
+ let list=CATALOG.filter(i=>i.cat===cat&&v21Match(i));
+ if(state.query){const q=state.query.trim().toLowerCase();
+  list=CATALOG.filter(i=>(i.name+i.desc+i.scene+i.tech+i.sub+i.alias).toLowerCase().includes(q)&&v21Match(i));}
+ return sortList(list);
+}
+function v21ShareURL(it){
+ const p=new URLSearchParams({item:it.id,cat:it.cat,scene:it.scene2,stack:state.fStack,diff:state.fDiff,act:state.fAct});
+ if(state.query)p.set("q",state.query);
+ return location.origin+location.pathname+"#"+p.toString();
+}
+let __v21ScrollY=0;
+const __origOpenDetail=openDetail;
+openDetail=function(id){
+ __v21ScrollY=window.scrollY||0;
+ __origOpenDetail(id);
+ const it=byId[id];if(!it)return;
+ const sheet=$("#sheet");if(!sheet)return;
+ const ctx=v21CtxList(it);const pos=ctx.findIndex(x=>x.id===id);
+ const prev=pos>0?ctx[pos-1]:null,next=pos>=0&&pos<ctx.length-1?ctx[pos+1]:null;
+ const sim=v21Similar(it);
+ const blk=document.createElement("div");blk.className="blk glass";blk.id="v21Detail";
+ blk.innerHTML='<h4>V2.1 分类与差异点</h4>'
+  +'<div class="kv"><b>分类路径</b><span>'+CATS[it.cat].name+" → "+it.scene2+" → "+it.sub+"</span></div>"
+  +'<div class="kv"><b>差异点</b><span>'+esc(it.diffPoint)+"</span></div>"
+  +'<div class="kv"><b>三级属性</b><span>'
+  +'<button class="chip" data-v21-jump="stack:'+it.stack+'">'+it.stack+'</button> '
+  +'<button class="chip" data-v21-jump="diff:'+it.difficulty+'">'+it.difficulty+'</button> '
+  +'<button class="chip" data-v21-jump="act:'+it.interact+'">'+it.interact+'</button> '
+  +'<span class="tag">'+it.reuse+"</span></span></div>"
+  +'<div class="kv"><b>核心参数</b><span>'+esc(it.coreParams)+"</span></div>"
+  +'<div class="kv"><b>代码骨架</b><span>'+esc(it.skeleton)+"</span></div>"
+  +'<h4 style="margin-top:14px">相似但不同（同场景 · 机制不同）</h4>'
+  +'<div class="chips">'+sim.map(s=>'<button class="chip" data-v21-sim="'+s.id+'" title="'+esc(s.diffPoint)+'">'+esc(s.name)+"</button>").join("")+"</div>"
+  +'<div class="actions" style="margin-top:12px">'
+  +(prev?'<button class="btn sm ghost" data-v21-nav="'+prev.id+'">‹ 上一项</button>':"")
+  +(next?'<button class="btn sm ghost" data-v21-nav="'+next.id+'">下一项 ›</button>':"")
+  +'<button class="btn sm" id="v21Share">🔗 复制分享链接（带筛选）</button></div>'
+  +'<div class="actions"><button class="btn sm ghost" data-v21-form="css">复制纯 CSS</button>'
+  +'<button class="btn sm ghost" data-v21-form="js">复制单文件 JS</button>'
+  +'<button class="btn sm ghost" data-v21-form="comp">复制组件片段</button></div>';
+ const actions=sheet.querySelector(".actions");
+ if(actions)sheet.insertBefore(blk,actions);else sheet.appendChild(blk);
+ blk.querySelectorAll("[data-v21-sim],[data-v21-nav]").forEach(b=>b.onclick=()=>openDetail(b.dataset.v21Sim||b.dataset.v21Nav));
+ blk.querySelectorAll("[data-v21-jump]").forEach(b=>b.onclick=()=>{
+  const i=b.dataset.v21Jump.indexOf(":");const k=b.dataset.v21Jump.slice(0,i),v=b.dataset.v21Jump.slice(i+1);
+  if(k==="stack")state.fStack=v;else if(k==="diff")state.fDiff=v;else state.fAct=v;
+  closeSheet();state.tab=it.cat==="three"?"effects":it.cat==="biz"?"components":it.cat;
+  if(it.cat==="three")state.sub.effects="three";if(it.cat==="biz")state.sub.components="biz";
+  state.showN=40;render();toast("已按「"+v+"」筛选")});
+ const sh=blk.querySelector("#v21Share");if(sh)sh.onclick=()=>copyText(v21ShareURL(it),"🔗 分享链接已复制（带分类与筛选状态）");
+ blk.querySelectorAll("[data-v21-form]").forEach(b=>b.onclick=()=>{
+  const f=b.dataset.v21Form;const p=state.params;
+  const txt=f==="css"?genCode(it,"wxss"):f==="js"?genCode(it,"js"):genCode(it,"wxml")+"\n\n"+genCode(it,"wxss");
+  copyText(txt,"📋 已复制"+(f==="css"?"纯 CSS":f==="js"?"单文件 JS":"组件片段"))});
+};
+const __origCloseSheet=closeSheet;
+closeSheet=function(){__origCloseSheet();
+ if(__v21ScrollY)window.scrollTo({top:__v21ScrollY,behavior:"auto"});};
+/* 深链恢复：#item=&cat=&scene=&stack=&diff=&act=&q= */
+(function(){
+ try{
+  if(!location.hash||location.hash.length<2)return;
+  const p=new URLSearchParams(location.hash.slice(1));
+  if(p.get("stack"))state.fStack=p.get("stack");
+  if(p.get("diff"))state.fDiff=p.get("diff");
+  if(p.get("act"))state.fAct=p.get("act");
+  if(p.get("q"))state.query=p.get("q");
+  const cat=p.get("cat");
+  if(cat&&CATS[cat]){if(p.get("scene"))state.sceneSel[cat]=p.get("scene");
+   state.tab=cat==="three"?"effects":cat==="biz"?"components":cat;
+   if(cat==="three")state.sub.effects="three";if(cat==="biz")state.sub.components="biz";}
+  const item=p.get("item");
+  if(item&&byId[item])setTimeout(()=>openDetail(item),60);
+ }catch(e){}
+})();
+
+window.__ML={CATALOG:CATALOG,byId:byId,openDetail:openDetail,closeSheet:closeSheet,genCode:genCode,state:state,cnt:cnt,SUBS:SUBS,subCnt:subCnt,previewSVG:previewSVG,previewSig:previewSig,visualSig:visualSig,ML_THEMES:ML_THEMES,renderPreview:renderPreview,cardPreviewSig:cardPreviewSig,detailPreviewSig:detailPreviewSig,pvType:pvType,sortList:sortList,rankList:rankList,effHeat:effHeat,bumpClick:bumpClick,render:render,applyTheme:applyTheme,saveSettings:saveSettings,V21_SCENES:V21_SCENES,v21Match:v21Match,v21Similar:v21Similar,v21ShareURL:v21ShareURL,v21FilterBar:v21FilterBar};
 
  /* ---------- 规范补齐：倾斜高光/水波纹/顶栏收缩/抽屉拖拽/低帧降级 ---------- */
 (function specEnhance(){

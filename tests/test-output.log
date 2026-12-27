@@ -1,24 +1,24 @@
-PASS | 总数>=2500 | 实际 2518
-PASS | 分类 effects >=500 | 实际 505
-PASS | 分类 components >=500 | 实际 504
-PASS | 分类 tools >=500 | 实际 502
-PASS | 分类 three >=500 | 实际 503
-PASS | 分类 biz >=500 | 实际 504
+PASS | 总数>=2600 | 实际 2600
+PASS | 分类 effects >=520 | 实际 520
+PASS | 分类 components >=520 | 实际 520
+PASS | 分类 tools >=520 | 实际 520
+PASS | 分类 three >=520 | 实际 520
+PASS | 分类 biz >=520 | 实际 520
 PASS | id唯一 | 
 PASS | 名称唯一 | 
 PASS | 主类合法唯一 | 
 PASS | 子类标签齐全 | 
 PASS | 五大类均有精细子类(>=8) | effects:10 components:10 tools:10 three:9 biz:9
 PASS | 每条子类合法唯一 | 
-PASS | 子类计数合计=effects大类 | 子类合计 505 / 大类 505
+PASS | 子类计数合计=effects大类 | 子类合计 520 / 大类 520
 PASS | 子类无空类 effects | 
-PASS | 子类计数合计=components大类 | 子类合计 504 / 大类 504
+PASS | 子类计数合计=components大类 | 子类合计 520 / 大类 520
 PASS | 子类无空类 components | 
-PASS | 子类计数合计=tools大类 | 子类合计 502 / 大类 502
+PASS | 子类计数合计=tools大类 | 子类合计 520 / 大类 520
 PASS | 子类无空类 tools | 
-PASS | 子类计数合计=three大类 | 子类合计 503 / 大类 503
+PASS | 子类计数合计=three大类 | 子类合计 520 / 大类 520
 PASS | 子类无空类 three | 
-PASS | 子类计数合计=biz大类 | 子类合计 504 / 大类 504
+PASS | 子类计数合计=biz大类 | 子类合计 520 / 大类 520
 PASS | 子类无空类 biz | 
 PASS | 每条有热度heat | 
 PASS | 同子类热度不全同分 | 
@@ -33,13 +33,13 @@ PASS | 分类列表默认最火在上 | 首卡 下划线生长动画 / 应为 �
 PASS | 子类筛选chips存在 | 
 PASS | 名称排序有效 | 
 PASS | 最新排序有效 | 
-PASS | 子类筛选只显示该子类 | 首个子类 入场动画 卡片 24
+PASS | 子类筛选只显示该子类 | 首个子类 入场动画 卡片 40
 PASS | 排行页Top50行 | 实际 50
 PASS | 排行奖台前三 | 
 PASS | 排行条目可达详情 | 
-PASS | 点击加权生效(+4/点) | 878 -> 886
+PASS | 点击加权生效(+4/点) | 588 -> 596
 PASS | 点击数写入localStorage | 
-PASS | 2500条卡片预览签名唯一(重复率0) | 唯一签名 2518/2518
+PASS | 2600条卡片预览签名唯一(重复率0) | 唯一签名 2600/2600
 PASS | 封面非通用星星占位 | 
 PASS | 预览含SVG真实渲染 | 
 PASS | 饼图预览含饼图绘制(path扇区) | 
@@ -64,7 +64,7 @@ PASS | 收藏持久化localStorage |
 PASS | 无主题后缀条目 | 
 PASS | 无点号变体后缀名称 | 
 PASS | 基础项目名称唯一 | 
-PASS | 预览视觉签名两两不同 | 唯一 2518/2518
+PASS | 预览视觉签名两两不同 | 唯一 2600/2600
 PASS | 每条有特征图标glyph | 
 PASS | 主题选择器数据6档 | 
 PASS | 详情主题选择器渲染 | 
@@ -72,10 +72,10 @@ PASS | 主题切换改变色相并同步卡片签名 |
 PASS | 参数覆盖持久化键存在 | 
 PASS | 首页统计含总数 | 
 PASS | 首页分页渲染<=80卡 | 实际 26
-PASS | 逐条完整性 2518/2518 | 
-PASS | 卡片-详情预览一致 2518/2518 | 
+PASS | 逐条完整性 2600/2600 | 
+PASS | 卡片-详情预览一致 2600/2600 | 
 PASS | 工具抽查30条有输出 | 实际 30/30
 PASS | 搜索框存在 | 
 PASS | JS运行时错误为0 | 
-items 2518/2518 in 109.4s
+items 2600/2600 in 141.3s
 no item fails

@@ -79,6 +79,6 @@ check("v1.6方向滑入",html.includes("pageinR")&&html.includes("data-dir"));
 check("v1.6光晕去blur",html.includes(".orb{filter:none"));
 const _more=document.querySelector("[data-more]");
 if(_more){const _before=document.querySelectorAll(".card").length;_more.click();
- check("v1.6加载更多增量追加",document.querySelectorAll(".card").length===_before+24,document.querySelectorAll(".card").length);}
+ check("v1.6加载更多增量追加",document.querySelectorAll(".card").length===_before+40,document.querySelectorAll(".card").length);}
 console.log(`\n审计用例 ${pass}/${pass + fail} PASS`);
 process.exit(fail ? 1 : 0);

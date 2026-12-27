@@ -1,0 +1,20 @@
+const fs=require("fs"),path=require("path");const{JSDOM}=require("jsdom");
+const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
+const dom=new JSDOM(html,{url:"https://example.com/",runScripts:"dangerously",pretendToBeVisual:true,beforeParse(w){w.matchMedia=q=>({matches:false,media:q,addEventListener(){},addListener(){}});w.scrollTo=()=>{};w.requestAnimationFrame=cb=>1;w.cancelAnimationFrame=()=>{};w.HTMLCanvasElement.prototype.getContext=function(){const g={addColorStop(){}};return new Proxy({},{get(t,p){if(p==="createLinearGradient"||p==="createRadialGradient")return()=>g;if(p==="measureText")return()=>({width:10});if(p==="getImageData")return()=>({data:new Uint8ClampedArray(4)});if(p==="canvas")return this;return typeof p==="string"?(()=>{}):undefined},set(){return true}})};w.HTMLCanvasElement.prototype.toDataURL=()=>"data:,";w.navigator.clipboard={writeText:async()=>{}}}});
+const ML=dom.window.__ML,C=ML.CATALOG;
+const cats=["effects","three","components","tools","biz"];
+console.log("total",C.length);cats.forEach(c=>console.log(c,C.filter(i=>i.cat===c).length,"subs",JSON.stringify(ML.SUBS[c].map(s=>[s,ML.subCnt(c,s)]))));
+console.log("manual",C.filter(i=>!i.gen).length,"gen",C.filter(i=>i.gen).length);
+const bases={};C.forEach(i=>{const k=i.cat+"/"+(i.base||"manual");bases[k]=(bases[k]||0)+1});console.log("bases",bases);
+console.log("fields sample gen",JSON.stringify(C.find(i=>i.gen)));
+console.log("fields sample manual",JSON.stringify(C[0]));
+// similarity audit: normalized name core / desc template / tech
+const norm=s=>(s||"").replace(/[0-9a-zA-Z]/g,"");
+const descTpl={};C.forEach(i=>{const k=i.cat+"|"+(i.desc||"").replace(/「[^」]*」/g,"「X」").slice(0,40);(descTpl[k]=descTpl[k]||[]).push(i.name)});
+const bigTpl=Object.entries(descTpl).filter(([,v])=>v.length>=10).sort((a,b)=>b[1].length-a[1].length);
+console.log("desc template groups>=10:",bigTpl.length,"covering",bigTpl.reduce((a,[,v])=>a+v.length,0));
+bigTpl.slice(0,8).forEach(([k,v])=>console.log(" tpl",v.length,k.slice(0,80),"eg",v.slice(0,3).join("/")));
+const sigs=C.map(i=>ML.previewSig(i));console.log("previewSig unique",new Set(sigs).size);
+console.log("name unique",new Set(C.map(i=>i.name)).size);
+console.log("particle search",C.filter(i=>(i.name+i.desc).includes("粒子")).map(i=>i.name).slice(0,30));
+process.exit(0);

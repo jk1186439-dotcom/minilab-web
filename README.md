@@ -87,3 +87,7 @@ python3 -m http.server 8000
 
 ## v1.6 丝滑优化（2026-12-28）
 切换卡顿治理：列表首批 24 卡、卡片预览 IntersectionObserver 懒渲染（每帧≤6 个、离屏暂停、骨架占位）、加载更多增量追加不整页重建、切页按方向滑入、chip/导航滑块 FLIP transform 弹簧、光晕改径向渐变去 blur(70px)、星空 canvas 降至≤80 粒子 30fps、卡片 content-visibility、搜索防抖 120ms、低帧强降级。2518 条与预览一致/唯一规则不变，深度测试 2518/2518、审计 29/29。真机帧率待验证。
+
+## V2.1 本地版（未发布）
+本地运行：`python3 -m http.server 8000` 后打开 http://localhost:8000/ ，或直接打开 index.html。
+2600 条（每类520），三级分类筛选、差异点、相似推荐、分享深链。审计与未达标项见 AUDIT-V2.1.md。
