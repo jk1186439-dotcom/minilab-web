@@ -84,3 +84,6 @@ python3 -m http.server 8000
 ## v1.5 审计补齐（2026-12-28）
 按产品任务单规范审计补齐：分类 chip 液态弹簧滑块、排行行左滑收藏/复制、下拉刷新+骨架屏、触底自动分页、搜索清空与历史单删、移动端卡片去 backdrop-filter（仅导航/顶栏/弹层保留）、热区≥44、正文15/说明12.5/标题17、清缓存与删除全部记录分离、aria-pressed/aria-current。条目与预览渲染器不回退。
 测试：`node tests/audit-tests.js`（新增功能用例）+ `cd tests && node run-tests.js`（全量深度测试）。截图/Lighthouse/真机手势与帧率未验证。
+
+## v1.6 丝滑优化（2026-12-28）
+切换卡顿治理：列表首批 24 卡、卡片预览 IntersectionObserver 懒渲染（每帧≤6 个、离屏暂停、骨架占位）、加载更多增量追加不整页重建、切页按方向滑入、chip/导航滑块 FLIP transform 弹簧、光晕改径向渐变去 blur(70px)、星空 canvas 降至≤80 粒子 30fps、卡片 content-visibility、搜索防抖 120ms、低帧强降级。2518 条与预览一致/唯一规则不变，深度测试 2518/2518、审计 29/29。真机帧率待验证。

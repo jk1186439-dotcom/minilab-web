@@ -69,5 +69,16 @@ check("字号15/12.5/17规则", html.includes("body{font-size:15px}") && html.in
 check("触底分页观察器代码", html.includes("rootMargin:\"480px\""));
 check("骨架屏代码", html.includes("skel-grid"));
 check("JS运行时错误为0", errors.length === 0, errors.join(";"));
+// v1.6 丝滑优化
+ML.state.tab="effects";ML.state.showN=24;ML.render();
+check("v1.6首批卡片<=24",document.querySelectorAll(".card").length<=24,document.querySelectorAll(".card").length);
+check("v1.6预览懒渲染占位",document.querySelectorAll(".prev-skel").length>0||document.querySelectorAll('[data-prev][data-done="1"]').length>0);
+check("v1.6 content-visibility",html.includes("content-visibility:auto"));
+check("v1.6搜索防抖120ms",html.includes("}},120)})}"));
+check("v1.6方向滑入",html.includes("pageinR")&&html.includes("data-dir"));
+check("v1.6光晕去blur",html.includes(".orb{filter:none"));
+const _more=document.querySelector("[data-more]");
+if(_more){const _before=document.querySelectorAll(".card").length;_more.click();
+ check("v1.6加载更多增量追加",document.querySelectorAll(".card").length===_before+24,document.querySelectorAll(".card").length);}
 console.log(`\n审计用例 ${pass}/${pass + fail} PASS`);
 process.exit(fail ? 1 : 0);
