@@ -1,0 +1,1303 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>微效工坊 MiniLab</title>
+<meta name="description" content="集合高级UI、交互动效、3D视觉、实用工具与商业演示的体验平台，93个条目全部可实际体验、调参、复制代码。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<style>
+:root{--speed:1;--radius:22px;--bg1:#050b24;--bg2:#0a1a4d;--bg3:#12307e;--ink:#eef3ff;--sub:#a9bce8;--faint:#7288bd;--glass:rgba(255,255,255,.09);--glass2:rgba(255,255,255,.14);--line:rgba(255,255,255,.18);--acc:#5ea8ff;--acc2:#8b7bff;--acc3:#3ee6c4;--shadow:0 18px 44px rgba(2,6,28,.45)}
+body.light{--bg1:#dfeaff;--bg2:#eef4ff;--bg3:#c9dcff;--ink:#12245e;--sub:#47619f;--faint:#7d93c4;--glass:rgba(255,255,255,.55);--glass2:rgba(255,255,255,.75);--line:rgba(30,70,160,.16);--acc:#2470e0;--acc2:#6a55e8;--acc3:#0aa98a;--shadow:0 18px 40px rgba(60,100,190,.22)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:#dfeaff}body.light{background:#dfeaff}
+body::before{content:"";position:fixed;inset:0;z-index:0;background:linear-gradient(160deg,var(--bg1),var(--bg2) 45%,var(--bg3) 130%);pointer-events:none}
+body{margin:0;font-family:"Noto Sans SC",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:linear-gradient(160deg,var(--bg1),var(--bg2) 45%,var(--bg3) 130%);background-attachment:fixed;min-height:100vh;overflow-x:hidden;transition:color .3s}
+.orb{position:fixed;border-radius:50%;filter:blur(70px);pointer-events:none;z-index:0;opacity:.55}
+.orb.a{width:420px;height:420px;background:#2b6cff;top:-140px;right:-120px;animation:drift calc(16s/var(--speed)) ease-in-out infinite alternate}
+.orb.b{width:360px;height:360px;background:#7a4dff;bottom:-120px;left:-110px;animation:drift calc(20s/var(--speed)) ease-in-out infinite alternate-reverse}
+.orb.c{width:220px;height:220px;background:#12c8a8;top:44%;left:62%;opacity:.3;animation:drift calc(13s/var(--speed)) ease-in-out infinite alternate}
+body.light .orb{opacity:.32}
+body.light .hot-card{background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(226,238,255,.96))}
+@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(-46px,54px) scale(1.14)}}
+#stars{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.75}
+html,body{overflow-x:clip;max-width:100%}
+body.light #stars{opacity:.15}
+.wrap{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:18px 16px 132px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--ink)}
+.glass{background:linear-gradient(145deg,var(--glass2),var(--glass));border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.35);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5)}
+.press{transition:transform calc(.35s/var(--speed)) cubic-bezier(.34,1.8,.4,1)}
+.press:active{transform:scale(.955)}
+.top{display:flex;align-items:center;gap:12px;padding:6px 2px 14px}
+.logo{width:46px;height:46px;border-radius:15px;flex:none;display:grid;place-items:center;position:relative;background:linear-gradient(140deg,#5ea8ff,#8b7bff 60%,#3ee6c4);box-shadow:0 10px 26px rgba(80,120,255,.5),inset 0 1px 0 rgba(255,255,255,.6)}
+.logo svg{width:26px;height:26px}
+.logo::after{content:"";position:absolute;inset:-5px;border-radius:19px;border:1.5px solid rgba(140,180,255,.55);animation:pulse calc(2.6s/var(--speed)) ease-out infinite}
+@keyframes pulse{0%{transform:scale(.92);opacity:.9}100%{transform:scale(1.22);opacity:0}}
+.brand h1{font-size:21px;margin:0;font-weight:900;letter-spacing:.5px}
+.brand h1 span{background:linear-gradient(90deg,var(--acc),var(--acc2),var(--acc3));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand p{margin:1px 0 0;font-size:11.5px;color:var(--sub)}
+.top .sp{flex:1}
+.iconbtn{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:18px;flex:none}
+.iconbtn svg{width:20px;height:20px}
+.hero{padding:22px 20px;position:relative;overflow:hidden}
+.hero h2{margin:0 0 6px;font-size:clamp(24px,5.4vw,38px);font-weight:900;line-height:1.25}
+.hero h2 em{font-style:normal;background:linear-gradient(92deg,#7db8ff,#b3a6ff,#5ff0d2);-webkit-background-clip:text;background-clip:text;color:transparent}
+body.light .hero h2 em{background:linear-gradient(92deg,#2470e0,#6a55e8,#0aa98a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{margin:0;color:var(--sub);font-size:13.5px;line-height:1.7;max-width:640px}
+.stats{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.stat{padding:10px 16px;border-radius:16px;text-align:center;min-width:82px;flex:1}
+.stat b{font-size:21px;display:block;font-variant-numeric:tabular-nums}
+.stat span{font-size:11px;color:var(--sub)}
+.searchbar{display:flex;align-items:center;gap:9px;margin-top:16px;padding:6px 8px 6px 16px;border-radius:999px}
+.searchbar svg{width:18px;height:18px;flex:none;opacity:.75}
+.searchbar input{flex:1;min-width:0;background:none;border:0;outline:0;font-size:15px;padding:9px 0}
+.searchbar input::placeholder{color:var(--faint)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;padding:14px 2px 4px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:9px 16px;border-radius:999px;font-size:13px;font-weight:600;color:var(--sub);border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(12px);transition:all .3s;min-height:40px}
+.chip.on{color:#fff;background:linear-gradient(120deg,var(--acc),var(--acc2));border-color:transparent;box-shadow:0 8px 20px rgba(80,120,255,.45)}
+.sec{margin-top:26px}
+.sec-h{display:flex;align-items:baseline;gap:10px;margin:0 2px 12px}
+.sec-h h3{margin:0;font-size:18px;font-weight:900}
+.sec-h span{font-size:12px;color:var(--faint)}
+.sec-h .more{margin-left:auto;font-size:12.5px;color:var(--acc);font-weight:700;padding:8px 4px}
+.hot{position:relative;height:196px;perspective:1100px;overflow:hidden;border-radius:24px}
+.hot-card{position:absolute;left:50%;top:8px;width:min(400px,74%);height:168px;padding:20px;background:linear-gradient(145deg,rgba(40,68,158,.94),rgba(15,30,84,.96));cursor:pointer;transition:transform calc(.65s/var(--speed)) cubic-bezier(.3,1.25,.4,1),opacity .5s;will-change:transform;text-align:left}
+.hot-card h4{margin:9px 0 5px;font-size:20px;font-weight:900}
+.hot-card p{margin:0;font-size:13px;color:var(--sub);line-height:1.6}
+.tag{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;color:#fff;background:linear-gradient(120deg,var(--acc),var(--acc2))}
+.tag.g{background:linear-gradient(120deg,#0aa98a,#3ee6c4);color:#04352b}
+.tag.o{background:linear-gradient(120deg,#ff9a3c,#ffc46b);color:#4d2c00}
+.dots{display:flex;gap:6px;justify-content:center;margin-top:2px}
+.dots i{width:7px;height:7px;border-radius:99px;background:var(--faint);opacity:.5;transition:all .35s;cursor:pointer;padding:6px;background-clip:content-box}
+.dots i.on{width:22px;opacity:1;background:var(--acc);background-clip:content-box}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:13px}
+@media(max-width:560px){.grid{grid-template-columns:repeat(2,1fr);gap:11px}}
+.card{padding:14px;cursor:pointer;position:relative;overflow:hidden;animation:rise calc(.55s/var(--speed)) cubic-bezier(.3,1.2,.4,1) both;text-align:left;width:100%}
+@keyframes rise{from{opacity:0;transform:translateY(20px) scale(.97)}to{opacity:1;transform:none}}
+.card .prev{height:74px;border-radius:15px;margin-bottom:11px;position:relative;overflow:hidden;display:grid;place-items:center;background:linear-gradient(140deg,hsl(var(--h,222) 85% 55%/.32),hsl(calc(var(--h,222) + 55) 85% 60%/.18));border:1px solid var(--line)}
+.card h4{margin:0 0 4px;font-size:14.5px;font-weight:800;line-height:1.35}
+.card p{margin:0;font-size:11.5px;color:var(--sub);line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .meta{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:10.5px;color:var(--faint)}
+.fav{margin-left:auto;width:38px;height:38px;margin-right:-9px;margin-bottom:-9px;display:grid;place-items:center;font-size:17px;color:var(--faint);transition:transform .3s cubic-bezier(.34,2,.4,1),color .2s;flex:none}
+.fav.on{color:#ff5c7a;transform:scale(1.15)}
+.badge-new{position:absolute;top:10px;right:10px;z-index:2}
+.mp{font-size:30px;filter:drop-shadow(0 6px 12px rgba(0,0,0,.3));line-height:1}
+.mp-spin{animation:spin calc(3.2s/var(--speed)) linear infinite}
+.mp-bounce{animation:bounce calc(1.6s/var(--speed)) ease-in-out infinite}
+.mp-pulse{animation:mpulse calc(1.8s/var(--speed)) ease-in-out infinite}
+.mp-sway{animation:sway calc(2.6s/var(--speed)) ease-in-out infinite}
+.mp-flip{animation:flipx calc(2.8s/var(--speed)) ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-11px)}}
+@keyframes mpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.22)}}
+@keyframes sway{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+@keyframes flipx{0%,100%{transform:perspective(300px) rotateY(0)}50%{transform:perspective(300px) rotateY(55deg)}}
+.mp-bars{display:flex;gap:5px;align-items:flex-end;height:42px}
+.mp-bars i{width:9px;border-radius:5px;background:linear-gradient(180deg,var(--acc3),var(--acc));animation:bars calc(1.3s/var(--speed)) ease-in-out infinite}
+@keyframes bars{0%,100%{height:30%}50%{height:100%}}
+.mp-ring{width:46px;height:46px;border-radius:50%;border:6px solid rgba(255,255,255,.18);border-top-color:var(--acc3);animation:spin calc(1.4s/var(--speed)) linear infinite}
+.mp-wave{position:absolute;inset:auto -20% -34px;height:66px;border-radius:45% 55% 0 0;background:linear-gradient(120deg,hsl(var(--h) 90% 60%/.55),hsl(calc(var(--h) + 60) 90% 60%/.4));animation:wave calc(3.4s/var(--speed)) ease-in-out infinite alternate}
+@keyframes wave{from{transform:translateX(-4%) rotate(-2deg)}to{transform:translateX(4%) rotate(2deg)}}
+.mp-dots{display:grid;grid-template-columns:repeat(4,11px);gap:7px}
+.mp-dots i{width:11px;height:11px;border-radius:50%;background:var(--acc);animation:mpulse calc(1.5s/var(--speed)) ease-in-out infinite}
+.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:60;display:flex;gap:2px;padding:6px;border-radius:999px;width:min(480px,calc(100% - 28px))}
+.nav .pill{position:absolute;top:6px;bottom:6px;border-radius:999px;background:linear-gradient(120deg,var(--acc),var(--acc2));box-shadow:0 10px 24px rgba(80,120,255,.5),inset 0 1px 0 rgba(255,255,255,.5);transition:left calc(.5s/var(--speed)) cubic-bezier(.34,1.45,.4,1),width .5s cubic-bezier(.34,1.45,.4,1);z-index:0}
+.nav button{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 6px;border-radius:999px;font-size:11px;font-weight:700;color:var(--sub);transition:color .3s;min-height:52px}
+.nav button svg{width:21px;height:21px;transition:transform calc(.45s/var(--speed)) cubic-bezier(.34,2.2,.4,1)}
+.nav button.on{color:#fff}
+.nav button.on svg{transform:scale(1.18) translateY(-1px)}
+.nav .cnt{position:absolute;top:3px;right:calc(50% - 25px);background:#ff5c7a;color:#fff;font-size:10px;font-weight:800;min-width:17px;height:17px;border-radius:99px;display:grid;place-items:center;padding:0 4px}
+.page{display:none}
+.page.on{display:block;animation:pagein calc(.5s/var(--speed)) cubic-bezier(.3,1.15,.4,1) both}
+@keyframes pagein{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.subtabs{display:flex;gap:8px;margin:4px 0 16px}
+.subtabs button{flex:1;padding:11px;border-radius:16px;font-weight:800;font-size:14px;color:var(--sub);border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(12px);transition:all .3s;min-height:46px}
+.subtabs button.on{color:#fff;background:linear-gradient(120deg,var(--acc),var(--acc2));border-color:transparent;box-shadow:0 10px 24px rgba(80,120,255,.4)}
+.pagehead{padding:20px;margin-bottom:16px}
+.pagehead h2{margin:0 0 5px;font-size:23px;font-weight:900}
+.pagehead p{margin:0;color:var(--sub);font-size:13px;line-height:1.65}
+.empty{padding:44px 20px;text-align:center;color:var(--sub)}
+.empty .big{font-size:44px;margin-bottom:10px;animation:bounce 2.2s ease-in-out infinite}
+.empty p{margin:0;font-size:13.5px;line-height:1.7}
+.gen{padding:20px;display:flex;gap:16px;align-items:center;cursor:pointer;overflow:hidden;position:relative;width:100%;text-align:left}
+.gen .ic{font-size:38px;flex:none;animation:sway 3s ease-in-out infinite}
+.gen h3{margin:0 0 4px;font-size:17px;font-weight:900}
+.gen p{margin:0;font-size:12.5px;color:var(--sub);line-height:1.6}
+.gen .go{margin-left:auto;flex:none;padding:11px 18px;border-radius:999px;color:#fff;font-weight:800;font-size:13px;background:linear-gradient(120deg,var(--acc),var(--acc2));box-shadow:0 10px 24px rgba(80,120,255,.45)}
+.sheet-bg{position:fixed;inset:0;z-index:80;background:rgba(3,8,30,.55);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .35s}
+.sheet-bg.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:50%;bottom:0;z-index:81;width:min(760px,100%);max-height:94dvh;overflow-y:auto;overscroll-behavior:contain;transform:translate(-50%,105%);transition:transform calc(.55s/var(--speed)) cubic-bezier(.32,1.25,.4,1);border-radius:28px 28px 0 0;padding:10px 18px calc(30px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));scrollbar-width:none}
+.sheet::-webkit-scrollbar{display:none}
+.sheet.on{transform:translate(-50%,0)}
+.grab{width:44px;height:5px;border-radius:99px;background:var(--faint);opacity:.55;margin:4px auto 14px}
+.sheet-h{display:flex;align-items:flex-start;gap:12px}
+.sheet-h h3{margin:2px 0 4px;font-size:21px;font-weight:900}
+.sheet-h p{margin:0;font-size:12.5px;color:var(--sub);line-height:1.6}
+.x{margin-left:auto;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:17px;flex:none}
+.stage{margin-top:16px;border-radius:20px;min-height:236px;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px 16px 34px;background:linear-gradient(150deg,hsl(var(--sh,222) 80% 30%/.55),hsl(calc(var(--sh,222) + 55) 80% 22%/.45));border:1px solid var(--line)}
+body.light .stage{background:linear-gradient(150deg,hsl(var(--sh,222) 90% 88%),hsl(calc(var(--sh,222) + 55) 90% 92%))}
+.stage canvas.cv{position:absolute;inset:0;width:100%;height:100%}
+.stage .hint{position:absolute;bottom:10px;left:0;right:0;text-align:center;font-size:11px;color:var(--sub);pointer-events:none;z-index:3}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:12px 20px;border-radius:999px;font-weight:800;font-size:14px;min-height:46px;color:#fff;background:linear-gradient(120deg,var(--acc),var(--acc2));box-shadow:0 12px 26px rgba(80,120,255,.45),inset 0 1px 0 rgba(255,255,255,.5);transition:transform calc(.4s/var(--speed)) cubic-bezier(.34,2,.4,1)}
+.btn:active{transform:scale(.93)}
+.btn.ghost{background:var(--glass);color:var(--ink);border:1px solid var(--line);box-shadow:none;backdrop-filter:blur(10px)}
+.btn.sm{padding:9px 15px;min-height:40px;font-size:13px}
+.btn:disabled{opacity:.45;pointer-events:none}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center}
+.params{margin-top:16px;padding:16px}
+.params h4,.blk h4{margin:0 0 12px;font-size:14px;font-weight:900}
+.prow{display:flex;align-items:center;gap:12px;margin:11px 0;font-size:12.5px}
+.prow label{width:76px;flex:none;color:var(--sub);font-weight:600}
+.prow output{width:48px;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:6px;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2));outline:0;min-width:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer}
+.blk{margin-top:14px;padding:16px}
+.blk p{margin:0;font-size:13px;color:var(--sub);line-height:1.75}
+.kv{display:flex;gap:8px;font-size:12.5px;margin:7px 0;line-height:1.6}
+.kv b{flex:none;color:var(--faint);font-weight:700;width:66px}
+.kv span{color:var(--sub);word-break:break-all}
+.codetabs{display:flex;gap:7px;margin-bottom:10px;flex-wrap:wrap}
+.codetabs button{padding:8px 15px;border-radius:999px;font-size:12.5px;font-weight:800;color:var(--sub);border:1px solid var(--line);min-height:38px}
+.codetabs button.on{color:#fff;background:linear-gradient(120deg,var(--acc),var(--acc2));border-color:transparent}
+pre.code{margin:0;padding:15px;border-radius:16px;background:rgba(4,10,36,.78);color:#c9dcff;font-family:"JetBrains Mono",monospace;font-size:11.5px;line-height:1.65;overflow:auto;white-space:pre;max-height:300px}
+body.light pre.code{background:#101f4d}
+.actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.actions .btn{flex:1;min-width:140px}
+.field{width:100%;padding:13px 16px;border-radius:15px;border:1px solid var(--line);background:var(--glass);outline:0;font-size:15px;backdrop-filter:blur(10px);min-height:48px}
+.field:focus{border-color:var(--acc)}
+select.field option{color:#12245e}
+.frow{display:flex;gap:10px;width:100%}
+.frow>*{flex:1;min-width:0}
+label.fl{display:block;font-size:12px;color:var(--sub);font-weight:700;margin:0 0 6px 2px;text-align:left}
+.big-num{font-size:44px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.15}
+.result{padding:16px;border-radius:17px;text-align:center;width:100%}
+.toast{position:fixed;left:50%;bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translate(-50%,20px);z-index:120;padding:12px 22px;border-radius:999px;font-size:13.5px;font-weight:700;color:#fff;background:linear-gradient(120deg,#1d3f9e,#5a45d8);box-shadow:0 16px 36px rgba(20,40,140,.5);opacity:0;pointer-events:none;transition:all .4s cubic-bezier(.34,1.5,.4,1);max-width:calc(100% - 40px);text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.profile{display:flex;gap:15px;align-items:center;padding:20px}
+.avatar{width:62px;height:62px;border-radius:21px;flex:none;display:grid;place-items:center;font-size:29px;background:linear-gradient(140deg,#5ea8ff,#8b7bff,#3ee6c4);box-shadow:0 12px 28px rgba(80,120,255,.45)}
+.profile h3{margin:0 0 3px;font-size:18px;font-weight:900}
+.profile p{margin:0;font-size:12.5px;color:var(--sub)}
+.menu{padding:8px}
+.menu button,.menu .mrow{display:flex;align-items:center;gap:13px;width:100%;padding:14px 13px;border-radius:16px;font-size:14.5px;font-weight:700;text-align:left;min-height:56px;transition:background .25s}
+.menu button:active{background:var(--glass)}
+.menu .mi{font-size:20px;width:30px;text-align:center;flex:none}
+.menu .mv{margin-left:auto;font-size:12.5px;color:var(--faint);font-weight:600}
+.switch{width:52px;height:31px;border-radius:99px;background:rgba(130,150,200,.4);position:relative;flex:none;transition:background .3s;cursor:pointer;border:0;padding:0;min-height:31px}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:25px;height:25px;border-radius:50%;background:#fff;box-shadow:0 3px 9px rgba(0,0,0,.3);transition:left .35s cubic-bezier(.34,1.6,.4,1)}
+.switch.on{background:linear-gradient(120deg,var(--acc3),var(--acc))}
+.switch.on::after{left:24px}
+.gen-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:10px}
+@media(max-width:560px){.gen-grid{grid-template-columns:repeat(2,1fr)}}
+.gen-item{padding:13px 14px;border-radius:17px;text-align:left;border:1.5px solid var(--line);background:var(--glass);backdrop-filter:blur(10px);transition:all .3s;min-height:66px;width:100%}
+.gen-item b{font-size:13.5px;display:block;line-height:1.4}
+.gen-item span{font-size:11px;color:var(--faint)}
+.gen-item.on{border-color:var(--acc);background:linear-gradient(140deg,hsl(222 90% 60%/.3),hsl(265 90% 65%/.22));box-shadow:0 10px 24px rgba(80,120,255,.3)}
+.gen-item .ck{float:right;width:21px;height:21px;border-radius:7px;border:1.5px solid var(--faint);display:grid;place-items:center;font-size:13px;color:#fff}
+.gen-item.on .ck{background:linear-gradient(120deg,var(--acc),var(--acc2));border-color:transparent}
+textarea.prompt{width:100%;min-height:240px;padding:15px;border-radius:17px;border:1px solid var(--line);background:rgba(4,10,36,.65);color:#d7e4ff;font-family:"JetBrains Mono",monospace;font-size:12px;line-height:1.7;outline:0;resize:vertical}
+body.light textarea.prompt{background:#101f4d}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+body.reduce *{animation-duration:.01s!important;transition-duration:.01s!important}
+footer{margin-top:38px;text-align:center;font-size:11.5px;color:var(--faint);line-height:1.9;padding:0 12px}
+</style>
+</head>
+<body class="light">
+<canvas id="stars"></canvas>
+<div class="orb a"></div><div class="orb b"></div><div class="orb c"></div>
+<div class="wrap" id="app"></div>
+<nav class="nav glass" id="nav" aria-label="主导航"></nav>
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet glass" id="sheet" role="dialog" aria-modal="true"></div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+const CATALOG = [{"id":"zoom-card","cat":"effects","name":"卡片点击放大转场","desc":"点击卡片平滑放大进入详情，带弹性回弹","scene":"列表到详情、商品卡","tech":"CSS transform scale + transition 弹簧曲线","source":"wechat-miniprogram/awesome-skyline","license":"MIT","hot":true,"isNew":false},{"id":"carousel-3d","cat":"effects","name":"3D立体轮播","desc":"左右卡片透视旋转的立体轮播，可拖动","scene":"Banner、精选推荐","tech":"transform rotateY + perspective，touch 位移驱动","source":"wechat-miniprogram/awesome-skyline","license":"MIT","hot":true,"isNew":false},{"id":"stack-cards","cat":"effects","name":"卡片层叠滑动","desc":"层叠卡片逐张滑走露出下一张","scene":"卡片流、抽卡","tech":"绝对定位层叠 + translate/rotate 动画","source":"wechat-miniprogram/awesome-skyline","license":"MIT","hot":true,"isNew":false},{"id":"swipe-cards","cat":"effects","name":"左右滑动切换卡片","desc":"手势左右滑切换内容卡","scene":"引导页、图集","tech":"touchstart/touchend 位移判定 + transition","source":"wechat-miniprogram/awesome-skyline","license":"MIT","hot":true,"isNew":false},{"id":"book-flip","cat":"effects","name":"仿真书本翻页","desc":"书页绕左轴翻转的仿真效果","scene":"电子书、相册","tech":"rotateY + transform-origin + backface-visibility","source":"wechat-miniprogram/awesome-skyline","license":"MIT","hot":true,"isNew":false},{"id":"particle-stars","cat":"effects","name":"粒子星空背景","desc":"Canvas 粒子星空缓慢漂移闪烁","scene":"启动页、深色背景","tech":"Canvas 2D 粒子系统 + requestAnimationFrame","source":"wechat-miniprogram/awesome-skyline","license":"MIT","hot":true,"isNew":false},{"id":"meteor","cat":"effects","name":"流星划过屏幕","desc":"流星带尾迹划过夜空","scene":"节日页、氛围背景","tech":"Canvas 线性渐变尾迹 + 随机生成","source":"wechat-miniprogram/awesome-skyline","license":"MIT","hot":false,"isNew":false},{"id":"ripple","cat":"effects","name":"水波纹点击效果","desc":"点击处扩散水波纹","scene":"按钮、列表项反馈","tech":"动态圆 scale + opacity 动画","source":"wechat-miniprogram/awesome-skyline","license":"MIT","hot":false,"isNew":false},{"id":"heart-like","cat":"effects","name":"爱心点赞动画","desc":"点赞爱心弹跳并迸发小爱心","scene":"社交、收藏反馈","tech":"keyframes 弹性缩放 + 粒子元素","source":"wechat-miniprogram/awesome-skyline","license":"MIT","hot":false,"isNew":false},{"id":"confetti","cat":"effects","name":"彩纸庆祝动画","desc":"五彩纸屑喷洒庆祝","scene":"支付成功、签到奖励","tech":"Canvas 物理纸屑（重力+旋转），思路参考 WX-Confetti","source":"wechat-miniprogram/awesome-skyline","license":"MIT","hot":false,"isNew":false},{"id":"gradient-flow","cat":"effects","name":"动态渐变背景","desc":"渐变色缓慢流动变幻","scene":"品牌页、活动页","tech":"background-position 动画 + 多色渐变","source":"wechat-miniprogram/awesome-skyline","license":"MIT","hot":false,"isNew":false},{"id":"parallax","cat":"effects","name":"图片视差滚动","desc":"滚动时图片与文字差速移动","scene":"详情头图、专题页","tech":"scroll 事件计算 translateY 偏移","source":"wechat-miniprogram/awesome-skyline","license":"MIT","hot":false,"isNew":false},{"id":"elastic-btn","cat":"effects","name":"弹性按钮动画","desc":"按下压缩松开回弹的果冻按钮","scene":"主操作按钮","tech":"scale + cubic-bezier 弹簧曲线","source":"wechat-miniprogram/awesome-skyline","license":"MIT","hot":false,"isNew":false},{"id":"count-up","cat":"effects","name":"数字滚动动画","desc":"数字从 0 滚动到目标值","scene":"数据看板、积分","tech":"requestAnimationFrame 缓动插值","source":"wechat-miniprogram/awesome-skyline","license":"MIT","hot":false,"isNew":false},{"id":"skeleton","cat":"effects","name":"骨架屏流光加载","desc":"灰块流光扫过的加载占位","scene":"列表加载","tech":"linear-gradient 位移动画","source":"wechat-miniprogram/awesome-skyline","license":"MIT","hot":false,"isNew":false},{"id":"ring-progress","cat":"effects","name":"环形进度动画","desc":"SVG/Canvas 环形进度描边动画","scene":"任务进度、健康","tech":"Canvas arc 描边 + 缓动","source":"wechat-miniprogram/awesome-skyline","license":"MIT","hot":false,"isNew":false},{"id":"dynamic-logo","cat":"effects","name":"动态Logo","desc":"Logo 光晕呼吸+旋转环","scene":"品牌展示、启动页","tech":"CSS 动画组合","source":"wechat-miniprogram/awesome-skyline","license":"MIT","hot":false,"isNew":false},{"id":"typewriter","cat":"effects","name":"打字机文字动画","desc":"文字逐字打出带光标闪烁","scene":"slogan、引导文案","tech":"定时器逐字追加","source":"wechat-miniprogram/awesome-skyline","license":"MIT","hot":false,"isNew":false},{"id":"wave-bg","cat":"effects","name":"波浪背景","desc":"双层波浪起伏的背景","scene":"登录页、会员页","tech":"Canvas 正弦波叠加","source":"wechat-miniprogram/awesome-skyline","license":"MIT","hot":false,"isNew":false},{"id":"spin-loader","cat":"effects","name":"旋转加载动画","desc":"多环旋转加载指示器","scene":"全局加载","tech":"border 环 + rotate 动画","source":"wechat-miniprogram/awesome-skyline","license":"MIT","hot":false,"isNew":false},{"id":"swipe-delete","cat":"effects","name":"卡片滑动删除","desc":"左滑露出删除按钮","scene":"消息、收藏列表","tech":"touch 位移 + 按钮露出","source":"wechat-miniprogram/awesome-skyline","license":"MIT","hot":false,"isNew":false},{"id":"fab-menu","cat":"effects","name":"悬浮菜单展开","desc":"悬浮按钮展开扇形子菜单","scene":"快捷操作","tech":"transform 扇形分布 + 弹性","source":"wechat-miniprogram/awesome-skyline","license":"MIT","hot":false,"isNew":false},{"id":"half-sheet","cat":"effects","name":"底部半屏弹窗","desc":"底部滑出半屏面板可拖拽关闭","scene":"筛选、规格选择","tech":"translateY + touch 拖拽","source":"wechat-miniprogram/awesome-skyline","license":"MIT","hot":false,"isNew":false},{"id":"drawer-steps","cat":"effects","name":"多段式抽屉","desc":"抽屉三段高度吸附停靠","scene":"地图、详情面板","tech":"touch 拖拽 + 段位吸附","source":"wechat-miniprogram/awesome-skyline","license":"MIT","hot":false,"isNew":false},{"id":"stagger-in","cat":"effects","name":"页面元素依次进入","desc":"列表元素逐个淡入上浮","scene":"所有列表页","tech":"animation-delay 交错","source":"wechat-miniprogram/awesome-skyline","license":"MIT","hot":false,"isNew":false},{"id":"sticky-search","cat":"effects","name":"搜索框滚动吸附","desc":"滚动后搜索框吸顶变玻璃条","scene":"首页、列表页","tech":"scroll 监听 + position sticky","source":"wechat-miniprogram/awesome-skyline","license":"MIT","hot":false,"isNew":true},{"id":"image-zoom","cat":"effects","name":"图片点击全屏放大","desc":"点击图片全屏预览可缩放","scene":"商品图、相册","tech":"wx.previewImage 原生预览","source":"wechat-miniprogram/awesome-skyline","license":"MIT","hot":false,"isNew":true},{"id":"linkage-list","cat":"effects","name":"分类列表左右联动","desc":"左侧分类与右侧内容滚动联动","scene":"商城分类、菜单","tech":"scroll-into-view + scroll 监听","source":"wechat-miniprogram/awesome-skyline","license":"MIT","hot":false,"isNew":true},{"id":"waterfall","cat":"effects","name":"瀑布流图片布局","desc":"双列不等高瀑布流","scene":"发现页、图库","tech":"双列分发 + 高度估算","source":"wechat-miniprogram/awesome-skyline","license":"MIT","hot":false,"isNew":true},{"id":"drag-sort","cat":"effects","name":"手势拖动卡片排序","desc":"长按拖动卡片重新排序","scene":"收藏排序、菜单管理","tech":"touchmove 位移 + 交换判定","source":"wechat-miniprogram/awesome-skyline","license":"MIT","hot":false,"isNew":true},{"id":"earth-3d","cat":"three","name":"可旋转3D地球","desc":"拖动旋转的点阵地球","scene":"品牌、地理","tech":"Canvas 2D 球面投影点阵","source":"wechat-miniprogram/threejs-miniprogram","license":"MIT","hot":true,"isNew":false},{"id":"space-3d","cat":"three","name":"3D星空宇宙","desc":"纵深飞行的星空隧道","scene":"氛围背景","tech":"Canvas 透视投影","source":"wechat-miniprogram/threejs-miniprogram","license":"MIT","hot":true,"isNew":false},{"id":"particle-ball","cat":"three","name":"发光粒子球","desc":"呼吸发光的粒子球体","scene":"科技展示","tech":"球面粒子投影","source":"wechat-miniprogram/threejs-miniprogram","license":"MIT","hot":true,"isNew":false},{"id":"product-3d","cat":"three","name":"3D商品旋转展示","desc":"商品卡 3D 旋转展示","scene":"商品详情","tech":"CSS 3D transform","source":"wechat-miniprogram/threejs-miniprogram","license":"MIT","hot":true,"isNew":true},{"id":"geometry-3d","cat":"three","name":"触摸旋转几何模型","desc":"立方体线框拖动旋转","scene":"模型查看","tech":"Canvas 3D 投影线框","source":"wechat-miniprogram/threejs-miniprogram","license":"MIT","hot":true,"isNew":true},{"id":"particle-text","cat":"three","name":"粒子汇聚文字","desc":"粒子汇聚成文字","scene":"活动标题","tech":"Canvas 粒子目标点","source":"wechat-miniprogram/threejs-miniprogram","license":"MIT","hot":true,"isNew":true},{"id":"light-lines","cat":"three","name":"动态光线背景","desc":"流动光线网格背景","scene":"科技背景","tech":"Canvas 线条动画","source":"wechat-miniprogram/threejs-miniprogram","license":"MIT","hot":false,"isNew":true},{"id":"float-card-3d","cat":"three","name":"3D悬浮卡片","desc":"随手指倾斜的悬浮卡","scene":"会员卡","tech":"rotateX/rotateY 跟随","source":"wechat-miniprogram/threejs-miniprogram","license":"MIT","hot":false,"isNew":true},{"id":"btn","cat":"components","name":"高级按钮","desc":"渐变玻璃按钮，含加载/禁用态","scene":"全局主操作","tech":"button + CSS 状态类","source":"Tencent/tdesign-miniprogram","license":"MIT","hot":true,"isNew":false},{"id":"glass-card","cat":"components","name":"玻璃卡片","desc":"液态玻璃质感内容卡","scene":"信息展示","tech":"半透明+backdrop-filter 兼容","source":"Tencent/tdesign-miniprogram","license":"MIT","hot":true,"isNew":false},{"id":"search-box","cat":"components","name":"搜索框","desc":"圆角玻璃搜索输入","scene":"搜索入口","tech":"input + 图标","source":"Tencent/tdesign-miniprogram","license":"MIT","hot":true,"isNew":false},{"id":"login-form","cat":"components","name":"登录界面","desc":"账号密码登录表单演示","scene":"登录页","tech":"表单+校验","source":"Tencent/tdesign-miniprogram","license":"MIT","hot":true,"isNew":false},{"id":"product-card","cat":"components","name":"商品卡片","desc":"图片价格标签商品卡","scene":"商城列表","tech":"flex 布局","source":"Tencent/tdesign-miniprogram","license":"MIT","hot":true,"isNew":false},{"id":"user-card","cat":"components","name":"用户信息卡","desc":"头像昵称等级信息卡","scene":"个人中心","tech":"flex+徽章","source":"Tencent/tdesign-miniprogram","license":"MIT","hot":true,"isNew":false},{"id":"bottom-nav","cat":"components","name":"底部导航栏","desc":"悬浮玻璃胶囊导航","scene":"主导航","tech":"custom-tab-bar","source":"Tencent/tdesign-miniprogram","license":"MIT","hot":false,"isNew":false},{"id":"top-nav","cat":"components","name":"顶部导航栏","desc":"玻璃吸顶导航条","scene":"二级页面","tech":"fixed+安全区","source":"Tencent/tdesign-miniprogram","license":"MIT","hot":false,"isNew":false},{"id":"date-picker","cat":"components","name":"日期选择器","desc":"原生日期选择封装","scene":"预约、纪念日","tech":"picker mode=date","source":"Tencent/tdesign-miniprogram","license":"MIT","hot":false,"isNew":false},{"id":"time-picker","cat":"components","name":"时间选择器","desc":"原生时间选择封装","scene":"预约时段","tech":"picker mode=time","source":"Tencent/tdesign-miniprogram","license":"MIT","hot":false,"isNew":false},{"id":"rating","cat":"components","name":"评分组件","desc":"五星评分可点选","scene":"评价","tech":"星形字符+状态","source":"Tencent/tdesign-miniprogram","license":"MIT","hot":false,"isNew":false},{"id":"switch","cat":"components","name":"开关组件","desc":"玻璃开关切换","scene":"设置项","tech":"switch 自定义色","source":"Tencent/tdesign-miniprogram","license":"MIT","hot":false,"isNew":false},{"id":"progress","cat":"components","name":"进度条","desc":"渐变进度条动画","scene":"任务进度","tech":"宽度过渡","source":"Tencent/tdesign-miniprogram","license":"MIT","hot":false,"isNew":false},{"id":"slider","cat":"components","name":"滑块","desc":"数值滑块调节","scene":"参数调节","tech":"slider 原生","source":"Tencent/tdesign-miniprogram","license":"MIT","hot":false,"isNew":false},{"id":"notice","cat":"components","name":"消息通知","desc":"顶部横幅通知","scene":"系统提示","tech":"定时消失动画","source":"Tencent/tdesign-miniprogram","license":"MIT","hot":false,"isNew":false},{"id":"modal","cat":"components","name":"模态弹窗","desc":"居中玻璃弹窗","scene":"确认操作","tech":"遮罩+缩放动画","source":"Tencent/tdesign-miniprogram","license":"MIT","hot":false,"isNew":false},{"id":"side-menu","cat":"components","name":"侧边菜单","desc":"左侧滑出菜单","scene":"分类导航","tech":"translateX 抽屉","source":"Tencent/tdesign-miniprogram","license":"MIT","hot":false,"isNew":false},{"id":"tags","cat":"components","name":"多选标签","desc":"标签多选切换","scene":"筛选、兴趣","tech":"状态数组","source":"Tencent/tdesign-miniprogram","license":"MIT","hot":false,"isNew":false},{"id":"image-upload","cat":"components","name":"图片上传","desc":"选图预览删除（本地）","scene":"发布商品","tech":"wx.chooseMedia","source":"Tencent/tdesign-miniprogram","license":"MIT","hot":false,"isNew":false},{"id":"form-validate","cat":"components","name":"表单验证","desc":"实时校验红字提示","scene":"注册、发布","tech":"规则函数","source":"Tencent/tdesign-miniprogram","license":"MIT","hot":false,"isNew":false},{"id":"countdown-c","cat":"components","name":"倒计时","desc":"活动倒计时数字牌","scene":"秒杀活动","tech":"定时器","source":"Tencent/tdesign-miniprogram","license":"MIT","hot":false,"isNew":true},{"id":"calendar","cat":"components","name":"日历组件","desc":"月历渲染选日","scene":"签到、预约","tech":"日期算法","source":"Tencent/tdesign-miniprogram","license":"MIT","hot":false,"isNew":true},{"id":"timeline","cat":"components","name":"时间轴","desc":"纵向事件时间轴","scene":"订单动态","tech":"线+节点","source":"Tencent/tdesign-miniprogram","license":"MIT","hot":false,"isNew":true},{"id":"collapse","cat":"components","name":"折叠面板","desc":"展开收起内容区","scene":"FAQ、详情","tech":"高度动画","source":"Tencent/tdesign-miniprogram","license":"MIT","hot":false,"isNew":true},{"id":"empty-state","cat":"components","name":"空状态页面","desc":"无数据占位与操作","scene":"列表为空","tech":"插画字符+按钮","source":"Tencent/tdesign-miniprogram","license":"MIT","hot":false,"isNew":true},{"id":"img-compress","cat":"tools","name":"图片压缩","desc":"选图按质量压缩并对比大小","scene":"发图前压缩","tech":"wx.compressImage","source":"wechat-miniprogram/miniprogram-demo","license":"MIT","hot":true,"isNew":false},{"id":"img-crop","cat":"tools","name":"图片裁剪","desc":"Canvas 中心裁剪正方形","scene":"头像裁剪","tech":"Canvas drawImage 裁剪","source":"wechat-miniprogram/miniprogram-demo","license":"MIT","hot":true,"isNew":false},{"id":"nine-grid","cat":"tools","name":"九宫格切图","desc":"一张图切成九宫格保存","scene":"朋友圈拼图","tech":"Canvas 分片导出","source":"wechat-miniprogram/miniprogram-demo","license":"MIT","hot":true,"isNew":false},{"id":"watermark","cat":"tools","name":"文字水印","desc":"给图片加文字水印导出","scene":"防盗图","tech":"Canvas 绘制文字","source":"wechat-miniprogram/miniprogram-demo","license":"MIT","hot":true,"isNew":false},{"id":"qr-gen","cat":"tools","name":"二维码生成","desc":"本地生成二维码图片","scene":"分享链接","tech":"qrcode-generator(MIT) 矩阵绘制","source":"wechat-miniprogram/miniprogram-demo","license":"MIT","hot":true,"isNew":false},{"id":"qr-scan","cat":"tools","name":"二维码扫描","desc":"调用相机扫码识别","scene":"扫码入口","tech":"wx.scanCode","source":"wechat-miniprogram/miniprogram-demo","license":"MIT","hot":true,"isNew":false},{"id":"text-image","cat":"tools","name":"文字转图片","desc":"文字排版生成海报图","scene":"语录分享","tech":"Canvas 排版","source":"wechat-miniprogram/miniprogram-demo","license":"MIT","hot":false,"isNew":false},{"id":"lottery","cat":"tools","name":"随机抽签","desc":"抽签动画随机结果","scene":"聚会决策","tech":"随机+动画","source":"wechat-miniprogram/miniprogram-demo","license":"MIT","hot":false,"isNew":false},{"id":"countdown-tool","cat":"tools","name":"倒计时工具","desc":"自定义时长倒计时提醒","scene":"专注、烹饪","tech":"定时器+震动","source":"wechat-miniprogram/miniprogram-demo","license":"MIT","hot":false,"isNew":false},{"id":"anniversary","cat":"tools","name":"纪念日计算器","desc":"计算距今天数与下个纪念日","scene":"生日、恋爱纪念","tech":"日期差算法","source":"wechat-miniprogram/miniprogram-demo","license":"MIT","hot":false,"isNew":false},{"id":"color-pick","cat":"tools","name":"颜色提取器","desc":"取色板选色输出色值","scene":"设计取色","tech":"Canvas 色相环/滑杆","source":"wechat-miniprogram/miniprogram-demo","license":"MIT","hot":false,"isNew":true},{"id":"unit-convert","cat":"tools","name":"单位换算","desc":"长度重量温度等换算","scene":"日常换算","tech":"换算表","source":"wechat-miniprogram/miniprogram-demo","license":"MIT","hot":false,"isNew":true},{"id":"aa-calc","cat":"tools","name":"AA收款计算器","desc":"多人分摊含小费计算","scene":"聚餐分账","tech":"本地计算","source":"wechat-miniprogram/miniprogram-demo","license":"MIT","hot":false,"isNew":true},{"id":"poster","cat":"tools","name":"分享海报生成","desc":"Canvas 生成分享海报保存","scene":"活动分享","tech":"Canvas 绘图导出，思路参考 wxml2canvas-2d","source":"wechat-miniprogram/miniprogram-demo","license":"MIT","hot":false,"isNew":true},{"id":"random-num","cat":"tools","name":"随机数字生成器","desc":"区间随机数批量生成","scene":"抽奖、点名","tech":"Math.random","source":"wechat-miniprogram/miniprogram-demo","license":"MIT","hot":false,"isNew":true},{"id":"mall-home","cat":"biz","name":"商城首页","desc":"商城首页完整演示","scene":"电商","tech":"本地演示数据","source":"Tencent/tdesign-miniprogram-starter-retail","license":"MIT","hot":true,"isNew":false},{"id":"goods-detail","cat":"biz","name":"商品详情","desc":"规格数量加入购物车","scene":"电商","tech":"状态管理","source":"Tencent/tdesign-miniprogram-starter-retail","license":"MIT","hot":true,"isNew":false},{"id":"cart","cat":"biz","name":"购物车","desc":"勾选数量金额结算","scene":"电商","tech":"本地购物车","source":"Tencent/tdesign-miniprogram-starter-retail","license":"MIT","hot":true,"isNew":false},{"id":"sku","cat":"biz","name":"商品规格选择","desc":"颜色尺寸规格联动","scene":"电商","tech":"SKU 组合","source":"Tencent/tdesign-miniprogram-starter-retail","license":"MIT","hot":true,"isNew":false},{"id":"coupon","cat":"biz","name":"优惠券领取","desc":"领券列表与使用","scene":"营销","tech":"本地状态","source":"Tencent/tdesign-miniprogram-starter-retail","license":"MIT","hot":true,"isNew":false},{"id":"pay-demo","cat":"biz","name":"模拟支付","desc":"模拟支付流程（非真实）","scene":"支付演示","tech":"明确标注模拟","source":"Tencent/tdesign-miniprogram-starter-retail","license":"MIT","hot":true,"isNew":false},{"id":"orders","cat":"biz","name":"订单管理","desc":"订单状态流转管理","scene":"电商","tech":"状态机","source":"Tencent/tdesign-miniprogram-starter-retail","license":"MIT","hot":false,"isNew":false},{"id":"member","cat":"biz","name":"会员中心","desc":"等级积分权益展示","scene":"会员体系","tech":"本地数据","source":"Tencent/tdesign-miniprogram-starter-retail","license":"MIT","hot":false,"isNew":false},{"id":"checkin","cat":"biz","name":"每日签到","desc":"签到日历积分奖励","scene":"留存","tech":"本地存储","source":"Tencent/tdesign-miniprogram-starter-retail","license":"MIT","hot":false,"isNew":false},{"id":"points","cat":"biz","name":"积分兑换","desc":"积分兑换商品演示","scene":"积分体系","tech":"本地扣减","source":"Tencent/tdesign-miniprogram-starter-retail","license":"MIT","hot":false,"isNew":false},{"id":"booking","cat":"biz","name":"在线预约","desc":"选日期时段预约","scene":"服务预约","tech":"表单流程","source":"Tencent/tdesign-miniprogram-starter-retail","license":"MIT","hot":false,"isNew":true},{"id":"milktea","cat":"biz","name":"奶茶点单","desc":"选品规格加料下单","scene":"餐饮点单","tech":"购物车逻辑","source":"Tencent/tdesign-miniprogram-starter-retail","license":"MIT","hot":false,"isNew":true},{"id":"campus-trade","cat":"biz","name":"校园二手交易","desc":"发布浏览下单演示","scene":"校园场景","tech":"本地演示","source":"Tencent/tdesign-miniprogram-starter-retail","license":"MIT","hot":false,"isNew":true},{"id":"psych-test","cat":"biz","name":"心理测评","desc":"答题出结果报告演示","scene":"测评","tech":"题库计分","source":"Tencent/tdesign-miniprogram-starter-retail","license":"MIT","hot":false,"isNew":true},{"id":"dashboard","cat":"biz","name":"数据统计后台","desc":"Canvas 图表数据看板","scene":"运营后台","tech":"Canvas 折线/柱状/饼图，思路参考 echarts-for-weixin","source":"Tencent/tdesign-miniprogram-starter-retail","license":"MIT","hot":false,"isNew":true}];
+const CATS={effects:{name:"动效",icon:"✦",hue:222},three:{name:"3D视觉",icon:"◍",hue:262},components:{name:"组件",icon:"▦",hue:190},tools:{name:"工具",icon:"⚒",hue:160},biz:{name:"商业演示",icon:"⬢",hue:28}};
+const byId={};CATALOG.forEach((it,i)=>{it.idx=i;it.hue=(CATS[it.cat].hue+i*13)%360;byId[it.id]=it});
+const state={tab:"home",sub:{effects:"effects",components:"components"},query:"",catFilter:"all",favs:new Set(),recent:[],genSel:new Set(["glass-card","carousel-3d","particle-stars"]),light:true,reduce:false,speed:1,hotIdx:0,hotTimer:null,detail:null,params:{speed:1,radius:22,opacity:90,hue:222},codeTab:"wxml",cart:[],orders:[],points:2680,checked:new Set(),coupons:new Set()};
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let toastT=null;
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),2300)}
+async function copyText(txt,msg){try{await navigator.clipboard.writeText(txt);toast(msg||"已复制到剪贴板")}catch(e){const ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast(msg||"已复制到剪贴板")}catch(_){toast("复制失败，请长按手动复制")}ta.remove()}}
+const ICONS={
+home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>',
+fx:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/><path d="M19 15.5l.8 2.2 2.2.8-2.2.8L19 21.5l-.8-2.2-2.2-.8 2.2-.8z"/></svg>',
+comp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="3.5"/></svg>',
+tool:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6.5a4 4 0 0 1 5.2-3.8l-2.9 2.9 1 2.4 2.4 1 2.9-2.9a4 4 0 0 1-5.3 5.1L7 22.1a2.1 2.1 0 0 1-3-3l10.8-10.8a4 4 0 0 1-.3-1.8z" transform="scale(.92) translate(1,0)"/></svg>',
+mine:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c1.4-3.4 4.2-5 7.5-5s6.1 1.6 7.5 5"/></svg>',
+search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.6-4.6"/></svg>',
+sun:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5 5l1.7 1.7M17.3 17.3 19 19M19 5l-1.7 1.7M6.7 17.3 5 19"/></svg>',
+moon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>',
+flask:'<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3h5M10.5 3v5.2L5 18a2.4 2.4 0 0 0 2.1 3.5h9.8A2.4 2.4 0 0 0 19 18l-5.5-9.8V3"/><path d="M7.5 14.5h9"/><circle cx="10.6" cy="17.6" r=".6" fill="#fff"/><circle cx="14" cy="16.4" r=".6" fill="#fff"/></svg>'};
+const TABS=[["home","首页",ICONS.home],["effects","动效",ICONS.fx],["components","组件",ICONS.comp],["tools","工具",ICONS.tool],["mine","我的",ICONS.mine]];
+const MP={"zoom-card":["▣","mp-pulse"],"carousel-3d":["◧","mp-flip"],"stack-cards":["🃏","mp-sway"],"swipe-cards":["⇆","mp-sway"],"book-flip":["📖","mp-flip"],"particle-stars":["✦","mp-pulse"],"meteor":["☄","mp-bounce"],"ripple":["◎","mp-pulse"],"heart-like":["♥","mp-pulse"],"confetti":["🎉","mp-bounce"],"gradient-flow":["🌈","mp-sway"],"parallax":["🖼","mp-bounce"],"elastic-btn":["●","mp-pulse"],"count-up":["123","mp-pulse"],"skeleton":["▤","mp-pulse"],"ring-progress":["ring",""],"dynamic-logo":["✧","mp-spin"],"typewriter":["⌨","mp-bounce"],"wave-bg":["wave",""],"spin-loader":["ring",""],"swipe-delete":["🗑","mp-sway"],"fab-menu":["＋","mp-pulse"],"half-sheet":["▭","mp-bounce"],"drawer-steps":["☰","mp-sway"],"stagger-in":["dots",""],"sticky-search":["🔍","mp-bounce"],"image-zoom":["🔎","mp-pulse"],"linkage-list":["≣","mp-sway"],"waterfall":["bars",""],"drag-sort":["↕","mp-bounce"],
+"earth-3d":["🌍","mp-spin"],"space-3d":["🌌","mp-pulse"],"particle-ball":["◍","mp-pulse"],"product-3d":["🎧","mp-flip"],"geometry-3d":["⬡","mp-spin"],"particle-text":["Aa","mp-pulse"],"light-lines":["〰","mp-sway"],"float-card-3d":["▣","mp-flip"],
+"btn":["⬭","mp-pulse"],"glass-card":["▣","mp-flip"],"search-box":["🔍","mp-bounce"],"login-form":["🔐","mp-sway"],"product-card":["🛍","mp-bounce"],"user-card":["👤","mp-pulse"],"bottom-nav":["▭","mp-bounce"],"top-nav":["▬","mp-sway"],"date-picker":["📅","mp-flip"],"time-picker":["🕐","mp-spin"],"rating":["★","mp-pulse"],"switch":["⏻","mp-pulse"],"progress":["bars",""],"slider":["🎚","mp-sway"],"notice":["🔔","mp-sway"],"modal":["▣","mp-pulse"],"side-menu":["☰","mp-sway"],"tags":["🏷","mp-bounce"],"image-upload":["⬆","mp-bounce"],"form-validate":["✓","mp-pulse"],"countdown-c":["⏳","mp-flip"],"calendar":["🗓","mp-flip"],"timeline":["⦿","mp-pulse"],"collapse":["▾","mp-bounce"],"empty-state":["🫧","mp-bounce"],
+"img-compress":["🗜","mp-pulse"],"img-crop":["✂","mp-sway"],"nine-grid":["▦","mp-pulse"],"watermark":["💧","mp-bounce"],"qr-gen":["▦","mp-pulse"],"qr-scan":["📷","mp-bounce"],"text-image":["🖼","mp-flip"],"lottery":["🎲","mp-spin"],"countdown-tool":["⏱","mp-pulse"],"anniversary":["💞","mp-pulse"],"color-pick":["🎨","mp-sway"],"unit-convert":["⇄","mp-sway"],"aa-calc":["🧮","mp-bounce"],"poster":["🪧","mp-flip"],"random-num":["🎰","mp-bounce"],
+"mall-home":["🏬","mp-bounce"],"goods-detail":["👟","mp-flip"],"cart":["🛒","mp-sway"],"sku":["🎛","mp-pulse"],"coupon":["🎟","mp-sway"],"pay-demo":["💳","mp-flip"],"orders":["🧾","mp-bounce"],"member":["👑","mp-pulse"],"checkin":["✅","mp-bounce"],"points":["🪙","mp-spin"],"booking":["📆","mp-flip"],"milktea":["🧋","mp-bounce"],"campus-trade":["🎒","mp-sway"],"psych-test":["🧠","mp-pulse"],"dashboard":["📊","mp-bounce"]};
+function miniPrev(it){const m=MP[it.id]||["✦","mp-pulse"];
+ if(m[0]==="ring")return '<div class="mp-ring"></div>';
+ if(m[0]==="bars")return '<div class="mp-bars">'+[0,1,2,3,4].map(i=>'<i style="animation-delay:'+(i*.14)+'s"></i>').join("")+"</div>";
+ if(m[0]==="dots")return '<div class="mp-dots">'+Array.from({length:8},(_,i)=>'<i style="animation-delay:'+(i*.12)+'s"></i>').join("")+"</div>";
+ if(m[0]==="wave")return '<div class="mp-wave"></div><div class="mp mp-bounce">〰</div>';
+ const fs=m[0].length>1?' style="font-size:21px;font-weight:900"':"";
+ return '<div class="mp '+m[1]+'"'+fs+">"+m[0]+"</div>"}
+function cardHTML(it,i){const fav=state.favs.has(it.id);
+ return '<article class="card glass press" style="--h:'+it.hue+';animation-delay:'+Math.min(i*45,450)+'ms" data-open="'+it.id+'" role="button" tabindex="0" aria-label="'+esc(it.name)+'">'
+ +(it.isNew?'<span class="tag g badge-new">NEW</span>':"")
+ +'<div class="prev">'+miniPrev(it)+"</div><h4>"+esc(it.name)+"</h4><p>"+esc(it.desc)+'</p><div class="meta"><span>'+CATS[it.cat].name+'</span>'+(it.hot?'<span class="tag o">热门</span>':"")
+ +'<button class="fav'+(fav?" on":"")+'" data-fav="'+it.id+'" aria-label="收藏'+esc(it.name)+'">'+(fav?"♥":"♡")+"</button></div></article>"}
+function gridHTML(list){return list.length?'<div class="grid">'+list.map(cardHTML).join("")+"</div>":'<div class="empty glass"><div class="big">🫧</div><p>没有找到匹配的条目<br>换个关键词试试</p></div>'}
+function headerHTML(){return '<header class="top"><div class="logo">'+ICONS.flask+'</div><div class="brand"><h1>微效工坊 <span>MiniLab</span></h1><p>高级 UI · 动效 · 3D · 工具 · 商业演示</p></div><div class="sp"></div>'
+ +'<button class="iconbtn glass press" id="themeBtn" aria-label="切换深浅色">'+(state.light?ICONS.moon:ICONS.sun)+"</button></header>"}
+function homeHTML(){
+ const hot=CATALOG.filter(i=>i.hot).slice(0,6);
+ const news=CATALOG.filter(i=>i.isNew).slice(0,8);
+ const feat=CATALOG.filter(i=>i.hot).slice(6,14);
+ const favs=CATALOG.filter(i=>state.favs.has(i.id));
+ const rec=state.recent.map(id=>byId[id]).filter(Boolean).slice(0,8);
+ const q=state.query.trim().toLowerCase();
+ const searching=q||state.catFilter!=="all";
+ const results=CATALOG.filter(i=>(state.catFilter==="all"||i.cat===state.catFilter)&&(!q||(i.name+i.desc+i.scene+i.tech).toLowerCase().includes(q)));
+ let h='<section class="hero glass"><h2>把喜欢的效果<br><em>先体验，再复用</em></h2><p>93 个条目全部可以真实交互：点开任意卡片进入详情，调参数、看源码、一键复制代码或 AI 开发提示词。</p>'
+ +'<div class="stats">'+[["93","全部条目"],["30","交互动效"],["8","3D 视觉"],["25","UI 组件"],["15","实用工具"],["15","商业演示"]].map(s=>'<div class="stat glass"><b>'+s[0]+"</b><span>"+s[1]+"</span></div>").join("")+"</div>"
+ +'<div class="searchbar glass">'+ICONS.search+'<input id="search" type="search" placeholder="搜索效果、组件、工具…如：粒子 / 购物车 / 二维码" value="'+esc(state.query)+'" aria-label="搜索"></div>'
+ +'<div class="chips">'+[["all","全部"],["effects","动效 30"],["three","3D 8"],["components","组件 25"],["tools","工具 15"],["biz","商业 15"]].map(c=>'<button class="chip'+(state.catFilter===c[0]?" on":"")+'" data-cat="'+c[0]+'">'+c[1]+"</button>").join("")+"</div></section>";
+ if(searching){h+='<section class="sec"><div class="sec-h"><h3>搜索结果</h3><span>'+results.length+' 个条目</span><button class="more" data-clear>清除筛选</button></div>'+gridHTML(results)+"</section>";return h}
+ h+='<section class="sec"><div class="sec-h"><h3>🔥 热门效果</h3><span>左右滑动或点击切换</span></div><div class="hot" id="hotBox">'
+ +hot.map((it,i)=>'<button class="hot-card glass" data-hot="'+i+'" data-open="'+it.id+'" style="--h:'+it.hue+'"><span class="tag">'+CATS[it.cat].name+'</span><h4>'+esc(it.name)+"</h4><p>"+esc(it.desc)+"<br>"+esc(it.scene)+"</p></button>").join("")
+ +'</div><div class="dots" id="hotDots">'+hot.map((_,i)=>'<i data-dot="'+i+'"></i>').join("")+"</div></section>";
+ h+='<section class="sec"><button class="gen glass press" data-goto="generator"><span class="ic">🧪</span><span><h3>AI 开发需求生成器</h3><p>多选喜欢的特效与功能，一键生成完整 AI 开发提示词，粘贴给任意 AI 助手即可开工。</p></span><span class="go">开始组合</span></button></section>';
+ if(rec.length)h+='<section class="sec"><div class="sec-h"><h3>最近体验</h3><span>'+rec.length+' 个</span></div>'+gridHTML(rec)+"</section>";
+ if(favs.length)h+='<section class="sec"><div class="sec-h"><h3>我的收藏</h3><span>'+favs.length+' 个</span><button class="more" data-goto="mine">全部查看</button></div>'+gridHTML(favs.slice(0,8))+"</section>";
+ h+='<section class="sec"><div class="sec-h"><h3>✨ 最新组件</h3><span>刚上架</span></div>'+gridHTML(news)+"</section>";
+ h+='<section class="sec"><div class="sec-h"><h3>精选功能</h3><span>编辑推荐</span><button class="more" data-goto="effects">去动效中心</button></div>'+gridHTML(feat)+"</section>";
+ return h}
+function listPageHTML(tab){
+ const conf={effects:{title:"动效中心",desc:"30 种真实交互动效 + 8 种可拖动 3D 视觉。点开任意卡片，在详情里调速度、圆角、色相，代码同步更新。",subs:[["effects","交互动效 30"],["three","3D 视觉 8"]]},
+ components:{title:"组件与商业",desc:"25 种 UI 组件展示正常 / 选中 / 加载 / 禁用状态；15 个商业演示走完整流程（本地演示数据，不涉及真实支付）。",subs:[["components","UI 组件 25"],["biz","商业演示 15"]]},
+ tools:{title:"实用工具",desc:"15 种工具全部本地计算可用：图片在浏览器本地处理，不上传服务器。",subs:null}}[tab];
+ let h='<section class="pagehead glass"><h2>'+conf.title+"</h2><p>"+conf.desc+"</p></section>";
+ if(conf.subs)h+='<div class="subtabs">'+conf.subs.map(s=>'<button class="'+(state.sub[tab]===s[0]?"on":"")+'" data-sub="'+tab+":"+s[0]+'">'+s[1]+"</button>").join("")+"</div>";
+ const cat=conf.subs?state.sub[tab]:"tools";
+ h+=gridHTML(CATALOG.filter(i=>i.cat===cat));
+ return h}
+function mineHTML(){
+ const favs=CATALOG.filter(i=>state.favs.has(i.id));
+ const rec=state.recent.map(id=>byId[id]).filter(Boolean);
+ let h='<section class="profile glass"><div class="avatar">🧪</div><div><h3>MiniLab 体验者</h3><p>收藏 '+favs.length+' 个 · 已体验 '+rec.length+' 个 · 已选组合 '+state.genSel.size+' 项</p></div></section>';
+ h+='<section class="sec"><div class="menu glass">'
+ +'<button data-goto="generator"><span class="mi">🧪</span>我的组件组合<span class="mv">'+state.genSel.size+' 项已选 ›</span></button>'
+ +'<div class="mrow"><span class="mi">'+(state.light?"☀️":"🌙")+'</span>浅色模式<span class="mv"><button class="switch'+(state.light?" on":"")+'" data-set="light" aria-label="浅色模式"></button></span></div>'
+ +'<div class="mrow"><span class="mi">🐢</span>降低动态效果<span class="mv"><button class="switch'+(state.reduce?" on":"")+'" data-set="reduce" aria-label="降低动态效果"></button></span></div>'
+ +'<div class="mrow"><span class="mi">⏩</span>动画速度<span class="mv" style="display:flex;align-items:center;gap:8px"><input type="range" id="speedRange" min="0.4" max="2" step="0.1" value="'+state.speed+'" style="width:110px" aria-label="动画速度"><output id="speedOut">'+state.speed.toFixed(1)+'x</output></span></div>'
+ +'<button data-act="licenses"><span class="mi">📜</span>开源许可证说明<span class="mv">›</span></button>'
+ +'<button data-act="about"><span class="mi">ℹ️</span>版本信息<span class="mv">Web v1.0 ›</span></button>'
+ +"</div></section>";
+ h+='<section class="sec"><div class="sec-h"><h3>我的收藏</h3><span>'+favs.length+' 个</span></div>'
+ +(favs.length?gridHTML(favs):'<div class="empty glass"><div class="big">♡</div><p>还没有收藏<br>在任意卡片上点 ♡ 即可收藏</p></div>')+"</section>";
+ if(rec.length)h+='<section class="sec"><div class="sec-h"><h3>浏览历史</h3><span>'+rec.length+' 个</span><button class="more" data-act="clearRecent">清空</button></div>'+gridHTML(rec)+"</section>";
+ return h}
+function generatorHTML(){
+ let h='<section class="pagehead glass"><h2>🧪 AI 开发需求生成器</h2><p>勾选想要的特效与功能（已选 <b id="genCount">'+state.genSel.size+'</b> 项），下方自动生成完整开发提示词，一键复制后粘贴给任意 AI 开发助手。</p></section>';
+ for(const cat of Object.keys(CATS)){
+  h+='<section class="sec"><div class="sec-h"><h3>'+CATS[cat].name+'</h3><span>'+CATALOG.filter(i=>i.cat===cat).length+' 项</span></div><div class="gen-grid">'
+  +CATALOG.filter(i=>i.cat===cat).map(it=>'<button class="gen-item'+(state.genSel.has(it.id)?" on":"")+'" data-gen="'+it.id+'"><span class="ck">'+(state.genSel.has(it.id)?"✓":"")+"</span><b>"+esc(it.name)+"</b><span>"+esc(it.scene)+"</span></button>").join("")
+  +"</div></section>"}
+ h+='<section class="sec"><div class="sec-h"><h3>生成的 AI 提示词</h3></div><textarea class="prompt" id="promptOut" readonly></textarea>'
+ +'<div class="actions"><button class="btn" data-act="copyPrompt">📋 一键复制完整提示词</button><button class="btn ghost" data-act="clearGen">清空选择</button></div></section>';
+ return h}
+function buildPrompt(){
+ const sel=[...state.genSel].map(id=>byId[id]).filter(Boolean);
+ if(!sel.length)return "（先在上方勾选至少一个特效或功能，这里会自动生成提示词）";
+ const lines=sel.map((it,i)=>(i+1)+". 【"+CATS[it.cat].name+"】"+it.name+"："+it.desc+"（适用："+it.scene+"；实现思路："+it.tech+"）").join("\n");
+ return "你是一名资深微信小程序开发工程师，请开发一个微信原生小程序（WXML/WXSS/JS，必要时 Skyline + Canvas/WebGL），要求如下：\n\n【视觉风格】\n深蓝色渐变背景 + 液态玻璃（毛玻璃半透明卡片、高光描边、柔和光晕、大圆角）、悬浮玻璃胶囊底部导航、精致线性图标、深浅色模式切换、流畅弹簧动画、点击细腻反馈、适配底部安全区。\n\n【需要实现的效果与功能】\n"+lines+"\n\n【通用要求】\n1. 每个功能真实可用、闭环完整：有入口、空状态、加载/错误状态与校验；\n2. 动画自然流畅，支持降低动态效果；低性能设备自动降级；\n3. 用户数据本地持久化；图片本地处理不上传；\n4. 参考开源项目（注意许可证，保留声明）：wechat-miniprogram/awesome-skyline、Tencent/tdesign-miniprogram、wechat-miniprogram/weui-miniprogram；\n5. 交付可导入微信开发者工具的完整项目：project.config.json、app.json、分包方案、导入与真机预览教程、测试报告。\n\n请直接开始编写代码，完成开发、运行、测试与交付，不要只给设计方案。"}
+function render(){
+ stopStage();
+ const app=$("#app");
+ let body=headerHTML();
+ if(state.tab==="home")body+='<div class="page on">'+homeHTML()+"</div>";
+ else if(state.tab==="mine")body+='<div class="page on">'+mineHTML()+"</div>";
+ else if(state.tab==="generator")body+='<div class="page on">'+generatorHTML()+"</div>";
+ else body+='<div class="page on">'+listPageHTML(state.tab)+"</div>";
+ body+="<footer>微效工坊 MiniLab · 网页体验版<br>条目实现为原创代码，参考项目与许可证见各详情页</footer>";
+ app.innerHTML=body;
+ renderNav();bindPage();
+ if(state.tab==="home"&&!state.query&&state.catFilter==="all")startHot();
+ if(state.tab==="generator"){$("#promptOut").value=buildPrompt()}
+ window.scrollTo({top:0})}
+function renderNav(){
+ const nav=$("#nav");
+ const active=TABS.findIndex(t=>t[0]===state.tab);
+ nav.innerHTML='<span class="pill" id="navPill"></span>'+TABS.map(t=>'<button data-tab="'+t[0]+'" class="'+(state.tab===t[0]?"on":"")+'">'+t[2]+"<span>"+t[1]+"</span>"
+ +(t[0]==="mine"&&state.favs.size?'<span class="cnt">'+state.favs.size+"</span>":"")+"</button>").join("");
+ requestAnimationFrame(()=>{const btns=$$("#nav button");const pill=$("#navPill");if(!btns.length||!pill)return;
+  const i=active<0?0:active;const b=btns[i];pill.style.left=b.offsetLeft+"px";pill.style.width=b.offsetWidth+"px";pill.style.opacity=active<0?"0":"1"});
+ $$("#nav button").forEach(b=>b.onclick=()=>{state.tab=b.dataset.tab;render()})}
+function startHot(){
+ const cards=$$(".hot-card");if(!cards.length)return;
+ const layout=()=>{cards.forEach((c,i)=>{let d=i-state.hotIdx;const n=cards.length;if(d>n/2)d-=n;if(d<-n/2)d+=n;
+  c.style.transform="translateX(calc(-50% + "+(d*56)+"%)) rotateY("+(-d*26)+"deg) scale("+(d===0?1:.84)+")";
+  c.style.opacity=Math.abs(d)>1?"0":(d===0?"1":".42");c.style.visibility=Math.abs(d)>1?"hidden":"visible";c.setAttribute("aria-hidden",Math.abs(d)>1?"true":"false");c.tabIndex=Math.abs(d)>1?-1:0;c.style.zIndex=String(10-Math.abs(d));c.style.pointerEvents=Math.abs(d)>1?"none":"auto"});
+  $$("#hotDots i").forEach((d,i)=>d.classList.toggle("on",i===state.hotIdx))};
+ layout();
+ clearInterval(state.hotTimer);
+ if(!state.reduce)state.hotTimer=setInterval(()=>{state.hotIdx=(state.hotIdx+1)%cards.length;layout()},3400);
+ const box=$("#hotBox");let sx=null;
+ box.addEventListener("pointerdown",e=>sx=e.clientX);
+ box.addEventListener("pointerup",e=>{if(sx===null)return;const dx=e.clientX-sx;sx=null;
+  if(Math.abs(dx)>42){state.hotIdx=(state.hotIdx+(dx<0?1:-1)+cards.length)%cards.length;layout();clearInterval(state.hotTimer)}});
+ cards.forEach((c,i)=>c.addEventListener("click",e=>{if(i!==state.hotIdx){e.preventDefault();e.stopPropagation();state.hotIdx=i;layout();clearInterval(state.hotTimer)}},true));
+ $$("#hotDots i").forEach(d=>d.onclick=()=>{state.hotIdx=+d.dataset.dot;layout()})}
+function toggleFav(id){if(state.favs.has(id)){state.favs.delete(id);toast("已取消收藏")}else{state.favs.add(id);toast("♥ 已收藏「"+byId[id].name+"」")}
+ $$( '[data-fav="'+id+'"]').forEach(b=>{b.classList.toggle("on",state.favs.has(id));b.textContent=state.favs.has(id)?"♥":"♡"});renderNav()}
+function bindPage(){
+ const tb=$("#themeBtn");if(tb)tb.onclick=()=>setLight(!state.light);
+ $$("[data-open]").forEach(el=>{el.addEventListener("click",e=>{if(e.target.closest("[data-fav]"))return;openDetail(el.dataset.open)});
+  el.addEventListener("keydown",e=>{if(e.key==="Enter")openDetail(el.dataset.open)})});
+ $$("[data-fav]").forEach(b=>b.onclick=e=>{e.stopPropagation();toggleFav(b.dataset.fav)});
+ $$("[data-goto]").forEach(b=>b.onclick=()=>{state.tab=b.dataset.goto;render()});
+ $$("[data-cat]").forEach(b=>b.onclick=()=>{state.catFilter=b.dataset.cat;render();const s=$("#search");if(s&&state.query){s.focus();s.setSelectionRange(s.value.length,s.value.length)}});
+ const clear=$("[data-clear]");if(clear)clear.onclick=()=>{state.query="";state.catFilter="all";render()};
+ const search=$("#search");
+ if(search){let deb;search.addEventListener("input",()=>{clearTimeout(deb);deb=setTimeout(()=>{state.query=search.value;const pos=search.selectionStart;render();const s2=$("#search");if(s2){s2.focus();try{s2.setSelectionRange(pos,pos)}catch(e){}}},260)})}
+ $$("[data-sub]").forEach(b=>b.onclick=()=>{const[tab,cat]=b.dataset.sub.split(":");state.sub[tab]=cat;render()});
+ $$("[data-gen]").forEach(b=>b.onclick=()=>{const id=b.dataset.gen;state.genSel.has(id)?state.genSel.delete(id):state.genSel.add(id);
+  b.classList.toggle("on");b.querySelector(".ck").textContent=state.genSel.has(id)?"✓":"";
+  $("#promptOut").value=buildPrompt();$("#genCount").textContent=state.genSel.size});
+ $$("[data-set]").forEach(b=>b.onclick=()=>{const k=b.dataset.set;
+  if(k==="light")setLight(!state.light);else{state.reduce=!state.reduce;document.body.classList.toggle("reduce",state.reduce);b.classList.toggle("on",state.reduce);toast(state.reduce?"已降低动态效果":"已恢复完整动画")}});
+ const sr=$("#speedRange");if(sr)sr.addEventListener("input",()=>{state.speed=+sr.value;document.documentElement.style.setProperty("--speed",state.speed);$("#speedOut").textContent=state.speed.toFixed(1)+"x"});
+ $$("[data-act]").forEach(b=>b.onclick=()=>act(b.dataset.act))}
+function setLight(v){state.light=v;document.body.classList.toggle("light",v);toast(v?"☀️ 已切换浅色模式":"🌙 已切换深色模式");render()}
+function act(a){
+ if(a==="copyPrompt")copyText($("#promptOut").value,"📋 AI 提示词已复制，去粘贴给 AI 助手吧");
+ else if(a==="clearGen"){state.genSel.clear();render()}
+ else if(a==="clearRecent"){state.recent=[];render();toast("浏览历史已清空")}
+ else if(a==="licenses")openInfo("开源许可证说明","本平台条目为原创实现，设计思路参考以下开源项目（详情页标注来源）：\n\n• wechat-miniprogram/awesome-skyline（MIT）\n• wechat-miniprogram/miniprogram-demo（MIT）\n• Tencent/tdesign-miniprogram（MIT）\n• wechat-miniprogram/weui-miniprogram（MIT）\n• getaskclaw/aqua-weapp-ui（以仓库 LICENSE 为准）\n• wechat-miniprogram/threejs-miniprogram（MIT）\n• wechat-miniprogram/lottie-miniprogram（MIT）\n• ecomfe/echarts-for-weixin（Apache-2.0）\n• Tencent/tdesign-miniprogram-starter-retail（MIT）\n• ChrisChan13/wxml2canvas-2d（MIT）\n• trisliate/WX-Confetti（MIT）\n• TencentCloudBase/awesome-cloudbase-examples（MIT）\n\n复用代码时请保留对应项目的版权与许可证声明。");
+ else if(a==="about")openInfo("版本信息","微效工坊 MiniLab · 网页体验版 v1.0\n\n93 个条目：动效 30 / 3D 8 / 组件 25 / 工具 15 / 商业演示 15。\n\n同名微信原生小程序项目可导入微信开发者工具运行；网页版为即开即用的体验入口，收藏与设置在本次浏览内有效。")}
+function openInfo(title,text){
+ const sheet=$("#sheet");
+ sheet.innerHTML='<div class="grab"></div><div class="sheet-h"><div><h3>'+esc(title)+'</h3></div><button class="x glass" data-close aria-label="关闭">✕</button></div>'
+ +'<div class="blk glass"><p style="white-space:pre-line">'+esc(text)+'</p></div><div class="actions"><button class="btn" data-close>知道了</button></div>';
+ showSheet()}
+function showSheet(){$("#sheetBg").classList.add("on");$("#sheet").classList.add("on");document.body.style.overflow="hidden";
+ $$("#sheet [data-close]").forEach(b=>b.onclick=closeSheet)}
+function closeSheet(){stopStage();$("#sheetBg").classList.remove("on");$("#sheet").classList.remove("on");document.body.style.overflow="";state.detail=null;renderNav()}
+$("#sheetBg").addEventListener("click",closeSheet);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
+/* ---------- detail sheet ---------- */
+let stageCleanup=[];
+function stopStage(){stageCleanup.forEach(f=>{try{f()}catch(e){}});stageCleanup=[]}
+function onCleanup(f){stageCleanup.push(f)}
+function openDetail(id){
+ const it=byId[id];if(!it)return;
+ state.detail=it;state.codeTab="wxml";
+ state.params={speed:1,radius:22,opacity:90,hue:it.hue};
+ state.recent=[id,...state.recent.filter(x=>x!==id)].slice(0,24);
+ const sheet=$("#sheet");
+ sheet.innerHTML='<div class="grab"></div>'
+ +'<div class="sheet-h"><div><span class="tag">'+CATS[it.cat].name+'</span>'+(it.hot?' <span class="tag o">热门</span>':"")+(it.isNew?' <span class="tag g">NEW</span>':"")
+ +"<h3>"+esc(it.name)+"</h3><p>"+esc(it.desc)+"</p></div>"
+ +'<button class="x glass" data-close aria-label="关闭">✕</button></div>'
+ +'<div class="stage" id="stage" style="--sh:'+it.hue+'"></div>'
+ +'<div class="params glass"><h4>🎚 参数调节（预览与代码同步）</h4>'
+ +prow("speed","动画速度",0.4,2,0.1,"x")+prow("radius","圆角",0,40,1,"px")+prow("opacity","不透明度",30,100,1,"%")+prow("hue","主色相",0,360,1,"°")
+ +'<div class="row" style="margin-top:12px"><button class="btn sm" id="replayBtn">↻ 重新播放</button><button class="btn sm ghost" id="resetBtn">恢复默认</button></div></div>'
+ +'<div class="blk glass"><h4>功能说明</h4>'
+ +'<div class="kv"><b>适用场景</b><span>'+esc(it.scene)+'</span></div>'
+ +'<div class="kv"><b>技术实现</b><span>'+esc(it.tech)+'</span></div>'
+ +'<div class="kv"><b>参考来源</b><span>github.com/'+esc(it.source)+'</span></div>'
+ +'<div class="kv"><b>许可证</b><span>'+esc(it.license)+'（复用请保留声明）</span></div>'
+ +'<div class="kv"><b>使用方法</b><span>复制下方 WXML / WXSS / JS 到小程序页面，或复制 AI 提示词让 AI 助手按当前参数生成。</span></div></div>'
+ +'<div class="blk glass"><h4>组件源码（小程序版）</h4><div class="codetabs">'
+ +["wxml","wxss","js","json"].map(t=>'<button data-code="'+t+'" class="'+(t==="wxml"?"on":"")+'">'+t.toUpperCase()+"</button>").join("")
+ +'</div><pre class="code" id="codeOut"></pre></div>'
+ +'<div class="actions"><button class="btn" id="copyCode">📋 复制代码</button><button class="btn ghost" id="copyPromptOne">🤖 复制 AI 提示词</button></div>'
+ +'<div class="actions"><button class="btn ghost" id="favBtn"></button><button class="btn ghost" id="genBtn"></button></div>';
+ showSheet();sheet.scrollTop=0;
+ const updFav=()=>{$("#favBtn").textContent=state.favs.has(id)?"♥ 已收藏（点击取消）":"♡ 收藏这个效果"};
+ const updGen=()=>{$("#genBtn").textContent=state.genSel.has(id)?"✓ 已加入 AI 组合":"＋ 加入 AI 组合"};
+ updFav();updGen();
+ $("#favBtn").onclick=()=>{toggleFav(id);updFav()};
+ $("#genBtn").onclick=()=>{state.genSel.has(id)?state.genSel.delete(id):state.genSel.add(id);updGen();toast(state.genSel.has(id)?"已加入组合，去「我的 → 组件组合」生成提示词":"已移出组合")};
+ $$("#sheet [data-code]").forEach(b=>b.onclick=()=>{state.codeTab=b.dataset.code;$$("#sheet [data-code]").forEach(x=>x.classList.toggle("on",x===b));renderCode()});
+ $$("#sheet input[type=range]").forEach(r=>r.addEventListener("input",()=>{
+  state.params[r.dataset.p]=+r.value;
+  r.parentElement.querySelector("output").textContent=fmtParam(r.dataset.p,+r.value);
+  applyParams();renderCode()}));
+ $("#replayBtn").onclick=()=>mountStage(it);
+ $("#resetBtn").onclick=()=>{state.params={speed:1,radius:22,opacity:90,hue:it.hue};
+  $$("#sheet input[type=range]").forEach(r=>{r.value=state.params[r.dataset.p];r.parentElement.querySelector("output").textContent=fmtParam(r.dataset.p,state.params[r.dataset.p])});
+  applyParams();renderCode();mountStage(it);toast("已恢复默认参数")};
+ $("#copyCode").onclick=()=>copyText(genCode(it,state.codeTab),"📋 "+state.codeTab.toUpperCase()+" 代码已复制");
+ $("#copyPromptOne").onclick=()=>copyText(onePrompt(it),"🤖 AI 提示词已复制");
+ applyParams();renderCode();mountStage(it)}
+function prow(p,label,min,max,step,unit){return '<div class="prow"><label>'+label+'</label><input type="range" data-p="'+p+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+state.params[p]+'" aria-label="'+label+'"><output>'+fmtParam(p,state.params[p])+"</output></div>"}
+function fmtParam(p,v){return p==="speed"?v.toFixed(1)+"x":p==="radius"?v+"px":p==="opacity"?v+"%":v+"°"}
+function applyParams(){const st=$("#stage");if(!st)return;st.style.setProperty("--sh",state.params.hue);st.style.opacity=state.params.opacity/100;st.style.borderRadius=state.params.radius+"px"}
+function renderCode(){const el=$("#codeOut");if(el&&state.detail)el.textContent=genCode(state.detail,state.codeTab)}
+function onePrompt(it){const p=state.params;
+ return "请在微信原生小程序中实现「"+it.name+"」效果："+it.desc+"。\n适用场景："+it.scene+"。\n技术思路："+it.tech+"。\n参数：动画速度 "+p.speed.toFixed(1)+"x、圆角 "+p.radius+"px、不透明度 "+p.opacity+"%、主色相 "+p.hue+"°（hsl("+p.hue+",85%,60%)）。\n视觉：液态玻璃风格（毛玻璃、高光描边、大圆角、弹簧动画），适配深浅色与底部安全区，支持降低动态效果。\n参考开源项目 github.com/"+it.source+"（"+it.license+"，保留声明）。\n请给出可直接粘贴的 WXML / WXSS / JS / JSON 完整代码，并说明使用方法。"}
+function genCode(it,tab){const p=state.params,id=it.id.replace(/-/g,"_");
+ const dur=(0.6/p.speed).toFixed(2);
+ if(tab==="wxml")return '<!-- '+it.name+'：'+it.desc+' -->\n<view class="ml-'+it.id+'" bindtap="onTap">\n  <view class="ml-'+it.id+'__inner">\n    <text class="ml-'+it.id+'__title">'+it.name+'</text>\n    <text class="ml-'+it.id+'__desc">'+it.desc+'</text>\n  </view>\n</view>';
+ if(tab==="wxss")return '/* '+it.name+' · 液态玻璃 */\n.ml-'+it.id+' {\n  border-radius: '+p.radius+'px;\n  padding: 32rpx;\n  background: linear-gradient(145deg,\n    hsla('+p.hue+',85%,65%,'+(p.opacity/100).toFixed(2)+'),\n    hsla('+((p.hue+55)%360)+',85%,55%,'+(p.opacity/140).toFixed(2)+'));\n  border: 1rpx solid rgba(255,255,255,.35);\n  backdrop-filter: blur(18px) saturate(1.5);\n  box-shadow: 0 18rpx 44rpx rgba(2,6,28,.35),\n    inset 0 1rpx 0 rgba(255,255,255,.4);\n  transition: transform '+dur+'s cubic-bezier(.34,1.8,.4,1);\n}\n.ml-'+it.id+':active { transform: scale(.96); }\n.ml-'+it.id+'__title { font-size: 34rpx; font-weight: 800; color: #fff; }\n.ml-'+it.id+'__desc { display:block; margin-top:8rpx; font-size: 25rpx; color: rgba(255,255,255,.82); }';
+ if(tab==="js")return '// '+it.name+'\n// 实现思路：'+it.tech+'\nPage({\n  data: { speed: '+p.speed.toFixed(1)+', radius: '+p.radius+', hue: '+p.hue+' },\n  onTap() {\n    // 在此触发「'+it.name+'」的交互逻辑\n    wx.vibrateShort({ type: "light" });\n  },\n  onUnload() {\n    // 离开页面时停止动画/渲染，释放资源\n    if (this._raf) cancelAnimationFrame(this._raf);\n  }\n});';
+ return '{\n  "navigationBarTitleText": "'+it.name+'",\n  "usingComponents": {}\n}'}
+/* ---------- stage helpers ---------- */
+function stageEl(){return $("#stage")}
+function hint(txt){return '<div class="hint">'+txt+"</div>"}
+function mountStage(it){stopStage();const st=stageEl();if(!st)return;st.innerHTML="";
+ const fn=STAGE[it.id]||stageGeneric;try{fn(st,it)}catch(e){st.innerHTML='<div class="big-num">✦</div><p>'+esc(it.desc)+"</p>"}applyParams()}
+function stageGeneric(st,it){st.innerHTML='<div style="font-size:56px" class="mp-bounce">'+(MP[it.id]?MP[it.id][0]:"✦")+'</div><b style="font-size:17px">'+esc(it.name)+'</b><p style="margin:0;color:var(--sub);font-size:13px;text-align:center;line-height:1.7">'+esc(it.desc)+"<br>"+esc(it.tech)+"</p>"}
+function canvasStage(st){const cv=document.createElement("canvas");cv.className="cv";st.appendChild(cv);
+ const fit=()=>{const r=st.getBoundingClientRect();cv.width=Math.max(280,r.width)*devicePixelRatio;cv.height=Math.max(220,r.height)*devicePixelRatio};
+ fit();const ctx=cv.getContext("2d");ctx.scale(devicePixelRatio,devicePixelRatio);
+ return{cv,ctx,w:()=>cv.width/devicePixelRatio,h:()=>cv.height/devicePixelRatio}}
+function rafLoop(draw){let alive=true,t0=performance.now();
+ const step=t=>{if(!alive)return;draw((t-t0)/1000);requestAnimationFrame(step)};
+ requestAnimationFrame(step);onCleanup(()=>alive=false)}
+function dragRotate(el,onMove){let sx=0,sy=0,drag=false;
+ el.style.touchAction="none";el.style.cursor="grab";
+ el.addEventListener("pointerdown",e=>{drag=true;sx=e.clientX;sy=e.clientY;el.setPointerCapture(e.pointerId)});
+ el.addEventListener("pointermove",e=>{if(!drag)return;onMove(e.clientX-sx,e.clientY-sy);sx=e.clientX;sy=e.clientY});
+ el.addEventListener("pointerup",()=>drag=false);el.addEventListener("pointercancel",()=>drag=false)}
+const HUE=()=>state.params.hue, SPD=()=>state.params.speed;
+/* ---------- effects stages ---------- */
+const STAGE={};
+STAGE["zoom-card"]=st=>{st.innerHTML='<button class="glass press" id="zc" style="width:min(300px,86%);padding:22px;text-align:left;transition:transform .6s cubic-bezier(.34,1.7,.4,1)"><span class="tag">商品卡</span><h4 style="margin:10px 0 4px;font-size:18px">液态玻璃耳机</h4><p style="margin:0;color:var(--sub);font-size:12.5px">点击我放大进入详情，再点收回</p><b style="display:block;margin-top:12px;font-size:19px">¥899</b></button>'+hint("点击卡片体验放大转场");
+ let big=false;$("#zc").onclick=e=>{big=!big;e.currentTarget.style.transform=big?"scale(1.14)":"scale(1)";e.currentTarget.style.zIndex=2}};
+STAGE["carousel-3d"]=st=>{const items=[["🌊","海岛之旅"],["🏔","雪山营地"],["🌆","城市夜景"],["🌸","樱花季"],["🏜","沙漠星空"]];
+ st.innerHTML='<div id="c3" style="position:relative;width:100%;height:170px;perspective:900px;touch-action:none">'
+ +items.map((x,i)=>'<div class="glass" data-i="'+i+'" style="position:absolute;left:50%;top:6px;width:150px;height:158px;margin-left:-75px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;transition:transform .55s cubic-bezier(.3,1.3,.4,1),opacity .4s"><span style="font-size:44px">'+x[0]+'</span><b>'+x[1]+"</b></div>").join("")
+ +'</div><div class="row"><button class="btn sm ghost" id="cPrev">‹ 上一张</button><button class="btn sm" id="cNext">下一张 ›</button></div>'+hint("左右拖动或点按钮切换");
+ let idx=0;const cards=$$("#c3 > div");
+ const layout=()=>cards.forEach((c,i)=>{let d=i-idx;if(d>2)d-=5;if(d<-2)d+=5;
+  c.style.transform="translateX("+(d*108)+"px) rotateY("+(-d*34)+"deg) scale("+(d===0?1:.8)+")";c.style.opacity=Math.abs(d)>2?"0":(d===0?"1":".5");c.style.zIndex=10-Math.abs(d)});
+ layout();$("#cNext").onclick=()=>{idx=(idx+1)%5;layout()};$("#cPrev").onclick=()=>{idx=(idx+4)%5;layout()};
+ let sx=null;const box=$("#c3");box.addEventListener("pointerdown",e=>sx=e.clientX);
+ box.addEventListener("pointerup",e=>{if(sx===null)return;const dx=e.clientX-sx;sx=null;if(Math.abs(dx)>36){idx=(idx+(dx<0?1:4))%5;layout()}})};
+STAGE["stack-cards"]=st=>{const data=[["🎧","降噪耳机","¥899"],["⌚","智能手表","¥1,299"],["📷","复古相机","¥2,499"],["🎮","游戏手柄","¥399"]];
+ st.innerHTML='<div id="stk" style="position:relative;width:210px;height:190px"></div><button class="btn sm" id="stkBtn">滑走一张</button>'+hint("点击按钮或拖动顶层卡片");
+ let order=[0,1,2,3];const box=$("#stk");
+ const draw=()=>{box.innerHTML=order.map((di,pos)=>{const d=data[di];
+  return '<div class="glass" data-pos="'+pos+'" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;transform:translateY('+(pos*9)+'px) rotate('+((pos-1)*2.4)+'deg) scale('+(1-pos*.045)+');z-index:'+(10-pos)+';transition:all .5s cubic-bezier(.3,1.3,.4,1);touch-action:none"><span style="font-size:46px">'+d[0]+"</span><b>"+d[1]+"</b><span style='color:var(--sub)'>"+d[2]+"</span></div>"}).join("");
+  const top=box.querySelector('[data-pos="0"]');let sx=null;
+  top.addEventListener("pointerdown",e=>sx=e.clientX);
+  top.addEventListener("pointermove",e=>{if(sx!==null)top.style.transform="translateX("+(e.clientX-sx)+"px) rotate("+((e.clientX-sx)/14)+"deg)"});
+  top.addEventListener("pointerup",e=>{if(sx!==null&&Math.abs(e.clientX-sx)>70)next();else draw();sx=null})};
+ const next=()=>{order.push(order.shift());draw()};
+ draw();$("#stkBtn").onclick=next};
+STAGE["swipe-cards"]=st=>{const pages=[["👋","欢迎来到 MiniLab"],["✦","30 种交互动效"],["🧪","选效果，生成提示词"]];
+ st.innerHTML='<div id="sw" class="glass" style="width:min(320px,88%);height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;touch-action:none;transition:transform .45s cubic-bezier(.3,1.3,.4,1)"></div><div class="dots" id="swDots"></div>'+hint("左右滑动卡片切换");
+ let i=0;const el=$("#sw");
+ const draw=()=>{el.innerHTML='<span style="font-size:46px">'+pages[i][0]+"</span><b>"+pages[i][1]+"</b>";
+  $("#swDots").innerHTML=pages.map((_,j)=>'<i class="'+(j===i?"on":"")+'"></i>').join("")};
+ draw();let sx=null;
+ el.addEventListener("pointerdown",e=>sx=e.clientX);
+ el.addEventListener("pointermove",e=>{if(sx!==null)el.style.transform="translateX("+((e.clientX-sx)*.55)+"px)"});
+ el.addEventListener("pointerup",e=>{if(sx===null)return;const dx=e.clientX-sx;sx=null;el.style.transform="";
+  if(dx<-44)i=Math.min(2,i+1);else if(dx>44)i=Math.max(0,i-1);draw()})};
+STAGE["book-flip"]=st=>{st.innerHTML='<div id="book" style="position:relative;width:230px;height:170px;perspective:1000px;cursor:pointer">'
+ +'<div class="glass" style="position:absolute;inset:0;display:grid;place-items:center;font-size:15px;font-weight:800">第二页 · 新篇章 🌅</div>'
+ +'<div id="page1" class="glass" style="position:absolute;inset:0;display:grid;place-items:center;font-size:15px;font-weight:800;transform-origin:left center;transition:transform .9s cubic-bezier(.4,.1,.3,1);backface-visibility:hidden">第一页 · 点我翻页 📖</div></div>'+hint("点击书页翻页 / 合上");
+ let open=false;$("#book").onclick=()=>{open=!open;$("#page1").style.transform=open?"rotateY(-168deg)":"rotateY(0)"}};
+function particleCanvas(st,mode){const{ctx,w,h}=canvasStage(st);st.insertAdjacentHTML("beforeend",hint(mode==="meteor"?"流星随机划过，点击屏幕再来一颗":"粒子缓慢漂移闪烁"));
+ const N=mode==="stars"?130:90;const ps=Array.from({length:N},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.8+.4,p:Math.random()*6.28,s:Math.random()*.5+.15}));
+ let meteors=[];
+ const spawn=()=>meteors.push({x:Math.random()*.7+.25,y:Math.random()*.3,vx:-(Math.random()*.25+.3),vy:Math.random()*.18+.22,life:1});
+ if(mode==="meteor"){spawn();const iv=setInterval(spawn,1600);onCleanup(()=>clearInterval(iv));
+  st.addEventListener("pointerdown",spawn)}
+ rafLoop(t=>{ctx.clearRect(0,0,w(),h());
+  ps.forEach(p=>{const tw=.45+.55*Math.abs(Math.sin(t*p.s*SPD()+p.p));
+   ctx.beginPath();ctx.arc(p.x*w(),((p.y+t*.004*p.s*SPD())%1)*h(),p.r,0,6.29);
+   ctx.fillStyle="hsla("+HUE()+",90%,85%,"+tw+")";ctx.fill()});
+  meteors=meteors.filter(m=>m.life>0);
+  meteors.forEach(m=>{m.x+=m.vx*.016*SPD();m.y+=m.vy*.016*SPD();m.life-=.011;
+   const x=m.x*w(),y=m.y*h(),tx=x-m.vx*260,ty=y-m.vy*260;
+   const g=ctx.createLinearGradient(x,y,tx,ty);g.addColorStop(0,"rgba(255,255,255,"+Math.max(m.life,0)+")");g.addColorStop(1,"rgba(140,180,255,0)");
+   ctx.strokeStyle=g;ctx.lineWidth=2.4;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(tx,ty);ctx.stroke()})})}
+STAGE["particle-stars"]=st=>particleCanvas(st,"stars");
+STAGE["meteor"]=st=>particleCanvas(st,"meteor");
+STAGE["ripple"]=st=>{st.innerHTML='<button class="btn" id="rp" style="position:relative;overflow:hidden;padding:18px 44px;font-size:16px">点我看水波纹</button><div class="glass" id="rp2" style="position:relative;overflow:hidden;width:min(320px,88%);padding:20px;text-align:center;cursor:pointer">列表项也可以有波纹，点这里</div>'+hint("点击任意位置扩散波纹");
+ const add=el=>el.addEventListener("pointerdown",e=>{const r=el.getBoundingClientRect();const d=Math.max(r.width,r.height)*2.1;
+  const s=document.createElement("span");s.style.cssText="position:absolute;border-radius:50%;pointer-events:none;background:hsla("+HUE()+",90%,75%,.45);width:"+d+"px;height:"+d+"px;left:"+(e.clientX-r.left-d/2)+"px;top:"+(e.clientY-r.top-d/2)+"px;transform:scale(0);transition:transform .65s ease-out,opacity .65s";
+  el.appendChild(s);requestAnimationFrame(()=>{s.style.transform="scale(1)";s.style.opacity="0"});setTimeout(()=>s.remove(),700)});
+ add($("#rp"));add($("#rp2"))};
+STAGE["heart-like"]=st=>{st.innerHTML='<div style="position:relative"><button id="heart" style="font-size:74px;line-height:1;color:#8fa8d8;transition:transform .45s cubic-bezier(.34,2.4,.4,1),color .25s;padding:10px" aria-label="点赞">♥</button><span id="burst" style="position:absolute;inset:0;pointer-events:none"></span></div><b id="likeCnt">128 人喜欢</b>'+hint("点击爱心点赞");
+ let liked=false,cnt=128;$("#heart").onclick=e=>{liked=!liked;cnt+=liked?1:-1;
+  const h=e.currentTarget;h.style.color=liked?"#ff4d6d":"#8fa8d8";h.style.transform="scale(1.35)";setTimeout(()=>h.style.transform="scale(1)",180);
+  $("#likeCnt").textContent=cnt+" 人喜欢";
+  if(liked)for(let i=0;i<10;i++){const s=document.createElement("span");s.textContent="♥";
+   s.style.cssText="position:absolute;left:50%;top:45%;color:#ff7a90;font-size:"+(11+Math.random()*12)+"px;transition:all .8s cubic-bezier(.2,.8,.4,1)";
+   $("#burst").appendChild(s);const a=Math.random()*6.28,d=52+Math.random()*44;
+   requestAnimationFrame(()=>{s.style.transform="translate("+(Math.cos(a)*d-8)+"px,"+(Math.sin(a)*d-26)+"px) scale(.4)";s.style.opacity="0"});
+   setTimeout(()=>s.remove(),850)}}};
+STAGE["confetti"]=st=>{const{ctx,w,h}=canvasStage(st);
+ st.insertAdjacentHTML("beforeend",'<button class="btn" id="cfBtn" style="position:relative;z-index:2">🎉 放彩纸</button>'+hint("点击按钮喷洒彩纸"));
+ let parts=[];
+ const boom=()=>{for(let i=0;i<130;i++)parts.push({x:w()/2,y:h()*.72,vx:(Math.random()-.5)*9,vy:-(Math.random()*8+5),s:Math.random()*7+4,r:Math.random()*6.28,vr:(Math.random()-.5)*.3,c:"hsl("+(Math.random()*360)+",90%,65%)",life:1})};
+ boom();$("#cfBtn").onclick=boom;
+ rafLoop(()=>{ctx.clearRect(0,0,w(),h());parts=parts.filter(p=>p.life>0&&p.y<h()+24);
+  parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.22;p.vx*=.99;p.r+=p.vr;p.life-=.006;
+   ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.globalAlpha=Math.max(p.life,0);ctx.fillStyle=p.c;ctx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);ctx.restore()})})};
+STAGE["gradient-flow"]=st=>{st.innerHTML='<div id="gf" style="position:absolute;inset:0;background-size:300% 300%"></div><b style="position:relative;font-size:20px;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.4)">动态渐变流动中</b>'+hint("拖动下方「主色相」滑杆改变配色");
+ const el=$("#gf");rafLoop(t=>{const hue=HUE();
+  el.style.backgroundImage="linear-gradient(120deg,hsl("+hue+",85%,55%),hsl("+((hue+70)%360)+",85%,60%),hsl("+((hue+150)%360)+",85%,55%),hsl("+hue+",85%,55%))";
+  el.style.backgroundPosition=(50+50*Math.sin(t*.5*SPD()))+"% 50%"})};
+STAGE["parallax"]=st=>{st.innerHTML='<div id="px" style="width:100%;height:190px;overflow-y:auto;border-radius:16px;position:relative">'
+ +'<div id="pxImg" style="height:150px;display:grid;place-items:center;font-size:58px;background:linear-gradient(140deg,hsl('+HUE()+',85%,55%),hsl('+((HUE()+70)%360)+',85%,50%));border-radius:16px">🏔️</div>'
+ +'<div class="glass" style="margin:-26px 14px 14px;padding:16px;position:relative"><b>视差滚动卡片</b><p style="margin:6px 0 0;color:var(--sub);font-size:12.5px;line-height:1.7">在框内上下滚动：头图移动得比文字慢，产生纵深感。<br><br>继续滚动……<br><br>就到这里啦 🎉</p></div></div>'+hint("在框内滚动体验视差");
+ const box=$("#px");box.addEventListener("scroll",()=>{$("#pxImg").style.transform="translateY("+(box.scrollTop*.45)+"px)"})};
+STAGE["elastic-btn"]=st=>{st.innerHTML='<button class="btn" id="elBtn" style="padding:18px 46px;font-size:17px">果冻按钮 · 按住我</button><p style="margin:0;color:var(--sub);font-size:13px" id="elCnt">已点击 0 次</p>'+hint("按下压缩、松开弹性回弹");
+ let n=0;const b=$("#elBtn");
+ b.addEventListener("pointerdown",()=>b.style.transform="scale(.86)");
+ const up=()=>{b.style.transform="scale(1.08)";setTimeout(()=>b.style.transform="",160)};
+ b.addEventListener("pointerup",up);b.addEventListener("pointerleave",()=>b.style.transform="");
+ b.onclick=()=>{$("#elCnt").textContent="已点击 "+(++n)+" 次"}};
+STAGE["count-up"]=st=>{st.innerHTML='<div class="big-num" id="cu">0</div><p style="margin:0;color:var(--sub)">累计体验人次</p><button class="btn sm" id="cuBtn">↻ 重新滚动</button>';
+ const run=()=>{const target=128640,t0=performance.now(),dur=1800/SPD();
+  const step=t=>{const k=Math.min((t-t0)/dur,1);const e=1-Math.pow(1-k,3);
+   const el=$("#cu");if(!el)return;el.textContent=Math.round(target*e).toLocaleString();
+   if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)};
+ run();$("#cuBtn").onclick=run};
+STAGE["skeleton"]=st=>{st.innerHTML='<div id="sk" style="width:min(340px,92%)"></div><button class="btn sm" id="skBtn">模拟加载</button>'+hint("骨架流光 → 内容淡入");
+ const skel='<div style="display:flex;gap:12px;align-items:center"><div class="skb" style="width:52px;height:52px;border-radius:16px"></div><div style="flex:1"><div class="skb" style="height:15px;border-radius:7px;width:62%"></div><div class="skb" style="height:12px;border-radius:6px;width:88%;margin-top:9px"></div></div></div>'
+ +'<div class="skb" style="height:96px;border-radius:16px;margin-top:14px"></div><style>.skb{background:linear-gradient(100deg,rgba(160,180,230,.22) 40%,rgba(255,255,255,.5) 50%,rgba(160,180,230,.22) 60%);background-size:220% 100%;animation:skmove 1.25s linear infinite}@keyframes skmove{from{background-position:130% 0}to{background-position:-90% 0}}</style>';
+ const real='<div style="display:flex;gap:12px;align-items:center;animation:rise .5s both"><div style="width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:26px;background:linear-gradient(140deg,var(--acc),var(--acc2))">🧪</div><div><b>MiniLab 上线啦</b><p style="margin:3px 0 0;color:var(--sub);font-size:12.5px">93 个条目全部可以真实体验</p></div></div><div class="glass" style="padding:16px;margin-top:14px;animation:rise .5s .1s both">内容加载完成 ✅ 这就是骨架屏的完整闭环。</div>';
+ const run=()=>{$("#sk").innerHTML=skel;setTimeout(()=>{const el=$("#sk");if(el)el.innerHTML=real},1900/SPD())};
+ run();$("#skBtn").onclick=run};
+STAGE["ring-progress"]=st=>{st.innerHTML='<div style="position:relative;width:150px;height:150px"><svg width="150" height="150" viewBox="0 0 150 150"><circle cx="75" cy="75" r="64" fill="none" stroke="rgba(160,180,230,.25)" stroke-width="13"/><circle id="ringC" cx="75" cy="75" r="64" fill="none" stroke="url(#rg)" stroke-width="13" stroke-linecap="round" stroke-dasharray="402" stroke-dashoffset="402" transform="rotate(-90 75 75)"/><defs><linearGradient id="rg"><stop offset="0" stop-color="#5ea8ff"/><stop offset="1" stop-color="#3ee6c4"/></linearGradient></defs></svg><div class="big-num" id="ringN" style="position:absolute;inset:0;display:grid;place-items:center;font-size:34px">0%</div></div><button class="btn sm" id="ringBtn">↻ 重新播放</button>';
+ const run=()=>{const t0=performance.now(),dur=1700/SPD();
+  const step=t=>{const k=Math.min((t-t0)/dur,1),e=1-Math.pow(1-k,3);
+   const c=$("#ringC"),n=$("#ringN");if(!c)return;
+   c.style.strokeDashoffset=String(402*(1-e*.86));n.textContent=Math.round(e*86)+"%";
+   if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)};
+ run();$("#ringBtn").onclick=run};
+STAGE["dynamic-logo"]=st=>{st.innerHTML='<div style="position:relative;width:120px;height:120px;display:grid;place-items:center"><div style="position:absolute;inset:0;border-radius:36px;border:2px dashed hsla('+HUE()+',90%,75%,.7);animation:spin '+(7/SPD())+'s linear infinite"></div><div class="logo" style="width:82px;height:82px;border-radius:26px">'+ICONS.flask.replace('viewBox','width="44" height="44" viewBox')+'</div></div><b style="font-size:18px">MiniLab</b><p style="margin:0;color:var(--sub);font-size:12.5px">光晕呼吸 + 旋转环 + 弹性入场</p>'};
+STAGE["typewriter"]=st=>{st.innerHTML='<div style="font-size:clamp(19px,5vw,26px);font-weight:900;min-height:40px;text-align:center"><span id="tw"></span><span id="twCur" style="color:var(--acc3)">▌</span></div><button class="btn sm ghost" id="twBtn">换一句</button>';
+ const lines=["把喜欢的效果，先体验再复用 ✨","93 个条目，全部真实可交互 🧪","选好组合，一键生成 AI 提示词 🤖"];
+ let li=0,timer=null;
+ const type=()=>{clearInterval(timer);const s=lines[li];let i=0;$("#tw").textContent="";
+  timer=setInterval(()=>{const el=$("#tw");if(!el){clearInterval(timer);return}
+   el.textContent=s.slice(0,++i);if(i>=s.length)clearInterval(timer)},95/SPD())};
+ type();onCleanup(()=>clearInterval(timer));
+ const blink=setInterval(()=>{const c=$("#twCur");if(c)c.style.opacity=c.style.opacity==="0"?"1":"0"},480);onCleanup(()=>clearInterval(blink));
+ $("#twBtn").onclick=()=>{li=(li+1)%lines.length;type()}};
+STAGE["wave-bg"]=st=>{const{ctx,w,h}=canvasStage(st);st.insertAdjacentHTML("beforeend",'<b style="position:relative;z-index:2;font-size:19px">波浪背景</b>'+hint("三层波浪差速流动"));
+ rafLoop(t=>{ctx.clearRect(0,0,w(),h());
+  [[.62,.5,1],[.7,.38,1.6],[.78,.28,2.3]].forEach((L,li)=>{
+   ctx.beginPath();ctx.moveTo(0,h());
+   for(let x=0;x<=w();x+=6){const y=h()*L[0]+Math.sin(x*.014+t*L[2]*SPD()+li*1.7)*13+Math.sin(x*.03-t*L[2]*SPD())*5;ctx.lineTo(x,y)}
+   ctx.lineTo(w(),h());ctx.closePath();
+   ctx.fillStyle="hsla("+((HUE()+li*26)%360)+",88%,60%,"+L[1]+")";ctx.fill()})})};
+STAGE["spin-loader"]=st=>{st.innerHTML='<div class="row" style="gap:26px"><div class="mp-ring" style="width:52px;height:52px"></div><div style="display:flex;gap:7px">'+[0,1,2].map(i=>'<i style="width:13px;height:13px;border-radius:50%;background:var(--acc);animation:bounce 1s '+(i*.16)+'s ease-in-out infinite"></i>').join("")+'</div><div style="font-size:34px" class="mp-spin">✦</div></div><p style="margin:0;color:var(--sub);font-size:13px">三种加载动画：环形 / 弹跳点 / 旋转星</p><button class="btn sm" id="ldBtn">模拟请求</button><p id="ldOut" style="margin:0;font-size:13px;min-height:20px"></p>';
+ $("#ldBtn").onclick=()=>{$("#ldOut").textContent="加载中…";setTimeout(()=>{const el=$("#ldOut");if(el)el.textContent="✅ 请求完成（演示）"},1500/SPD())}};
+STAGE["swipe-delete"]=st=>{let rows=[["📩","系统通知","你的收藏有更新"],["🎁","活动提醒","签到领积分"],["💬","新消息","小伙伴发来一条消息"]];
+ const draw=()=>{st.innerHTML='<div style="width:min(340px,94%);display:flex;flex-direction:column;gap:10px">'
+  +rows.map((r,i)=>'<div style="position:relative;border-radius:16px;overflow:hidden"><button data-del="'+i+'" style="position:absolute;right:0;top:0;bottom:0;width:82px;background:linear-gradient(120deg,#ff5c7a,#ff8a5c);color:#fff;font-weight:800">删除</button><div class="glass sd-row" data-i="'+i+'" style="position:relative;padding:15px 16px;display:flex;gap:12px;align-items:center;touch-action:pan-y;transition:transform .35s cubic-bezier(.3,1.3,.4,1)"><span style="font-size:23px">'+r[0]+"</span><span><b style='display:block;font-size:14px'>"+r[1]+"</b><span style='font-size:12px;color:var(--sub)'>"+r[2]+"</span></span></div></div>").join("")
+  +(rows.length?"":'<div class="empty glass" style="padding:26px"><p>全部删完啦 🎉</p></div>')
+  +'</div><button class="btn sm ghost" id="sdReset">恢复列表</button>'+hint("向左滑动任意一行露出删除");
+  $$(".sd-row").forEach(row=>{let sx=null;
+   row.addEventListener("pointerdown",e=>sx=e.clientX);
+   row.addEventListener("pointermove",e=>{if(sx!==null)row.style.transform="translateX("+Math.max(-82,Math.min(0,e.clientX-sx))+"px)"});
+   row.addEventListener("pointerup",e=>{if(sx===null)return;row.style.transform=(e.clientX-sx<-40)?"translateX(-82px)":"";sx=null})});
+  $$("[data-del]").forEach(b=>b.onclick=()=>{rows.splice(+b.dataset.del,1);draw();toast("已删除")});
+  $("#sdReset").onclick=()=>{rows=[["📩","系统通知","你的收藏有更新"],["🎁","活动提醒","签到领积分"],["💬","新消息","小伙伴发来一条消息"]];draw()}};
+ draw()};
+STAGE["fab-menu"]=st=>{st.innerHTML='<div style="position:relative;width:230px;height:190px"><div id="fabItems" style="position:absolute;right:14px;bottom:74px;display:flex;flex-direction:column;gap:10px;align-items:flex-end"></div><button class="btn" id="fab" style="position:absolute;right:8px;bottom:8px;width:58px;height:58px;border-radius:50%;font-size:26px;padding:0;transition:transform .45s cubic-bezier(.34,2,.4,1)">＋</button></div>'+hint("点击 ＋ 展开悬浮菜单");
+ const items=[["📷","拍照"],["🖼","相册"],["📍","位置"],["✏️","文字"]];let open=false;
+ $("#fab").onclick=()=>{open=!open;$("#fab").style.transform=open?"rotate(45deg)":"";
+  $("#fabItems").innerHTML=open?items.map((x,i)=>'<button class="glass press" data-fab="'+x[1]+'" style="padding:10px 16px;border-radius:999px;font-weight:700;font-size:13px;animation:rise .4s '+(i*.07)+'s both">'+x[0]+" "+x[1]+"</button>").join(""):"";
+  $$("[data-fab]").forEach(b=>b.onclick=()=>toast("已选择："+b.dataset.fab+"（演示）"))}};
+STAGE["half-sheet"]=st=>{st.innerHTML='<button class="btn" id="hsBtn">打开半屏弹窗</button><div id="hsBox" style="position:absolute;left:0;right:0;bottom:0;z-index:4;transform:translateY(110%);transition:transform .55s cubic-bezier(.32,1.3,.4,1)"><div class="glass" style="border-radius:24px 24px 0 0;padding:14px 18px 22px"><div class="grab"></div><b style="font-size:16px">选择分享方式</b><div class="row" style="margin-top:14px;justify-content:space-around">'+[["💬","微信"],["👥","朋友圈"],["🔗","复制链接"],["🖼","生成海报"]].map(x=>'<button data-hs="'+x[1]+'" style="display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:700;min-width:60px;min-height:60px"><span style="font-size:27px">'+x[0]+"</span>"+x[1]+"</button>").join("")+'</div><button class="btn ghost" id="hsClose" style="width:100%;margin-top:14px">取消</button></div></div>'+hint("半屏滑入，点取消收回");
+ $("#hsBtn").onclick=()=>$("#hsBox").style.transform="translateY(0)";
+ const close=()=>$("#hsBox").style.transform="translateY(110%)";
+ $("#hsClose").onclick=close;
+ $$("[data-hs]").forEach(b=>b.onclick=()=>{toast("已选择："+b.dataset.hs+"（演示）");close()})};
+STAGE["drawer-steps"]=st=>{const steps=[["第一段","摘要信息，轻轻上拉展开"],["第二段","详细内容与操作按钮"],["第三段","全部展开，可滚动查看更多"]];
+ st.innerHTML='<div style="width:min(340px,94%);height:200px;position:relative;border-radius:18px;overflow:hidden;background:linear-gradient(150deg,hsl('+HUE()+',80%,40%/.6),hsl('+((HUE()+60)%360)+',80%,30%/.5))"><div style="padding:18px;font-size:30px">🗺️ 附近的好去处</div><div id="dr" class="glass" style="position:absolute;left:0;right:0;bottom:0;border-radius:20px 20px 0 0;padding:8px 18px 18px;transition:height .55s cubic-bezier(.32,1.25,.4,1);height:64px;cursor:pointer"><div class="grab"></div><b id="drT"></b><p id="drP" style="margin:6px 0 0;color:var(--sub);font-size:12.5px;line-height:1.65"></p></div></div>'+hint("点击抽屉在三段高度间切换");
+ let lv=0;const draw=()=>{$("#dr").style.height=[64,128,196][lv]+"px";$("#drT").textContent=steps[lv][0]+"（"+(lv+1)+"/3）";$("#drP").textContent=steps[lv][1]};
+ draw();$("#dr").onclick=()=>{lv=(lv+1)%3;draw()}};
+STAGE["stagger-in"]=st=>{const items=[["✦","动效"],["◍","3D"],["▦","组件"],["⚒","工具"],["⬢","商业"],["🧪","生成器"]];
+ const draw=()=>{st.innerHTML='<div style="display:grid;grid-template-columns:repeat(3,86px);gap:12px">'
+  +items.map((x,i)=>'<div class="glass" style="padding:16px 0;text-align:center;animation:rise .55s '+(i*.11/SPD())+'s cubic-bezier(.3,1.4,.4,1) both"><div style="font-size:26px">'+x[0]+"</div><b style='font-size:13px'>"+x[1]+"</b></div>").join("")
+  +'</div><button class="btn sm" id="stBtn">↻ 重新入场</button>';$("#stBtn").onclick=draw};
+ draw()};
+STAGE["sticky-search"]=st=>{st.innerHTML='<div id="ssBox" style="width:min(340px,94%);height:210px;overflow-y:auto;border-radius:18px;position:relative"><div style="padding:20px 16px 8px"><b style="font-size:19px">发现好物</b><p style="margin:4px 0 0;color:var(--sub);font-size:12px">向下滚动，搜索框会吸附在顶部</p></div><div id="ssBar" class="searchbar glass" style="margin:8px 12px;position:sticky;top:8px;z-index:3">'+ICONS.search+'<input placeholder="搜索商品…" aria-label="搜索商品"></div>'
+ +Array.from({length:8},(_,i)=>'<div class="glass" style="margin:10px 12px;padding:15px">商品条目 '+(i+1)+" · ¥"+(49+i*30)+"</div>").join("")+"</div>"+hint("在框内滚动看搜索框吸附")};
+STAGE["image-zoom"]=st=>{st.innerHTML='<button id="iz" class="glass" style="width:min(300px,88%);height:170px;font-size:64px;display:grid;place-items:center;background:linear-gradient(140deg,hsl('+HUE()+',85%,55%/.6),hsl('+((HUE()+70)%360)+',85%,50%/.5));transition:all .55s cubic-bezier(.3,1.3,.4,1)" aria-label="放大图片">🌅</button>'+hint("点击图片全屏放大，再点收回");
+ let big=false;$("#iz").onclick=e=>{big=!big;const el=e.currentTarget;
+  el.style.width=big?"100%":"min(300px,88%)";el.style.height=big?"300px":"170px";el.style.fontSize=big?"110px":"64px"}};
+STAGE["linkage-list"]=st=>{const cats=[["🍜","美食",["拉面","寿司","火锅","烧烤"]],["🧋","饮品",["奶茶","咖啡","果汁","气泡水"]],["🍰","甜点",["蛋糕","布丁","冰淇淋","马卡龙"]],["🥗","轻食",["沙拉","三明治","酸奶碗","藜麦饭"]]];
+ st.innerHTML='<div style="display:flex;width:min(360px,96%);height:205px;border-radius:18px;overflow:hidden" class="glass"><div id="lkL" style="width:92px;flex:none;display:flex;flex-direction:column"></div><div id="lkR" style="flex:1;overflow-y:auto;padding:12px;scroll-behavior:smooth"></div></div>'+hint("点左侧分类，右侧平滑滚动定位");
+ $("#lkL").innerHTML=cats.map((c,i)=>'<button data-lk="'+i+'" style="flex:1;font-weight:800;font-size:13.5px;color:var(--sub);transition:all .3s">'+c[0]+" "+c[1]+"</button>").join("");
+ $("#lkR").innerHTML=cats.map((c,i)=>'<div data-sec="'+i+'"><b>'+c[0]+" "+c[1]+'</b>'+c[2].map(x=>'<div class="glass" style="padding:13px;margin:9px 0;font-size:13px">'+x+'<span style="float:right;color:var(--acc);font-weight:800">¥'+(12+Math.floor(Math.random()*30))+"</span></div>").join("")+"</div>").join("");
+ const setOn=i=>$$("[data-lk]").forEach((b,j)=>{b.style.background=j===i?"linear-gradient(120deg,var(--acc),var(--acc2))":"";b.style.color=j===i?"#fff":"var(--sub)"});
+ setOn(0);
+ $$("[data-lk]").forEach(b=>b.onclick=()=>{const i=+b.dataset.lk;setOn(i);
+  const sec=$('[data-sec="'+i+'"]'),box=$("#lkR");box.scrollTo({top:sec.offsetTop-box.offsetTop-6,behavior:"smooth"})});
+ $("#lkR").addEventListener("scroll",e=>{const box=e.target;let cur=0;
+  $$("[data-sec]").forEach((s,i)=>{if(s.offsetTop-box.offsetTop-40<=box.scrollTop)cur=i});setOn(cur)})};
+STAGE["waterfall"]=st=>{const items=[["🌸",110],["🏔",150],["🌊",92],["🌆",168],["🍜",120],["🎡",140],["🌵",98],["🦋",132]];
+ st.innerHTML='<div style="columns:2;column-gap:12px;width:min(340px,94%)">'
+ +items.map((x,i)=>'<div class="glass" style="break-inside:avoid;margin-bottom:12px;height:'+x[1]+'px;display:grid;place-items:center;font-size:40px;background:linear-gradient(150deg,hsl('+((HUE()+i*36)%360)+',85%,55%/.5),hsl('+((HUE()+i*36+60)%360)+',85%,50%/.35));animation:rise .5s '+(i*.07)+'s both">'+x[0]+"</div>").join("")
+ +"</div>"+hint("双列瀑布流，高度错落自动排布")};
+STAGE["drag-sort"]=st=>{let items=["🥇 第一名 · 粒子星空","🥈 第二名 · 3D轮播","🥉 第三名 · 彩纸庆祝","✦ 第四名 · 打字机","✦ 第五名 · 波浪背景"];
+ const draw=()=>{st.innerHTML='<div id="ds" style="width:min(340px,94%);display:flex;flex-direction:column;gap:10px">'
+  +items.map((x,i)=>'<div class="glass ds-item" draggable="true" data-i="'+i+'" style="padding:15px 16px;display:flex;align-items:center;gap:10px;cursor:grab;font-weight:700;font-size:14px"><span style="color:var(--faint)">⠿</span>'+x+"</div>").join("")
+  +'</div><div class="row"><button class="btn sm ghost" id="dsUp">↑ 上移选中</button></div>'+hint("拖动排序（桌面），或点选后上移（手机）");
+  let sel=0,dragI=null;
+  const mark=()=>$$(".ds-item").forEach((el,i)=>el.style.outline=i===sel?"2px solid var(--acc)":"");
+  mark();
+  $$(".ds-item").forEach(el=>{el.onclick=()=>{sel=+el.dataset.i;mark()};
+   el.addEventListener("dragstart",()=>dragI=+el.dataset.i);
+   el.addEventListener("dragover",e=>e.preventDefault());
+   el.addEventListener("drop",e=>{e.preventDefault();const to=+el.dataset.i;const[m]=items.splice(dragI,1);items.splice(to,0,m);sel=to;draw();toast("排序已更新")})});
+  $("#dsUp").onclick=()=>{if(sel>0){[items[sel-1],items[sel]]=[items[sel],items[sel-1]];sel--;draw()}}};
+ draw()};
+/* ---------- 3D stages (canvas projection, draggable) ---------- */
+function sphereStage(st,mode){const{ctx,w,h}=canvasStage(st);
+ st.insertAdjacentHTML("beforeend",hint("拖动旋转 · 松手后缓慢自转"));
+ const pts=[];const N=mode==="ball"?420:340;
+ for(let i=0;i<N;i++){const y=1-(i/(N-1))*2,r=Math.sqrt(1-y*y),th=i*2.39996;
+  pts.push({x:Math.cos(th)*r,y,z:Math.sin(th)*r,land:Math.random()<.42})}
+ let rx=.42,ry=0,vx=0,vy=.006;
+ dragRotate(st,(dx,dy)=>{ry+=dx*.008;rx+=dy*.008;rx=Math.max(-1.3,Math.min(1.3,rx));vy=dx*.0004});
+ rafLoop(t=>{ry+=vy*SPD()*(state.reduce?.2:1);ctx.clearRect(0,0,w(),h());
+  const cx=w()/2,cy=h()/2,R=Math.min(w(),h())*.36;
+  if(mode==="earth"){const g=ctx.createRadialGradient(cx-R*.4,cy-R*.4,R*.1,cx,cy,R);
+   g.addColorStop(0,"hsla(210,90%,60%,.85)");g.addColorStop(1,"hsla(230,90%,28%,.9)");
+   ctx.beginPath();ctx.arc(cx,cy,R,0,6.29);ctx.fillStyle=g;ctx.fill();
+   ctx.beginPath();ctx.arc(cx,cy,R+7,0,6.29);ctx.strokeStyle="hsla(200,95%,75%,.35)";ctx.lineWidth=5;ctx.stroke()}
+  const cosY=Math.cos(ry),sinY=Math.sin(ry),cosX=Math.cos(rx),sinX=Math.sin(rx);
+  const proj=pts.map(p=>{let x=p.x*cosY+p.z*sinY,z=-p.x*sinY+p.z*cosY,y=p.y;
+   let y2=y*cosX-z*sinX,z2=y*sinX+z*cosX;return{x:cx+x*R,y:cy+y2*R,z:z2,land:p.land}});
+  proj.sort((a,b)=>a.z-b.z).forEach(p=>{const s=(p.z+1)/2;
+   ctx.beginPath();ctx.arc(p.x,p.y,(mode==="ball"?1.1:1.5)+s*1.9,0,6.29);
+   ctx.fillStyle=mode==="earth"?(p.land?"hsla(150,80%,62%,"+(.25+s*.75)+")":"hsla(200,95%,82%,"+(.12+s*.5)+")")
+    :"hsla("+((HUE()+s*70)%360)+",92%,"+(55+s*30)+"%,"+(.2+s*.8)+")";
+   if(mode==="ball"){ctx.shadowColor="hsla("+HUE()+",95%,70%,.9)";ctx.shadowBlur=9*s}else ctx.shadowBlur=0;
+   ctx.fill()});ctx.shadowBlur=0})}
+STAGE["earth-3d"]=st=>sphereStage(st,"earth");
+STAGE["particle-ball"]=st=>sphereStage(st,"ball");
+STAGE["space-3d"]=st=>{const{ctx,w,h}=canvasStage(st);st.insertAdjacentHTML("beforeend",hint("拖动环视星空宇宙"));
+ const stars=Array.from({length:340},()=>({x:(Math.random()-.5)*2,y:(Math.random()-.5)*2,z:Math.random(),hue:200+Math.random()*90}));
+ let rx=0,ry=0;dragRotate(st,(dx,dy)=>{ry+=dx*.0035;rx+=dy*.0035});
+ rafLoop(t=>{ctx.clearRect(0,0,w(),h());const cx=w()/2,cy=h()/2;
+  stars.forEach(s=>{s.z-=.0016*SPD();if(s.z<=0.02){s.z=1;s.x=(Math.random()-.5)*2;s.y=(Math.random()-.5)*2}
+   const cosY=Math.cos(ry),sinY=Math.sin(ry);
+   const x=s.x*cosY+Math.sin(ry)*0,zz=s.z;
+   const px=cx+(s.x*cosY)*w()*.42/zz*.32,py=cy+(s.y+rx)*h()*.42/zz*.32;
+   if(px<-10||px>w()+10||py<-10||py>h()+10)return;
+   const r=Math.max(.4,(1-zz)*2.6);
+   ctx.beginPath();ctx.arc(px,py,r,0,6.29);
+   ctx.fillStyle="hsla("+s.hue+",92%,82%,"+(1-zz*.75)+")";ctx.fill()});
+  const g=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.min(w(),h())*.42);
+  g.addColorStop(0,"hsla(265,90%,65%,.20)");g.addColorStop(1,"hsla(265,90%,65%,0)");
+  ctx.fillStyle=g;ctx.fillRect(0,0,w(),h())})};
+STAGE["product-3d"]=st=>{st.innerHTML='<div id="p3" style="font-size:96px;cursor:grab;touch-action:none;filter:drop-shadow(0 22px 30px rgba(0,0,0,.4))">🎧</div><b>液态玻璃降噪耳机</b><span style="color:var(--acc3);font-weight:900;font-size:19px">¥899</span><button class="btn sm" id="p3Btn">加入购物车（演示）</button>'+hint("左右拖动旋转商品");
+ let ry=0;const el=$("#p3");
+ dragRotate(el,dx=>{ry+=dx*1.6;el.style.transform="perspective(700px) rotateY("+ry+"deg)"});
+ rafLoop(t=>{if(Math.abs(ry%360)<2)el.style.transform="perspective(700px) rotateY("+(Math.sin(t*.8*SPD())*26)+"deg) translateY("+(Math.sin(t*1.6*SPD())*7)+"px)"});
+ $("#p3Btn").onclick=()=>{addCart("液态玻璃降噪耳机",899,"🎧");toast("🛒 已加入购物车")}};
+STAGE["geometry-3d"]=st=>{const{ctx,w,h}=canvasStage(st);st.insertAdjacentHTML("beforeend",hint("拖动旋转几何模型"));
+ const V=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+ const E=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+ let rx=.6,ry=.7;dragRotate(st,(dx,dy)=>{ry+=dx*.01;rx+=dy*.01});
+ rafLoop(t=>{ry+=.004*SPD();ctx.clearRect(0,0,w(),h());
+  const cx=w()/2,cy=h()/2,R=Math.min(w(),h())*.27;
+  const cosY=Math.cos(ry),sinY=Math.sin(ry),cosX=Math.cos(rx),sinX=Math.sin(rx);
+  const P=V.map(v=>{let x=v[0]*cosY+v[2]*sinY,z=-v[0]*sinY+v[2]*cosY,y=v[1];
+   let y2=y*cosX-z*sinX;return[cx+x*R,cy+y2*R]});
+  ctx.lineWidth=2.4;ctx.lineCap="round";
+  E.forEach((e,i)=>{ctx.strokeStyle="hsla("+((HUE()+i*16)%360)+",92%,72%,.92)";
+   ctx.shadowColor="hsla("+HUE()+",95%,70%,.8)";ctx.shadowBlur=10;
+   ctx.beginPath();ctx.moveTo(P[e[0]][0],P[e[0]][1]);ctx.lineTo(P[e[1]][0],P[e[1]][1]);ctx.stroke()});
+  ctx.shadowBlur=0;P.forEach(p=>{ctx.beginPath();ctx.arc(p[0],p[1],4.4,0,6.29);ctx.fillStyle="#fff";ctx.fill()})})};
+STAGE["particle-text"]=st=>{const{ctx,w,h}=canvasStage(st);st.insertAdjacentHTML("beforeend",hint("粒子汇聚成文字 · 点击打散重聚"));
+ let targets=[],parts=[];
+ const build=()=>{const off=document.createElement("canvas");off.width=520;off.height=150;
+  const o=off.getContext("2d");o.font="900 96px 'Noto Sans SC',sans-serif";o.textAlign="center";o.textBaseline="middle";
+  o.fillText("MiniLab",260,78);const img=o.getImageData(0,0,520,150).data;targets=[];
+  for(let y=0;y<150;y+=5)for(let x=0;x<520;x+=5)if(img[(y*520+x)*4+3]>128)targets.push([x/520,y/150]);
+  parts=targets.map(t=>({x:Math.random(),y:Math.random(),tx:t[0],ty:t[1],vx:0,vy:0}))};
+ build();
+ st.addEventListener("pointerdown",()=>parts.forEach(p=>{p.x=Math.random();p.y=Math.random()}));
+ rafLoop(t=>{ctx.clearRect(0,0,w(),h());
+  parts.forEach((p,i)=>{p.x+=(p.tx-p.x)*.055*SPD();p.y+=(p.ty-p.y)*.055*SPD();
+   const jx=Math.sin(t*2+i)*.0016;
+   ctx.beginPath();ctx.arc((p.x+jx)*w(),(.24+p.y*.52)*h(),1.9,0,6.29);
+   ctx.fillStyle="hsla("+((HUE()+p.tx*80)%360)+",94%,76%,.95)";ctx.fill()})})};
+STAGE["light-lines"]=st=>{const{ctx,w,h}=canvasStage(st);st.insertAdjacentHTML("beforeend",hint("动态光线背景 · 移动指针扰动"));
+ let mx=.5,my=.5;st.addEventListener("pointermove",e=>{const r=st.getBoundingClientRect();mx=(e.clientX-r.left)/r.width;my=(e.clientY-r.top)/r.height});
+ rafLoop(t=>{ctx.clearRect(0,0,w(),h());
+  for(let i=0;i<7;i++){ctx.beginPath();
+   for(let x=0;x<=w();x+=7){const k=x/w();
+    const y=h()*(.18+i*.11)+Math.sin(k*5.2+t*(.9+i*.14)*SPD()+i*1.3)*26
+     +Math.exp(-Math.pow((k-mx)*3.4,2))*(my-.5)*130;
+    x===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}
+   ctx.strokeStyle="hsla("+((HUE()+i*24)%360)+",94%,72%,.75)";ctx.lineWidth=2.1;
+   ctx.shadowColor="hsla("+HUE()+",95%,70%,.85)";ctx.shadowBlur=11;ctx.stroke()}
+  ctx.shadowBlur=0})};
+STAGE["float-card-3d"]=st=>{st.innerHTML='<div id="fc" class="glass" style="width:min(300px,86%);padding:24px;will-change:transform;transform-style:preserve-3d"><span class="tag">3D 悬浮卡</span><h4 style="margin:11px 0 5px;font-size:19px">跟随指针倾斜</h4><p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">移动手指或鼠标，卡片按透视倾斜，光泽随角度流动。</p><b style="display:block;margin-top:14px;font-size:20px">¥ 1,299</b></div>'+hint("在卡片上移动指针");
+ const el=$("#fc");
+ st.addEventListener("pointermove",e=>{const r=el.getBoundingClientRect();
+  const dx=(e.clientX-r.left)/r.width-.5,dy=(e.clientY-r.top)/r.height-.5;
+  el.style.transform="perspective(760px) rotateY("+(dx*26)+"deg) rotateX("+(-dy*22)+"deg) translateY(-4px)"});
+ st.addEventListener("pointerleave",()=>el.style.transform="perspective(760px)")};
+/* ---------- components stages ---------- */
+STAGE["btn"]=st=>{st.innerHTML='<div class="row"><button class="btn" data-b="主要按钮">主要按钮</button><button class="btn ghost" data-b="次要按钮">次要按钮</button></div>'
+ +'<div class="row"><button class="btn sm" data-b="小按钮">小按钮</button><button class="btn" disabled>禁用状态</button><button class="btn" id="btnLoad">加载状态</button></div>'
+ +'<div class="row"><button class="btn" style="background:linear-gradient(120deg,#0aa98a,#3ee6c4);color:#04352b" data-b="成功按钮">✓ 成功</button><button class="btn" style="background:linear-gradient(120deg,#ff5c7a,#ff8a5c)" data-b="危险按钮">危险操作</button></div>'+hint("点击任意按钮看反馈");
+ $$("[data-b]").forEach(b=>b.onclick=()=>toast("点击了「"+b.dataset.b+"」"));
+ $("#btnLoad").onclick=e=>{const b=e.currentTarget;b.disabled=true;b.textContent="◌ 加载中…";
+  setTimeout(()=>{b.disabled=false;b.textContent="加载状态";toast("✅ 加载完成")},1400)}};
+STAGE["glass-card"]=st=>{st.innerHTML='<div class="glass" style="width:min(320px,90%);padding:22px"><div class="row" style="justify-content:space-between"><b>液态玻璃卡片</b><span class="tag g">PRO</span></div><p style="color:var(--sub);font-size:13px;line-height:1.7;margin:10px 0">毛玻璃模糊 + 高光描边 + 柔和投影，背景光晕透过卡片流动。</p><div class="row" style="justify-content:space-between"><span style="color:var(--faint);font-size:12px">余额</span><b style="font-size:21px">¥ 8,640</b></div></div>'+hint("拖动「主色相」滑杆，卡片氛围随之变化")};
+STAGE["search-box"]=st=>{const all=["粒子星空","3D轮播","购物车","二维码生成","奶茶点单","环形进度","液态玻璃","彩纸庆祝"];
+ st.innerHTML='<div style="width:min(340px,94%)"><div class="searchbar glass" style="margin:0">'+ICONS.search+'<input id="sbIn" placeholder="搜索效果…" aria-label="搜索效果"></div><div id="sbOut" style="margin-top:12px;display:flex;flex-direction:column;gap:8px"></div></div>'+hint("输入关键词实时过滤，含空状态");
+ const draw=q=>{const list=all.filter(x=>x.includes(q));
+  $("#sbOut").innerHTML=list.length?list.map(x=>'<button class="glass press" data-sb="'+x+'" style="padding:13px 16px;text-align:left;font-weight:700;font-size:13.5px">🔍 '+x+"</button>").join("")
+  :'<div class="empty glass" style="padding:24px"><p>没有匹配「'+esc(q)+'」的结果</p></div>';
+  $$("[data-sb]").forEach(b=>b.onclick=()=>toast("已选择："+b.dataset.sb))};
+ draw("");$("#sbIn").addEventListener("input",e=>draw(e.target.value.trim()))};
+STAGE["login-form"]=st=>{st.innerHTML='<form id="lg" style="width:min(320px,92%);display:flex;flex-direction:column;gap:13px"><b style="font-size:19px;text-align:center">欢迎回来 👋</b>'
+ +'<div><label class="fl">手机号</label><input class="field" id="lgPhone" inputmode="tel" placeholder="11 位手机号" maxlength="11"></div>'
+ +'<div><label class="fl">验证码</label><div class="frow"><input class="field" id="lgCode" inputmode="numeric" placeholder="6 位验证码" maxlength="6"><button type="button" class="btn ghost" id="lgSend" style="flex:none">获取验证码</button></div></div>'
+ +'<p id="lgErr" style="margin:0;color:#ff8aa0;font-size:12.5px;min-height:18px"></p><button class="btn" style="width:100%">登录</button></form>'+hint("演示表单：任意 11 位手机号 + 6 位验证码可登录");
+ let cd=0,timer=null;
+ $("#lgSend").onclick=e=>{const ph=$("#lgPhone").value.trim();
+  if(!/^1\d{10}$/.test(ph)){$("#lgErr").textContent="请输入正确的 11 位手机号";return}
+  $("#lgErr").textContent="";cd=60;const b=e.currentTarget;b.disabled=true;
+  timer=setInterval(()=>{b.textContent=cd+"s 后重发";if(--cd<0){clearInterval(timer);b.disabled=false;b.textContent="获取验证码"}},1000);
+  toast("验证码已发送（演示）")};
+ onCleanup(()=>clearInterval(timer));
+ $("#lg").addEventListener("submit",e=>{e.preventDefault();
+  if(!/^1\d{10}$/.test($("#lgPhone").value.trim())){$("#lgErr").textContent="手机号格式不正确";return}
+  if(!/^\d{6}$/.test($("#lgCode").value.trim())){$("#lgErr").textContent="请输入 6 位验证码";return}
+  $("#lgErr").textContent="";toast("🎉 登录成功（演示）")})};
+STAGE["product-card"]=st=>{st.innerHTML='<div class="glass" style="width:min(300px,90%);overflow:hidden;padding:0"><div style="height:140px;display:grid;place-items:center;font-size:66px;background:linear-gradient(140deg,hsl('+HUE()+',85%,55%/.55),hsl('+((HUE()+70)%360)+',85%,50%/.4))">🎧</div><div style="padding:16px"><b>液态玻璃降噪耳机</b><p style="margin:5px 0;color:var(--sub);font-size:12.5px">主动降噪 · 40 小时续航 · 空间音频</p><div class="row" style="justify-content:space-between"><span><b style="font-size:20px;color:var(--acc3)">¥899</b> <s style="color:var(--faint);font-size:12px">¥1,299</s></span><button class="btn sm" id="pcAdd">加入购物车</button></div></div></div>';
+ $("#pcAdd").onclick=()=>{addCart("液态玻璃降噪耳机",899,"🎧");toast("🛒 已加入购物车，去商业演示里结算")}};
+STAGE["user-card"]=st=>{st.innerHTML='<div class="glass" style="width:min(330px,94%);padding:20px"><div class="row" style="justify-content:flex-start"><div class="avatar" style="width:56px;height:56px;font-size:26px">🦊</div><div><b style="font-size:16px">小狐狸同学</b><p style="margin:2px 0 0;color:var(--sub);font-size:12px">嘉兴 · 信用极好 · 已实名</p></div><button class="btn sm" id="ucFollow" style="margin-left:auto">＋ 关注</button></div><div class="row" style="justify-content:space-around;margin-top:17px;text-align:center">'+[["128","发布"],["3.2k","获赞"],["96","收藏"]].map(x=>"<div><b style='font-size:17px'>"+x[0]+"</b><div style='font-size:11px;color:var(--faint)'>"+x[1]+"</div></div>").join("")+"</div></div>";
+ let f=false;$("#ucFollow").onclick=e=>{f=!f;e.currentTarget.textContent=f?"✓ 已关注":"＋ 关注";e.currentTarget.classList.toggle("ghost",f);toast(f?"已关注小狐狸同学":"已取消关注")}};
+STAGE["bottom-nav"]=st=>{const tabs=[["🏠","首页"],["✦","动效"],["▦","组件"],["⚒","工具"],["👤","我的"]];
+ st.innerHTML='<div class="glass" style="width:min(350px,96%);height:190px;position:relative;overflow:hidden"><div id="bnBody" style="padding:22px;text-align:center"><div style="font-size:40px">🏠</div><b id="bnT">首页</b></div><nav class="glass" id="bnNav" style="position:absolute;left:12px;right:12px;bottom:12px;border-radius:999px;display:flex;padding:5px"></nav></div>'+hint("悬浮玻璃胶囊，选中背景平滑滑动");
+ let cur=0;const nav=$("#bnNav");
+ const draw=()=>{nav.innerHTML='<span id="bnPill" style="position:absolute;top:5px;bottom:5px;border-radius:999px;background:linear-gradient(120deg,var(--acc),var(--acc2));transition:left .5s cubic-bezier(.34,1.45,.4,1),width .5s"></span>'
+  +tabs.map((t,i)=>'<button data-bn="'+i+'" style="position:relative;z-index:1;flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 0 5px;font-size:10.5px;font-weight:700;color:'+(i===cur?"#fff":"var(--sub)")+'"><span style="font-size:17px">'+t[0]+"</span>"+t[1]+"</button>").join("");
+  requestAnimationFrame(()=>{const b=nav.querySelector('[data-bn="'+cur+'"]'),p=$("#bnPill");if(b&&p){p.style.left=b.offsetLeft+"px";p.style.width=b.offsetWidth+"px"}});
+  $$("[data-bn]").forEach(b=>b.onclick=()=>{cur=+b.dataset.bn;$("#bnT").textContent=tabs[cur][1];
+   $("#bnBody").firstElementChild.textContent=tabs[cur][0];draw()})};
+ draw()};
+STAGE["top-nav"]=st=>{st.innerHTML='<div class="glass" style="width:min(350px,96%);overflow:hidden;padding:0"><div style="display:flex;align-items:center;gap:10px;padding:13px 15px;border-bottom:1px solid var(--line)"><button class="iconbtn glass" id="tnBack" aria-label="返回">‹</button><b style="flex:1;text-align:center">页面标题</b><button class="iconbtn glass" id="tnMore" aria-label="更多">···</button></div><div style="padding:20px;text-align:center;color:var(--sub);font-size:13px;line-height:1.8">顶部导航：返回 / 标题 / 更多<br>毛玻璃吸附，滚动内容从下方透过</div></div>';
+ $("#tnBack").onclick=()=>toast("返回上一页（演示）");$("#tnMore").onclick=()=>toast("更多菜单（演示）")};
+STAGE["date-picker"]=st=>{const today=new Date().toISOString().slice(0,10);
+ st.innerHTML='<div style="width:min(320px,92%)"><label class="fl">选择日期</label><input type="date" class="field" id="dpIn" value="'+today+'"><div class="result glass" style="margin-top:14px"><b id="dpOut" style="font-size:17px"></b></div></div>';
+ const draw=()=>{const v=$("#dpIn").value;if(!v)return;const d=new Date(v+"T00:00:00");
+  $("#dpOut").textContent=d.getFullYear()+" 年 "+(d.getMonth()+1)+" 月 "+d.getDate()+" 日 · 星期"+"日一二三四五六"[d.getDay()]};
+ draw();$("#dpIn").addEventListener("change",draw)};
+STAGE["time-picker"]=st=>{st.innerHTML='<div style="width:min(320px,92%)"><label class="fl">选择时间</label><input type="time" class="field" id="tpIn" value="09:30"><div class="result glass" style="margin-top:14px"><b id="tpOut" style="font-size:17px"></b></div></div>';
+ const draw=()=>{const v=$("#tpIn").value;if(!v)return;const[h,m]=v.split(":").map(Number);
+  $("#tpOut").textContent=(h<6?"凌晨":h<9?"早上":h<12?"上午":h<14?"中午":h<18?"下午":"晚上")+" "+v+(m===0?" 整":"")};
+ draw();$("#tpIn").addEventListener("change",draw)};
+STAGE["rating"]=st=>{st.innerHTML='<div style="text-align:center"><div id="stars5" style="display:flex;gap:6px;justify-content:center"></div><p id="rateOut" style="color:var(--sub);font-size:13.5px;margin:12px 0 0">点星星打分</p></div>';
+ let val=0;const words=["","很差 😖","一般 😐","还不错 🙂","很好 😊","超棒 🤩"];
+ const draw=()=>{$("#stars5").innerHTML=[1,2,3,4,5].map(i=>'<button data-star="'+i+'" aria-label="'+i+'星" style="font-size:42px;line-height:1;color:'+(i<=val?"#ffb35c":"rgba(150,170,220,.4)")+';transition:transform .35s cubic-bezier(.34,2.2,.4,1);padding:4px">★</button>').join("");
+  $$("[data-star]").forEach(b=>b.onclick=()=>{val=+b.dataset.star;draw();
+   $("#rateOut").textContent=val+" 星 · "+words[val];
+   const el=$('[data-star="'+val+'"]');el.style.transform="scale(1.45) rotate(14deg)";setTimeout(()=>el.style.transform="",220)})};
+ draw()};
+STAGE["switch"]=st=>{const rows=[["🌙","深色模式",true],["🔔","消息通知",true],["📍","位置服务",false],["✈️","飞行模式",false]];
+ st.innerHTML='<div class="menu glass" style="width:min(340px,94%)">'+rows.map((r,i)=>'<div class="mrow"><span class="mi">'+r[0]+"</span>"+r[1]+'<span class="mv"><button class="switch'+(r[2]?" on":"")+'" data-sw="'+r[1]+'" aria-label="'+r[1]+'"></button></span></div>').join("")+"</div>"+hint("点击开关切换状态");
+ $$("[data-sw]").forEach(b=>b.onclick=()=>{b.classList.toggle("on");toast(b.dataset.sw+(b.classList.contains("on")?" 已开启":" 已关闭"))})};
+STAGE["progress"]=st=>{st.innerHTML='<div style="width:min(340px,94%)"><div class="row" style="justify-content:space-between"><b>下载进度</b><b id="pgN">0%</b></div><div style="height:14px;border-radius:99px;background:rgba(150,170,220,.25);margin-top:11px;overflow:hidden"><div id="pgBar" style="height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2),var(--acc3));transition:width .2s"></div></div><div class="row" style="margin-top:16px"><button class="btn sm" id="pgBtn">开始下载</button></div></div>';
+ let timer=null;$("#pgBtn").onclick=e=>{clearInterval(timer);let v=0;e.currentTarget.disabled=true;
+  timer=setInterval(()=>{v+=Math.random()*9+3;if(v>=100){v=100;clearInterval(timer);e.currentTarget.disabled=false;e.currentTarget.textContent="重新下载";toast("✅ 下载完成")}
+   const bar=$("#pgBar"),n=$("#pgN");if(!bar){clearInterval(timer);return}
+   bar.style.width=v+"%";n.textContent=Math.floor(v)+"%"},190/SPD())};
+ onCleanup(()=>clearInterval(timer))};
+STAGE["slider"]=st=>{st.innerHTML='<div style="width:min(340px,94%)"><div class="row" style="justify-content:space-between"><b>🔊 音量</b><b id="slN">60</b></div><input type="range" id="slIn" min="0" max="100" value="60" style="width:100%;margin-top:16px" aria-label="音量"><div class="row" style="justify-content:space-between;margin-top:16px"><b>☀️ 亮度</b><b id="slN2">80</b></div><input type="range" id="slIn2" min="0" max="100" value="80" style="width:100%;margin-top:16px" aria-label="亮度"></div>';
+ $("#slIn").addEventListener("input",e=>$("#slN").textContent=e.target.value);
+ $("#slIn2").addEventListener("input",e=>$("#slN2").textContent=e.target.value)};
+STAGE["notice"]=st=>{st.innerHTML='<div class="row"><button class="btn sm" data-nt="success">成功通知</button><button class="btn sm ghost" data-nt="info">信息通知</button><button class="btn sm ghost" data-nt="warn">警告通知</button></div><div id="ntBox" style="width:min(340px,94%);display:flex;flex-direction:column;gap:10px;min-height:60px"></div>'+hint("通知滑入，3 秒后自动消失，可手动关闭");
+ const conf={success:["✅","操作成功","已保存到你的收藏"],info:["ℹ️","新版本可用","MiniLab v1.0 已上线"],warn:["⚠️","存储空间不足","建议清理缓存后重试"]};
+ $$("[data-nt]").forEach(b=>b.onclick=()=>{const c=conf[b.dataset.nt];
+  const el=document.createElement("div");el.className="glass";
+  el.style.cssText="padding:14px 16px;display:flex;gap:12px;align-items:center;animation:rise .45s cubic-bezier(.3,1.4,.4,1) both";
+  el.innerHTML='<span style="font-size:23px">'+c[0]+"</span><span style='flex:1'><b style='display:block;font-size:14px'>"+c[1]+"</b><span style='font-size:12px;color:var(--sub)'>"+c[2]+'</span></span><button aria-label="关闭通知" style="font-size:16px;color:var(--faint);width:36px;height:36px">✕</button>';
+  el.querySelector("button").onclick=()=>el.remove();
+  $("#ntBox").prepend(el);setTimeout(()=>{el.style.transition="all .4s";el.style.opacity="0";el.style.transform="translateY(-8px)";setTimeout(()=>el.remove(),420)},3200)})};
+STAGE["modal"]=st=>{st.innerHTML='<button class="btn" id="mdBtn">打开模态弹窗</button><div id="mdBox" style="position:absolute;inset:0;z-index:4;display:none;place-items:center;background:rgba(3,8,30,.5);backdrop-filter:blur(4px);padding:18px"><div class="glass" id="mdCard" style="width:min(300px,92%);padding:24px;text-align:center"><div style="font-size:42px">🗑️</div><b style="display:block;font-size:17px;margin:10px 0 6px">确认删除？</b><p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">删除后无法恢复，请谨慎操作。</p><div class="row" style="margin-top:18px"><button class="btn ghost" id="mdCancel" style="flex:1">取消</button><button class="btn" id="mdOk" style="flex:1;background:linear-gradient(120deg,#ff5c7a,#ff8a5c)">确认删除</button></div></div></div>';
+ const open=()=>{const b=$("#mdBox");b.style.display="grid";
+  $("#mdCard").animate([{transform:"scale(.8) translateY(24px)",opacity:0},{transform:"scale(1)",opacity:1}],{duration:450,easing:"cubic-bezier(.34,1.6,.4,1)"})};
+ const close=()=>$("#mdBox").style.display="none";
+ $("#mdBtn").onclick=open;$("#mdCancel").onclick=close;
+ $("#mdOk").onclick=()=>{close();toast("已删除（演示）")};
+ $("#mdBox").addEventListener("click",e=>{if(e.target.id==="mdBox")close()})};
+STAGE["side-menu"]=st=>{st.innerHTML='<div class="glass" style="width:min(350px,96%);height:210px;position:relative;overflow:hidden;padding:0"><div style="padding:18px"><button class="btn sm" id="smBtn">☰ 打开侧边菜单</button><p style="color:var(--sub);font-size:13px;line-height:1.7">主内容区域，菜单从左侧滑入并带遮罩。</p></div><div id="smMask" style="position:absolute;inset:0;background:rgba(3,8,30,.45);opacity:0;pointer-events:none;transition:opacity .4s"></div><aside id="smPanel" class="glass" style="position:absolute;top:0;bottom:0;left:0;width:196px;border-radius:0 22px 22px 0;padding:18px 14px;transform:translateX(-105%);transition:transform .55s cubic-bezier(.32,1.25,.4,1)"><b style="display:block;margin:2px 6px 13px">菜单</b>'
+ +[["🏠","首页"],["♡","我的收藏"],["🧪","AI 组合"],["⚙️","设置"]].map(x=>'<button data-sm="'+x[1]+'" style="display:flex;gap:11px;width:100%;padding:12px;border-radius:13px;font-weight:700;font-size:14px;text-align:left;min-height:46px">'+x[0]+" "+x[1]+"</button>").join("")+"</aside></div>";
+ const set=v=>{$("#smPanel").style.transform=v?"translateX(0)":"translateX(-105%)";
+  const m=$("#smMask");m.style.opacity=v?"1":"0";m.style.pointerEvents=v?"auto":"none"};
+ $("#smBtn").onclick=()=>set(true);$("#smMask").onclick=()=>set(false);
+ $$("[data-sm]").forEach(b=>b.onclick=()=>{toast("已选择："+b.dataset.sm);set(false)})};
+STAGE["tags"]=st=>{const all=["液态玻璃","深色模式","3D","粒子","商城","工具","校园","奶茶","签到","海报"];
+ st.innerHTML='<div style="width:min(350px,96%);text-align:center"><div class="row" id="tgBox"></div><p id="tgOut" style="color:var(--sub);font-size:13px;margin:16px 0 0">已选 0 个标签</p></div>'+hint("多选标签，点击切换选中");
+ const sel=new Set(["液态玻璃","3D"]);
+ const draw=()=>{$("#tgBox").innerHTML=all.map(t=>'<button data-tag="'+t+'" class="chip'+(sel.has(t)?" on":"")+'">'+(sel.has(t)?"✓ ":"")+t+"</button>").join("");
+  $("#tgOut").textContent="已选 "+sel.size+" 个："+([...sel].join("、")||"无");
+  $$("[data-tag]").forEach(b=>b.onclick=()=>{sel.has(b.dataset.tag)?sel.delete(b.dataset.tag):sel.add(b.dataset.tag);draw()})};
+ draw()};
+STAGE["image-upload"]=st=>{st.innerHTML='<div style="width:min(340px,94%);text-align:center"><label class="glass" style="display:block;padding:26px;cursor:pointer;border-style:dashed"><div style="font-size:40px">🖼️</div><b style="display:block;margin-top:8px">点击选择图片</b><span style="font-size:12px;color:var(--sub)">本地预览，不上传服务器</span><input type="file" id="upIn" accept="image/*" hidden></label><div id="upOut" style="margin-top:14px"></div></div>';
+ $("#upIn").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;
+  const url=URL.createObjectURL(f);
+  $("#upOut").innerHTML='<img src="'+url+'" alt="上传预览" style="max-width:100%;max-height:190px;border-radius:16px;animation:rise .5s both"><p style="font-size:12px;color:var(--sub);margin:9px 0 0">'+esc(f.name)+" · "+(f.size/1024).toFixed(0)+" KB</p>"})};
+STAGE["form-validate"]=st=>{st.innerHTML='<form id="fv" style="width:min(330px,94%);display:flex;flex-direction:column;gap:12px" novalidate>'
+ +'<div><label class="fl">昵称（2–12 字）</label><input class="field" id="fvName" placeholder="给自己起个昵称"><p class="fv-e" data-e="name"></p></div>'
+ +'<div><label class="fl">邮箱</label><input class="field" id="fvMail" placeholder="name@example.com"><p class="fv-e" data-e="mail"></p></div>'
+ +'<div><label class="fl">密码（至少 8 位，含字母和数字）</label><input class="field" id="fvPwd" type="password" placeholder="设置密码"><p class="fv-e" data-e="pwd"></p></div>'
+ +'<button class="btn" style="width:100%">提交注册</button></form><style>.fv-e{margin:5px 2px 0;font-size:12px;color:#ff8aa0;min-height:16px}</style>'+hint("失焦与提交时双重校验，错误就地提示");
+ const rules={name:v=>v.trim().length>=2&&v.trim().length<=12?"":"昵称需为 2–12 个字",
+  mail:v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)?"":"邮箱格式不正确",
+  pwd:v=>v.length>=8&&/[a-zA-Z]/.test(v)&&/\d/.test(v)?"":"密码至少 8 位且含字母和数字"};
+ const fields={name:$("#fvName"),mail:$("#fvMail"),pwd:$("#fvPwd")};
+ const check=k=>{const err=rules[k](fields[k].value);
+  document.querySelector('[data-e="'+k+'"]').textContent=err;
+  fields[k].style.borderColor=err?"#ff5c7a":"var(--acc3)";return!err};
+ Object.keys(fields).forEach(k=>fields[k].addEventListener("blur",()=>check(k)));
+ $("#fv").addEventListener("submit",e=>{e.preventDefault();
+  if(Object.keys(fields).map(check).every(Boolean))toast("🎉 注册成功（演示）");else toast("请修正标红的字段")})};
+STAGE["countdown-c"]=st=>{st.innerHTML='<b style="font-size:16px">🎉 距离新年还有</b><div class="row" id="cdBox" style="gap:9px"></div>';
+ const target=(()=>{const n=new Date();return new Date(n.getFullYear()+1,0,1)})();
+ const draw=()=>{let s=Math.max(0,Math.floor((target-Date.now())/1000));
+  const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),sec=s%60;
+  const el=$("#cdBox");if(!el)return false;
+  el.innerHTML=[[d,"天"],[h,"时"],[m,"分"],[sec,"秒"]].map(x=>'<div class="glass" style="padding:13px 0;width:66px;text-align:center"><b style="font-size:25px;font-variant-numeric:tabular-nums">'+String(x[0]).padStart(2,"0")+'</b><div style="font-size:11px;color:var(--faint)">'+x[1]+"</div></div>").join("");
+  return true};
+ draw();const iv=setInterval(()=>{if(!draw())clearInterval(iv)},1000);onCleanup(()=>clearInterval(iv))};
+STAGE["calendar"]=st=>{let cur=new Date();cur.setDate(1);let sel=new Date();
+ const draw=()=>{const y=cur.getFullYear(),m=cur.getMonth();
+  const first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();
+  const today=new Date();
+  let cells="";for(let i=0;i<first;i++)cells+="<span></span>";
+  for(let d=1;d<=days;d++){const isT=d===today.getDate()&&m===today.getMonth()&&y===today.getFullYear();
+   const isS=d===sel.getDate()&&m===sel.getMonth()&&y===sel.getFullYear();
+   cells+='<button data-day="'+d+'" style="height:40px;border-radius:12px;font-weight:'+(isS||isT?"900":"600")+';font-size:13.5px;'+(isS?"background:linear-gradient(120deg,var(--acc),var(--acc2));color:#fff;box-shadow:0 8px 18px rgba(80,120,255,.45)":isT?"outline:1.5px solid var(--acc3);color:var(--acc3)":"")+'">'+d+"</button>"}
+  st.innerHTML='<div class="glass" style="width:min(350px,96%);padding:17px"><div class="row" style="justify-content:space-between"><button class="iconbtn glass" id="calPrev" aria-label="上个月">‹</button><b style="font-size:16px">'+y+" 年 "+(m+1)+' 月</b><button class="iconbtn glass" id="calNext" aria-label="下个月">›</button></div>'
+  +'<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:13px;text-align:center;font-size:11.5px;color:var(--faint)">'+["日","一","二","三","四","五","六"].map(x=>"<span>"+x+"</span>").join("")+"</div>"
+  +'<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:5px">'+cells+"</div>"
+  +'<p style="text-align:center;color:var(--sub);font-size:13px;margin:13px 0 0">已选：'+sel.getFullYear()+"-"+(sel.getMonth()+1)+"-"+sel.getDate()+"</p></div>";
+  $("#calPrev").onclick=()=>{cur.setMonth(cur.getMonth()-1);draw()};
+  $("#calNext").onclick=()=>{cur.setMonth(cur.getMonth()+1);draw()};
+  $$("[data-day]").forEach(b=>b.onclick=()=>{sel=new Date(y,m,+b.dataset.day);draw()})};
+ draw()};
+STAGE["timeline"]=st=>{const rows=[["09:30","订单已提交","等待商家确认",true],["09:42","商家已接单","正在打包中",true],["10:15","骑手已取货","预计 25 分钟送达",true],["10:40","配送中","骑手距你 800 米",false],["--:--","送达","享受美食 🎉",false]];
+ st.innerHTML='<div style="width:min(340px,94%)">'+rows.map((r,i)=>'<div style="display:flex;gap:14px"><div style="display:flex;flex-direction:column;align-items:center"><span style="width:15px;height:15px;border-radius:50%;flex:none;margin-top:3px;'+(r[3]?"background:linear-gradient(120deg,var(--acc),var(--acc3));box-shadow:0 0 0 5px hsla("+HUE()+",90%,65%,.25)":"background:rgba(150,170,220,.4)")+'"></span>'+(i<rows.length-1?'<span style="width:2px;flex:1;min-height:34px;background:'+(r[3]?"linear-gradient(180deg,var(--acc),rgba(150,170,220,.3))":"rgba(150,170,220,.3)")+'"></span>':"")+'</div><div style="padding-bottom:20px"><b style="font-size:14px">'+r[1]+'</b> <span style="color:var(--faint);font-size:12px">'+r[0]+'</span><p style="margin:3px 0 0;color:var(--sub);font-size:12.5px">'+r[2]+"</p></div></div>").join("")+"</div>"};
+STAGE["collapse"]=st=>{const rows=[["MiniLab 是什么？","集合高级 UI、动效、3D、工具与商业演示的体验平台，选好效果即可复用到自己的小程序。"],["代码可以商用吗？","条目为原创实现；参考的开源项目请按其许可证使用并保留声明，详情页有标注。"],["如何生成 AI 提示词？","在首页进入「AI 开发需求生成器」，多选效果后一键复制完整提示词。"]];
+ st.innerHTML='<div style="width:min(350px,96%);display:flex;flex-direction:column;gap:10px">'
+ +rows.map((r,i)=>'<div class="glass" style="overflow:hidden"><button data-col="'+i+'" style="width:100%;display:flex;justify-content:space-between;align-items:center;padding:16px;font-weight:800;font-size:14.5px;text-align:left;min-height:54px">'+r[0]+'<span data-arrow="'+i+'" style="transition:transform .4s">▾</span></button><div data-body="'+i+'" style="max-height:0;overflow:hidden;transition:max-height .5s cubic-bezier(.3,1.2,.4,1)"><p style="margin:0;padding:0 16px 16px;color:var(--sub);font-size:13px;line-height:1.7">'+r[1]+"</p></div></div>").join("")+"</div>";
+ $$("[data-col]").forEach(b=>b.onclick=()=>{const i=b.dataset.col;
+  $$("[data-body]").forEach(x=>{const open=x.dataset.body===i&&x.style.maxHeight==="0px"||x.dataset.body===i&&!x.style.maxHeight;
+   x.style.maxHeight=(x.dataset.body===i&&open)?"160px":"0px"});
+  $$("[data-arrow]").forEach(x=>x.style.transform=(x.dataset.arrow===i&&document.querySelector('[data-body="'+i+'"]').style.maxHeight!=="0px")?"rotate(180deg)":"")})};
+STAGE["empty-state"]=st=>{st.innerHTML='<div style="text-align:center;padding:8px"><div style="font-size:64px" class="mp-bounce">🫧</div><b style="display:block;font-size:17px;margin-top:12px">这里空空如也</b><p style="color:var(--sub);font-size:13px;line-height:1.7;margin:7px 0 16px">还没有任何内容<br>去逛逛热门效果，收藏喜欢的吧</p><button class="btn" id="esBtn">去发现 ✦</button></div>';
+ $("#esBtn").onclick=()=>{closeSheet();state.tab="effects";render()}};
+/* ---------- tools stages ---------- */
+function downloadURL(url,name){const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();toast("⬇ 已生成下载："+name)}
+function imgTool(st,opts){st.innerHTML='<div style="width:min(360px,96%);text-align:center"><label class="glass" style="display:block;padding:22px;cursor:pointer;border-style:dashed"><div style="font-size:36px">'+opts.icon+'</div><b style="display:block;margin-top:7px">'+opts.pick+'</b><span style="font-size:12px;color:var(--sub)">图片在本地处理，不上传</span><input type="file" id="itIn" accept="image/*" hidden></label>'
+ +(opts.extra||"")+'<div id="itOut" style="margin-top:14px"></div></div>'+hint(opts.hint);
+ $("#itIn").addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;
+  const img=new Image();img.onload=()=>opts.run(img,f);img.src=URL.createObjectURL(f)})}
+function canvasOut(cv,label){const url=cv.toDataURL("image/jpeg",.92);
+ $("#itOut").innerHTML='<img src="'+url+'" alt="处理结果" style="max-width:100%;max-height:230px;border-radius:16px;animation:rise .5s both"><p style="font-size:12.5px;color:var(--sub);margin:10px 0">'+label+'</p><button class="btn sm" id="itDl">⬇ 下载结果</button>';
+ $("#itDl").onclick=()=>downloadURL(url,"minilab-result.jpg")}
+STAGE["img-compress"]=st=>imgTool(st,{icon:"🗜️",pick:"选择要压缩的图片",hint:"按质量与最大宽度压缩，可对比体积",
+ extra:'<div class="frow" style="margin-top:13px;text-align:left"><div><label class="fl">质量 <span id="icQv">70</span>%</label><input type="range" id="icQ" min="10" max="95" value="70" style="width:100%"></div><div><label class="fl">最大宽度</label><select class="field" id="icW"><option value="800">800px</option><option value="1200" selected>1200px</option><option value="1920">1920px</option><option value="99999">原尺寸</option></select></div></div>',
+ run(img,f){const q=+$("#icQ").value/100,maxW=+$("#icW").value;
+  const scale=Math.min(1,maxW/img.width);
+  const cv=document.createElement("canvas");cv.width=Math.round(img.width*scale);cv.height=Math.round(img.height*scale);
+  cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+  const url=cv.toDataURL("image/jpeg",q);
+  const kb=Math.round(url.length*3/4/1024);
+  $("#itOut").innerHTML='<img src="'+url+'" alt="压缩结果" style="max-width:100%;max-height:220px;border-radius:16px"><p style="font-size:12.5px;color:var(--sub);margin:10px 0">原图 '+(f.size/1024).toFixed(0)+' KB → 压缩后约 '+kb+' KB（'+cv.width+"×"+cv.height+'）</p><button class="btn sm" id="itDl">⬇ 下载压缩图</button>';
+  $("#itDl").onclick=()=>downloadURL(url,"minilab-compressed.jpg")}});
+document.addEventListener("input",e=>{if(e.target.id==="icQ")$("#icQv").textContent=e.target.value});
+STAGE["img-crop"]=st=>imgTool(st,{icon:"✂️",pick:"选择要裁剪的图片",hint:"按比例居中裁剪",
+ extra:'<div style="margin-top:13px;text-align:left"><label class="fl">裁剪比例</label><select class="field" id="crR"><option value="1">1 : 1 方形</option><option value="0.75">3 : 4 竖版</option><option value="1.777">16 : 9 横版</option><option value="0.5625">9 : 16 全屏竖版</option></select></div>',
+ run(img){const r=+$("#crR").value;let w=img.width,h=w/r;
+  if(h>img.height){h=img.height;w=h*r}
+  const cv=document.createElement("canvas");cv.width=Math.round(w);cv.height=Math.round(h);
+  cv.getContext("2d").drawImage(img,(img.width-w)/2,(img.height-h)/2,w,h,0,0,w,h);
+  canvasOut(cv,"裁剪完成："+cv.width+" × "+cv.height)}});
+STAGE["nine-grid"]=st=>imgTool(st,{icon:"▦",pick:"选择要切九宫格的图片",hint:"切成 9 张，逐张下载发朋友圈",
+ run(img){const side=Math.min(img.width,img.height),cell=side/3;
+  const urls=[];
+  for(let r=0;r<3;r++)for(let c=0;c<3;c++){const cv=document.createElement("canvas");cv.width=cv.height=360;
+   cv.getContext("2d").drawImage(img,(img.width-side)/2+c*cell,(img.height-side)/2+r*cell,cell,cell,0,0,360,360);
+   urls.push(cv.toDataURL("image/jpeg",.92))}
+  $("#itOut").innerHTML='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;max-width:300px;margin:0 auto">'
+   +urls.map((u,i)=>'<img src="'+u+'" alt="九宫格第'+(i+1)+'张" data-nine="'+i+'" style="width:100%;border-radius:8px;cursor:pointer">').join("")
+   +'</div><p style="font-size:12.5px;color:var(--sub);margin:11px 0">点击任意一张下载（按 1→9 顺序发）</p>';
+  $$("[data-nine]").forEach(im=>im.onclick=()=>downloadURL(urls[+im.dataset.nine],"minilab-nine-"+(+im.dataset.nine+1)+".jpg"))}});
+STAGE["watermark"]=st=>imgTool(st,{icon:"💧",pick:"选择要加水印的图片",hint:"斜排半透明文字水印",
+ extra:'<div style="margin-top:13px;text-align:left"><label class="fl">水印文字</label><input class="field" id="wmT" value="MiniLab · 请勿盗图" maxlength="24"></div>',
+ run(img){const scale=Math.min(1,1200/img.width);
+  const cv=document.createElement("canvas");cv.width=img.width*scale;cv.height=img.height*scale;
+  const ctx=cv.getContext("2d");ctx.drawImage(img,0,0,cv.width,cv.height);
+  ctx.save();ctx.translate(cv.width/2,cv.height/2);ctx.rotate(-.42);
+  ctx.font="700 "+Math.max(20,cv.width/22)+"px 'Noto Sans SC',sans-serif";
+  ctx.fillStyle="rgba(255,255,255,.42)";ctx.textAlign="center";
+  const txt=$("#wmT").value||"MiniLab";
+  for(let y=-cv.height;y<cv.height;y+=cv.height/4.2)for(let x=-cv.width;x<cv.width;x+=cv.width/1.7)ctx.fillText(txt,x,y);
+  ctx.restore();canvasOut(cv,"水印已添加（斜排平铺）")}});
+STAGE["qr-gen"]=st=>{st.innerHTML='<div style="width:min(340px,94%);text-align:center"><label class="fl">二维码内容（网址或文字）</label><input class="field" id="qrIn" value="https://example.com" style="text-align:center"><div id="qrOut" style="margin:18px auto 6px;width:196px;height:196px;background:#fff;border-radius:18px;display:grid;place-items:center;padding:12px"></div><button class="btn sm" id="qrDl">⬇ 下载二维码</button></div>'+hint("输入内容实时生成");
+ const draw=()=>{const v=$("#qrIn").value.trim()||"MiniLab";const box=$("#qrOut");box.innerHTML="";
+  if(window.QRCode){new QRCode(box,{text:v,width:172,height:172,correctLevel:QRCode.CorrectLevel.M})}
+  else box.innerHTML='<span style="color:#334;font-size:12.5px;padding:10px">二维码库加载中，请稍后再试</span>'};
+ draw();let deb;$("#qrIn").addEventListener("input",()=>{clearTimeout(deb);deb=setTimeout(draw,320)});
+ $("#qrDl").onclick=()=>{const img=$("#qrOut img"),cv=$("#qrOut canvas");
+  if(cv)downloadURL(cv.toDataURL("image/png"),"minilab-qrcode.png");
+  else if(img)downloadURL(img.src,"minilab-qrcode.png");
+  else toast("二维码尚未生成")}};
+STAGE["qr-scan"]=st=>{st.innerHTML='<div style="text-align:center"><div style="font-size:56px" class="mp-bounce">📷</div><p style="color:var(--sub);font-size:13.5px;line-height:1.75;margin:10px 0 16px">调用摄像头扫描二维码<br>仅在你点击后申请权限，画面不上传</p><button class="btn" id="scanBtn">开始扫码</button><div id="scanBox" style="margin-top:16px"></div></div>';
+ $("#scanBtn").onclick=async()=>{const box=$("#scanBox");
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){box.innerHTML='<p style="color:#ff8aa0;font-size:13px">当前浏览器不支持摄像头调用，请在小程序版中使用扫码。</p>';return}
+  try{const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
+   box.innerHTML='<video id="scanV" autoplay playsinline style="width:min(320px,92%);border-radius:18px"></video><p id="scanOut" style="font-size:13px;color:var(--sub);margin:11px 0">对准二维码…</p><button class="btn sm ghost" id="scanStop">停止</button>';
+   const v=$("#scanV");v.srcObject=stream;
+   const stop=()=>{stream.getTracks().forEach(t=>t.stop())};
+   onCleanup(stop);$("#scanStop").onclick=()=>{stop();box.innerHTML=""};
+   if("BarcodeDetector" in window){const det=new BarcodeDetector({formats:["qr_code"]});
+    const iv=setInterval(async()=>{try{const codes=await det.detect(v);
+     if(codes.length){clearInterval(iv);$("#scanOut").innerHTML="✅ 扫码结果：<b>"+esc(codes[0].rawValue)+"</b>";stop()}}catch(e){}},420);
+    onCleanup(()=>clearInterval(iv))}
+   else $("#scanOut").textContent="摄像头已打开；当前浏览器不支持自动识别，请使用小程序版扫码。"}
+  catch(e){box.innerHTML='<p style="color:#ff8aa0;font-size:13px;line-height:1.7">摄像头权限未开启或不可用。<br>请在浏览器设置中允许摄像头后重试，或使用小程序版扫码。</p>'}}};
+STAGE["text-image"]=st=>{st.innerHTML='<div style="width:min(360px,96%);text-align:center"><label class="fl">文字内容</label><textarea class="field" id="tiT" rows="2" maxlength="60" style="resize:none">把喜欢的效果\n先体验，再复用</textarea><div class="frow" style="margin-top:11px;text-align:left"><div><label class="fl">配色</label><select class="field" id="tiC"><option value="222">深蓝</option><option value="262">紫罗兰</option><option value="160">薄荷</option><option value="18">落日</option><option value="330">樱花</option></select></div><div><label class="fl">字号</label><select class="field" id="tiS"><option value="54">小</option><option value="68" selected>中</option><option value="86">大</option></select></div></div><div id="tiOut" style="margin-top:15px"></div></div>'+hint("生成文字海报图，可下载分享");
+ const draw=()=>{const cv=document.createElement("canvas");cv.width=900;cv.height=900;
+  const ctx=cv.getContext("2d"),hue=+$("#tiC").value;
+  const g=ctx.createLinearGradient(0,0,900,900);
+  g.addColorStop(0,"hsl("+hue+",82%,26%)");g.addColorStop(1,"hsl("+((hue+60)%360)+",85%,48%)");
+  ctx.fillStyle=g;ctx.fillRect(0,0,900,900);
+  for(let i=0;i<90;i++){ctx.beginPath();ctx.arc(Math.random()*900,Math.random()*900,Math.random()*2.2+.6,0,6.29);
+   ctx.fillStyle="rgba(255,255,255,"+(Math.random()*.7+.2)+")";ctx.fill()}
+  ctx.fillStyle="#fff";ctx.textAlign="center";ctx.textBaseline="middle";
+  const size=+$("#tiS").value;ctx.font="900 "+size+"px 'Noto Sans SC',sans-serif";
+  const lines=($("#tiT").value||"MiniLab").split("\n");
+  lines.forEach((ln,i)=>ctx.fillText(ln,450,450+(i-(lines.length-1)/2)*(size*1.45)));
+  ctx.font="600 30px 'Noto Sans SC',sans-serif";ctx.fillStyle="rgba(255,255,255,.75)";
+  ctx.fillText("微效工坊 MiniLab",450,816);
+  const url=cv.toDataURL("image/png");
+  $("#tiOut").innerHTML='<img src="'+url+'" alt="文字海报" style="max-width:min(300px,88%);border-radius:18px;box-shadow:var(--shadow)"><div style="margin-top:13px"><button class="btn sm" id="tiDl">⬇ 下载图片</button></div>';
+  $("#tiDl").onclick=()=>downloadURL(url,"minilab-text.png")};
+ draw();["tiT","tiC","tiS"].forEach(id=>$("#"+id).addEventListener("input",draw))};
+STAGE["lottery"]=st=>{st.innerHTML='<div style="width:min(350px,96%);text-align:center"><div class="big-num" id="lotOut" style="font-size:34px;min-height:52px">🎲</div><label class="fl" style="margin-top:14px">选项（每行一个）</label><textarea class="field" id="lotIn" rows="4" style="resize:none">火锅&#10;奶茶&#10;寿司&#10;烧烤&#10;拉面</textarea><button class="btn" id="lotBtn" style="margin-top:14px;width:100%">开始抽签</button></div>'+hint("滚动抽取，弹性定格");
+ $("#lotBtn").onclick=()=>{const opts=$("#lotIn").value.split("\n").map(s=>s.trim()).filter(Boolean);
+  if(opts.length<2){toast("至少填写两个选项");return}
+  const out=$("#lotOut");let n=0;const total=18+Math.floor(Math.random()*8);
+  const iv=setInterval(()=>{out.textContent=opts[Math.floor(Math.random()*opts.length)];
+   out.style.transform="scale("+(1+Math.random()*.14)+")";
+   if(++n>=total){clearInterval(iv);const win=opts[Math.floor(Math.random()*opts.length)];
+    out.textContent="🎉 "+win;out.style.transform="scale(1.18)";
+    setTimeout(()=>out.style.transform="scale(1)",260)}},78);
+  onCleanup(()=>clearInterval(iv))}};
+STAGE["countdown-tool"]=st=>{st.innerHTML='<div style="width:min(340px,94%);text-align:center"><div class="big-num" id="ctOut">05:00</div><div class="row" style="margin-top:15px">'+[1,5,10,25].map(m=>'<button class="chip" data-ct="'+m+'">'+m+" 分钟</button>").join("")+'</div><div class="frow" style="margin-top:13px"><input class="field" id="ctMin" type="number" min="1" max="180" value="5" aria-label="分钟数"><button class="btn" id="ctStart">开始</button><button class="btn ghost" id="ctReset">重置</button></div></div>'+hint("倒计时结束会提醒你");
+ let remain=300,timer=null;
+ const fmt=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+ const draw=()=>{const el=$("#ctOut");if(el)el.textContent=fmt(remain)};
+ $$("[data-ct]").forEach(b=>b.onclick=()=>{remain=+b.dataset.ct*60;$("#ctMin").value=b.dataset.ct;draw()});
+ $("#ctStart").onclick=e=>{if(timer){clearInterval(timer);timer=null;e.currentTarget.textContent="继续";return}
+  if(remain<=0)remain=Math.max(1,+$("#ctMin").value||5)*60;
+  e.currentTarget.textContent="暂停";
+  timer=setInterval(()=>{remain--;draw();
+   if(remain<=0){clearInterval(timer);timer=null;$("#ctStart").textContent="开始";toast("⏰ 时间到啦！");
+    if(navigator.vibrate)navigator.vibrate([200,100,200])}},1000)};
+ $("#ctReset").onclick=()=>{clearInterval(timer);timer=null;remain=Math.max(1,+$("#ctMin").value||5)*60;$("#ctStart").textContent="开始";draw()};
+ onCleanup(()=>clearInterval(timer));draw()};
+STAGE["anniversary"]=st=>{const today=new Date().toISOString().slice(0,10);
+ st.innerHTML='<div style="width:min(340px,94%)"><label class="fl">纪念日日期</label><input type="date" class="field" id="anIn" value="'+today+'"><div class="result glass" style="margin-top:15px" id="anOut"></div></div>'+hint("计算已相伴天数与下一个整百天");
+ const draw=()=>{const v=$("#anIn").value;if(!v)return;
+  const start=new Date(v+"T00:00:00"),now=new Date();now.setHours(0,0,0,0);
+  const days=Math.round((now-start)/86400000);
+  const next100=days>=0?(Math.floor(days/100)+1)*100:100;
+  const nextDate=new Date(start.getTime()+next100*86400000);
+  $("#anOut").innerHTML=days>=0
+   ?'<div class="big-num" style="font-size:40px">'+days+' <span style="font-size:17px">天</span></div><p style="color:var(--sub);font-size:13px;margin:9px 0 0;line-height:1.75">已经相伴 '+days+' 天 💞<br>下一个里程碑：'+next100+' 天（'+nextDate.getFullYear()+"-"+(nextDate.getMonth()+1)+"-"+nextDate.getDate()+'）<br>一周年：'+new Date(start.getFullYear()+1,start.getMonth(),start.getDate()).toISOString().slice(0,10)+"</p>"
+   :'<div class="big-num" style="font-size:40px">'+(-days)+' <span style="font-size:17px">天后</span></div><p style="color:var(--sub);font-size:13px;margin:9px 0 0">距离这个日子还有 '+(-days)+' 天，提前准备惊喜吧 🎁</p>'};
+ draw();$("#anIn").addEventListener("change",draw)};
+STAGE["color-pick"]=st=>{const presets=["#5ea8ff","#8b7bff","#3ee6c4","#ffb35c","#ff5c7a","#12245e","#0aa98a","#f5f7ff"];
+ st.innerHTML='<div style="width:min(350px,96%);text-align:center"><div id="cpView" style="height:110px;border-radius:19px;background:#5ea8ff;box-shadow:var(--shadow);transition:background .3s;display:grid;place-items:center"><b id="cpHex" style="color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.35);font-size:19px;letter-spacing:1px">#5EA8FF</b></div>'
+ +'<div class="row" style="margin-top:15px">'+presets.map(c=>'<button data-cp="'+c+'" aria-label="'+c+'" style="width:38px;height:38px;border-radius:13px;background:'+c+';border:2px solid rgba(255,255,255,.5);box-shadow:0 6px 14px rgba(0,0,0,.25)"></button>').join("")+'</div>'
+ +'<div class="frow" style="margin-top:15px;align-items:center"><input type="color" id="cpIn" value="#5ea8ff" style="height:48px;border:0;background:none;cursor:pointer" aria-label="取色"><button class="btn" id="cpCopy">复制色值</button></div><p id="cpRgb" style="color:var(--sub);font-size:13px;margin:12px 0 0"></p></div>'+hint("点色板或用取色器选色，一键复制");
+ let cur="#5ea8ff";
+ const set=c=>{cur=c;$("#cpView").style.background=c;$("#cpHex").textContent=c.toUpperCase();$("#cpIn").value=c;
+  const r=parseInt(c.slice(1,3),16),g=parseInt(c.slice(3,5),16),b=parseInt(c.slice(5,7),16);
+  $("#cpRgb").textContent="RGB("+r+", "+g+", "+b+") · hsl 见参数区主色相"};
+ set(cur);
+ $$("[data-cp]").forEach(b=>b.onclick=()=>set(b.dataset.cp));
+ $("#cpIn").addEventListener("input",e=>set(e.target.value));
+ $("#cpCopy").onclick=()=>copyText(cur.toUpperCase(),"🎨 色值已复制："+cur.toUpperCase())};
+STAGE["unit-convert"]=st=>{const groups={
+  length:{name:"长度",units:{m:1,km:1000,cm:.01,mm:.001,mi:1609.344,ft:.3048,in:.0254},labels:{m:"米 m",km:"千米 km",cm:"厘米 cm",mm:"毫米 mm",mi:"英里 mi",ft:"英尺 ft",in:"英寸 in"}},
+  weight:{name:"重量",units:{kg:1,g:.001,t:1000,lb:.453592,jin:.5},labels:{kg:"千克 kg",g:"克 g",t:"吨 t",lb:"磅 lb",jin:"斤"}},
+  area:{name:"面积",units:{m2:1,km2:1e6,mu:666.667,ha:1e4},labels:{m2:"平方米 ㎡",km2:"平方千米",mu:"亩",ha:"公顷"}},
+  data:{name:"数据",units:{MB:1,KB:1/1024,GB:1024,TB:1048576},labels:{MB:"MB",KB:"KB",GB:"GB",TB:"TB"}}};
+ st.innerHTML='<div style="width:min(350px,96%)"><div class="row" id="ucTabs" style="justify-content:flex-start;margin-bottom:13px">'+Object.keys(groups).map((k,i)=>'<button class="chip'+(i===0?" on":"")+'" data-uc="'+k+'">'+groups[k].name+"</button>").join("")+'</div>'
+ +'<div class="frow"><input class="field" id="ucVal" type="number" value="1" aria-label="数值"><select class="field" id="ucFrom" aria-label="从"></select></div>'
+ +'<div style="text-align:center;font-size:21px;margin:9px 0;color:var(--acc)">⇅</div>'
+ +'<div class="frow"><input class="field" id="ucOut" readonly aria-label="结果"><select class="field" id="ucTo" aria-label="到"></select></div>'
+ +'<div style="margin-top:14px;text-align:left"><label class="fl">温度换算</label><div class="frow"><input class="field" id="ucC" type="number" value="25" aria-label="摄氏度"><input class="field" id="ucF" readonly aria-label="华氏度"></div></div></div>';
+ let g="length";
+ const fill=()=>{const u=groups[g];
+  $("#ucFrom").innerHTML=Object.keys(u.units).map(k=>'<option value="'+k+'">'+u.labels[k]+"</option>").join("");
+  $("#ucTo").innerHTML=Object.keys(u.units).map(k=>'<option value="'+k+'">'+u.labels[k]+"</option>").join("");
+  $("#ucTo").selectedIndex=1;calc()};
+ const calc=()=>{const u=groups[g],v=parseFloat($("#ucVal").value);
+  if(isNaN(v)){$("#ucOut").value="";return}
+  const out=v*u.units[$("#ucFrom").value]/u.units[$("#ucTo").value];
+  $("#ucOut").value=Number(out.toPrecision(8)).toString()};
+ const temp=()=>{const c=parseFloat($("#ucC").value);$("#ucF").value=isNaN(c)?"":(c*9/5+32).toFixed(1)+" °F"};
+ $$("[data-uc]").forEach(b=>b.onclick=()=>{g=b.dataset.uc;$$("[data-uc]").forEach(x=>x.classList.toggle("on",x===b));fill()});
+ ["ucVal","ucFrom","ucTo"].forEach(id=>$("#"+id).addEventListener("input",calc));
+ $("#ucC").addEventListener("input",temp);
+ fill();temp()};
+STAGE["aa-calc"]=st=>{st.innerHTML='<div style="width:min(350px,96%)"><div class="frow"><div><label class="fl">总金额（元）</label><input class="field" id="aaTotal" type="number" value="328" min="0"></div><div><label class="fl">人数</label><input class="field" id="aaNum" type="number" value="4" min="1" max="99"></div></div>'
+ +'<div style="margin-top:12px"><label class="fl">其中一人多付/少付（元，可空）</label><input class="field" id="aaExtra" type="number" placeholder="如：寿星少付填 -50"></div>'
+ +'<div class="result glass" style="margin-top:15px" id="aaOut"></div><button class="btn" id="aaCopy" style="width:100%;margin-top:13px">复制收款文案</button></div>';
+ const calc=()=>{const total=parseFloat($("#aaTotal").value)||0,n=Math.max(1,parseInt($("#aaNum").value)||1);
+  const extra=parseFloat($("#aaExtra").value)||0;
+  const each=(total-extra)/n;
+  $("#aaOut").innerHTML='<div class="big-num" style="font-size:38px">¥'+each.toFixed(2)+'</div><p style="color:var(--sub);font-size:13px;margin:8px 0 0;line-height:1.75">每人应付 ¥'+each.toFixed(2)
+   +(extra?'<br>特殊那位应付 ¥'+(each+extra).toFixed(2):"")+'<br>共 '+n+' 人 · 总计 ¥'+total.toFixed(2)+"</p>";
+  return{total,n,each,extra}};
+ calc();["aaTotal","aaNum","aaExtra"].forEach(id=>$("#"+id).addEventListener("input",calc));
+ $("#aaCopy").onclick=()=>{const r=calc();
+  copyText("🧾 AA 收款：本次共 ¥"+r.total.toFixed(2)+"，"+r.n+" 人分摊，每人 ¥"+r.each.toFixed(2)+(r.extra?"（特殊那位 ¥"+(r.each+r.extra).toFixed(2)+"）":"")+"，麻烦转我一下，谢谢！","🧾 收款文案已复制")}};
+STAGE["poster"]=st=>{st.innerHTML='<div style="width:min(350px,96%);text-align:center"><div class="frow" style="text-align:left"><div><label class="fl">主标题</label><input class="field" id="poT" value="周末市集" maxlength="10"></div><div><label class="fl">副标题</label><input class="field" id="poS" value="好物 · 美食 · 音乐" maxlength="16"></div></div>'
+ +'<div class="frow" style="margin-top:11px;text-align:left"><div><label class="fl">时间地点</label><input class="field" id="poW" value="周六 10:00 · 南湖广场" maxlength="20"></div><div><label class="fl">配色</label><select class="field" id="poC"><option value="222">深蓝</option><option value="18">落日</option><option value="160">薄荷</option><option value="330">樱花</option></select></div></div>'
+ +'<div id="poOut" style="margin-top:15px"></div></div>'+hint("实时生成分享海报，可下载");
+ const draw=()=>{const cv=document.createElement("canvas");cv.width=750;cv.height=1000;
+  const ctx=cv.getContext("2d"),hue=+$("#poC").value;
+  const g=ctx.createLinearGradient(0,0,750,1000);
+  g.addColorStop(0,"hsl("+hue+",82%,24%)");g.addColorStop(1,"hsl("+((hue+65)%360)+",86%,50%)");
+  ctx.fillStyle=g;ctx.fillRect(0,0,750,1000);
+  ctx.beginPath();ctx.arc(640,130,190,0,6.29);ctx.fillStyle="hsla("+((hue+60)%360)+",90%,70%,.35)";ctx.fill();
+  ctx.beginPath();ctx.arc(90,880,230,0,6.29);ctx.fillStyle="hsla("+hue+",90%,75%,.28)";ctx.fill();
+  for(let i=0;i<110;i++){ctx.beginPath();ctx.arc(Math.random()*750,Math.random()*1000,Math.random()*2.4+.6,0,6.29);
+   ctx.fillStyle="rgba(255,255,255,"+(Math.random()*.65+.2)+")";ctx.fill()}
+  ctx.textAlign="center";ctx.fillStyle="#fff";
+  ctx.font="900 104px 'Noto Sans SC',sans-serif";ctx.fillText($("#poT").value||"活动海报",375,380);
+  ctx.font="600 44px 'Noto Sans SC',sans-serif";ctx.fillStyle="rgba(255,255,255,.88)";
+  ctx.fillText($("#poS").value||"",375,470);
+  ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(255,540);ctx.lineTo(495,540);ctx.stroke();
+  ctx.font="700 40px 'Noto Sans SC',sans-serif";ctx.fillStyle="#fff";
+  ctx.fillText($("#poW").value||"",375,620);
+  ctx.font="600 30px 'Noto Sans SC',sans-serif";ctx.fillStyle="rgba(255,255,255,.7)";
+  ctx.fillText("微效工坊 MiniLab 生成",375,920);
+  const url=cv.toDataURL("image/png");
+  $("#poOut").innerHTML='<img src="'+url+'" alt="分享海报" style="max-width:min(270px,80%);border-radius:18px;box-shadow:var(--shadow)"><div style="margin-top:13px"><button class="btn sm" id="poDl">⬇ 下载海报</button></div>';
+  $("#poDl").onclick=()=>downloadURL(url,"minilab-poster.png")};
+ draw();["poT","poS","poW","poC"].forEach(id=>$("#"+id).addEventListener("input",draw))};
+STAGE["random-num"]=st=>{st.innerHTML='<div style="width:min(340px,94%);text-align:center"><div class="big-num" id="rnOut" style="font-size:58px">?</div>'
+ +'<div class="frow" style="margin-top:16px;text-align:left"><div><label class="fl">最小值</label><input class="field" id="rnMin" type="number" value="1"></div><div><label class="fl">最大值</label><input class="field" id="rnMax" type="number" value="100"></div><div><label class="fl">个数</label><input class="field" id="rnCnt" type="number" value="1" min="1" max="10"></div></div>'
+ +'<label style="display:flex;gap:9px;align-items:center;justify-content:center;margin-top:14px;font-size:13.5px;font-weight:700;min-height:40px"><input type="checkbox" id="rnUniq" style="width:20px;height:20px">不重复</label>'
+ +'<button class="btn" id="rnBtn" style="width:100%">🎲 生成随机数</button><p id="rnHist" style="color:var(--sub);font-size:12.5px;margin:13px 0 0;line-height:1.7"></p></div>';
+ const hist=[];
+ $("#rnBtn").onclick=()=>{let min=parseInt($("#rnMin").value),max=parseInt($("#rnMax").value);
+  const cnt=Math.min(10,Math.max(1,parseInt($("#rnCnt").value)||1)),uniq=$("#rnUniq").checked;
+  if(isNaN(min)||isNaN(max)||min>max){toast("请检查范围：最小值不能大于最大值");return}
+  if(uniq&&cnt>max-min+1){toast("不重复模式下个数不能超过范围大小");return}
+  const out=$("#rnOut");let n=0;
+  const iv=setInterval(()=>{out.textContent=min+Math.floor(Math.random()*(max-min+1));
+   if(++n>=14){clearInterval(iv);const res=new Set();
+    while(res.size<cnt)res.add(min+Math.floor(Math.random()*(max-min+1)));
+    const arr=[...res];out.textContent=arr.join(" · ");
+    out.style.fontSize=arr.length>3?"34px":"58px";
+    out.animate([{transform:"scale(1.25)"},{transform:"scale(1)"}],{duration:380,easing:"cubic-bezier(.34,2,.4,1)"});
+    hist.unshift(arr.join(", "));$("#rnHist").textContent="历史："+hist.slice(0,4).join(" ｜ ")}},55);
+  onCleanup(()=>clearInterval(iv))}};
+/* ---------- business demo stages (local demo data) ---------- */
+const GOODS=[["🎧","降噪耳机",899],["⌚","智能手表",1299],["👟","联名跑鞋",699],["🎒","通勤双肩包",359],["📷","复古相机",2499],["🕶️","偏光墨镜",429]];
+function addCart(name,price,icon){const f=state.cart.find(x=>x.name===name);
+ if(f)f.qty++;else state.cart.push({name,price,icon:icon||"🛍",qty:1})}
+function cartTotal(){return state.cart.reduce((s,x)=>s+x.price*x.qty,0)}
+function goodsGrid(){return '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(380px,98%)">'
+ +GOODS.map((g,i)=>'<div class="glass" style="padding:14px 8px;text-align:center"><div style="font-size:36px">'+g[0]+'</div><b style="display:block;font-size:12.5px;margin:7px 0 3px">'+g[1]+'</b><span style="color:var(--acc3);font-weight:900;font-size:13.5px">¥'+g[2]+'</span><button class="btn sm" data-add="'+i+'" style="margin-top:9px;padding:7px 13px;min-height:36px">＋ 加入</button></div>').join("")+"</div>"}
+function bindAdd(){$$("[data-add]").forEach(b=>b.onclick=()=>{const g=GOODS[+b.dataset.add];addCart(g[1],g[2],g[0]);
+ toast("🛒 已加入购物车（共 "+state.cart.reduce((s,x)=>s+x.qty,0)+" 件）")})}
+STAGE["mall-home"]=st=>{st.innerHTML='<div style="width:min(380px,98%)"><div class="searchbar glass" style="margin:0 0 13px">'+ICONS.search+'<input id="mallQ" placeholder="搜索商品…" aria-label="搜索商品"></div><div id="mallGrid"></div></div>'+hint("商城首页演示 · 加购后去「购物车」结算");
+ const draw=q=>{const list=GOODS.map((g,i)=>[g,i]).filter(([g])=>g[1].includes(q));
+  $("#mallGrid").innerHTML=list.length?'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">'
+   +list.map(([g,i])=>'<div class="glass" style="padding:14px 8px;text-align:center"><div style="font-size:36px">'+g[0]+'</div><b style="display:block;font-size:12.5px;margin:7px 0 3px">'+g[1]+'</b><span style="color:var(--acc3);font-weight:900;font-size:13.5px">¥'+g[2]+'</span><button class="btn sm" data-add="'+i+'" style="margin-top:9px;padding:7px 13px;min-height:36px">＋ 加入</button></div>').join("")+"</div>"
+   :'<div class="empty glass" style="padding:26px"><p>没有找到「'+esc(q)+'」</p></div>';
+  bindAdd()};
+ draw("");$("#mallQ").addEventListener("input",e=>draw(e.target.value.trim()))};
+STAGE["goods-detail"]=st=>{st.innerHTML='<div style="width:min(350px,96%)"><div class="glass" style="height:165px;display:grid;place-items:center;font-size:80px;background:linear-gradient(140deg,hsl('+HUE()+',85%,55%/.5),hsl('+((HUE()+70)%360)+',85%,50%/.35))">👟</div>'
+ +'<div style="padding:15px 4px 0"><b style="font-size:17px">联名款轻量跑鞋</b><p style="margin:6px 0;color:var(--sub);font-size:13px;line-height:1.65">碳板推进 · 透气飞织 · 夜跑反光条。已售 2.3 万双，好评率 98%。</p>'
+ +'<div class="row" style="justify-content:space-between"><span><b style="font-size:23px;color:var(--acc3)">¥699</b> <s style="color:var(--faint)">¥899</s></span><span style="font-size:12px;color:var(--sub)">库存 36 双</span></div>'
+ +'<div class="row" style="margin-top:14px"><button class="btn ghost" id="gdCart" style="flex:1">加入购物车</button><button class="btn" id="gdBuy" style="flex:1">立即购买</button></div></div></div>';
+ $("#gdCart").onclick=()=>{addCart("联名跑鞋",699,"👟");toast("🛒 已加入购物车")};
+ $("#gdBuy").onclick=()=>{addCart("联名跑鞋",699,"👟");openDetail("cart")}};
+STAGE["cart"]=st=>{const draw=()=>{if(!state.cart.length){
+   st.innerHTML='<div style="text-align:center"><div style="font-size:58px" class="mp-bounce">🛒</div><b style="display:block;font-size:16px;margin-top:11px">购物车是空的</b><p style="color:var(--sub);font-size:13px;margin:7px 0 15px">去商城逛逛，挑点喜欢的</p><button class="btn" id="cartGo">去商城首页</button></div>';
+   $("#cartGo").onclick=()=>openDetail("mall-home");return}
+  st.innerHTML='<div style="width:min(370px,98%)">'+state.cart.map((x,i)=>'<div class="glass" style="display:flex;align-items:center;gap:12px;padding:13px 15px;margin-bottom:10px"><span style="font-size:30px">'+x.icon+'</span><span style="flex:1"><b style="display:block;font-size:14px">'+esc(x.name)+'</b><span style="color:var(--acc3);font-weight:800;font-size:13px">¥'+x.price+"</span></span>"
+   +'<span style="display:flex;align-items:center;gap:9px"><button class="iconbtn glass" data-dec="'+i+'" aria-label="减少">−</button><b style="min-width:18px;text-align:center">'+x.qty+'</b><button class="iconbtn glass" data-inc="'+i+'" aria-label="增加">＋</button></span></div>').join("")
+   +'<div class="row" style="justify-content:space-between;margin-top:6px"><span style="color:var(--sub);font-size:13px">合计（演示）</span><b style="font-size:22px">¥'+cartTotal().toLocaleString()+"</b></div>"
+   +'<button class="btn" id="cartPay" style="width:100%;margin-top:13px">去结算 · 模拟支付</button></div>'+hint("数量可增减，减到 0 自动移除");
+  $$("[data-inc]").forEach(b=>b.onclick=()=>{state.cart[+b.dataset.inc].qty++;draw()});
+  $$("[data-dec]").forEach(b=>b.onclick=()=>{const i=+b.dataset.dec;state.cart[i].qty--;
+   if(state.cart[i].qty<=0)state.cart.splice(i,1);draw()});
+  $("#cartPay").onclick=()=>openDetail("pay-demo")};
+ draw()};
+STAGE["sku"]=st=>{const colors=["曜石黑","云白色","海盐蓝"],sizes=["40","41","42","43","44"];
+ let color=0,size=2,qty=1;
+ const draw=()=>{st.innerHTML='<div style="width:min(350px,96%)"><div class="row" style="justify-content:flex-start"><span style="font-size:52px">👟</span><span><b style="font-size:19px;color:var(--acc3)">¥699</b><p style="margin:3px 0 0;color:var(--sub);font-size:12.5px">已选：'+colors[color]+" · "+sizes[size]+" 码 × "+qty+'</p></span></div>'
+  +'<label class="fl" style="margin-top:16px">颜色</label><div class="row" style="justify-content:flex-start">'+colors.map((c,i)=>'<button class="chip'+(i===color?" on":"")+'" data-color="'+i+'">'+c+"</button>").join("")+"</div>"
+  +'<label class="fl" style="margin-top:15px">尺码</label><div class="row" style="justify-content:flex-start">'+sizes.map((s,i)=>'<button class="chip'+(i===size?" on":"")+'" data-size="'+i+'" '+(i===4?"disabled style='opacity:.35'":"")+">"+s+(i===4?" 缺货":"")+"</button>").join("")+"</div>"
+  +'<div class="row" style="justify-content:space-between;margin-top:17px"><b style="font-size:14px">数量</b><span style="display:flex;align-items:center;gap:10px"><button class="iconbtn glass" id="skuDec" aria-label="减少">−</button><b>'+qty+'</b><button class="iconbtn glass" id="skuInc" aria-label="增加">＋</button></span></div>'
+  +'<button class="btn" id="skuOk" style="width:100%;margin-top:16px">确认 · ¥'+(699*qty)+"</button></div>";
+  $$("[data-color]").forEach(b=>b.onclick=()=>{color=+b.dataset.color;draw()});
+  $$("[data-size]").forEach(b=>b.onclick=()=>{size=+b.dataset.size;draw()});
+  $("#skuDec").onclick=()=>{qty=Math.max(1,qty-1);draw()};
+  $("#skuInc").onclick=()=>{qty=Math.min(5,qty+1);draw()};
+  $("#skuOk").onclick=()=>{for(let i=0;i<qty;i++)addCart("联名跑鞋（"+colors[color]+" "+sizes[size]+"码）",699,"👟");
+   toast("🛒 已按所选规格加入购物车")}};
+ draw()};
+STAGE["coupon"]=st=>{const list=[["cp1","满 100 减 20","全场通用","¥20"],["cp2","满 300 减 60","数码专区","¥60"],["cp3","无门槛 8 折","奶茶专享","8折"]];
+ const draw=()=>{st.innerHTML='<div style="width:min(360px,98%);display:flex;flex-direction:column;gap:11px">'
+  +list.map(c=>{const got=state.coupons.has(c[0]);
+   return '<div class="glass" style="display:flex;align-items:center;gap:14px;padding:15px 17px;'+(got?"opacity:.72":"")+'"><b style="font-size:24px;color:var(--acc3);min-width:64px">'+c[3]+'</b><span style="flex:1"><b style="display:block;font-size:14.5px">'+c[1]+'</b><span style="font-size:12px;color:var(--sub)">'+c[2]+" · 7 天内有效</span></span>"
+   +'<button class="btn sm'+(got?" ghost":"")+'" data-cp="'+c[0]+'" '+(got?"disabled":"")+">"+(got?"已领取":"立即领取")+"</button></div>"}).join("")
+  +"</div>"+hint("领取后状态保留，可在结算时抵扣（演示）");
+  $$("[data-cp]").forEach(b=>b.onclick=()=>{state.coupons.add(b.dataset.cp);draw();toast("🎟 优惠券已放入卡包")})};
+ draw()};
+STAGE["pay-demo"]=st=>{const total=cartTotal()||699;
+ st.innerHTML='<div style="width:min(340px,94%);text-align:center"><p style="color:var(--sub);margin:0;font-size:13px">模拟支付金额（不涉及真实资金）</p><div class="big-num" style="margin:10px 0">¥'+total.toLocaleString()+'</div>'
+ +'<div style="display:flex;flex-direction:column;gap:10px;text-align:left" id="payWays">'
+ +[["💚","微信支付",true],["💙","支付宝",false],["💳","银行卡",false]].map((x,i)=>'<button data-pay="'+x[1]+'" class="glass" style="display:flex;align-items:center;gap:13px;padding:15px 17px;font-weight:800;font-size:14.5px;min-height:56px;'+(i===0?"outline:2px solid var(--acc)":"")+'"><span style="font-size:24px">'+x[0]+"</span>"+x[1]+'<span style="margin-left:auto" data-payck>'+(i===0?"●":"○")+"</span></button>").join("")
+ +'</div><button class="btn" id="payBtn" style="width:100%;margin-top:16px">确认支付 ¥'+total.toLocaleString()+"</button></div>";
+ let way="微信支付";
+ $$("[data-pay]").forEach(b=>b.onclick=()=>{way=b.dataset.pay;
+  $$("[data-pay]").forEach(x=>{x.style.outline=x===b?"2px solid var(--acc)":"";
+   x.querySelector("[data-payck]").textContent=x===b?"●":"○"})});
+ $("#payBtn").onclick=e=>{const b=e.currentTarget;b.disabled=true;b.textContent="◌ 支付处理中…";
+  setTimeout(()=>{const items=state.cart.length?state.cart.map(x=>x.name+" ×"+x.qty).join("、"):"联名跑鞋 ×1";
+   state.orders.unshift({id:"ML"+Date.now().toString().slice(-8),items,total,status:"待发货"});
+   state.cart=[];
+   st.innerHTML='<div style="text-align:center"><div style="font-size:64px" class="mp-bounce">✅</div><b style="display:block;font-size:19px;margin-top:12px">支付成功（模拟）</b><p style="color:var(--sub);font-size:13px;line-height:1.75;margin:8px 0 16px">'+way+" · ¥"+total.toLocaleString()+"<br>订单已生成，可在「订单管理」查看</p><button class='btn' id='payOrders'>查看订单</button></div>";
+   $("#payOrders").onclick=()=>openDetail("orders")},1300)}};
+STAGE["orders"]=st=>{if(!state.orders.length)state.orders=[{id:"ML20261201",items:"降噪耳机 ×1",total:899,status:"已完成"},{id:"ML20261220",items:"通勤双肩包 ×1",total:359,status:"配送中"}];
+ const draw=()=>{st.innerHTML='<div style="width:min(370px,98%);display:flex;flex-direction:column;gap:11px">'
+  +state.orders.map((o,i)=>'<div class="glass" style="padding:15px 17px"><div class="row" style="justify-content:space-between"><b style="font-size:13.5px">订单 '+o.id+'</b><span class="tag '+(o.status==="已完成"?"g":o.status==="已取消"?"o":"")+'">'+o.status+'</span></div><p style="margin:8px 0;color:var(--sub);font-size:13px">'+esc(o.items)+'</p><div class="row" style="justify-content:space-between"><b>¥'+o.total.toLocaleString()+"</b>"
+  +(o.status==="待发货"?'<button class="btn sm ghost" data-cancel="'+i+'">取消订单</button>':o.status==="配送中"?'<button class="btn sm" data-recv="'+i+'">确认收货</button>':"")
+  +"</div></div>").join("")+"</div>"+hint("新订单来自购物车结算流程");
+  $$("[data-cancel]").forEach(b=>b.onclick=()=>{state.orders[+b.dataset.cancel].status="已取消";draw();toast("订单已取消")});
+  $$("[data-recv]").forEach(b=>b.onclick=()=>{state.orders[+b.dataset.recv].status="已完成";draw();toast("🎉 已确认收货")})};
+ draw()};
+STAGE["member"]=st=>{st.innerHTML='<div style="width:min(350px,96%)"><div class="glass" style="padding:21px;background:linear-gradient(140deg,hsla(42,90%,55%,.5),hsla(28,90%,48%,.35))"><div class="row" style="justify-content:space-between"><b>👑 MiniLab 会员</b><span class="tag o">黄金会员</span></div><div class="big-num" style="font-size:36px;margin-top:14px">'+state.points.toLocaleString()+' <span style="font-size:15px">积分</span></div><p style="margin:7px 0 0;font-size:12.5px;color:var(--sub)">再消费 ¥320 升级铂金会员</p><div style="height:9px;border-radius:99px;background:rgba(255,255,255,.28);margin-top:11px;overflow:hidden"><div style="height:100%;width:72%;border-radius:99px;background:linear-gradient(90deg,#ffb35c,#ffe29a)"></div></div></div>'
+ +'<div class="row" style="margin-top:14px"><button class="btn sm" id="mbCheck">每日签到</button><button class="btn sm ghost" id="mbPoints">积分兑换</button><button class="btn sm ghost" id="mbCoupon">我的优惠券（'+state.coupons.size+"）</button></div></div>";
+ $("#mbCheck").onclick=()=>openDetail("checkin");
+ $("#mbPoints").onclick=()=>openDetail("points");
+ $("#mbCoupon").onclick=()=>openDetail("coupon")};
+STAGE["checkin"]=st=>{const now=new Date(),y=now.getFullYear(),m=now.getMonth(),today=now.getDate();
+ const days=new Date(y,m+1,0).getDate();
+ if(!state.checked.size)[2,3,5,8,9,12].forEach(d=>{if(d<today)state.checked.add(d)});
+ const draw=()=>{const done=state.checked.has(today);
+  st.innerHTML='<div style="width:min(350px,96%);text-align:center"><b style="font-size:16px">📅 '+(m+1)+' 月签到 · 已签 '+state.checked.size+' 天</b>'
+  +'<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:15px">'
+  +Array.from({length:days},(_,i)=>i+1).map(d=>{const c=state.checked.has(d),isT=d===today;
+   return '<span style="height:40px;display:grid;place-items:center;border-radius:12px;font-size:12.5px;font-weight:700;'+(c?"background:linear-gradient(120deg,var(--acc3),var(--acc));color:#fff":isT?"outline:2px solid var(--acc3);color:var(--acc3)":"background:var(--glass);color:var(--faint)")+'">'+(c?"✓":d)+"</span>"}).join("")
+  +'</div><button class="btn" id="ckBtn" style="width:100%;margin-top:16px" '+(done?"disabled":"")+">"+(done?"今日已签到 ✓":"立即签到 +10 积分")+"</button></div>";
+  const b=$("#ckBtn");if(b)b.onclick=()=>{state.checked.add(today);state.points+=10;draw();toast("🎉 签到成功，+10 积分")}};
+ draw()};
+STAGE["points"]=st=>{const list=[["🧋","奶茶免单券",800],["🎟","满100减20券",1200],["🎧","耳机 8 折券",3000],["🛍","周边帆布袋",1500]];
+ const draw=()=>{st.innerHTML='<div style="width:min(360px,98%)"><p style="margin:0 0 13px;text-align:center">当前积分 <b style="font-size:20px;color:var(--acc3)">'+state.points.toLocaleString()+'</b></p><div style="display:grid;grid-template-columns:1fr 1fr;gap:11px">'
+  +list.map((x,i)=>'<div class="glass" style="padding:16px;text-align:center"><div style="font-size:36px">'+x[0]+'</div><b style="display:block;font-size:13.5px;margin:8px 0 3px">'+x[1]+'</b><span style="color:var(--sub);font-size:12px">'+x[2]+' 积分</span><button class="btn sm" data-ex="'+i+'" style="display:block;margin:11px auto 0" '+(state.points<x[2]?"disabled":"")+">"+(state.points<x[2]?"积分不足":"立即兑换")+"</button></div>").join("")
+  +"</div></div>"+hint("兑换即时扣减积分（演示）");
+  $$("[data-ex]").forEach(b=>b.onclick=()=>{const x=list[+b.dataset.ex];
+   if(state.points<x[2])return;state.points-=x[2];draw();toast("🎉 已兑换「"+x[1]+"」")})};
+ draw()};
+STAGE["booking"]=st=>{const times=["09:00","10:30","13:00","14:30","16:00","19:00"];let sel=1;
+ const draw=()=>{st.innerHTML='<form id="bk" style="width:min(350px,96%)"><label class="fl">预约项目</label><select class="field" id="bkItem"><option>💇 造型设计</option><option>💆 肩颈放松</option><option>🧖 面部护理</option><option>🏸 羽毛球场</option></select>'
+  +'<label class="fl" style="margin-top:13px">选择时段（今天）</label><div class="row" style="justify-content:flex-start">'+times.map((t,i)=>'<button type="button" class="chip'+(i===sel?" on":"")+'" data-bk="'+i+'" '+(i===0?"disabled style='opacity:.35'":"")+">"+t+(i===0?" 已满":"")+"</button>").join("")+"</div>"
+  +'<label class="fl" style="margin-top:13px">联系电话</label><input class="field" id="bkPhone" inputmode="tel" placeholder="11 位手机号" maxlength="11">'
+  +'<p id="bkErr" style="color:#ff8aa0;font-size:12.5px;min-height:18px;margin:8px 0 0"></p><button class="btn" style="width:100%">确认预约</button></form>';
+  $$("[data-bk]").forEach(b=>b.onclick=()=>{sel=+b.dataset.bk;draw()});
+  $("#bk").addEventListener("submit",e=>{e.preventDefault();
+   if(!/^1\d{10}$/.test($("#bkPhone").value.trim())){$("#bkErr").textContent="请输入正确的 11 位手机号";return}
+   st.innerHTML='<div style="text-align:center"><div style="font-size:60px" class="mp-bounce">✅</div><b style="display:block;font-size:18px;margin-top:11px">预约成功</b><p style="color:var(--sub);font-size:13.5px;line-height:1.8;margin:8px 0 0">'+esc($("#bkItem").value)+" · 今天 "+times[sel]+"<br>请提前 10 分钟到店（演示）</p></div>"})};
+ draw()};
+STAGE["milktea"]=st=>{const menu=[["🧋","珍珠奶茶",16],["🍵","茉莉奶绿",15],["🥭","杨枝甘露",19],["🍓","草莓啵啵",18]];
+ let pick=0,sugar="七分糖",temp="少冰",qty=1;
+ const draw=()=>{st.innerHTML='<div style="width:min(360px,98%)"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'
+  +menu.map((x,i)=>'<button data-tea="'+i+'" class="glass" style="padding:14px;text-align:center;'+(i===pick?"outline:2px solid var(--acc)":"")+'"><span style="font-size:34px">'+x[0]+'</span><b style="display:block;font-size:13.5px;margin:6px 0 2px">'+x[1]+'</b><span style="color:var(--acc3);font-weight:900">¥'+x[2]+"</span></button>").join("")+"</div>"
+  +'<label class="fl" style="margin-top:14px">甜度</label><div class="row" style="justify-content:flex-start">'+["无糖","三分糖","五分糖","七分糖","全糖"].map(s=>'<button class="chip'+(s===sugar?" on":"")+'" data-sugar="'+s+'">'+s+"</button>").join("")+"</div>"
+  +'<label class="fl" style="margin-top:12px">温度</label><div class="row" style="justify-content:flex-start">'+["热","温","少冰","正常冰"].map(s=>'<button class="chip'+(s===temp?" on":"")+'" data-temp="'+s+'">'+s+"</button>").join("")+"</div>"
+  +'<div class="row" style="justify-content:space-between;margin-top:15px"><span style="display:flex;align-items:center;gap:10px"><button class="iconbtn glass" id="teaDec" aria-label="减少">−</button><b>'+qty+'</b><button class="iconbtn glass" id="teaInc" aria-label="增加">＋</button></span><button class="btn" id="teaOk">下单 · ¥'+(menu[pick][2]*qty)+"</button></div></div>";
+  $$("[data-tea]").forEach(b=>b.onclick=()=>{pick=+b.dataset.tea;draw()});
+  $$("[data-sugar]").forEach(b=>b.onclick=()=>{sugar=b.dataset.sugar;draw()});
+  $$("[data-temp]").forEach(b=>b.onclick=()=>{temp=b.dataset.temp;draw()});
+  $("#teaDec").onclick=()=>{qty=Math.max(1,qty-1);draw()};
+  $("#teaInc").onclick=()=>{qty=Math.min(9,qty+1);draw()};
+  $("#teaOk").onclick=()=>{state.orders.unshift({id:"ML"+Date.now().toString().slice(-8),items:menu[pick][1]+"（"+sugar+"·"+temp+"）×"+qty,total:menu[pick][2]*qty,status:"待发货"});
+   st.innerHTML='<div style="text-align:center"><div style="font-size:62px" class="mp-bounce">🧋</div><b style="display:block;font-size:18px;margin-top:11px">下单成功！</b><p style="color:var(--sub);font-size:13.5px;line-height:1.8;margin:8px 0 15px">'+menu[pick][1]+" · "+sugar+" · "+temp+" × "+qty+"<br>取餐号 A"+Math.floor(10+Math.random()*89)+"，约 8 分钟（演示）</p><button class='btn ghost' id='teaAgain'>再来一杯</button></div>";
+   $("#teaAgain").onclick=draw}};
+ draw()};
+STAGE["campus-trade"]=st=>{let list=[["📚","高等数学教材（九成新）",25,"南湖学院"],["🚲","折叠自行车",380,"嘉兴学院"],["🖥️","24寸显示器",420,"南湖学院"],["🎸","民谣吉他",260,"同济浙院"],["💡","宿舍台灯",18,"南湖学院"]];
+ const draw=()=>{st.innerHTML='<div style="width:min(370px,98%)"><div class="searchbar glass" style="margin:0 0 12px">'+ICONS.search+'<input id="ctQ" placeholder="搜二手好物…" aria-label="搜二手"></div><div id="ctList" style="display:flex;flex-direction:column;gap:10px"></div><button class="btn" id="ctPub" style="width:100%;margin-top:13px">＋ 发布闲置（演示）</button></div>'+hint("校园二手交易演示 · 按学校就近面交");
+  const renderList=q=>{const rows=list.map((x,i)=>[x,i]).filter(([x])=>x[1].includes(q));
+   $("#ctList").innerHTML=rows.length?rows.map(([x,i])=>'<div class="glass" style="display:flex;align-items:center;gap:13px;padding:13px 15px"><span style="font-size:31px">'+x[0]+'</span><span style="flex:1"><b style="display:block;font-size:13.5px">'+esc(x[1])+'</b><span style="font-size:11.5px;color:var(--faint)">'+x[3]+'</span></span><b style="color:var(--acc3)">¥'+x[2]+'</b><button class="btn sm ghost" data-ct="'+i+'">想要</button></div>').join("")
+   :'<div class="empty glass" style="padding:24px"><p>没有找到「'+esc(q)+'」</p></div>';
+   $$("[data-ct]").forEach(b=>b.onclick=()=>toast("💬 已向卖家发起咨询（演示）"))};
+  renderList("");$("#ctQ").addEventListener("input",e=>renderList(e.target.value.trim()));
+  $("#ctPub").onclick=()=>{list.unshift(["🎁","我的闲置物品",50,"南湖学院"]);draw();toast("🎉 发布成功，已置顶（演示）")}};
+ draw()};
+STAGE["psych-test"]=st=>{const qs=[["周末你更想？",["宅家追剧","和朋友聚会","户外运动","独自散步"]],
+ ["面对难题时你会？",["先冷静分析","找朋友商量","立刻行动","顺其自然"]],
+ ["你理想的工作状态？",["稳定规律","充满挑战","自由灵活","团队协作"]]];
+ let step=0,score=0;
+ const draw=()=>{if(step>=qs.length){
+   const res=score<=3?["🌿","沉静思考者","你享受独处与秩序，内心世界丰富，做事有条理。"]
+    :score<=6?["🌈","平衡探索者","你既能独处也能社交，对新事物保持好奇，适应力强。"]
+    :["🔥","活力行动派","你能量充沛、行动力强，是团队里的气氛担当。"];
+   st.innerHTML='<div style="text-align:center;max-width:320px"><div style="font-size:62px" class="mp-bounce">'+res[0]+'</div><b style="display:block;font-size:20px;margin-top:11px">'+res[1]+'</b><p style="color:var(--sub);font-size:13.5px;line-height:1.8;margin:9px 0 16px">'+res[2]+'<br><span style="font-size:11.5px;color:var(--faint)">趣味测评，仅供娱乐</span></p><button class="btn" id="psyAgain">再测一次</button></div>';
+   $("#psyAgain").onclick=()=>{step=0;score=0;draw()};return}
+  st.innerHTML='<div style="width:min(340px,94%)"><p style="color:var(--faint);font-size:12px;margin:0 0 8px">第 '+(step+1)+" / "+qs.length+' 题</p><div style="height:8px;border-radius:99px;background:rgba(150,170,220,.25);overflow:hidden;margin-bottom:17px"><div style="height:100%;width:'+(step/qs.length*100)+'%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc3));transition:width .5s"></div></div><b style="font-size:17px">'+qs[step][0]+'</b><div style="display:flex;flex-direction:column;gap:10px;margin-top:15px">'
+  +qs[step][1].map((o,i)=>'<button class="glass press" data-psy="'+i+'" style="padding:15px 17px;text-align:left;font-weight:700;font-size:14px;min-height:52px">'+o+"</button>").join("")+"</div></div>";
+  $$("[data-psy]").forEach(b=>b.onclick=()=>{score+=+b.dataset.psy;step++;draw()})};
+ draw()};
+STAGE["dashboard"]=st=>{const bars=[42,68,55,86,74,96,63],days=["一","二","三","四","五","六","日"];
+ st.innerHTML='<div style="width:min(370px,98%)"><div class="row" style="gap:10px">'
+ +[["今日访问","12,840","+18%"],["新增用户","1,246","+9%"],["转化率","6.8%","+0.6%"]].map(x=>'<div class="stat glass" style="min-width:0"><b style="font-size:18px">'+x[1]+'</b><span>'+x[0]+"</span><div style='color:var(--acc3);font-size:11px;font-weight:800;margin-top:2px'>▲ "+x[2]+"</div></div>").join("")
+ +'</div><div class="glass" style="padding:17px;margin-top:12px"><b style="font-size:14px">近 7 日访问量</b><div style="display:flex;align-items:flex-end;gap:9px;height:128px;margin-top:15px">'
+ +bars.map((v,i)=>'<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;height:100%;justify-content:flex-end"><span style="font-size:10.5px;color:var(--sub);font-weight:700">'+v+'</span><div data-bar style="width:100%;max-width:34px;border-radius:9px 9px 4px 4px;height:0;background:linear-gradient(180deg,var(--acc3),var(--acc));transition:height .9s '+(i*.09)+'s cubic-bezier(.3,1.3,.4,1)" data-h="'+v+'"></div><span style="font-size:11px;color:var(--faint)">周'+days[i]+"</span></div>").join("")
+ +'</div></div><button class="btn sm ghost" id="dbRefresh" style="margin-top:13px">↻ 刷新数据（演示）</button></div>';
+ const grow=()=>requestAnimationFrame(()=>$$("[data-bar]").forEach(b=>b.style.height=b.dataset.h+"%"));
+ grow();
+ $("#dbRefresh").onclick=()=>{$$("[data-bar]").forEach(b=>{const v=35+Math.floor(Math.random()*65);b.dataset.h=v;b.style.height=v+"%";
+  b.previousElementSibling.textContent=v});toast("数据已刷新（演示）")}};
+ /* ---------- background stars + init ---------- */
+(function bgStars(){const cv=$("#stars"),ctx=cv.getContext("2d");let W,H,ps=[];
+ const fit=()=>{W=cv.width=innerWidth;H=cv.height=innerHeight;
+  ps=Array.from({length:Math.min(150,W/9)},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.5+.3,p:Math.random()*6.28,s:Math.random()*.7+.2}))};
+ fit();addEventListener("resize",fit);
+ const loop=t=>{ctx.clearRect(0,0,W,H);
+  ps.forEach(p=>{const tw=.3+.7*Math.abs(Math.sin(t*.0006*p.s+p.p));
+   ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.29);
+   ctx.fillStyle="rgba(190,215,255,"+tw*.85+")";ctx.fill()});
+  if(!state.reduce)requestAnimationFrame(loop);else setTimeout(()=>requestAnimationFrame(loop),900)};
+ requestAnimationFrame(loop)})();
+if(matchMedia("(prefers-reduced-motion: reduce)").matches){state.reduce=true;document.body.classList.add("reduce")}
+render();
+</script>
+</body>
+</html>
