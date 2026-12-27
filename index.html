@@ -238,9 +238,44 @@ body:not(.light) .card .prev{background:linear-gradient(150deg,hsl(var(--h,222) 
 .prev svg{width:100%;height:100%;display:block}
 .prev.off svg *{animation-play-state:paused!important}
 .prev .pv-anim{transform-origin:center;transform-box:fill-box}
+.stage-preview{width:100%;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:rgba(255,255,255,.55)}
+.stage-preview svg{width:100%;height:auto;display:block}
+.stage-interact{width:100%;min-height:210px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.stage-interact canvas.cv{position:absolute;inset:0;width:100%;height:100%}
+.stage-label{align-self:flex-start;font-size:12px;font-weight:800;color:var(--sub);letter-spacing:.04em}
+/* 规范补齐 v1.2 */
+body{transition:background .4s ease,color .4s ease}
+.glass{transition:background .4s ease,border-color .4s ease}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:8px}
+.top{position:sticky;top:0;z-index:40;transition:padding .35s cubic-bezier(.22,1,.36,1),background .4s}
+.top.shrunk{padding-top:2px;padding-bottom:6px;background:var(--glass);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);border-radius:0 0 18px 18px}
+.top.shrunk .brand h1{font-size:17px}.top.shrunk .brand p{display:none}.top.shrunk .logo{width:36px;height:36px}
+.brand h1{transition:font-size .35s cubic-bezier(.22,1,.36,1)}
+.card{transform-style:preserve-3d}
+.card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(240px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.38),transparent 65%)}
+.card:hover::after{opacity:1}
+.btn{position:relative;overflow:hidden}
+.ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.55);transform:scale(0);animation:ripple .55s ease-out forwards;pointer-events:none}
+@keyframes ripple{to{transform:scale(2.6);opacity:0}}
+.search-wrap{position:relative}
+.search-panel{display:none;margin-top:10px;padding:12px 14px;border-radius:18px}
+.search-panel.on{display:block;animation:rise .35s cubic-bezier(.22,1,.36,1) both}
+.search-panel h5{margin:0 0 8px;font-size:12px;color:var(--sub)}
+.search-panel .chips{padding:0 0 6px}
+.seg{display:inline-flex;gap:4px;padding:4px;border-radius:999px;border:1px solid var(--line);background:var(--glass)}
+.seg button{padding:7px 13px;border-radius:999px;font-size:12.5px;font-weight:700;color:var(--sub);min-height:36px}
+.seg button.on{background:linear-gradient(120deg,var(--acc),var(--acc2));color:#fff}
+body.lowfx .orb,body.lowfx #stars{display:none}
+body.lowfx .glass{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+body.lowfx .card,body.lowfx .prev svg *{animation-duration:0s!important}
+.sheet .grab{cursor:grab;touch-action:none}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.shake{animation:shake .3s ease 2}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body class="light">
+<script>/* 首帧主题：默认浅色，读保存选择防闪烁 */try{var _t=localStorage.getItem("ml_theme")||"light";var _dark=_t==="dark"||(_t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);document.body.classList.toggle("light",!_dark);document.documentElement.style.background=_dark?"#07142e":"#dfeaff"}catch(e){}</script>
 <canvas id="stars"></canvas>
 <div class="orb a"></div><div class="orb b"></div><div class="orb c"></div>
 <div class="wrap" id="app"></div>
@@ -548,7 +583,13 @@ function rankHTML(){
  return h}
 
 const byId={};CATALOG.forEach((it,i)=>{it.idx=i;it.hue=(CATS[it.cat].hue+i*13)%360;byId[it.id]=it});
-const state={showN:60,sort:"hot",subSel:{},rankCat:"all",tab:"home",sub:{effects:"effects",components:"components"},query:"",catFilter:"all",favs:new Set(),recent:[],genSel:new Set(["glass-card","carousel-3d","particle-stars"]),light:true,reduce:false,speed:1,hotIdx:0,hotTimer:null,detail:null,params:{speed:1,radius:22,opacity:90,hue:222},codeTab:"wxml",cart:[],orders:[],points:2680,checked:new Set(),coupons:new Set()};
+const state={showN:60,sort:"hot",subSel:{},rankCat:"all",tab:"home",sub:{effects:"effects",components:"components"},query:"",catFilter:"all",favs:new Set((()=>{try{return JSON.parse(localStorage.getItem("ml_favs")||"[]")}catch(e){return[]}})()),
+recent:(()=>{try{return JSON.parse(localStorage.getItem("ml_recent")||"[]")}catch(e){return[]}})(),
+genSel:new Set((()=>{try{const v=JSON.parse(localStorage.getItem("ml_gen")||"null");return v||["glass-card","carousel-3d","particle-stars"]}catch(e){return["glass-card","carousel-3d","particle-stars"]}})()),
+theme:(()=>{try{return localStorage.getItem("ml_theme")||"light"}catch(e){return"light"}})(),
+light:document.body.classList.contains("light"),
+reduce:(()=>{try{return localStorage.getItem("ml_reduce")==="1"}catch(e){return false}})(),
+speed:(()=>{try{return parseFloat(localStorage.getItem("ml_speed"))||1}catch(e){return 1}})(),hotIdx:0,hotTimer:null,detail:null,paramOverrides:(()=>{try{return JSON.parse(localStorage.getItem("ml_params")||"{}")}catch(e){return{}}})(),params:{speed:1,radius:22,opacity:90,hue:222},codeTab:"wxml",cart:[],orders:[],points:2680,checked:new Set(),coupons:new Set()};
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let toastT=null;
@@ -827,10 +868,24 @@ function previewSVG(it){
  return wrap(bars+'<circle cx="'+(52+d[6]*96)+'" cy="'+(20+d[5]*22)+'" r="13" fill="'+pvCol(it,2,.9)+'"/>'
   +'<text x="100" y="88" text-anchor="middle" font-size="10" font-weight="800" fill="'+pvCol(it,1)+'">'+esc(it.sub)+"</text>")}
 function previewSig(it){return mlHash(previewSVG(it)).toString(36)+":"+previewSVG(it).length}
+/* 卡片-详情预览统一：同一渲染器 renderPreview，卡片缩小版、详情放大版，
+   同一场景/数据/配色/参数；参数调节后详情与卡片同步反映。 */
+function renderPreview(it,params){
+ const hue=params&&params.hue!=null?params.hue:it.hue;
+ return previewSVG(hue===it.hue?it:Object.assign({},it,{hue:hue}))}
+function sigOf(html){return mlHash(html).toString(36)+":"+html.length}
+function cardPreviewSig(it){return sigOf(renderPreview(it,state.paramOverrides[it.id]))}
+function detailPreviewSig(it,params){return sigOf(renderPreview(it,params||state.params))}
+function saveParamOverride(it){
+ state.paramOverrides[it.id]={speed:state.params.speed,radius:state.params.radius,opacity:state.params.opacity,hue:state.params.hue};
+ try{localStorage.setItem("ml_params",JSON.stringify(state.paramOverrides))}catch(e){}
+ $$('[data-prev="'+it.id+'"]').forEach(el=>{el.innerHTML=renderPreview(it,state.params);
+  el.dataset.prevSig=cardPreviewSig(it);el.style.setProperty("--h",state.params.hue);
+  el.style.borderRadius=state.params.radius+"px";el.style.opacity=state.params.opacity/100})}
 let pvObserver=null;
 function bindPreviews(){
  const els=$$("[data-prev]");if(!els.length)return;
- const show=el=>{const it=byId[el.dataset.prev];if(it&&!el.dataset.done){el.innerHTML=previewSVG(it);el.dataset.done="1"}el.classList.remove("off")};
+ const show=el=>{const it=byId[el.dataset.prev];if(it&&!el.dataset.done){el.innerHTML=renderPreview(it,state.paramOverrides[it.id]);el.dataset.prevSig=cardPreviewSig(it);el.dataset.done="1"}el.classList.remove("off")};
  if(!("IntersectionObserver" in window)){els.forEach(show);return}
  if(pvObserver)pvObserver.disconnect();
  pvObserver=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)show(e.target);else e.target.classList.add("off")}),{rootMargin:"240px"});
@@ -846,7 +901,7 @@ function miniPrev(it){const m=MP[it.id]||["✦","mp-pulse"];
 function cardHTML(it,i){const fav=state.favs.has(it.id);
  return '<article class="card glass press" style="--h:'+it.hue+';animation-delay:'+Math.min(i*45,450)+'ms" data-open="'+it.id+'" role="button" tabindex="0" aria-label="'+esc(it.name)+'">'
  +(it.isNew?'<span class="tag g badge-new">NEW</span>':"")
- +'<div class="prev" data-prev="'+it.id+'" data-done="1" style="--h:'+it.hue+'">'+previewSVG(it)+'</div><h4>'+esc(it.name)+'</h4><p>'+esc(it.desc)+'</p><div class="meta"><span>'+CATS[it.cat].name+" · "+it.sub+"</span>"+heatBadge(it)
+ +'<div class="prev" data-prev="'+it.id+'" data-done="1" data-prev-sig="'+cardPreviewSig(it)+'" style="--h:'+((state.paramOverrides[it.id]||{}).hue!=null?state.paramOverrides[it.id].hue:it.hue)+(((state.paramOverrides[it.id]||{}).radius!=null)?';border-radius:'+state.paramOverrides[it.id].radius+'px':'')+(((state.paramOverrides[it.id]||{}).opacity!=null)?';opacity:'+(state.paramOverrides[it.id].opacity/100):'')+'">'+renderPreview(it,state.paramOverrides[it.id])+'</div><h4>'+esc(it.name)+'</h4><p>'+esc(it.desc)+'</p><div class="meta"><span>'+CATS[it.cat].name+" · "+it.sub+"</span>"+heatBadge(it)
  +'<button class="fav'+(fav?" on":"")+'" data-fav="'+it.id+'" aria-label="收藏'+esc(it.name)+'">'+(fav?"♥":"♡")+"</button></div></article>"}
 function gridHTML(list){const show=state.showN||60;return list.length?'<div class="grid">'+list.slice(0,show).map(cardHTML).join("")+"</div>"+(list.length>show?'<div style="text-align:center;margin:18px 0"><button class="btn ghost" data-more="1">加载更多（已显示 '+show+" / "+list.length+'）</button></div>':""):'<div class="empty glass"><div class="big">🫧</div><p>没有找到匹配的条目<br>换个关键词试试</p></div>'}
 function headerHTML(){return '<header class="top"><div class="logo">'+ICONS.flask+'</div><div class="brand"><h1>微效工坊 <span>MiniLab</span></h1><p>高级 UI · 动效 · 3D · 工具 · 商业演示</p></div><div class="sp"></div>'
@@ -866,7 +921,7 @@ function homeHTML(){
  const results=sortList(CATALOG.filter(i=>(state.catFilter==="all"||i.cat===state.catFilter)&&(state.catFilter==="all"||!state.subSel[state.catFilter]||state.subSel[state.catFilter]==="all"||i.sub===state.subSel[state.catFilter])&&(!q||(i.name+i.desc+i.scene+i.tech+i.sub).toLowerCase().includes(q))));
  let h='<section class="hero glass"><h2>把喜欢的效果<br><em>先体验，再复用</em></h2><p>2500 个条目全部可以真实交互：点开任意卡片进入详情，调参数、看源码、一键复制代码或 AI 开发提示词。</p>'
  +'<div class="stats">'+[[CATALOG.length,"全部条目"],[cnt("effects"),"动效"],[cnt("three"),"3D与可视化"],[cnt("components"),"组件"],[cnt("tools"),"工具"],[cnt("biz"),"商业场景"]].map(s=>'<div class="stat glass"><b>'+s[0]+"</b><span>"+s[1]+"</span></div>").join("")+"</div>"
- +'<div class="searchbar glass">'+ICONS.search+'<input id="search" type="search" placeholder="搜索效果、组件、工具…如：粒子 / 购物车 / 二维码" value="'+esc(state.query)+'" aria-label="搜索"></div>'
+ +'<div class="search-wrap"><div class="searchbar glass">'+ICONS.search+'<input id="search" type="search" placeholder="搜索效果、组件、工具…如：粒子 / 购物车 / 二维码" value="'+esc(state.query)+'" aria-label="搜索"></div><div class="search-panel glass" id="searchPanel"></div></div>'
  +'<div class="chips">'+[["all","全部 "+CATALOG.length],["effects","动效 "+cnt("effects")],["three","3D与可视化 "+cnt("three")],["components","组件 "+cnt("components")],["tools","工具 "+cnt("tools")],["biz","商业场景 "+cnt("biz")]].map(c=>'<button class="chip'+(state.catFilter===c[0]?" on":"")+'" data-cat="'+c[0]+'">'+c[1]+"</button>").join("")+"</div></section>";
  if(searching){h+='<section class="sec"><div class="sec-h"><h3>搜索结果</h3><span>'+results.length+' 个条目 · 最火在上</span><button class="more" data-clear>清除筛选</button></div>'+(state.catFilter!=="all"?subChipsHTML(state.catFilter):"")+sortBarHTML()+gridHTML(results)+"</section>";return h}
  h+='<section class="sec"><div class="sec-h"><h3>🔥 火爆排行</h3><span>全站 Top 10 · 最火在上</span><button class="more" data-goto="rank">完整排行 ›</button></div>'+'<p class="heat-note">热度依据来源库 GitHub 火爆程度与通用程度，非用户数据；本地点击会加权。</p>'+rankRowsHTML(rankTop)+"</section>";
@@ -893,11 +948,11 @@ function mineHTML(){
  let h='<section class="profile glass"><div class="avatar">🧪</div><div><h3>MiniLab 体验者</h3><p>收藏 '+favs.length+' 个 · 已体验 '+rec.length+' 个 · 已选组合 '+state.genSel.size+' 项</p></div></section>';
  h+='<section class="sec"><div class="menu glass">'
  +'<button data-goto="generator"><span class="mi">🧪</span>我的组件组合<span class="mv">'+state.genSel.size+' 项已选 ›</span></button>'
- +'<div class="mrow"><span class="mi">'+(state.light?"☀️":"🌙")+'</span>浅色模式<span class="mv"><button class="switch'+(state.light?" on":"")+'" data-set="light" aria-label="浅色模式"></button></span></div>'
+ +'<div class="mrow"><span class="mi">'+(state.theme==="system"?"🌓":state.light?"☀️":"🌙")+'</span>主题<span class="mv"><span class="seg" role="group" aria-label="主题模式">'+[["light","浅色"],["dark","深色"],["system","跟随系统"]].map(m=>'<button data-theme="'+m[0]+'" class="'+(state.theme===m[0]?"on":"")+'">'+m[1]+"</button>").join("")+'</span></span></div>'
  +'<div class="mrow"><span class="mi">🐢</span>降低动态效果<span class="mv"><button class="switch'+(state.reduce?" on":"")+'" data-set="reduce" aria-label="降低动态效果"></button></span></div>'
  +'<div class="mrow"><span class="mi">⏩</span>动画速度<span class="mv" style="display:flex;align-items:center;gap:8px"><input type="range" id="speedRange" min="0.4" max="2" step="0.1" value="'+state.speed+'" style="width:110px" aria-label="动画速度"><output id="speedOut">'+state.speed.toFixed(1)+'x</output></span></div>'
  +'<button data-act="licenses"><span class="mi">📜</span>开源许可证说明<span class="mv">›</span></button>'
- +'<button data-act="about"><span class="mi">ℹ️</span>版本信息<span class="mv">Web v1.0 ›</span></button>'
+ +'<button data-act="about"><span class="mi">ℹ️</span>版本信息<span class="mv">Web v1.2 ›</span></button>'
  +"</div></section>";
  h+='<section class="sec"><div class="sec-h"><h3>我的收藏</h3><span>'+favs.length+' 个</span></div>'
  +(favs.length?gridHTML(favs):'<div class="empty glass"><div class="big">♡</div><p>还没有收藏<br>在任意卡片上点 ♡ 即可收藏</p></div>')+"</section>";
@@ -956,9 +1011,9 @@ function startHot(){
  cards.forEach((c,i)=>c.addEventListener("click",e=>{if(i!==state.hotIdx){e.preventDefault();e.stopPropagation();state.hotIdx=i;layout();clearInterval(state.hotTimer)}},true));
  $$("#hotDots i").forEach(d=>d.onclick=()=>{state.hotIdx=+d.dataset.dot;layout()})}
 function toggleFav(id){if(state.favs.has(id)){state.favs.delete(id);toast("已取消收藏")}else{state.favs.add(id);toast("♥ 已收藏「"+byId[id].name+"」")}
- $$( '[data-fav="'+id+'"]').forEach(b=>{b.classList.toggle("on",state.favs.has(id));b.textContent=state.favs.has(id)?"♥":"♡"});renderNav()}
+ $$( '[data-fav="'+id+'"]').forEach(b=>{b.classList.toggle("on",state.favs.has(id));b.textContent=state.favs.has(id)?"♥":"♡"});saveSettings();renderNav()}
 function bindPage(){
- const tb=$("#themeBtn");if(tb)tb.onclick=()=>setLight(!state.light);
+ const tb=$("#themeBtn");if(tb)tb.onclick=()=>applyTheme(state.theme==="light"?"dark":state.theme==="dark"?"system":"light");
  $$("[data-open]").forEach(el=>{el.addEventListener("click",e=>{if(e.target.closest("[data-fav]"))return;openDetail(el.dataset.open)});
   el.addEventListener("keydown",e=>{if(e.key==="Enter")openDetail(el.dataset.open)})});
  $$("[data-fav]").forEach(b=>b.onclick=e=>{e.stopPropagation();toggleFav(b.dataset.fav)});
@@ -966,7 +1021,20 @@ function bindPage(){
  $$("[data-cat]").forEach(b=>b.onclick=()=>{state.catFilter=b.dataset.cat;state.showN=60;render();const s=$("#search");if(s&&state.query){s.focus();s.setSelectionRange(s.value.length,s.value.length)}});
  const clear=$("[data-clear]");if(clear)clear.onclick=()=>{state.query="";state.catFilter="all";render()};
  const search=$("#search");
- if(search){let deb;search.addEventListener("input",()=>{clearTimeout(deb);deb=setTimeout(()=>{state.query=search.value;state.showN=60;const pos=search.selectionStart;render();const s2=$("#search");if(s2){s2.focus();try{s2.setSelectionRange(pos,pos)}catch(e){}}},260)})}
+ if(search){let deb;
+  const panel=$("#searchPanel");
+  const hist=()=>{try{return JSON.parse(localStorage.getItem("ml_search_hist")||"[]")}catch(e){return[]}};
+  const showPanel=()=>{if(!panel)return;const h=hist();
+   panel.innerHTML=(h.length?'<h5>搜索历史</h5><div class="chips">'+h.map(w=>'<button class="chip" data-kw="'+esc(w)+'">'+esc(w)+"</button>").join("")+"</div>":"")
+    +'<h5>热门搜索</h5><div class="chips">'+["粒子","购物车","二维码","渐变","开关","饼图","定价表","倒计时"].map(w=>'<button class="chip" data-kw="'+w+'">'+w+"</button>").join("")+"</div>";
+   panel.classList.add("on");
+   panel.querySelectorAll("[data-kw]").forEach(b=>b.onclick=()=>{search.value=b.dataset.kw;search.dispatchEvent(new Event("input",{bubbles:true}))})};
+  search.addEventListener("focus",showPanel);
+  search.addEventListener("input",()=>{clearTimeout(deb);deb=setTimeout(()=>{
+   const q=search.value.trim();
+   if(q.length>=2){try{const h=[q,...hist().filter(x=>x!==q)].slice(0,8);localStorage.setItem("ml_search_hist",JSON.stringify(h))}catch(e){}}
+   state.query=search.value;state.showN=60;const pos=search.selectionStart;render();
+   const s2=$("#search");if(s2){s2.focus();try{s2.setSelectionRange(pos,pos)}catch(e){}}},260)})}
  $$("[data-sub]").forEach(b=>b.onclick=()=>{const[tab,cat]=b.dataset.sub.split(":");state.sub[tab]=cat;state.showN=60;render()});
  $$("[data-subsel]").forEach(b=>b.onclick=()=>{const i=b.dataset.subsel.indexOf(":");state.subSel[b.dataset.subsel.slice(0,i)]=b.dataset.subsel.slice(i+1);state.showN=60;render()});
  $$("[data-sort]").forEach(b=>b.onclick=()=>{state.sort=b.dataset.sort;state.showN=60;render()});
@@ -975,17 +1043,31 @@ function bindPage(){
  $$("[data-gen]").forEach(b=>b.onclick=()=>{const id=b.dataset.gen;state.genSel.has(id)?state.genSel.delete(id):state.genSel.add(id);
   b.classList.toggle("on");b.querySelector(".ck").textContent=state.genSel.has(id)?"✓":"";
   $("#promptOut").value=buildPrompt();$("#genCount").textContent=state.genSel.size});
+ $$("[data-theme]").forEach(b=>b.onclick=()=>applyTheme(b.dataset.theme));
  $$("[data-set]").forEach(b=>b.onclick=()=>{const k=b.dataset.set;
-  if(k==="light")setLight(!state.light);else{state.reduce=!state.reduce;document.body.classList.toggle("reduce",state.reduce);b.classList.toggle("on",state.reduce);toast(state.reduce?"已降低动态效果":"已恢复完整动画")}});
- const sr=$("#speedRange");if(sr)sr.addEventListener("input",()=>{state.speed=+sr.value;document.documentElement.style.setProperty("--speed",state.speed);$("#speedOut").textContent=state.speed.toFixed(1)+"x"});
+  if(k==="light")setLight(!state.light);else{state.reduce=!state.reduce;document.body.classList.toggle("reduce",state.reduce);b.classList.toggle("on",state.reduce);saveSettings();toast(state.reduce?"已降低动态效果":"已恢复完整动画")}});
+ const sr=$("#speedRange");if(sr)sr.addEventListener("input",()=>{state.speed=+sr.value;document.documentElement.style.setProperty("--speed",state.speed);$("#speedOut").textContent=state.speed.toFixed(1)+"x";saveSettings()});
  $$("[data-act]").forEach(b=>b.onclick=()=>act(b.dataset.act))}
-function setLight(v){state.light=v;document.body.classList.toggle("light",v);toast(v?"☀️ 已切换浅色模式":"🌙 已切换深色模式");render()}
+function saveSettings(){try{
+ localStorage.setItem("ml_favs",JSON.stringify([...state.favs]));
+ localStorage.setItem("ml_recent",JSON.stringify(state.recent));
+ localStorage.setItem("ml_gen",JSON.stringify([...state.genSel]));
+ localStorage.setItem("ml_theme",state.theme);
+ localStorage.setItem("ml_reduce",state.reduce?"1":"0");
+ localStorage.setItem("ml_speed",String(state.speed))}catch(e){}}
+function applyTheme(mode,quiet){state.theme=mode;
+ const dark=mode==="dark"||(mode==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);
+ state.light=!dark;document.body.classList.toggle("light",state.light);
+ document.documentElement.style.background=dark?"#07142e":"#dfeaff";
+ saveSettings();if(!quiet){toast(mode==="system"?"🌓 已跟随系统主题":state.light?"☀️ 已切换浅色模式":"🌙 已切换深色模式");render()}}
+function setLight(v){applyTheme(v?"light":"dark")}
+if(window.matchMedia)matchMedia("(prefers-color-scheme: dark)").addEventListener&&matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(state.theme==="system")applyTheme("system",true),render()});
 function act(a){
  if(a==="copyPrompt")copyText($("#promptOut").value,"📋 AI 提示词已复制，去粘贴给 AI 助手吧");
  else if(a==="clearGen"){state.genSel.clear();render()}
  else if(a==="clearRecent"){state.recent=[];render();toast("浏览历史已清空")}
  else if(a==="licenses")openInfo("开源许可证说明","本平台条目为原创实现，设计思路参考以下开源项目（详情页标注来源）：\n\n• wechat-miniprogram/awesome-skyline（MIT）\n• wechat-miniprogram/miniprogram-demo（MIT）\n• Tencent/tdesign-miniprogram（MIT）\n• wechat-miniprogram/weui-miniprogram（MIT）\n• getaskclaw/aqua-weapp-ui（以仓库 LICENSE 为准）\n• wechat-miniprogram/threejs-miniprogram（MIT）\n• wechat-miniprogram/lottie-miniprogram（MIT）\n• ecomfe/echarts-for-weixin（Apache-2.0）\n• Tencent/tdesign-miniprogram-starter-retail（MIT）\n• ChrisChan13/wxml2canvas-2d（MIT）\n• trisliate/WX-Confetti（MIT）\n• TencentCloudBase/awesome-cloudbase-examples（MIT）\n\n复用代码时请保留对应项目的版权与许可证声明。");
- else if(a==="about")openInfo("版本信息","微效工坊 MiniLab · 网页体验版 v1.1\n\n2500 个条目：动效 500 / 组件 500 / 工具 500 / 3D与可视化 500 / 商业场景 500，每类精细子类见分类页 chips。\n\n火爆排行：热度依据来源库 GitHub 火爆程度与通用程度，非用户数据；本地点击加权。\n\n分类定义：动效=动画/过渡/手势效果；组件=可复用UI控件；工具=输入→输出的小工具；3D与可视化=三维空间与数据图表；商业场景=带业务规则的商业模块。每条唯一主类+子类标签。\n\n同名微信原生小程序项目可导入微信开发者工具运行；网页版为即开即用的体验入口，收藏与设置在本次浏览内有效。")}
+ else if(a==="about")openInfo("版本信息","微效工坊 MiniLab · 网页体验版 v1.2\n\n卡片预览与详情内部效果一致：同一渲染器、同一场景/数据/配色，卡片为缩小版，详情为放大版，参数调节同步反映到卡片。\n\n2500 个条目：动效 500 / 组件 500 / 工具 500 / 3D与可视化 500 / 商业场景 500，每类精细子类见分类页 chips。\n\n火爆排行：热度依据来源库 GitHub 火爆程度与通用程度，非用户数据；本地点击加权。\n\n分类定义：动效=动画/过渡/手势效果；组件=可复用UI控件；工具=输入→输出的小工具；3D与可视化=三维空间与数据图表；商业场景=带业务规则的商业模块。每条唯一主类+子类标签。\n\n同名微信原生小程序项目可导入微信开发者工具运行；网页版为即开即用的体验入口，收藏与设置在本次浏览内有效。")}
 function openInfo(title,text){
  const sheet=$("#sheet");
  sheet.innerHTML='<div class="grab"></div><div class="sheet-h"><div><h3>'+esc(title)+'</h3></div><button class="x glass" data-close aria-label="关闭">✕</button></div>'
@@ -1003,14 +1085,14 @@ function onCleanup(f){stageCleanup.push(f)}
 function openDetail(id){
  const it=byId[id];if(!it)return;
  state.detail=it;state.codeTab="wxml";
- state.params={speed:1,radius:22,opacity:90,hue:it.hue};
- state.recent=[id,...state.recent.filter(x=>x!==id)].slice(0,24);bumpClick(id);
+ state.params=Object.assign({speed:1,radius:22,opacity:90,hue:it.hue},state.paramOverrides[id]||{});
+ state.recent=[id,...state.recent.filter(x=>x!==id)].slice(0,24);bumpClick(id);saveSettings();
  const sheet=$("#sheet");
  sheet.innerHTML='<div class="grab"></div>'
  +'<div class="sheet-h"><div><span class="tag">'+CATS[it.cat].name+" · "+it.sub+'</span> '+heatBadge(it)+(it.isNew?' <span class="tag g">NEW</span>':"")
  +"<h3>"+esc(it.name)+"</h3><p>"+esc(it.desc)+"</p></div>"
  +'<button class="x glass" data-close aria-label="关闭">✕</button></div>'
- +'<div class="stage" id="stage" style="--sh:'+it.hue+'"></div>'
+ +'<div class="stage" id="stage" style="--sh:'+state.params.hue+'"><div class="stage-label">预览效果（与卡片一致 · 放大版）</div><div class="stage-preview" data-detail-prev="'+it.id+'" data-prev-sig="'+detailPreviewSig(it,state.params)+'">'+renderPreview(it,state.params)+'</div><div class="stage-label">交互体验</div><div class="stage-interact" id="stageInteract"></div></div>'
  +'<div class="params glass"><h4>🎚 参数调节（预览与代码同步）</h4>'
  +prow("speed","动画速度",0.4,2,0.1,"x")+prow("radius","圆角",0,40,1,"px")+prow("opacity","不透明度",30,100,1,"%")+prow("hue","主色相",0,360,1,"°")
  +'<div class="row" style="margin-top:12px"><button class="btn sm" id="replayBtn">↻ 重新播放</button><button class="btn sm ghost" id="resetBtn">恢复默认</button></div></div>'
@@ -1030,7 +1112,7 @@ function openDetail(id){
  const updGen=()=>{$("#genBtn").textContent=state.genSel.has(id)?"✓ 已加入 AI 组合":"＋ 加入 AI 组合"};
  updFav();updGen();
  $("#favBtn").onclick=()=>{toggleFav(id);updFav()};
- $("#genBtn").onclick=()=>{state.genSel.has(id)?state.genSel.delete(id):state.genSel.add(id);updGen();toast(state.genSel.has(id)?"已加入组合，去「我的 → 组件组合」生成提示词":"已移出组合")};
+ $("#genBtn").onclick=()=>{state.genSel.has(id)?state.genSel.delete(id):state.genSel.add(id);saveSettings();updGen();toast(state.genSel.has(id)?"已加入组合，去「我的 → 组件组合」生成提示词":"已移出组合")};
  $$("#sheet [data-code]").forEach(b=>b.onclick=()=>{state.codeTab=b.dataset.code;$$("#sheet [data-code]").forEach(x=>x.classList.toggle("on",x===b));renderCode()});
  $$("#sheet input[type=range]").forEach(r=>r.addEventListener("input",()=>{
   state.params[r.dataset.p]=+r.value;
@@ -1045,7 +1127,12 @@ function openDetail(id){
  applyParams();renderCode();mountStage(it)}
 function prow(p,label,min,max,step,unit){return '<div class="prow"><label>'+label+'</label><input type="range" data-p="'+p+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+state.params[p]+'" aria-label="'+label+'"><output>'+fmtParam(p,state.params[p])+"</output></div>"}
 function fmtParam(p,v){return p==="speed"?v.toFixed(1)+"x":p==="radius"?v+"px":p==="opacity"?v+"%":v+"°"}
-function applyParams(){const st=$("#stage");if(!st)return;st.style.setProperty("--sh",state.params.hue);st.style.opacity=state.params.opacity/100;st.style.borderRadius=state.params.radius+"px"}
+function applyParams(){const st=$("#stage");if(!st)return;st.style.setProperty("--sh",state.params.hue);st.style.borderRadius=state.params.radius+"px";
+ const it=state.detail;if(!it)return;
+ const dp=st.querySelector("[data-detail-prev]");
+ if(dp){dp.innerHTML=renderPreview(it,state.params);dp.dataset.prevSig=detailPreviewSig(it,state.params);
+  dp.style.opacity=state.params.opacity/100;dp.style.borderRadius=state.params.radius+"px"}
+ saveParamOverride(it)}
 function renderCode(){const el=$("#codeOut");if(el&&state.detail)el.textContent=genCode(state.detail,state.codeTab)}
 function onePrompt(it){const p=state.params;
  return "请在微信原生小程序中实现「"+it.name+"」效果："+it.desc+"。\n适用场景："+it.scene+"。\n技术思路："+it.tech+"。\n参数：动画速度 "+p.speed.toFixed(1)+"x、圆角 "+p.radius+"px、不透明度 "+p.opacity+"%、主色相 "+p.hue+"°（hsl("+p.hue+",85%,60%)）。\n视觉：液态玻璃风格（毛玻璃、高光描边、大圆角、弹簧动画），适配深浅色与底部安全区，支持降低动态效果。\n参考开源项目 github.com/"+it.source+"（"+it.license+"，保留声明）。\n请给出可直接粘贴的 WXML / WXSS / JS / JSON 完整代码，并说明使用方法。"}
@@ -1058,9 +1145,10 @@ function genCode(it,tab){const p=state.params,id=it.id.replace(/-/g,"_");
 /* ---------- stage helpers ---------- */
 function stageEl(){return $("#stage")}
 function hint(txt){return '<div class="hint">'+txt+"</div>"}
-function mountStage(it){stopStage();const st=stageEl();if(!st)return;st.innerHTML="";
- const fn=STAGE[it.id]||(it.gen?genStage:stageGeneric);try{fn(st,it)}catch(e){st.innerHTML='<div class="big-num">✦</div><p>'+esc(it.desc)+"</p>"}applyParams()}
-function stageGeneric(st,it){st.innerHTML='<div style="font-size:56px" class="mp-bounce">'+(MP[it.id]?MP[it.id][0]:"✦")+'</div><b style="font-size:17px">'+esc(it.name)+'</b><p style="margin:0;color:var(--sub);font-size:13px;text-align:center;line-height:1.7">'+esc(it.desc)+"<br>"+esc(it.tech)+"</p>"}
+function mountStage(it){stopStage();const box=$("#stageInteract");if(!box)return;box.innerHTML="";
+ const fn=STAGE[it.id]||(it.gen?genStage:stageGeneric);
+ try{fn(box,it)}catch(e){box.innerHTML="<p>"+esc(it.desc)+"</p>"}applyParams()}
+function stageGeneric(st,it){st.innerHTML='<b style="font-size:17px">'+esc(it.name)+'</b><p style="margin:0;color:var(--sub);font-size:13px;text-align:center;line-height:1.7">'+esc(it.desc)+"<br>"+esc(it.tech)+"</p>"+hint("上方预览与卡片封面为同一效果")}
 function canvasStage(st){const cv=document.createElement("canvas");cv.className="cv";st.appendChild(cv);
  const fit=()=>{const r=st.getBoundingClientRect();cv.width=Math.max(280,r.width)*devicePixelRatio;cv.height=Math.max(220,r.height)*devicePixelRatio};
  fit();const ctx=cv.getContext("2d");ctx.scale(devicePixelRatio,devicePixelRatio);
@@ -1897,7 +1985,7 @@ function mlBtnRow(st,labels,cb){const d=document.createElement("div");d.classNam
 function genStage(st,it){
  const hue=HUE();
  if(it.base==="fx"||it.anim){const el=document.createElement("div");
-  el.textContent=it.icon||"✦";el.style.cssText="width:92px;height:92px;display:grid;place-items:center;font-size:42px;color:#fff;border-radius:"+(it.shape||"22px")+
+  el.innerHTML=renderPreview(it,state.params);el.style.cssText="width:min(300px,88%);overflow:hidden;display:grid;place-items:center;color:#fff;border-radius:"+(it.shape||"22px")+
    ";background:linear-gradient(140deg,hsl("+hue+",85%,60%),hsl("+((hue+60)%360)+",85%,55%));box-shadow:0 16px 34px rgba(60,90,220,.4);cursor:pointer";
   el.style.animation=(it.anim||"ml-bounce")+" "+(1.6/SPD())+"s "+(it.curve||"ease-in-out")+" infinite";
   el.title="点击暂停/继续";let paused=false;
@@ -2117,8 +2205,56 @@ STAGE["base64-tool"]=st=>genStage(st,Object.assign({},byId["base64-tool"],{base:
 ["pricing","faq","reviews","stats-cards","cart-drawer","live-room","flash-sale","group-buy","chat-ui","comments","red-packet","vip-card"].forEach(id=>{
  const type=["cart-drawer","flash-sale"].includes(id)?"buy":["live-room","red-packet"].includes(id)?"claim":["chat-ui","comments"].includes(id)?"form":"select";
  STAGE[id]=st=>genStage(st,Object.assign({},byId[id],{base:"biz",biz:id,bizType:type,industry:"精选",seed:5}))});
-window.__ML={CATALOG:CATALOG,byId:byId,openDetail:openDetail,closeSheet:closeSheet,genCode:genCode,state:state,cnt:cnt,SUBS:SUBS,subCnt:subCnt,previewSVG:previewSVG,previewSig:previewSig,pvType:pvType,sortList:sortList,rankList:rankList,effHeat:effHeat,bumpClick:bumpClick,render:render};
+window.__ML={CATALOG:CATALOG,byId:byId,openDetail:openDetail,closeSheet:closeSheet,genCode:genCode,state:state,cnt:cnt,SUBS:SUBS,subCnt:subCnt,previewSVG:previewSVG,previewSig:previewSig,renderPreview:renderPreview,cardPreviewSig:cardPreviewSig,detailPreviewSig:detailPreviewSig,pvType:pvType,sortList:sortList,rankList:rankList,effHeat:effHeat,bumpClick:bumpClick,render:render,applyTheme:applyTheme,saveSettings:saveSettings};
 
+ /* ---------- 规范补齐：倾斜高光/水波纹/顶栏收缩/抽屉拖拽/低帧降级 ---------- */
+(function specEnhance(){
+ let ticking=false;
+ document.addEventListener("pointermove",e=>{
+  const card=e.target.closest&&e.target.closest(".card");
+  if(!card||ticking)return;ticking=true;
+  requestAnimationFrame(()=>{ticking=false;const r=card.getBoundingClientRect();
+   const x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+   card.style.setProperty("--mx",(x*100)+"%");card.style.setProperty("--my",(y*100)+"%");
+   if(matchMedia("(pointer:fine)").matches&&!state.reduce)
+    card.style.transform="perspective(700px) rotateX("+((0.5-y)*5)+"deg) rotateY("+((x-0.5)*5)+"deg)"})},{passive:true});
+ document.addEventListener("pointerout",e=>{const card=e.target.closest&&e.target.closest(".card");
+  if(card&&!card.contains(e.relatedTarget))card.style.transform=""},{passive:true});
+ document.addEventListener("pointerdown",e=>{
+  const b=e.target.closest&&e.target.closest(".btn");if(!b)return;
+  const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height);
+  const sp=document.createElement("span");sp.className="ripple";
+  sp.style.cssText="width:"+d+"px;height:"+d+"px;left:"+(e.clientX-r.left-d/2)+"px;top:"+(e.clientY-r.top-d/2)+"px";
+  b.appendChild(sp);setTimeout(()=>sp.remove(),600);
+  if(navigator.vibrate&&b.classList.contains("sm"))navigator.vibrate(10)},{passive:true});
+ let scrollTick=false;
+ addEventListener("scroll",()=>{if(scrollTick)return;scrollTick=true;
+  requestAnimationFrame(()=>{scrollTick=false;const t=document.querySelector(".top");
+   if(t)t.classList.toggle("shrunk",scrollY>40)})},{passive:true});
+ /* 抽屉拖拽跟随 + 甩关 */
+ const sheet=$("#sheet");let dragY=null,lastY=0,lastT=0,vel=0;
+ sheet.addEventListener("pointerdown",e=>{
+  if(!e.target.closest(".grab,.sheet-h"))return;
+  dragY=e.clientY;lastY=e.clientY;lastT=performance.now();vel=0;
+  sheet.style.transition="none"},{passive:true});
+ sheet.addEventListener("pointermove",e=>{
+  if(dragY==null)return;const dy=Math.max(0,e.clientY-dragY);
+  const now=performance.now();vel=(e.clientY-lastY)/Math.max(1,now-lastT);lastY=e.clientY;lastT=now;
+  sheet.style.transform="translateY("+dy+"px)";
+  $("#sheetBg").style.opacity=String(Math.max(0,1-dy/420))},{passive:true});
+ const endDrag=()=>{if(dragY==null)return;const dy=parseFloat((sheet.style.transform.match(/[\d.]+/)||[0])[0]);
+  sheet.style.transition="";sheet.style.transform="";$("#sheetBg").style.opacity="";
+  if(dy>140||vel>0.55)closeSheet();dragY=null};
+ sheet.addEventListener("pointerup",endDrag);sheet.addEventListener("pointercancel",endDrag);
+ /* 低帧自动降级：采样2秒平均帧时>24ms 关光晕/降模糊 */
+ let frames=0,t0=performance.now();
+ const sample=t=>{frames++;if(t-t0<2000){requestAnimationFrame(sample);return}
+  if(frames<70)document.body.classList.add("lowfx")};
+ requestAnimationFrame(sample);
+ /* 初始应用保存的设置 */
+ document.body.classList.toggle("reduce",state.reduce);
+ document.documentElement.style.setProperty("--speed",state.speed);
+})();
  /* ---------- background stars + init ---------- */
 (function bgStars(){const cv=$("#stars"),ctx=cv.getContext("2d");let W,H,ps=[];
  const fit=()=>{W=cv.width=innerWidth;H=cv.height=innerHeight;

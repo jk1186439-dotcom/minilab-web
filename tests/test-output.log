@@ -53,11 +53,21 @@ PASS | 卡片封面懒渲染容器存在 | 实际 16
 PASS | 首页火爆排行区块 | 
 PASS | 来源与许可证齐全 | 
 PASS | 默认浅色 | 
+PASS | 统一渲染器renderPreview已暴露 | 
+PASS | 主题深色档 | 
+PASS | 主题跟随系统档 | 
+PASS | 主题浅色档恢复 | 
+PASS | 搜索历史/热门面板存在 | 
+PASS | 热门搜索词渲染 | 
+PASS | 悬浮导航液态滑块存在 | 
+PASS | 收藏持久化localStorage | 
+PASS | 参数覆盖持久化键存在 | 
 PASS | 首页统计含总数 | 
 PASS | 首页分页渲染<=80卡 | 实际 26
 PASS | 逐条完整性 2500/2500 | 
+PASS | 卡片-详情预览一致 2500/2500 | 
 PASS | 工具抽查30条有输出 | 实际 30/30
 PASS | 搜索框存在 | 
 PASS | JS运行时错误为0 | 
-items 2500/2500 in 84.4s
+items 2500/2500 in 94.0s
 no item fails

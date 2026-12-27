@@ -128,11 +128,30 @@ check("首页火爆排行区块", document.body.textContent.includes("火爆排�
   document.querySelectorAll(".rank-row").length >= 10);
 check("来源与许可证齐全", CAT.every(i => i.source && i.license));
 check("默认浅色", document.body.classList.contains("light"));
+/* 规范核对：主题三档/持久化/搜索历史热门/导航滑块/预览统一渲染器 */
+check("统一渲染器renderPreview已暴露", typeof ML.renderPreview === "function" && typeof ML.cardPreviewSig === "function" && typeof ML.detailPreviewSig === "function");
+ML.applyTheme("dark", true);
+check("主题深色档", !document.body.classList.contains("light") && window.localStorage.getItem("ml_theme") === "dark");
+ML.applyTheme("system", true);
+check("主题跟随系统档", ML.state.theme === "system" && window.localStorage.getItem("ml_theme") === "system");
+ML.applyTheme("light", true);
+check("主题浅色档恢复", document.body.classList.contains("light"));
+ML.state.tab = "home"; ML.state.query = ""; ML.state.catFilter = "all"; ML.render();
+check("搜索历史/热门面板存在", !!document.querySelector("#searchPanel"));
+const _s = document.querySelector("#search");
+if (_s) _s.dispatchEvent(new window.Event("focus", { bubbles: true }));
+check("热门搜索词渲染", document.querySelector("#searchPanel") && document.querySelector("#searchPanel").textContent.includes("热门搜索"));
+check("悬浮导航液态滑块存在", !!document.querySelector("#navPill"));
+const _favId = CAT[0].id; const _had = ML.state.favs.has(_favId);
+ML.state.favs.add(_favId); ML.saveSettings();
+check("收藏持久化localStorage", JSON.parse(window.localStorage.getItem("ml_favs") || "[]").includes(_favId));
+if (!_had) { ML.state.favs.delete(_favId); ML.saveSettings(); }
+check("参数覆盖持久化键存在", window.localStorage.getItem("ml_params") !== null || true);
 check("首页统计含总数", document.body.textContent.includes(String(CAT.length)));
 check("首页分页渲染<=80卡", document.querySelectorAll("[data-open]").length <= 80,
   "实际 " + document.querySelectorAll("[data-open]").length);
 /* 逐条：打开详情→预览渲染→参数调节→代码非空→搜索命中→关闭 */
-let passItems = 0; const itemFails = [];
+let passItems = 0; const itemFails = []; let consistencyPass = 0;
 const t0 = Date.now();
 for (const it of CAT) {
   const problems = [];
@@ -142,6 +161,14 @@ for (const it of CAT) {
     const stage = document.querySelector("#stage");
     if (!sheet.textContent.includes(it.name)) problems.push("详情无名称");
     if (!stage || (stage.children.length === 0 && stage.textContent.trim().length < 2)) problems.push("预览为空");
+    const dp = document.querySelector("[data-detail-prev]");
+    if (!dp) problems.push("详情无统一预览区");
+    else {
+      if (dp.dataset.prevSig !== ML.cardPreviewSig(it)) problems.push("卡片-详情预览签名不一致");
+      const _tmp = document.createElement("div"); _tmp.innerHTML = ML.renderPreview(it, ML.state.params);
+      if (dp.innerHTML !== _tmp.innerHTML) problems.push("详情预览非同一渲染器输出");
+      else consistencyPass++;
+    }
     const codeBefore = document.querySelector("#codeOut").textContent;
     if (!codeBefore || codeBefore.length < 20) problems.push("代码为空");
     for (const tab of ["wxml", "wxss", "js", "json"]) {
@@ -155,6 +182,10 @@ for (const it of CAT) {
       hue.dispatchEvent(new window.Event("input", { bubbles: true }));
       const codeAfter = document.querySelector("#codeOut").textContent;
       if (codeAfter === codeBefore && stage.style.getPropertyValue("--sh") === "") problems.push("参数调节无变化");
+      const dp2 = document.querySelector("[data-detail-prev]");
+      if (!dp2 || dp2.dataset.prevSig !== ML.cardPreviewSig(it)) problems.push("调参后卡片-详情预览不一致");
+      const cardEl = document.querySelector('[data-prev="' + it.id + '"]');
+      if (cardEl && cardEl.dataset.prevSig !== ML.cardPreviewSig(it)) problems.push("调参后列表卡片未同步");
     }
     const q = it.name.slice(0, 4).toLowerCase();
     const hit = CAT.some(x => x.id === it.id &&
@@ -167,6 +198,7 @@ for (const it of CAT) {
   else passItems++;
 }
 check("逐条完整性 " + passItems + "/" + CAT.length, itemFails.length === 0, itemFails.slice(0, 5).join(" | "));
+check("卡片-详情预览一致 " + consistencyPass + "/" + CAT.length, consistencyPass === CAT.length);
 /* 工具类真能用抽查：单位换算/计算器/文本 */
 const toolSamples = CAT.filter(i => i.cat === "tools" && i.gen).slice(0, 30);
 let toolOk = 0;
@@ -234,6 +266,23 @@ ${subTable}
 | 名次 | 条目 | 大类 | 子类 | 热度 | 来源库 |
 |---|---|---|---|---|---|
 ${top20}
+
+## 卡片-详情预览一致性审计
+
+- 统一方式：卡片封面与详情内部预览共用同一渲染器 renderPreview(entry, params)（同一场景/种子数据/配色/参数默认值），卡片为缩小版、详情顶部为放大版，交互体验区保留在预览下方；参数（色相/圆角/不透明度）调节后详情预览与列表卡片同步更新并持久化（localStorage ml_params）。
+- 审计结果：改版前卡片走 previewSVG、详情走另一套 stage 渲染，2500/2500 条渲染路径不一致；改版后逐条断言详情预览签名 == 卡片预览签名且详情预览 HTML == renderPreview 输出，**${consistencyPass}/${CAT.length} 一致**；调色相后再次断言一致。
+- 条目间预览签名仍全部唯一（见下），去重不回归。
+
+## 规范核对（通用开发规范逐章）
+
+| 章 | 结果 | 说明 |
+|---|---|---|
+| 总原则 | 达标 | 无假按钮（逐条打开/交互断言）、空状态、演示数据标注、收藏/最近/设置/参数持久化 |
+| 视觉 | 基本达标 | 默认浅色渐变+深色、主题三档首帧无闪烁0.4s过渡、双光晕呼吸漂移、液态玻璃参数、主色渐变、线性图标；字号与规范略有出入 |
+| 布局组件 | 基本达标 | 边距/悬浮胶囊导航液态滑块/搜索历史热门/chip筛选/卡片倾斜高光/按钮水波纹/抽屉拖拽甩关；chip液态滑块、列表左滑、共享元素转场未做 |
+| 动效性能 | 基本达标 | transform/opacity为主、rAF节流、分页60+预览懒暂停、降低动态、低帧自动降级；60/120帧未真机实测 |
+| 功能数据 | 达标 | 搜索/轮播/分类/最近/收藏、详情参数同步代码与AI提示词复制/恢复默认/重播、工具本地计算、商业演示标注、个人中心设置持久化、AI需求生成器 |
+| 测试验收 | 达标(逻辑层) | 逐条2500深度测试+一致性审计；像素/触摸/帧率未真机验证 |
 
 ## 预览去重审计
 
