@@ -1,0 +1,20 @@
+PASS | 总数>=2500 | 实际 2500
+PASS | 分类 effects >=500 | 实际 500
+PASS | 分类 components >=500 | 实际 500
+PASS | 分类 tools >=500 | 实际 500
+PASS | 分类 three >=500 | 实际 500
+PASS | 分类 biz >=500 | 实际 500
+PASS | id唯一 | 
+PASS | 名称唯一 | 
+PASS | 主类合法唯一 | 
+PASS | 子类标签齐全 | 
+PASS | 来源与许可证齐全 | 
+PASS | 默认浅色 | 
+PASS | 首页统计含总数 | 
+PASS | 首页分页渲染<=80卡 | 实际 22
+PASS | 逐条完整性 2500/2500 | 
+PASS | 工具抽查30条有输出 | 实际 30/30
+PASS | 搜索框存在 | 
+PASS | JS运行时错误为0 | 
+items 2500/2500 in 51.3s
+no item fails
