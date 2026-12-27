@@ -102,7 +102,8 @@ ML.state.tab = "home"; ML.render();
 const sigs = CAT.map(i => ML.previewSig(i));
 check("2500条卡片预览签名唯一(重复率0)", new Set(sigs).size === CAT.length,
   "唯一签名 " + new Set(sigs).size + "/" + CAT.length);
-check("封面非通用星星占位", CAT.every(i => !ML.previewSVG(i).includes("✦")));
+check("封面非通用星星占位", CAT.every(i => { const svg = ML.previewSVG(i);
+  return svg.length > 300 && (svg.match(/<(rect|circle|path|polyline|polygon|line|ellipse|text)/g)||[]).length >= 3; }));
 check("预览含SVG真实渲染", CAT.every(i => ML.previewSVG(i).startsWith("<svg")));
 const pieItem = CAT.find(i => i.viz === "pie");
 check("饼图预览含饼图绘制(path扇区)", ML.previewSVG(pieItem).includes("<path") && ML.pvType(pieItem) === "pie");
