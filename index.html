@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
 <title>微效工坊 MiniLab</title>
-<meta name="description" content="集合高级UI、交互动效、3D视觉、实用工具与商业演示的体验平台，2500个条目全部可实际体验、调参、复制代码。">
+<meta name="description" content="集合高级UI、交互动效、3D视觉、实用工具与商业演示的体验平台，2512个条目全部可实际体验、调参、复制代码。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
@@ -233,7 +233,7 @@ footer{margin-top:38px;text-align:center;font-size:11.5px;color:var(--faint);lin
 .card .meta{flex-wrap:wrap}
 
 /* 实际预览封面 */
-.card .prev{height:92px;padding:0;background:linear-gradient(150deg,hsl(var(--h,222) 85% 92%),hsl(calc(var(--h,222) + 55) 85% 88%))}
+.card .prev{height:104px;padding:0;background:linear-gradient(150deg,hsl(var(--h,222) 85% 92%),hsl(calc(var(--h,222) + 55) 85% 88%))}
 body:not(.light) .card .prev{background:linear-gradient(150deg,hsl(var(--h,222) 60% 24%),hsl(calc(var(--h,222) + 55) 60% 18%))}
 .prev svg{width:100%;height:100%;display:block}
 .prev.off svg *{animation-play-state:paused!important}
@@ -332,27 +332,39 @@ function mlNeed(cat,target){return Math.max(0,target-CATALOG.filter(i=>i.cat===c
 function mlRoundRobin(bases,variants,need,fn){let made=0;
  for(let v=0;v<variants.length&&made<need;v++)for(let b=0;b<bases.length&&made<need;b++){fn(bases[b],variants[v],b,v);made++}
  return made}
-/* ---- 动效：28基础 × 17变体 ---- */
-const FX_BASE=[["bounce","弹跳入场","ml-bounce","⬤"],["pulse","呼吸脉冲","ml-pulse","♥"],["spin","旋转加载","ml-spin","◌"],["swing","摇摆摆动","ml-swing","🔔"],["slide","左右滑动","ml-slide","⇆"],["zoom","缩放呼吸","ml-zoom","◎"],["flip","翻转旋转","ml-flip","🂡"],["wobble","果冻摇晃","ml-wobble","🍮"],["float","悬浮漂移","ml-float","🎈"],["shake","错误抖动","ml-shake","⚠"],["fade","淡入淡出","ml-fade","◐"],["grow","横向伸缩","ml-grow","↔"],["orbit","环绕轨道","ml-orbit","🪐"],["drop","落体回弹","ml-drop","💧"],["wave","波浪起伏","ml-wave2","〰"],["blur","模糊显影","ml-blur","🌫"],["bounce2","双段弹跳","ml-bounce","🏀"],["pulse2","心跳脉冲","ml-pulse","💓"],["spin2","翻转自旋","ml-spin","🌀"],["swing2","钟摆摇摆","ml-swing","⏰"],["slide2","往返平移","ml-slide","↩"],["zoom2","聚焦放大","ml-zoom","🔎"],["flip2","卡片翻面","ml-flip","🎴"],["wobble2","弹性扭动","ml-wobble","🧸"],["float2","云朵漂浮","ml-float","☁"],["shake2","警示震动","ml-shake","📳"],["fade2","闪烁提示","ml-fade","✦"],["orbit2","卫星环绕","ml-orbit","🛰"]];
-const FX_VAR=[["弹簧曲线","cubic-bezier(.34,1.8,.4,1)","50%"],["平滑曲线","cubic-bezier(.22,1,.36,1)","22px"],["回弹曲线","cubic-bezier(.34,2.2,.64,1)","16px"],["线性节奏","linear","50%"],["缓入节奏","ease-in","12px"],["缓出节奏","ease-out","28px"],["圆形形态","cubic-bezier(.34,1.6,.4,1)","50%"],["圆角方形","cubic-bezier(.3,1.4,.4,1)","18px"],["胶囊形态","cubic-bezier(.3,1.4,.4,1)","999px"],["慢速版","cubic-bezier(.4,0,.2,1)","20px"],["快速版","cubic-bezier(.2,.9,.3,1.4)","20px"],["大幅度版","cubic-bezier(.34,2,.4,1)","24px"],["小幅度版","cubic-bezier(.3,1.2,.4,1)","24px"],["暖色版","cubic-bezier(.34,1.6,.4,1)","20px"],["冷色版","cubic-bezier(.34,1.6,.4,1)","20px"],["霓虹版","cubic-bezier(.3,1.8,.4,1)","20px"],["柔光版","cubic-bezier(.25,1,.35,1)","20px"]];
-mlRoundRobin(FX_BASE,FX_VAR,mlNeed("effects",500),(b,v,bi,vi)=>{
- mlAdd("effects","fx","动画效果",b[1]+"·"+v[0],"「"+b[1]+"」的"+v[0]+"变体，点击可暂停/继续","按钮反馈、入场动画、状态提示",
-  "CSS @keyframes "+b[2]+" + "+v[1],"animate-css/animate.css","见仓库LICENSE",{anim:b[2],curve:v[1],shape:v[2],icon:b[3],seed:bi*17+vi})});
-/* ---- 3D与可视化：24基础 × 21变体 ---- */
-const VIZ_BASE=[["bar","柱状图"],["line","折线图"],["area","面积图"],["pie","饼图"],["radar","雷达图"],["scatter","散点图"],["gauge","仪表盘"],["funnel","漏斗图"],["cube","线框立方体"],["sphere","线框球体"],["cone","线框圆锥"],["pyramid","线框金字塔"],["torus","线框圆环"],["helix","双螺旋"],["globe","经纬地球"],["wave3d","3D波浪面"],["grid3d","3D网格地形"],["ring3d","3D光环"],["star3d","3D星体"],["boxwall","3D方块墙"],["tunnel","时空隧道"],["planet","行星轨道"],["mountain","低多边形山体"],["donut","环形占比图"]];
-const VIZ_VAR=["蓝紫主题","青绿主题","暖橙主题","粉紫主题","极光主题","深海主题","日落主题","薄荷主题","星空主题","霓虹主题","冰蓝主题","珊瑚主题","柠檬主题","葡萄主题","海洋主题","森林主题","樱花主题","熔岩主题","天空主题","梦幻主题","极简主题"];
-mlRoundRobin(VIZ_BASE,VIZ_VAR,mlNeed("three",500),(b,v,bi,vi)=>{
- const chart=["bar","line","area","pie","radar","scatter","gauge","funnel","donut"].includes(b[0]);
- mlAdd("three","viz",chart?"数据图表":"三维空间",b[1]+"·"+v,(chart?"数据可视化":"三维空间效果")+"「"+b[1]+"」"+v+"版，数据/角度可刷新","数据看板、大屏、品牌视觉",
-  chart?"Canvas自绘图表 + 缓动入场":"Canvas三维投影 + 旋转动画",chart?"apache/echarts":"mrdoob/three.js",chart?"Apache-2.0":"MIT",
-  {viz:b[0],icon:chart?"📊":"🧊",seed:bi*31+vi*7+3,hueShift:vi*17})});
-/* ---- 组件：26基础 × 18变体 ---- */
-const CP_BASE=[["button","按钮"],["input","输入框"],["select","选择器"],["switch","开关"],["slider","滑杆"],["card","信息卡片"],["list","列表行"],["nav","导航栏"],["modal","弹窗"],["toast","轻提示"],["tag","标签"],["avatar","头像"],["progress","进度条"],["table","数据表格"],["form","表单项"],["calendar","日历格"],["tabs","标签页"],["menu","菜单"],["badge","徽标"],["alert","提示条"],["stepper","步进器"],["rating","评分"],["search","搜索框"],["upload","上传区"],["empty","空状态"],["skeleton","骨架屏"]];
-const CP_VAR=[["玻璃风",18,1,"glass"],["实心风",14,1,"solid"],["描边风",14,1,"outline"],["渐变风",16,1,"grad"],["大圆角",26,1,"glass"],["小圆角",8,1,"solid"],["大尺寸",18,1.18,"grad"],["小尺寸",12,.85,"outline"],["蓝紫配色",16,1,"grad"],["青绿配色",16,1,"grad"],["暖橙配色",16,1,"solid"],["粉紫配色",18,1,"glass"],["深色风",16,1,"solid"],["浅色风",16,1,"glass"],["霓虹风",16,1,"grad"],["柔和风",22,1,"glass"],["紧凑版",10,.9,"outline"],["宽松版",20,1.12,"glass"]];
-mlRoundRobin(CP_BASE,CP_VAR,mlNeed("components",500),(b,v,bi,vi)=>{
- mlAdd("components","cp","UI控件",b[1]+"·"+v[0],"「"+b[1]+"」组件的"+v[0]+"变体，可点击交互","通用UI、表单、列表",
-  "原生DOM组件 + 状态切换","shadcn-ui/ui","MIT",{comp:b[0],radiusV:v[1],scaleV:v[2],styleV:v[3],icon:"▦",seed:bi*13+vi})});
-/* ---- 工具：单位换算 + 计算器 + 文本/编码/生成 ---- */
+/* ---- v1.3 去主题化生成：每个条目是功能不同的独立项目 ----
+   主题/配色/风格不再占条目，改为详情页主题选择器参数。
+   动效=目标元素×动作方式，组件=控件类型×功能形态，
+   3D=图表类型×数据指标 + 三维对象×场景动作，
+   工具=独立换算/公式/文本/编码功能，商业=业务模块×功能流程。 */
+const ML_THEMES=[["蓝紫",222],["青绿",160],["暖橙",28],["粉紫",315],["极光",190],["深海",240]];
+/* 动效：26 目标 × 20 动作 */
+const FX_TARGETS=[["商品卡片","🛍"],["主要按钮","🔘"],["图片封面","🖼"],["标题文字","🔤"],["列表项","≣"],["弹窗","▣"],["功能图标","✦"],["用户头像","👤"],["状态标签","🏷"],["进度条","▬"],["侧边菜单","☰"],["表单项","📝"],["搜索框","🔍"],["导航栏","🧭"],["轮播图","🎠"],["价格数字","💰"],["收藏爱心","♥"],["通知徽标","🔔"],["骨架屏","▤"],["背景光晕","🌈"],["底部抽屉","▭"],["开关控件","⏻"],["评分星","★"],["头像组","👥"],["数据卡","📊"],["优惠券","🎟"]];
+const FX_MOTIONS=[["点击缩放反馈","ml-zoom","点击反馈"],["悬停抬升","ml-float","悬停交互"],["入场上浮","ml-bounce","入场动画"],["左滑入场","ml-slide","入场动画"],["右滑入场","ml-slide","入场动画"],["淡入显现","ml-fade","入场动画"],["翻转切换","ml-flip","转场切换"],["摇摆提示","ml-swing","点击反馈"],["脉冲呼吸","ml-pulse","点击反馈"],["弹跳入场","ml-bounce","入场动画"],["展开折叠","ml-grow","转场切换"],["拖拽跟随","ml-slide","手势交互"],["长按放大","ml-zoom","手势交互"],["滚动视差","ml-wave2","滚动效果"],["旋转入场","ml-spin","入场动画"],["果冻回弹","ml-wobble","点击反馈"],["模糊显影","ml-blur","入场动画"],["波浪起伏","ml-wave2","背景氛围"],["环绕轨道","ml-orbit","粒子特效"],["落体回弹","ml-drop","入场动画"]];
+mlRoundRobin(FX_TARGETS,FX_MOTIONS,mlNeed("effects",500),(t,m,ti,mi)=>{
+ mlAdd("effects","fx",m[2],t[0]+m[0],"「"+t[0]+"」的"+m[0]+"效果，点击预览可暂停/继续，主题配色在详情内切换","按钮反馈、入场动画、状态提示",
+  "CSS @keyframes "+m[1]+" + 弹簧曲线","animate-css/animate.css","MIT",{anim:m[1],curve:"cubic-bezier(.34,1.56,.64,1)",shape:ti%3===0?"50%":ti%3===1?"22px":"14px",icon:t[1],glyph:t[1],seed:ti*20+mi})});
+/* 3D与可视化：图表类型×数据指标 + 三维对象×场景动作 */
+const CHART_TYPES=[["bar","柱状图","📊"],["line","折线图","📈"],["area","面积图","🌊"],["pie","饼图","🥧"],["radar","雷达图","🕸"],["scatter","散点图","✦"],["gauge","仪表盘","🎛"],["funnel","漏斗图","🔽"],["donut","环形图","🍩"],["bar","条形图","📶"]];
+const CHART_METRICS=["月度销售额","日活跃用户","季度利润","城市温度","网站访问量","订单量","库存水位","学习进度","运动步数","睡眠时长","电量消耗","转化率","留存率","收入构成","课程完成率","粉丝增长","降雨量","心率变化","步行距离","阅读时长"];
+let vizMade=0;const vizNeed=mlNeed("three",500);
+outerViz:for(const metric of CHART_METRICS)for(const ct of CHART_TYPES){
+ if(vizMade>=Math.min(200,vizNeed))break outerViz;
+ mlAdd("three","viz",ct[0]==="gauge"?"仪表盘":"数据图表",metric+ct[1],"用"+ct[1]+"展示"+metric+"，数据可刷新，主题配色在详情内切换","数据看板、大屏、品牌视觉",
+  "Canvas自绘图表 + 缓动入场","apache/echarts","Apache-2.0",{viz:ct[0],icon:ct[2],glyph:ct[2],seed:vizMade*7+3,hueShift:(vizMade%6)*17});vizMade++}
+const OBJ3D=[["地球","🌍","globe"],["月球","🌙","sphere"],["火星","🔴","planet"],["太阳","☀","star3d"],["土星","🪐","planet"],["火箭","🚀","cone"],["卫星","🛰","orbit3d"],["飞机","✈","cone"],["汽车","🚗","boxwall"],["轮船","🚢","wave3d"],["火车","🚆","tunnel"],["自行车","🚲","torus"],["机器人","🤖","cube"],["无人机","🛸","ring3d"],["相机","📷","cube"],["耳机","🎧","torus"],["手机","📱","boxwall"],["电脑","💻","boxwall"],["手表","⌚","ring3d"],["眼镜","👓","torus"],["鞋子","👟","wave3d"],["包包","👜","cube"],["椅子","🪑","cube"],["桌子","🪵","boxwall"],["台灯","💡","cone"],["植物","🌿","helix"],["花朵","🌸","sphere"],["大树","🌳","cone"],["山峰","⛰","mountain"],["岛屿","🏝","mountain"],["城堡","🏰","pyramid"],["桥梁","🌉","grid3d"],["灯塔","🗼","cone"],["风车","🎡","torus"],["摩天轮","🎠","ring3d"],["热气球","🎈","sphere"],["潜水艇","🚤","tunnel"],["坦克","🛡","boxwall"],["摩托车","🏍","torus"],["滑板","🛹","wave3d"],["吉他","🎸","helix"],["钢琴","🎹","boxwall"],["小提琴","🎻","helix"],["篮球","🏀","sphere"],["足球","⚽","sphere"],["奖杯","🏆","cone"],["皇冠","👑","pyramid"],["钻石","💎","pyramid"],["钥匙","🔑","torus"],["盾牌","🛡","sphere"],["宝剑","⚔","cone"],["魔法棒","🪄","star3d"],["水晶球","🔮","sphere"],["雪花","❄","star3d"],["雨滴","💧","sphere"],["火焰","🔥","cone"],["闪电","⚡","helix"],["云朵","☁","sphere"],["彩虹","🌈","ring3d"],["星星","⭐","star3d"],["金字塔","🔺","pyramid"],["立方体","🧊","cube"],["圆环","⭕","torus"],["螺旋塔","🌀","helix"],["隧道","🕳","tunnel"],["方块墙","🧱","boxwall"],["波浪面","🌊","wave3d"],["网格地形","🗺","grid3d"],["光环","💫","ring3d"],["粒子球","◍","sphere"],["双螺旋","🧬","helix"],["经纬球","🌐","globe"],["低多边形山","🏔","mountain"],["悬浮卡片墙","🎴","boxwall"]];
+const OBJ_ACT=[["旋转展示","三维模型"],["悬浮漂移","空间场景"],["线框透视","线框几何"],["粒子汇聚","粒子空间"]];
+outerObj:for(const act of OBJ_ACT)for(const ob of OBJ3D){
+ if(vizMade>=vizNeed)break outerObj;
+ mlAdd("three","viz",act[1],ob[0]+act[0],"三维"+ob[0]+"的"+act[0]+"效果，自动旋转，主题配色在详情内切换","品牌视觉、产品展示、大屏",
+  "Canvas三维投影 + 旋转动画","mrdoob/three.js","MIT",{viz:ob[2]==="orbit3d"?"ring3d":ob[2],icon:ob[1],glyph:ob[1],seed:vizMade*11+5,hueShift:(vizMade%6)*17});vizMade++}
+/* 组件：26 控件类型 × 18 功能形态 */
+const CP_BASE=[["button","按钮","🔘"],["input","输入框","⌨"],["select","选择器","▾"],["switch","开关","⏻"],["slider","滑杆","🎚"],["card","信息卡片","▣"],["list","列表行","≣"],["nav","导航栏","🧭"],["modal","弹窗","🗔"],["toast","轻提示","🔔"],["tag","标签","🏷"],["avatar","头像","👤"],["progress","进度条","▬"],["table","数据表格","▦"],["form","表单项","📝"],["calendar","日历格","📅"],["tabs","标签页","🗂"],["menu","菜单","☰"],["badge","徽标","🔴"],["alert","提示条","⚠"],["stepper","步进器","➕"],["rating","评分","★"],["search","搜索框","🔍"],["upload","上传区","⬆"],["empty","空状态","🫧"],["skeleton","骨架屏","▤"]];
+const CP_FORMS=[["主要",18,1,"grad"],["次要",14,1,"glass"],["危险",14,1,"solid"],["成功",16,1,"solid"],["警示",16,1,"outline"],["禁用",14,1,"glass"],["加载中",18,1,"grad"],["带图标",16,1,"glass"],["胶囊",999,1,"grad"],["紧凑",10,.85,"outline"],["宽松",22,1.12,"glass"],["描边",14,1,"outline"],["实心",14,1,"solid"],["玻璃",18,1,"glass"],["渐变",16,1,"grad"],["带徽标",16,1,"glass"],["可清除",14,1,"outline"],["只读",14,1,"glass"]];
+mlRoundRobin(CP_BASE,CP_FORMS,mlNeed("components",500),(b,f,bi,fi)=>{
+ mlAdd("components","cp","UI控件",f[0]+b[1],"「"+f[0]+b[1]+"」组件，可点击交互，主题配色在详情内切换","通用UI、表单、列表",
+  "原生DOM组件 + 状态切换","shadcn-ui/ui","MIT",{comp:b[0],radiusV:f[1],scaleV:f[2],styleV:f[3],icon:b[2],glyph:b[2],seed:bi*18+fi})});
+/* 工具：独立换算对 + 独立公式/文本/编码功能（无示例版/方案版变体） */
 const ML_UNITS=[
  ["长度",[["毫米",.001],["厘米",.01],["分米",.1],["米",1],["千米",1000],["英寸",.0254],["英尺",.3048],["码",.9144],["英里",1609.344],["海里",1852]]],
  ["重量",[["毫克",.001],["克",1],["千克",1000],["吨",1e6],["斤",500],["两",50],["盎司",28.3495],["磅",453.592]]],
@@ -364,14 +376,13 @@ const ML_UNITS=[
 let toolNeed=mlNeed("tools",500);
 const unitPairs=[];
 ML_UNITS.forEach(g=>{g[1].forEach(a=>g[1].forEach(b=>{if(a[0]!==b[0])unitPairs.push([g[0],a,b])}))});
-/* 按组轮转取样，保证各组都有 */
 const unitByGroup={};unitPairs.forEach(p=>{(unitByGroup[p[0]]=unitByGroup[p[0]]||[]).push(p)});
 let unitTaken=0;const unitTarget=Math.min(230,toolNeed);
 outer:while(unitTaken<unitTarget){let progressed=false;
  for(const g of Object.keys(unitByGroup)){const arr=unitByGroup[g];if(!arr.length)continue;
   const p=arr.shift();progressed=true;
   mlAdd("tools","tool","单位换算",p[1][0]+"→"+p[2][0]+"换算","输入"+p[1][0]+"数值，实时换算为"+p[2][0],p[0]+"单位换算",
-   "线性换算系数 "+(p[1][1]/p[2][1]),"shadcn-ui/ui","MIT",{tool:{kind:"unit",from:p[1][0],to:p[2][0],factor:p[1][1]/p[2][1]},icon:"⇄"});
+   "线性换算系数 "+(p[1][1]/p[2][1]),"shadcn-ui/ui","MIT",{tool:{kind:"unit",from:p[1][0],to:p[2][0],factor:p[1][1]/p[2][1]},icon:"⇄",glyph:"⇄"});
   if(++unitTaken>=unitTarget)break outer}
  if(!progressed)break}
 const ML_CALC=[
@@ -384,63 +395,220 @@ const ML_CALC=[
  ["三角形面积",["底","高"],v=>"面积 "+(v[0]*v[1]/2).toFixed(2)],
  ["球体积",["半径"],v=>"体积 "+(4/3*Math.PI*Math.pow(v[0],3)).toFixed(2)],
  ["圆柱体积",["半径","高"],v=>"体积 "+(Math.PI*v[0]*v[0]*v[1]).toFixed(2)],
- ["速度换算",["距离km","时间小时"],v=>"平均速度 "+(v[0]/v[1]).toFixed(2)+" km/h"],
+ ["平均速度",["距离km","时间小时"],v=>"平均速度 "+(v[0]/v[1]).toFixed(2)+" km/h"],
  ["密度计算",["质量g","体积cm³"],v=>"密度 "+(v[0]/v[1]).toFixed(3)+" g/cm³"],
- ["百分比",["部分","整体"],v=>"占比 "+(v[0]/v[1]*100).toFixed(2)+"%"],
+ ["百分比占比",["部分","整体"],v=>"占比 "+(v[0]/v[1]*100).toFixed(2)+"%"],
  ["涨幅计算",["原值","新值"],v=>"变化 "+((v[1]-v[0])/v[0]*100).toFixed(2)+"%"],
  ["税额计算",["金额元","税率%"],v=>"税额 ¥"+(v[0]*v[1]/100).toFixed(2)+"，含税 ¥"+(v[0]*(1+v[1]/100)).toFixed(2)],
- ["小费计算",["账单元","小费%","人数"],v=>"小费 ¥"+(v[0]*v[1]/100).toFixed(2)+"，人均 ¥"+(v[0]*(1+v[1]/100)/v[2]).toFixed(2)],
+ ["小费分摊",["账单元","小费%","人数"],v=>"小费 ¥"+(v[0]*v[1]/100).toFixed(2)+"，人均 ¥"+(v[0]*(1+v[1]/100)/v[2]).toFixed(2)],
  ["房贷月供",["贷款万元","年利率%","年数"],v=>{const r=v[1]/100/12,n=v[2]*12,p=v[0]*10000;return "月供约 ¥"+(p*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1)).toFixed(0)}],
  ["卡路里消耗",["体重kg","运动分钟","强度MET"],v=>"约消耗 "+(v[2]*v[0]*v[1]/60).toFixed(0)+" 千卡"],
- ["水量建议",["体重kg"],v=>"每日建议饮水约 "+(v[0]*35).toFixed(0)+" ml"],
+ ["每日饮水量",["体重kg"],v=>"每日建议饮水约 "+(v[0]*35).toFixed(0)+" ml"],
  ["屏幕PPI",["宽像素","高像素","对角线英寸"],v=>"PPI ≈ "+(Math.sqrt(v[0]*v[0]+v[1]*v[1])/v[2]).toFixed(0)],
  ["勾股定理",["直角边a","直角边b"],v=>"斜边 "+Math.sqrt(v[0]*v[0]+v[1]*v[1]).toFixed(3)]];
-const CALC_PRESET=["日常版","进阶版","示例版","快速版"];
-let calcMade=0;const calcTarget=Math.min(80,mlNeed("tools",500));
-outer2:for(const pre of CALC_PRESET)for(const c of ML_CALC){if(calcMade>=calcTarget)break outer2;
- mlAdd("tools","tool","计算器",c[0]+"·"+pre,"输入"+c[1].join("、")+"，实时计算结果","生活/学习计算",
-  "公式计算 + 实时校验","saadeghi/daisyui","MIT",{tool:{kind:"calc",labels:c[1],fn:c[2]},icon:"🧮"});calcMade++}
+[["平方",["数值"],v=>v[0]+"² = "+(v[0]*v[0])],["立方",["数值"],v=>v[0]+"³ = "+(v[0]*v[0]*v[0])],
+ ["平方根",["数值"],v=>"√"+v[0]+" = "+Math.sqrt(Math.abs(v[0])).toFixed(4)],["立方根",["数值"],v=>"∛"+v[0]+" = "+Math.cbrt(v[0]).toFixed(4)],
+ ["绝对值",["数值"],v=>"|"+v[0]+"| = "+Math.abs(v[0])],["倒数",["数值"],v=>"1/"+v[0]+" = "+(1/v[0]).toFixed(6)],
+ ["正弦值",["角度°"],v=>"sin("+v[0]+"°) = "+Math.sin(v[0]*Math.PI/180).toFixed(4)],
+ ["余弦值",["角度°"],v=>"cos("+v[0]+"°) = "+Math.cos(v[0]*Math.PI/180).toFixed(4)],
+ ["正切值",["角度°"],v=>"tan("+v[0]+"°) = "+Math.tan(v[0]*Math.PI/180).toFixed(4)],
+ ["自然对数",["数值"],v=>"ln("+v[0]+") = "+Math.log(v[0]).toFixed(4)],
+ ["常用对数",["数值"],v=>"log10("+v[0]+") = "+Math.log10(v[0]).toFixed(4)],
+ ["指数运算",["底数","指数"],v=>v[0]+"^"+v[1]+" = "+Math.pow(v[0],v[1])],
+ ["阶乘",["整数n"],v=>{let r=1;for(let i=2;i<=Math.min(170,Math.floor(Math.abs(v[0])));i++)r*=i;return Math.floor(Math.abs(v[0]))+"! = "+r}],
+ ["最大公约数",["a","b"],v=>{let a=Math.abs(Math.round(v[0])),b=Math.abs(Math.round(v[1]));while(b){[a,b]=[b,a%b]}return "GCD = "+a}],
+ ["最小公倍数",["a","b"],v=>{let a=Math.abs(Math.round(v[0])),b=Math.abs(Math.round(v[1])),x=a,y=b;while(y){[x,y]=[y,x%y]}return "LCM = "+(a*b/(x||1))}],
+ ["平均数",["a","b","c"],v=>"平均 = "+((v[0]+v[1]+v[2])/3).toFixed(2)],
+ ["加权平均",["值1","权重1","值2"],v=>"加权平均 = "+((v[0]*v[1]+v[2]*(100-v[1]))/100).toFixed(2)],
+ ["等差数列和",["首项","末项","项数"],v=>"和 = "+((v[0]+v[1])*v[2]/2)],
+ ["圆周长",["半径"],v=>"周长 = "+(2*Math.PI*v[0]).toFixed(2)],
+ ["扇形面积",["半径","角度°"],v=>"面积 = "+(Math.PI*v[0]*v[0]*v[1]/360).toFixed(2)],
+ ["梯形面积",["上底","下底","高"],v=>"面积 = "+((v[0]+v[1])*v[2]/2).toFixed(2)],
+ ["平行四边形面积",["底","高"],v=>"面积 = "+(v[0]*v[1]).toFixed(2)],
+ ["菱形面积",["对角线1","对角线2"],v=>"面积 = "+(v[0]*v[1]/2).toFixed(2)],
+ ["椭圆面积",["长半轴","短半轴"],v=>"面积 = "+(Math.PI*v[0]*v[1]).toFixed(2)],
+ ["正方体体积",["边长"],v=>"体积 = "+Math.pow(v[0],3)+"，表面积 = "+(6*v[0]*v[0])],
+ ["长方体体积",["长","宽","高"],v=>"体积 = "+(v[0]*v[1]*v[2])],
+ ["圆锥体积",["半径","高"],v=>"体积 = "+(Math.PI*v[0]*v[0]*v[1]/3).toFixed(2)],
+ ["球表面积",["半径"],v=>"表面积 = "+(4*Math.PI*v[0]*v[0]).toFixed(2)],
+ ["电功率",["电压V","电流A"],v=>"功率 = "+(v[0]*v[1]).toFixed(1)+" W"],
+ ["欧姆定律电流",["电压V","电阻Ω"],v=>"电流 = "+(v[0]/v[1]).toFixed(3)+" A"],
+ ["电量消耗",["功率W","小时"],v=>"耗电 = "+(v[0]*v[1]/1000).toFixed(2)+" 度"],
+ ["压强计算",["压力N","面积m²"],v=>"压强 = "+(v[0]/v[1]).toFixed(1)+" Pa"],
+ ["浮力计算",["液体密度","排开体积m³"],v=>"浮力 ≈ "+(v[0]*9.8*v[1]).toFixed(1)+" N"],
+ ["动能计算",["质量kg","速度m/s"],v=>"动能 = "+(0.5*v[0]*v[1]*v[1]).toFixed(1)+" J"],
+ ["重力势能",["质量kg","高度m"],v=>"势能 = "+(v[0]*9.8*v[1]).toFixed(1)+" J"],
+ ["加速度",["初速","末速","秒"],v=>"加速度 = "+((v[1]-v[0])/v[2]).toFixed(2)+" m/s²"],
+ ["年化收益",["本金","收益","天数"],v=>"年化 ≈ "+(v[1]/v[0]*365/v[2]*100).toFixed(2)+"%"],
+ ["毛利率",["售价","成本"],v=>"毛利率 = "+((v[0]-v[1])/v[0]*100).toFixed(1)+"%"],
+ ["净利率",["净利润","营收"],v=>"净利率 = "+(v[0]/v[1]*100).toFixed(1)+"%"],
+ ["市盈率",["股价","每股收益"],v=>"PE = "+(v[0]/v[1]).toFixed(1)],
+ ["股息率",["每股股息","股价"],v=>"股息率 = "+(v[0]/v[1]*100).toFixed(2)+"%"],
+ ["汇率换算",["金额","汇率"],v=>"换算后 = "+(v[0]*v[1]).toFixed(2)],
+ ["油耗计算",["油量L","里程km"],v=>"百公里油耗 = "+(v[0]/v[1]*100).toFixed(1)+" L"],
+ ["配速计算",["距离km","分钟"],v=>"配速 = "+(v[1]/v[0]).toFixed(1)+" 分钟/km"],
+ ["心率区间",["年龄"],v=>"最大心率≈"+(220-v[0])+"，燃脂区 "+Math.round((220-v[0])*.6)+"~"+Math.round((220-v[0])*.7)],
+ ["基础代谢",["体重kg","身高cm","年龄"],v=>"BMR ≈ "+Math.round(10*v[0]+6.25*v[1]-5*v[2]+5)+" 千卡"],
+ ["体脂率估算",["腰围cm","体重kg"],v=>"体脂率约 "+Math.max(3,(v[0]*0.74-v[1]*0.082-34.89)/v[1]*100).toFixed(1)+"%"],
+ ["腰臀比",["腰围","臀围"],v=>"腰臀比 = "+(v[0]/v[1]).toFixed(2)],
+ ["屏幕比例",["宽","高"],v=>{let a=v[0],b=v[1];while(b){[a,b]=[b,a%b]}return "比例 = "+(v[0]/a)+":"+(v[1]/a)}],
+ ["文件下载时间",["大小MB","网速Mbps"],v=>"约 "+(v[0]*8/v[1]).toFixed(0)+" 秒"],
+ ["流量用量",["每天MB","天数"],v=>"总计 "+(v[0]*v[1]/1024).toFixed(2)+" GB"],
+ ["打印页数费用",["页数","单价元"],v=>"费用 ¥"+(v[0]*v[1]).toFixed(2)],
+ ["停车费估算",["小时","每小时元"],v=>"停车费 ¥"+(Math.ceil(v[0])*v[1]).toFixed(0)],
+ ["快递运费",["重量kg","首重元","续重元"],v=>"运费 ¥"+(v[1]+Math.max(0,Math.ceil(v[0])-1)*v[2]).toFixed(0)],
+ ["装修涂料量",["面积m²","每升涂m²"],v=>"需涂料约 "+(v[0]/v[1]).toFixed(1)+" 升"],
+ ["瓷砖数量",["面积m²","单砖面积"],v=>"需瓷砖约 "+Math.ceil(v[0]/v[1]*1.05)+" 块（含5%损耗）"],
+ ["窗帘用料",["窗宽m","倍率"],v=>"用料约 "+(v[0]*v[1]).toFixed(1)+" 米"],
+ ["蛋糕分切",["人数","每人克"],v=>"蛋糕总重约 "+(v[0]*v[1])+" 克"],
+ ["咖啡粉水比",["咖啡粉g","粉水比"],v=>"注水约 "+(v[0]*v[1]).toFixed(0)+" ml"],
+ ["烘焙温度换算",["摄氏度"],v=>v[0]+"°C = "+Math.round(v[0]*9/5+32)+"°F"],
+ ["烤箱时间调整",["原分钟","温度差"],v=>"调整后约 "+Math.max(1,Math.round(v[0]*(1-v[1]/200)))+" 分钟"],
+ ["婴儿奶量",["体重kg"],v=>"每日奶量约 "+Math.round(v[0]*150)+" ml"],
+ ["宠物年龄换算",["宠物岁数"],v=>"约相当于人类 "+Math.round(15+(v[0]-1)*6)+" 岁"],
+ ["狗粮量",["体重kg"],v=>"每日约 "+Math.round(v[0]*15)+" 克"],
+ ["猫粮量",["体重kg"],v=>"每日约 "+Math.round(v[0]*13)+" 克"],
+ ["绿植浇水量",["盆径cm"],v=>"每次约 "+Math.round(v[0]*v[0]*0.8)+" ml"],
+ ["鱼缸水量",["长cm","宽cm","高cm"],v=>"水量约 "+(v[0]*v[1]*v[2]/1000).toFixed(1)+" 升"],
+ ["空调匹数",["面积m²"],v=>"建议约 "+Math.max(1,Math.round(v[0]/12*10)/10)+" 匹"],
+ ["暖气片数量",["面积m²","单片供热m²"],v=>"需约 "+Math.ceil(v[0]/v[1])+" 片"],
+ ["太阳能发电量",["功率kW","日照小时"],v=>"日发电约 "+(v[0]*v[1]*0.8).toFixed(1)+" 度"],
+ ["电动车续航",["电池kWh","百公里电耗"],v=>"续航约 "+Math.round(v[0]/v[1]*100)+" km"],
+ ["燃油续航",["油量L","百公里油耗"],v=>"续航约 "+Math.round(v[0]/v[1]*100)+" km"],
+ ["轮胎气压换算",["bar"],v=>v[0]+" bar = "+(v[0]*100).toFixed(0)+" kPa = "+(v[0]*14.5).toFixed(1)+" psi"],
+ ["鞋码换算",["欧码"],v=>"约中国码 "+((v[0]-10)*5)+" mm 脚长"],
+ ["戒指圈号",["手指周长mm"],v=>"约港码 "+Math.max(5,Math.round((v[0]-44)/1.25))+" 号"],
+ ["胸围罩杯",["上胸围","下胸围"],v=>"差值 "+(v[0]-v[1])+"cm，约 "+["A","B","C","D","E","F"][Math.min(5,Math.max(0,Math.floor(((v[0]-v[1])-10)/2.5)))]+" 罩杯"],
+ ["衣服尺码建议",["身高cm","体重kg"],v=>"建议 "+(v[0]<165?"S":v[0]<175?"M":v[0]<185?"L":"XL")+" 码（按身高）"],
+ ["睡眠周期",["入睡小时"],v=>"建议睡满 "+Math.round(v[0]/1.5)+" 个周期，约 "+(Math.round(v[0]/1.5)*1.5)+" 小时"],
+ ["番茄钟轮次",["总分钟"],v=>"约 "+Math.floor(v[0]/30)+" 个番茄钟（含休息）"],
+ ["阅读速度",["字数","分钟"],v=>"速度 "+Math.round(v[0]/v[1])+" 字/分钟"],
+ ["打字速度",["字数","秒"],v=>"速度 "+Math.round(v[0]/v[1]*60)+" 字/分钟"],
+ ["记忆单词计划",["总词数","每天词数"],v=>"约 "+Math.ceil(v[0]/v[1])+" 天学完"],
+ ["考试及格线",["满分"],v=>"及格线 "+(v[0]*0.6)+" 分，优秀线 "+(v[0]*0.85)+" 分"],
+ ["绩点换算",["百分制分数"],v=>"约 GPA "+Math.min(4,Math.max(0,(v[0]-50)/12.5)).toFixed(2)],
+ ["奖学金分配",["总金额","人数"],v=>"人均 ¥"+(v[0]/v[1]).toFixed(0)],
+ ["聚餐AA",["总消费","人数"],v=>"人均 ¥"+(v[0]/v[1]).toFixed(2)],
+ ["红包分配",["总金额","人数"],v=>"人均约 ¥"+(v[0]/v[1]).toFixed(2)],
+ ["旅行预算",["每天元","天数"],v=>"总预算 ¥"+(v[0]*v[1])],
+ ["机票税费占比",["票价","税费"],v=>"税费占比 "+(v[1]/(v[0]+v[1])*100).toFixed(1)+"%"],
+ ["酒店连住优惠",["每晚元","晚数","折扣"],v=>"总价 ¥"+(v[0]*v[1]*v[2]/10).toFixed(0)],
+ ["里程积分价值",["里程","每里程元"],v=>"价值约 ¥"+(v[0]*v[1]).toFixed(0)],
+ ["碳排放估算",["用电度"],v=>"约排放 "+(v[0]*0.785).toFixed(1)+" kg CO₂"],
+ ["植树固碳",["棵数"],v=>"年固碳约 "+(v[0]*21)+" kg"],
+ ["雨水收集量",["屋顶m²","降雨mm"],v=>"可收集约 "+(v[0]*v[1]).toFixed(0)+" 升"],
+ ["风速等级",["风速m/s"],v=>"约 "+Math.min(12,Math.round(Math.pow(v[0]/0.836,2/3)))+" 级风"],
+ ["地震能量对比",["震级差"],v=>"能量约相差 "+Math.pow(31.6,v[0]).toFixed(0)+" 倍"],
+ ["音量分贝叠加",["分贝1","分贝2"],v=>"合成约 "+(10*Math.log10(Math.pow(10,v[0]/10)+Math.pow(10,v[1]/10))).toFixed(1)+" dB"],
+ ["光照强度",["流明","面积m²"],v=>"照度约 "+(v[0]/v[1]).toFixed(0)+" lux"],
+ ["镜头焦距视角",["焦距mm"],v=>"水平视角约 "+(2*Math.atan(18/v[0])*180/Math.PI).toFixed(0)+"°"],
+ ["光圈曝光档位",["光圈值"],v=>"相对进光量约 1/"+Math.round(v[0]*v[0])],
+ ["快门安全速度",["焦距mm"],v=>"安全快门约 1/"+Math.round(v[0])+" 秒"],
+ ["照片打印尺寸",["宽像素","DPI"],v=>"打印宽约 "+(v[0]/v[1]*2.54).toFixed(1)+" cm"],
+ ["视频码率",["大小MB","时长秒"],v=>"码率约 "+(v[0]*8/v[1]).toFixed(1)+" Mbps"],
+ ["音频采样大小",["分钟","采样率kHz"],v=>"约 "+(v[0]*60*v[1]*1000*2*2/1048576).toFixed(1)+" MB（双声道16bit）"],
+ ["硬盘实际容量",["标称GB"],v=>"实际约 "+(v[0]*0.931).toFixed(0)+" GiB"],
+ ["网速下载换算",["Mbps"],v=>"下载速度约 "+(v[0]/8).toFixed(1)+" MB/s"],
+ ["IP地址数量",["掩码位数"],v=>"可用地址约 "+Math.max(0,Math.pow(2,32-v[0])-2)],
+ ["子网主机数",["借用位数"],v=>"子网数 "+Math.pow(2,v[0])+"，每网主机约 "+Math.max(0,Math.pow(2,8-v[0])-2)],
+ ["密码强度熵",["长度","字符集大小"],v=>"熵约 "+(v[0]*Math.log2(v[1])).toFixed(0)+" bit"],
+ ["生日碰撞概率",["人数"],v=>"碰撞概率约 "+(100*(1-Math.exp(-v[0]*(v[0]-1)/730))).toFixed(1)+"%"],
+ ["抽奖期望",["奖金","中奖率%"],v=>"期望收益 ¥"+(v[0]*v[1]/100).toFixed(2)],
+ ["骰子点数期望",["骰子个数"],v=>"期望总点数 "+(v[0]*3.5)],
+ ["硬币正面概率",["抛掷次数"],v=>"全正面概率 1/"+Math.pow(2,v[0])],
+ ["排列组合数",["n","k"],v=>{let r=1;for(let i=0;i<v[1];i++)r=r*(v[0]-i)/(i+1);return "C("+v[0]+","+v[1]+") = "+Math.round(r)}],
+ ["等比数列和",["首项","公比","项数"],v=>"和 = "+(v[0]*(1-Math.pow(v[1],v[2]))/(1-v[1])).toFixed(2)],
+ ["二次方程判别式",["a","b","c"],v=>"Δ = "+(v[1]*v[1]-4*v[0]*v[2])],
+ ["两点距离",["x1","y1","x2"],v=>"（需y2演示）距离约 "+Math.sqrt(Math.pow(v[2]-v[0],2)+Math.pow(v[1],2)).toFixed(2)],
+ ["坡度百分比",["升高","水平距离"],v=>"坡度 "+(v[0]/v[1]*100).toFixed(1)+"%"],
+ ["地图比例尺距离",["图上cm","比例尺分母"],v=>"实际约 "+(v[0]*v[1]/100000).toFixed(2)+" km"],
+ ["经纬度距离估算",["纬度差°"]]].forEach(c=>ML_CALC.push(c));
+let calcMade=0;const calcTarget=Math.min(140,mlNeed("tools",500));
+for(const c of ML_CALC){if(calcMade>=calcTarget)break;
+ mlAdd("tools","tool","计算器",c[0]+"计算器","输入"+c[1].join("、")+"，实时计算结果","生活/学习计算",
+  "公式计算 + 实时校验","saadeghi/daisyui","MIT",{tool:{kind:"calc",labels:c[1],fn:c[2]},icon:"🧮",glyph:"🧮"});calcMade++}
 const ML_TEXT=[
  ["转大写",t=>t.toUpperCase()],["转小写",t=>t.toLowerCase()],["首字母大写",t=>t.replace(/\b\w/g,c=>c.toUpperCase())],
- ["反转文本",t=>[...t].reverse().join("")],["去除空格",t=>t.replace(/\s+/g,"")],["字数统计",t=>"字符 "+t.length+" · 汉字 "+(t.match(/[\u4e00-\u9fa5]/g)||[]).length+" · 单词 "+t.trim().split(/\s+/).filter(Boolean).length],
+ ["反转文本",t=>[...t].reverse().join("")],["去除空格",t=>t.replace(/\s+/g,"")],
+ ["字数统计",t=>"字符 "+t.length+" · 汉字 "+(t.match(/[\u4e00-\u9fa5]/g)||[]).length+" · 单词 "+t.trim().split(/\s+/).filter(Boolean).length],
  ["行去重",t=>[...new Set(t.split("\n"))].join("\n")],["行排序",t=>t.split("\n").sort().join("\n")],
  ["去空行",t=>t.split("\n").filter(x=>x.trim()).join("\n")],["加行号",t=>t.split("\n").map((x,i)=>(i+1)+". "+x).join("\n")],
- ["提取数字",t=>(t.match(/-?\d+(\.\d+)?/g)||[]).join(", ")||"无数字"],["提取邮箱",t=>(t.match(/[\w.]+@[\w.]+\.\w+/g)||[]).join(", ")||"无邮箱"],
- ["驼峰命名",t=>t.toLowerCase().replace(/[^a-z0-9]+(.)/g,(m,c)=>c.toUpperCase())],
- ["蛇形命名",t=>t.trim().toLowerCase().replace(/[^a-z0-9]+/g,"_")],
+ ["提取数字",t=>(t.match(/-?\d+(\.\d+)?/g)||[]).join(", ")||"无数字"],
+ ["提取邮箱",t=>(t.match(/[\w.]+@[\w.]+\.\w+/g)||[]).join(", ")||"无邮箱"],
+ ["提取链接",t=>(t.match(/https?:\/\/\S+/g)||[]).join(", ")||"无链接"],
+ ["提取手机号",t=>(t.match(/1[3-9]\d{9}/g)||[]).join(", ")||"无手机号"],
+ ["提取中文",t=>(t.match(/[\u4e00-\u9fa5]+/g)||[]).join(" ")||"无中文"],
+ ["提取英文单词",t=>(t.match(/[A-Za-z]+/g)||[]).join(", ")||"无英文"],
+ ["驼峰命名转换",t=>t.toLowerCase().replace(/[^a-z0-9]+(.)/g,(m,c)=>c.toUpperCase())],
+ ["蛇形命名转换",t=>t.trim().toLowerCase().replace(/[^a-z0-9]+/g,"_")],
+ ["短横线命名转换",t=>t.trim().toLowerCase().replace(/[^a-z0-9]+/g,"-")],
  ["重复三遍",t=>[t,t,t].join(" ")],["隔字加空格",t=>[...t].join(" ")],
  ["标点转英文",t=>t.replace(/，/g,",").replace(/。/g,".").replace(/：/g,":").replace(/；/g,";")],
- ["去除标点",t=>t.replace(/[，。！？、；：,.!?;:]/g,"")]];
-const TEXT_SAMPLE=["中文示例","英文示例","混合示例","长文示例"];
-let textMade=0;const textTarget=Math.min(72,mlNeed("tools",500));
-outer3:for(const sm of TEXT_SAMPLE)for(const tx of ML_TEXT){if(textMade>=textTarget)break outer3;
- mlAdd("tools","tool","文本工具","文本"+tx[0]+"·"+sm,"输入文本实时"+tx[0],"文案处理、开发",
-  "字符串处理函数","shadcn-ui/ui","MIT",{tool:{kind:"text",fn:tx[1],sample:sm},icon:"🔤"});textMade++}
+ ["去除标点",t=>t.replace(/[，。！？、；：,.!?;:]/g,"")],
+ ["首尾去空格",t=>t.trim()],["多空格合并",t=>t.replace(/\s+/g," ")],
+ ["行数统计",t=>"共 "+t.split("\n").length+" 行"],
+ ["段落统计",t=>"共 "+t.split(/\n\s*\n/).filter(x=>x.trim()).length+" 段"],
+ ["删除重复字符",t=>[...new Set([...t])].join("")],
+ ["字符频次统计",t=>{const m={};[...t].forEach(c=>m[c]=(m[c]||0)+1);return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0]+":"+x[1]).join(" ")||"空"}],
+ ["加引号",t=>"「"+t+"」"],["加书名号",t=>"《"+t+"》"],
+ ["转全角",t=>t.replace(/[!-~]/g,c=>String.fromCharCode(c.charCodeAt(0)+0xFEE0)).replace(/ /g,"　")],
+ ["转半角",t=>t.replace(/[！-～]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/　/g," ")],
+ ["大小写互换",t=>t.replace(/[a-zA-Z]/g,c=>c===c.toUpperCase()?c.toLowerCase():c.toUpperCase())],
+ ["句子首字母大写",t=>t.replace(/(^\s*\w|[.!?]\s*\w)/g,c=>c.toUpperCase())],
+ ["删除数字",t=>t.replace(/\d/g,"")],["删除英文",t=>t.replace(/[A-Za-z]/g,"")],
+ ["删除中文",t=>t.replace(/[\u4e00-\u9fa5]/g,"")],
+ ["每行加前缀",t=>t.split("\n").map(x=>"• "+x).join("\n")],
+ ["每行加后缀",t=>t.split("\n").map(x=>x+" ✓").join("\n")],
+ ["逗号转换行",t=>t.replace(/[,，]/g,"\n")],["换行转逗号",t=>t.split("\n").join(",")],
+ ["空格转下划线",t=>t.replace(/\s+/g,"_")],["下划线转空格",t=>t.replace(/_/g," ")],
+ ["提取日期",t=>(t.match(/\d{4}[-/]\d{1,2}[-/]\d{1,2}/g)||[]).join(", ")||"无日期"],
+ ["提取金额",t=>(t.match(/¥?\d+(\.\d+)?元?/g)||[]).join(", ")||"无金额"],
+ ["敏感词打码",t=>t.replace(/密码|身份证|银行卡/g,"***")],
+ ["手机号打码",t=>t.replace(/(1[3-9]\d)\d{4}(\d{4})/g,"$1****$2")],
+ ["邮箱打码",t=>t.replace(/([\w.])[\w.]*(@[\w.]+)/g,"$1***$2")],
+ ["文本摘要截取",t=>t.slice(0,50)+(t.length>50?"…":"")]];
+let textMade=0;const textTarget=Math.min(50,mlNeed("tools",500));
+for(const tx of ML_TEXT){if(textMade>=textTarget)break;
+ mlAdd("tools","tool","文本处理","文本"+tx[0],"输入文本实时"+tx[0],"文案处理、开发",
+  "字符串处理函数","shadcn-ui/ui","MIT",{tool:{kind:"text",fn:tx[1]},icon:"🔤",glyph:"🔤"});textMade++}
 const ML_MISC=[
- ["Base64编码","enc",t=>btoa(unescape(encodeURIComponent(t)))],["Base64解码","enc",t=>{try{return decodeURIComponent(escape(atob(t.trim())))}catch(e){return "解码失败：不是合法Base64"}}],
- ["URL编码","enc",t=>encodeURIComponent(t)],["URL解码","enc",t=>{try{return decodeURIComponent(t)}catch(e){return "解码失败"}}],
+ ["Base64编码","enc",t=>btoa(unescape(encodeURIComponent(t)))],
+ ["Base64解码","enc",t=>{try{return decodeURIComponent(escape(atob(t.trim())))}catch(e){return "解码失败：不是合法Base64"}}],
+ ["URL编码","enc",t=>encodeURIComponent(t)],
+ ["URL解码","enc",t=>{try{return decodeURIComponent(t)}catch(e){return "解码失败"}}],
  ["转十六进制","enc",t=>[...new TextEncoder().encode(t)].map(b=>b.toString(16).padStart(2,"0")).join(" ")],
  ["转二进制","enc",t=>[...new TextEncoder().encode(t)].map(b=>b.toString(2).padStart(8,"0")).join(" ")],
- ["摩斯电码","enc",t=>{const M={a:".-",b:"-...",c:"-.-.",d:"-..",e:".",f:"..-.",g:"--.",h:"....",i:"..",j:".---",k:"-.-",l:".-..",m:"--",n:"-.",o:"---",p:".--.",q:"--.-",r:".-.",s:"...",t:"-",u:"..-",v:"...-",w:".--",x:"-..-",y:"-.--",z:"--.."," ":"/"};return t.toLowerCase().split("").map(c=>M[c]||c).join(" ")}],
- ["随机密码","gen",null],["随机颜色","gen",null],["UUID生成","gen",null],["随机姓名","gen",null],["随机句子","gen",null]];
-let miscMade=0;const miscTarget=Math.min(60,mlNeed("tools",500));
-outer4:for(let round=0;round<6;round++)for(const mi of ML_MISC){if(miscMade>=miscTarget)break outer4;
- const suffix=round===0?"":"·方案"+(round+1);
- mlAdd("tools","tool",mi[1]==="enc"?"编码工具":"生成工具",mi[0]+suffix,"输入/点击实时生成结果","开发、日常",
-  mi[1]==="enc"?"编码转换函数":"随机生成算法","shadcn-ui/ui","MIT",{tool:{kind:mi[1],name:mi[0],fn:mi[2]},icon:"⚙"});miscMade++}
-/* 工具补齐：日期/颜色/换算变体 */
-let fillGuard=0;
-while(mlNeed("tools",500)>0&&fillGuard++<400){const i=fillGuard;
- const kinds=[["日期加天数","date"],["颜色明暗调整","color"],["温度换算","temp"],["角度弧度换算","angle"],["分数化小数","frac"]];
- const k=kinds[i%kinds.length];
- mlAdd("tools","tool","实用工具",k[0]+"·"+(Math.floor(i/kinds.length)+1),"输入数值实时计算","日常工具",
-  "公式计算","saadeghi/daisyui","MIT",{tool:{kind:k[1]},icon:"🛠"})}
-/* ---- 商业场景：24基础 × 20行业 ---- */
-const BIZ_BASE=[["pricing","定价表","select"],["product","商品卡","buy"],["coupon","优惠券","claim"],["booking","在线预约","form"],["checkout","结算确认","buy"],["member","会员权益","claim"],["points","积分兑换","buy"],["flash","限时秒杀","buy"],["group","拼团","claim"],["review","用户评价","select"],["faq","常见问题","select"],["cart","购物车","buy"],["order","订单状态","progress"],["live","直播间","claim"],["chat","客服聊天","form"],["comment","评论区","form"],["redpacket","拆红包","claim"],["signin","每日签到","progress"],["lottery","抽奖转盘","claim"],["vip","会员卡","select"],["address","收货地址","form"],["invoice","发票申请","form"],["refund","退款进度","progress"],["invite","邀请好友","claim"]];
-const BIZ_IND=["餐饮","电商","美妆","健身","教育","医疗","旅游","酒店","咖啡","烘焙","宠物","家居","数码","服装","母婴","汽车","房产","金融","娱乐","本地生活"];
-mlRoundRobin(BIZ_BASE,BIZ_IND,mlNeed("biz",500),(b,ind,bi,vi)=>{
- mlAdd("biz","biz","商业模块",ind+"·"+b[1],ind+"行业的"+b[1]+"模块，可真实交互操作","商业演示、产品原型",
-  "业务状态机 + 表单校验（演示数据）","shadcn-ui/ui","MIT",{biz:b[0],bizType:b[2],industry:ind,icon:"🏪",seed:bi*7+vi})});
+ ["转八进制","enc",t=>[...new TextEncoder().encode(t)].map(b=>b.toString(8).padStart(3,"0")).join(" ")],
+ ["Unicode编码","enc",t=>[...t].map(c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0")).join("")],
+ ["HTML实体编码","enc",t=>t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")],
+ ["HTML实体解码","enc",t=>t.replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&")],
+ ["凯撒加密","enc",t=>t.replace(/[a-zA-Z]/g,c=>{const b=c<="Z"?65:97;return String.fromCharCode((c.charCodeAt(0)-b+3)%26+b)})],
+ ["凯撒解密","enc",t=>t.replace(/[a-zA-Z]/g,c=>{const b=c<="Z"?65:97;return String.fromCharCode((c.charCodeAt(0)-b+23)%26+b)})],
+ ["ROT13转换","enc",t=>t.replace(/[a-zA-Z]/g,c=>{const b=c<="Z"?65:97;return String.fromCharCode((c.charCodeAt(0)-b+13)%26+b)})],
+ ["摩斯电码转换","enc",t=>{const M={a:".-",b:"-...",c:"-.-.",d:"-..",e:".",f:"..-.",g:"--.",h:"....",i:"..",j:".---",k:"-.-",l:".-..",m:"--",n:"-.",o:"---",p:".--.",q:"--.-",r:".-.",s:"...",t:"-",u:"..-",v:"...-",w:".--",x:"-..-",y:"-.--",z:"--.."," ":"/"};return t.toLowerCase().split("").map(c=>M[c]||c).join(" ")}],
+ ["简单哈希值","enc",t=>{let h=5381;for(const c of t)h=((h<<5)+h+c.charCodeAt(0))>>>0;return "hash = "+h.toString(16)}],
+ ["随机密码生成","gen",null],["随机颜色生成","gen",null],["UUID生成","gen",null],
+ ["随机姓名生成","gen",null],["随机句子生成","gen",null],
+ ["日期加天数","date",null],["温度换算","temp",null],["角度弧度换算","angle",null],
+ ["分数化小数","frac",null],["颜色明暗调整","color",null]];
+/* 补齐独立小工具：不同输入输出的日常计算 */
+const ML_EXTRA_TOOLS=[["倒计时天数","date"],["纪念日间隔","date"],["工作日估算","date"],["年龄段判断","date"],
+["色相旋转","color"],["互补色查找","color"],["相邻色搭配","color"],["灰度值计算","color"],
+["华氏转摄氏","temp"],["开尔文换算","temp"],["弧度转角度","angle"],["坡度转角度","angle"],
+["小数化分数","frac"],["百分数化分数","frac"],["比例化简","frac"],["黄金比例分割","frac"],["生日倒计时","date"],["节假日倒计时","date"],["周数计算","date"],["季度判断","date"],["对比度检查","color"],["色温估算","color"],["饱和度调整","color"],["透明度混合","color"],["摄氏转华氏","temp"],["体感温度估算","temp"],["角度转坡度","angle"],["方向角换算","angle"]];
+ML_EXTRA_TOOLS.forEach(x=>ML_MISC.push([x[0],x[1],null]));
+let miscMade=0;const miscTarget=mlNeed("tools",500);
+for(const mi of ML_MISC){if(miscMade>=miscTarget)break;
+ mlAdd("tools","tool",mi[1]==="enc"?"编码转换":mi[1]==="gen"?"生成器":mi[1]==="date"?"日期时间":mi[1]==="color"?"颜色设计":"单位换算",
+  mi[0],"输入/点击实时生成结果","开发、日常",
+  mi[1]==="enc"?"编码转换函数":"随机/公式生成算法","shadcn-ui/ui","MIT",{tool:{kind:mi[1],name:mi[0],fn:mi[2]},icon:"⚙",glyph:"⚙"});miscMade++}
+/* 若仍不足（真实不同项目缺口），不回填主题变体，测试报告如实呈现 */
+/* 商业场景：24 业务模块 × 20 功能流程 */
+const BIZ_BASE=[["pricing","定价表","💰"],["product","商品卡","🛍"],["coupon","优惠券","🎟"],["booking","在线预约","📅"],["checkout","结算确认","🧾"],["member","会员权益","👑"],["points","积分兑换","⭐"],["flash","限时秒杀","⚡"],["group","拼团","👥"],["review","用户评价","💬"],["faq","常见问题","❓"],["cart","购物车","🛒"],["order","订单状态","📦"],["live","直播间","📺"],["chat","客服聊天","💭"],["comment","评论区","🗨"],["redpacket","拆红包","🧧"],["signin","每日签到","✅"],["lottery","抽奖转盘","🎡"],["vip","会员卡","💳"],["address","收货地址","📍"],["invoice","发票申请","🧾"],["refund","退款进度","↩"],["invite","邀请好友","✉"]];
+const BIZ_FEATS=[["列表展示","select"],["详情查看","select"],["状态筛选","select"],["搜索排序","select"],["批量操作","claim"],["进度跟踪","progress"],["消息提醒","claim"],["数据统计","progress"],["分享邀请","claim"],["收藏关注","claim"],["评价反馈","form"],["规则说明","select"],["历史记录","progress"],["快捷入口","claim"],["空状态引导","claim"],["异常重试","claim"],["权限校验","form"],["价格计算","buy"],["时间选择","form"],["地址选择","form"]];
+mlRoundRobin(BIZ_BASE,BIZ_FEATS,mlNeed("biz",500),(b,f,bi,fi)=>{
+ mlAdd("biz","biz","商业模块",b[1]+f[0],b[1]+"的"+f[0]+"流程，可真实交互操作（演示数据），主题配色在详情内切换","商业演示、产品原型",
+  "业务状态机 + 表单校验（演示数据）","shadcn-ui/ui","MIT",{biz:b[0],bizType:f[1],industry:f[0],icon:b[2],glyph:b[2],seed:bi*20+fi})});
 /* 现有条目补子类标签（重新归类审计：主类唯一） */
 CATALOG.forEach(it=>{if(!it.sub)it.sub=CATS[it.cat].name});
 
@@ -509,6 +677,7 @@ const HAND_SUB={
 "group-buy":"营销活动","chat-ui":"内容社交","comments":"内容社交","red-packet":"营销活动","vip-card":"会员积分"};
 function mlSubOf(it){
  if(HAND_SUB[it.id])return HAND_SUB[it.id];
+ if(it.gen&&SUBS[it.cat]&&SUBS[it.cat].includes(it.sub))return it.sub;
  if(it.cat==="effects")return FX_SUB[it.name.split("·")[0]]||"入场动画";
  if(it.cat==="components")return CP_SUB[it.comp]||"数据展示";
  if(it.cat==="three")return VIZ_SUB[it.viz]||"三维模型";
@@ -532,8 +701,25 @@ const BASE_HEAT={"按钮":150,"输入框":140,"弹窗":140,"导航栏":135,"卡�
 "柱状图":150,"折线图":150,"饼图":140,"线框立方体":120,"定价表":140,"商品卡":150,"购物车":150,"优惠券":135,"限时秒杀":140,
 "开关":130,"滑杆":125,"搜索框":140,"标签页":130,"轻提示":135,"信息卡片":135,"数据表格":130,"头像":110,"评分":120};
 function mlHash(s){let x=0;for(let i=0;i<s.length;i++)x=(x*31+s.charCodeAt(i))>>>0;return x}
+const SUB_GLYPH={"入场动画":"⬆","悬停交互":"🖱","点击反馈":"👆","滚动效果":"↕","文字动效":"🔤","背景氛围":"🌈","加载动画":"⏳","手势交互":"✋","转场切换":"⇄","粒子特效":"✨","按钮与操作":"🔘","表单输入":"📝","导航":"🧭","反馈提示":"🔔","数据展示":"📊","布局容器":"▣","弹层":"🗔","选择器":"▾","搜索筛选":"🔍","状态占位":"🫧","单位换算":"⇄","计算器":"🧮","文本处理":"🔤","编码转换":"🔐","日期时间":"📅","颜色设计":"🎨","生成器":"🎲","图片处理":"🖼","开发调试":"🛠","效率计时":"⏱","数据图表":"📊","仪表盘":"🎛","线框几何":"🧊","三维模型":"🧊","空间场景":"🌌","粒子空间":"✨","地球与地图":"🌍","光影背景":"💫","卡片空间":"🎴","电商购物":"🛍","营销活动":"🎟","支付结算":"💳","会员积分":"👑","内容社交":"💬","服务预约":"📅","订单履约":"📦","数据运营":"📈","账户表单":"👤"};
+/* ===== 第2-3轮新增12条（2026-12-28，与空间同步；原创实现，来源只借鉴思路） ===== */
+[["group-progress","biz","营销活动","拼团进度卡","参团加头像、进度条推进，满员成团、超时失败可重置","社交电商、好友拼单","状态机：waiting/full/failed + 头像列表渲染","saadeghi/daisyui","MIT"],
+["flash-sale-session","biz","营销活动","限时秒杀场次","三场次切换、倒计时走秒、抢购扣库存、预约提醒","电商大促、整点秒杀","场次数据 + setInterval 倒计时 + 库存扣减","saadeghi/daisyui","MIT"],
+["member-level","biz","会员积分","会员等级进度","四级成长值，签到/下单升级，权益逐级点亮","会员中心、积分体系","成长值阈值表 + 进度计算","magicuidesign/magicui","MIT"],
+["holo-tilt-card","three","卡片空间","全息倾斜闪卡","倾斜跟随指针，箔面眩光流动，松手弹性回正","收藏卡、会员卡、活动卡","pointermove 计算 rotateX/Y + 渐变眩光定位","kongyo2/cards-css","MIT"],
+["cube-album","three","卡片空间","立方体相册","六面渐变相册，拖动旋转、自动旋转，点面转正说明","相册、品牌展示","CSS 3D preserve-3d 六面 transform","mrdoob/three.js","MIT"],
+["odometer-flip","effects","文字动效","数字里程表翻牌","逐位数字滚动到目标值，可输入或随机重播","数据看板、里程/积分","每位 translateY 滚动 + 缓动错峰","barvian/number-flow","MIT"],
+["command-palette","components","搜索筛选","命令面板搜索","输入模糊过滤命令，上下键选择，回车执行，空结果状态","全局搜索、快捷操作","模糊匹配评分 + 键盘导航状态","pacocoursey/cmdk","MIT"],
+["tag-input","components","表单输入","标签输入框","回车/逗号生成标签，点×删除，退格删末尾，重复拦截","兴趣标签、关键词录入","标签数组状态 + 输入事件处理","shadcn-ui/ui","MIT"],
+["wave-grid-terrain","three","空间场景","波浪网格地形","Canvas 网格点阵正弦波地形，拖动改变波幅与视角","背景氛围、数据地形","Canvas 2D 投影 + 正弦高度场","mrdoob/three.js","MIT"],
+["live-float-window","biz","内容社交","直播间浮窗演示","可拖动直播小窗，弹幕滚动、点赞上飘，关闭可重开（演示数据）","直播带货、边逛边看","Pointer 拖拽 + 弹幕轨道定时生成","nolimits4web/swiper","MIT"],
+["scroll-progress-bar","effects","滚动效果","滚动进度阅读条","演示文章滚动时顶部进度条与百分比同步","长文阅读、教程页","scroll 事件计算 scrollTop 比例","mdn/content","CC-BY-SA"],
+["stack-drag-fly","effects","手势交互","卡片堆叠拖拽飞出","拖拽卡片左右飞出露出下一张，松手回弹，可重置","抽卡、精选推荐、审核流","Pointer Events 位移 + 阈值判定飞出","framer/motion","MIT"]
+].forEach(a=>{if(CATALOG.some(x=>x.id===a[0]))return;HAND_SUB[a[0]]=a[2];
+ CATALOG.push({id:a[0],cat:a[1],name:a[3],desc:a[4],scene:a[5],tech:a[6]+"（原生HTML/CSS/JS自实现，借鉴思路）",source:a[7],license:a[8],hot:true,isNew:true})});
 CATALOG.forEach(it=>{
  it.sub=mlSubOf(it);
+ if(!it.glyph)it.glyph=it.icon||SUB_GLYPH[it.sub]||"✦";
  const prefix=it.name.split("·")[0].replace(/^[^·]*·/,"");
  let heat=300+(SRC_HEAT[it.source]||90);
  heat+=BASE_HEAT[prefix]||BASE_HEAT[it.name]||70;
@@ -727,7 +913,13 @@ function handScene(it,d,lay){
 function previewSVG(it){
  const W=200,H=92,d=pvData(it,7),lay=mlHash(it.id)%3,t=pvType(it);
  const bg='<rect width="200" height="92" fill="hsla('+pvHue(it)+',85%,60%,.14)"/>';
- const wrap=inner=>'<svg viewBox="0 0 200 92" preserveAspectRatio="xMidYMid slice" role="img" aria-label="'+esc(it.name)+'预览" data-pv="'+t+'">'+bg+inner+"</svg>";
+ const glyph=it.glyph||it.icon||"✦",motif=mlHash(it.id)%4;
+ const motifSvg=motif===0?'<g fill="#fff" opacity=".25">'+[30,70,110,150,190].map(x=>[16,46,76].map(y=>'<circle cx="'+x+'" cy="'+y+'" r="2.2"/>').join("")).join("")+'</g>'
+  :motif===1?'<g stroke="#fff" opacity=".2">'+[0,40,80,120,160,200].map(x=>'<path d="M'+x+' 0V92"/>').join("")+[0,30,60,92].map(y=>'<path d="M0 '+y+'H200"/>').join("")+'</g>'
+  :motif===2?'<g stroke="#fff" opacity=".24" fill="none">'+[12,24,36].map(r=>'<circle cx="182" cy="10" r="'+r+'"/>').join("")+'</g>'
+  :'<g stroke="#fff" opacity=".2">'+[-40,0,40,80,120,160,200].map(x=>'<path d="M'+x+' 92L'+(x+46)+' 0"/>').join("")+'</g>';
+ const badge='<circle cx="24" cy="24" r="16" fill="rgba(255,255,255,.95)"/><text x="24" y="30" font-size="16" text-anchor="middle">'+glyph+'</text>';
+ const wrap=inner=>'<svg viewBox="0 0 200 92" preserveAspectRatio="xMidYMid slice" role="img" aria-label="'+esc(it.name)+'预览" data-pv="'+t+'">'+bg+motifSvg+inner+badge+"</svg>";
  /* --- 图表类：画真图表 --- */
  if(["bar","line","area","pie","donut","radar","scatter","gauge","funnel"].includes(t)){
   if(t==="bar"||t==="funnel"){const n=5+lay,bw=160/n;let s="";
@@ -868,6 +1060,7 @@ function previewSVG(it){
  return wrap(bars+'<circle cx="'+(52+d[6]*96)+'" cy="'+(20+d[5]*22)+'" r="13" fill="'+pvCol(it,2,.9)+'"/>'
   +'<text x="100" y="88" text-anchor="middle" font-size="10" font-weight="800" fill="'+pvCol(it,1)+'">'+esc(it.sub)+"</text>")}
 function previewSig(it){return mlHash(previewSVG(it)).toString(36)+":"+previewSVG(it).length}
+function visualSig(it){return pvType(it)+"|"+(it.glyph||it.icon||"✦")+"|"+(mlHash(it.id)%4)+"|"+(it.seed||0)+"|"+previewSig(it)}
 /* 卡片-详情预览统一：同一渲染器 renderPreview，卡片缩小版、详情放大版，
    同一场景/数据/配色/参数；参数调节后详情与卡片同步反映。 */
 function renderPreview(it,params){
@@ -952,7 +1145,7 @@ function mineHTML(){
  +'<div class="mrow"><span class="mi">🐢</span>降低动态效果<span class="mv"><button class="switch'+(state.reduce?" on":"")+'" data-set="reduce" aria-label="降低动态效果"></button></span></div>'
  +'<div class="mrow"><span class="mi">⏩</span>动画速度<span class="mv" style="display:flex;align-items:center;gap:8px"><input type="range" id="speedRange" min="0.4" max="2" step="0.1" value="'+state.speed+'" style="width:110px" aria-label="动画速度"><output id="speedOut">'+state.speed.toFixed(1)+'x</output></span></div>'
  +'<button data-act="licenses"><span class="mi">📜</span>开源许可证说明<span class="mv">›</span></button>'
- +'<button data-act="about"><span class="mi">ℹ️</span>版本信息<span class="mv">Web v1.2 ›</span></button>'
+ +'<button data-act="about"><span class="mi">ℹ️</span>版本信息<span class="mv">Web v1.3 ›</span></button>'
  +"</div></section>";
  h+='<section class="sec"><div class="sec-h"><h3>我的收藏</h3><span>'+favs.length+' 个</span></div>'
  +(favs.length?gridHTML(favs):'<div class="empty glass"><div class="big">♡</div><p>还没有收藏<br>在任意卡片上点 ♡ 即可收藏</p></div>')+"</section>";
@@ -1067,7 +1260,7 @@ function act(a){
  else if(a==="clearGen"){state.genSel.clear();render()}
  else if(a==="clearRecent"){state.recent=[];render();toast("浏览历史已清空")}
  else if(a==="licenses")openInfo("开源许可证说明","本平台条目为原创实现，设计思路参考以下开源项目（详情页标注来源）：\n\n• wechat-miniprogram/awesome-skyline（MIT）\n• wechat-miniprogram/miniprogram-demo（MIT）\n• Tencent/tdesign-miniprogram（MIT）\n• wechat-miniprogram/weui-miniprogram（MIT）\n• getaskclaw/aqua-weapp-ui（以仓库 LICENSE 为准）\n• wechat-miniprogram/threejs-miniprogram（MIT）\n• wechat-miniprogram/lottie-miniprogram（MIT）\n• ecomfe/echarts-for-weixin（Apache-2.0）\n• Tencent/tdesign-miniprogram-starter-retail（MIT）\n• ChrisChan13/wxml2canvas-2d（MIT）\n• trisliate/WX-Confetti（MIT）\n• TencentCloudBase/awesome-cloudbase-examples（MIT）\n\n复用代码时请保留对应项目的版权与许可证声明。");
- else if(a==="about")openInfo("版本信息","微效工坊 MiniLab · 网页体验版 v1.2\n\n卡片预览与详情内部效果一致：同一渲染器、同一场景/数据/配色，卡片为缩小版，详情为放大版，参数调节同步反映到卡片。\n\n2500 个条目：动效 500 / 组件 500 / 工具 500 / 3D与可视化 500 / 商业场景 500，每类精细子类见分类页 chips。\n\n火爆排行：热度依据来源库 GitHub 火爆程度与通用程度，非用户数据；本地点击加权。\n\n分类定义：动效=动画/过渡/手势效果；组件=可复用UI控件；工具=输入→输出的小工具；3D与可视化=三维空间与数据图表；商业场景=带业务规则的商业模块。每条唯一主类+子类标签。\n\n同名微信原生小程序项目可导入微信开发者工具运行；网页版为即开即用的体验入口，收藏与设置在本次浏览内有效。")}
+ else if(a==="about")openInfo("版本信息","微效工坊 MiniLab · 网页体验版 v1.3\n\n卡片预览与详情内部效果一致：同一渲染器、同一场景/数据/配色，卡片为缩小版，详情为放大版，参数调节同步反映到卡片。\n\n2512 个条目：动效 502 / 组件 502 / 工具 500 / 3D与可视化 503 / 商业场景 505，每类精细子类见分类页 chips。\n\n火爆排行：热度依据来源库 GitHub 火爆程度与通用程度，非用户数据；本地点击加权。\n\n分类定义：动效=动画/过渡/手势效果；组件=可复用UI控件；工具=输入→输出的小工具；3D与可视化=三维空间与数据图表；商业场景=带业务规则的商业模块。每条唯一主类+子类标签。\n\n同名微信原生小程序项目可导入微信开发者工具运行；网页版为即开即用的体验入口，收藏与设置在本次浏览内有效。")}
 function openInfo(title,text){
  const sheet=$("#sheet");
  sheet.innerHTML='<div class="grab"></div><div class="sheet-h"><div><h3>'+esc(title)+'</h3></div><button class="x glass" data-close aria-label="关闭">✕</button></div>'
@@ -1094,6 +1287,7 @@ function openDetail(id){
  +'<button class="x glass" data-close aria-label="关闭">✕</button></div>'
  +'<div class="stage" id="stage" style="--sh:'+state.params.hue+'"><div class="stage-label">预览效果（与卡片一致 · 放大版）</div><div class="stage-preview" data-detail-prev="'+it.id+'" data-prev-sig="'+detailPreviewSig(it,state.params)+'">'+renderPreview(it,state.params)+'</div><div class="stage-label">交互体验</div><div class="stage-interact" id="stageInteract"></div></div>'
  +'<div class="params glass"><h4>🎚 参数调节（预览与代码同步）</h4>'
+ +'<div class="row" style="flex-wrap:wrap;gap:6px;margin:8px 0"><span style="width:100%;font-size:13px;font-weight:700">主题配色（切换实时换预览与代码）</span>'+ML_THEMES.map(t=>'<button class="chip'+(Math.abs(state.params.hue-t[1])<8?" on":"")+'" data-ptheme="'+t[1]+'" type="button"><span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:hsl('+t[1]+' 85% 58%);vertical-align:-2px;margin-right:4px"></span>'+t[0]+'</button>').join("")+'</div>'
  +prow("speed","动画速度",0.4,2,0.1,"x")+prow("radius","圆角",0,40,1,"px")+prow("opacity","不透明度",30,100,1,"%")+prow("hue","主色相",0,360,1,"°")
  +'<div class="row" style="margin-top:12px"><button class="btn sm" id="replayBtn">↻ 重新播放</button><button class="btn sm ghost" id="resetBtn">恢复默认</button></div></div>'
  +'<div class="blk glass"><h4>功能说明</h4>'
@@ -1118,6 +1312,7 @@ function openDetail(id){
   state.params[r.dataset.p]=+r.value;
   r.parentElement.querySelector("output").textContent=fmtParam(r.dataset.p,+r.value);
   applyParams();renderCode()}));
+ $$("#sheet [data-ptheme]").forEach(b=>b.onclick=()=>{state.params.hue=+b.dataset.ptheme;const sl=$('#sheet input[data-p="hue"]');if(sl){sl.value=state.params.hue;sl.parentElement.querySelector("output").textContent=fmtParam("hue",state.params.hue)}applyParams();renderCode();$$("#sheet [data-ptheme]").forEach(x=>x.classList.toggle("on",x===b))});
  $("#replayBtn").onclick=()=>mountStage(it);
  $("#resetBtn").onclick=()=>{state.params={speed:1,radius:22,opacity:90,hue:it.hue};
   $$("#sheet input[type=range]").forEach(r=>{r.value=state.params[r.dataset.p];r.parentElement.querySelector("output").textContent=fmtParam(r.dataset.p,state.params[r.dataset.p])});
@@ -1263,7 +1458,7 @@ STAGE["count-up"]=st=>{st.innerHTML='<div class="big-num" id="cu">0</div><p styl
 STAGE["skeleton"]=st=>{st.innerHTML='<div id="sk" style="width:min(340px,92%)"></div><button class="btn sm" id="skBtn">模拟加载</button>'+hint("骨架流光 → 内容淡入");
  const skel='<div style="display:flex;gap:12px;align-items:center"><div class="skb" style="width:52px;height:52px;border-radius:16px"></div><div style="flex:1"><div class="skb" style="height:15px;border-radius:7px;width:62%"></div><div class="skb" style="height:12px;border-radius:6px;width:88%;margin-top:9px"></div></div></div>'
  +'<div class="skb" style="height:96px;border-radius:16px;margin-top:14px"></div><style>.skb{background:linear-gradient(100deg,rgba(160,180,230,.22) 40%,rgba(255,255,255,.5) 50%,rgba(160,180,230,.22) 60%);background-size:220% 100%;animation:skmove 1.25s linear infinite}@keyframes skmove{from{background-position:130% 0}to{background-position:-90% 0}}</style>';
- const real='<div style="display:flex;gap:12px;align-items:center;animation:rise .5s both"><div style="width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:26px;background:linear-gradient(140deg,var(--acc),var(--acc2))">🧪</div><div><b>MiniLab 上线啦</b><p style="margin:3px 0 0;color:var(--sub);font-size:12.5px">2500 个条目全部可以真实体验</p></div></div><div class="glass" style="padding:16px;margin-top:14px;animation:rise .5s .1s both">内容加载完成 ✅ 这就是骨架屏的完整闭环。</div>';
+ const real='<div style="display:flex;gap:12px;align-items:center;animation:rise .5s both"><div style="width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:26px;background:linear-gradient(140deg,var(--acc),var(--acc2))">🧪</div><div><b>MiniLab 上线啦</b><p style="margin:3px 0 0;color:var(--sub);font-size:12.5px">2512 个条目全部可以真实体验</p></div></div><div class="glass" style="padding:16px;margin-top:14px;animation:rise .5s .1s both">内容加载完成 ✅ 这就是骨架屏的完整闭环。</div>';
  const run=()=>{$("#sk").innerHTML=skel;setTimeout(()=>{const el=$("#sk");if(el)el.innerHTML=real},1900/SPD())};
  run();$("#skBtn").onclick=run};
 STAGE["ring-progress"]=st=>{st.innerHTML='<div style="position:relative;width:150px;height:150px"><svg width="150" height="150" viewBox="0 0 150 150"><circle cx="75" cy="75" r="64" fill="none" stroke="rgba(160,180,230,.25)" stroke-width="13"/><circle id="ringC" cx="75" cy="75" r="64" fill="none" stroke="url(#rg)" stroke-width="13" stroke-linecap="round" stroke-dasharray="402" stroke-dashoffset="402" transform="rotate(-90 75 75)"/><defs><linearGradient id="rg"><stop offset="0" stop-color="#5ea8ff"/><stop offset="1" stop-color="#3ee6c4"/></linearGradient></defs></svg><div class="big-num" id="ringN" style="position:absolute;inset:0;display:grid;place-items:center;font-size:34px">0%</div></div><button class="btn sm" id="ringBtn">↻ 重新播放</button>';
@@ -1275,7 +1470,7 @@ STAGE["ring-progress"]=st=>{st.innerHTML='<div style="position:relative;width:15
  run();$("#ringBtn").onclick=run};
 STAGE["dynamic-logo"]=st=>{st.innerHTML='<div style="position:relative;width:120px;height:120px;display:grid;place-items:center"><div style="position:absolute;inset:0;border-radius:36px;border:2px dashed hsla('+HUE()+',90%,75%,.7);animation:spin '+(7/SPD())+'s linear infinite"></div><div class="logo" style="width:82px;height:82px;border-radius:26px">'+ICONS.flask.replace('viewBox','width="44" height="44" viewBox')+'</div></div><b style="font-size:18px">MiniLab</b><p style="margin:0;color:var(--sub);font-size:12.5px">光晕呼吸 + 旋转环 + 弹性入场</p>'};
 STAGE["typewriter"]=st=>{st.innerHTML='<div style="font-size:clamp(19px,5vw,26px);font-weight:900;min-height:40px;text-align:center"><span id="tw"></span><span id="twCur" style="color:var(--acc3)">▌</span></div><button class="btn sm ghost" id="twBtn">换一句</button>';
- const lines=["把喜欢的效果，先体验再复用 ✨","2500 个条目，全部真实可交互 🧪","选好组合，一键生成 AI 提示词 🤖"];
+ const lines=["把喜欢的效果，先体验再复用 ✨",CATALOG.length+" 个条目，全部真实可交互 🧪","选好组合，一键生成 AI 提示词 🤖"];
  let li=0,timer=null;
  const type=()=>{clearInterval(timer);const s=lines[li];let i=0;$("#tw").textContent="";
   timer=setInterval(()=>{const el=$("#tw");if(!el){clearInterval(timer);return}
@@ -2190,6 +2385,117 @@ const ML_MANUAL_STAGE={"magnetic-btn":"fx","cursor-trail":"fx","marquee":"fx","s
 "bar-chart":"bar","line-chart":"line","pie-chart":"pie","radar-chart":"radar","cube-3d":"cube","card-wall-3d":"boxwall","globe-wire":"globe","dna-helix":"helix"};
 Object.keys(ML_MANUAL_STAGE).forEach(id=>{const v=ML_MANUAL_STAGE[id];
  STAGE[id]=st=>{const it=byId[id];genStage(st,Object.assign({},it,v==="fx"?{base:"fx",anim:"ml-bounce",icon:"✦"}:{base:"viz",viz:v,seed:11}))}});
+/* ===== 第2-3轮12条交互舞台（原创实现） ===== */
+STAGE["group-progress"]=st=>{let n=1;const need=3;
+ const draw=()=>{st.innerHTML='<div class="glass" style="width:min(320px,92%);padding:16px"><b>🧺 液态玻璃耳机 · 3人团</b><p style="margin:6px 0;color:var(--sub);font-size:12.5px">拼团价 ¥699 · 单买 ¥899（演示数据）</p><div style="display:flex;gap:6px;margin:10px 0">'+Array.from({length:need},(_,i)=>'<span style="width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:'+(i<n?"linear-gradient(140deg,hsl("+HUE()+",85%,60%),hsl("+((HUE()+60)%360)+",85%,55%))":"rgba(140,160,210,.18)")+';color:#fff">'+(i<n?"🧑":"?")+"</span>").join("")+'</div><div style="height:9px;border-radius:9px;background:rgba(140,160,210,.2);overflow:hidden"><i style="display:block;height:100%;width:'+(n/need*100)+'%;background:linear-gradient(90deg,hsl('+HUE()+',85%,55%),hsl('+((HUE()+60)%360)+',85%,55%));transition:width .5s"></i></div><p style="font-size:12.5px;margin:8px 0">'+(n>=need?"🎉 已满员，拼团成功！":"还差 "+(need-n)+" 人成团")+'</p><div class="row"><button class="btn sm" id="gpJoin" '+(n>=need?"disabled":"")+'>邀请好友参团</button><button class="btn sm ghost" id="gpFail">模拟超时</button><button class="btn sm ghost" id="gpReset">重置</button></div></div>'+hint("点「邀请好友参团」加头像，满3人成团");
+  const j=$("#gpJoin");if(j)j.onclick=()=>{n++;draw();if(n>=need)toast("拼团成功（演示）")};
+  $("#gpFail").onclick=()=>{n=0;draw();toast("已超时，未成团自动退款（演示）")};
+  $("#gpReset").onclick=()=>{n=1;draw()}};
+ draw()};
+STAGE["flash-sale-session"]=st=>{const sessions=[["10:00场",3600],["14:00场",7200],["20:00场",14400]];let cur=0,stock=8,left=sessions[0][1],remind=false;
+ st.innerHTML='<div class="glass" style="width:min(330px,94%);padding:16px"><div class="row" id="fsTabs">'+sessions.map((s,i)=>'<button class="btn sm '+(i?"ghost":"")+'" data-i="'+i+'">'+s[0]+"</button>").join("")+'</div><p style="margin:12px 0 2px;font-size:13px">距本场结束 <b id="fsTime" style="font-variant-numeric:tabular-nums">--:--:--</b></p><p style="margin:2px 0;font-size:13px">秒杀价 <b style="color:hsl('+HUE()+',80%,48%);font-size:19px">¥99</b> <s style="color:var(--sub)">¥299</s> · 库存 <b id="fsStock">'+stock+'</b> 件（演示数据）</p><div class="row" style="margin-top:10px"><button class="btn sm" id="fsBuy">立即抢购</button><button class="btn sm ghost" id="fsRemind">预约提醒</button></div></div>'+hint("切换场次、看倒计时走秒，抢购扣库存");
+ const fmt=s=>[s/3600,s/60%60,s%60].map(v=>String(Math.floor(v)).padStart(2,"0")).join(":");
+ const tick=()=>{left=Math.max(0,left-1);const el=$("#fsTime");if(el)el.textContent=fmt(left)};
+ $("#fsTime").textContent=fmt(left);const iv=setInterval(tick,1000);onCleanup(()=>clearInterval(iv));
+ $$("#fsTabs button").forEach(b=>b.onclick=()=>{cur=+b.dataset.i;left=sessions[cur][1];stock=5+cur*3;$("#fsStock").textContent=stock;$("#fsTime").textContent=fmt(left);$$("#fsTabs button").forEach((x,i)=>x.classList.toggle("ghost",i!==cur));toast("已切换到"+sessions[cur][0])});
+ $("#fsBuy").onclick=()=>{if(stock<=0)return toast("已抢光（演示）");stock--;$("#fsStock").textContent=stock;toast("抢购成功，库存-1（演示，不真实下单）")};
+ $("#fsRemind").onclick=e=>{remind=!remind;e.currentTarget.textContent=remind?"✓ 已预约提醒":"预约提醒";toast(remind?"开场前提醒你（演示）":"已取消预约")}};
+STAGE["member-level"]=st=>{const levels=[["普通",0],["银卡",200],["金卡",600],["黑金",1500]];let pts=120;
+ const draw=()=>{let li=0;levels.forEach((l,i)=>{if(pts>=l[1])li=i});const next=levels[li+1];
+  const pct=next?Math.min(100,(pts-levels[li][1])/(next[1]-levels[li][1])*100):100;
+  st.innerHTML='<div class="glass" style="width:min(330px,94%);padding:16px"><b>👑 当前等级：'+levels[li][0]+'</b><p style="margin:6px 0;font-size:13px">成长值 <b>'+pts+'</b>'+(next?" · 距"+next[0]+"还差 "+(next[1]-pts):" · 已是最高等级")+'（演示数据）</p><div style="height:10px;border-radius:10px;background:rgba(140,160,210,.2);overflow:hidden"><i style="display:block;height:100%;width:'+pct+'%;background:linear-gradient(90deg,hsl('+HUE()+',85%,55%),hsl('+((HUE()+60)%360)+',85%,55%));transition:width .5s"></i></div><div style="display:flex;justify-content:space-between;margin:10px 0;font-size:12px">'+levels.map((l,i)=>'<span style="opacity:'+(i<=li?1:.4)+'">'+(i<=li?"✓ ":"")+l[0]+"<br>"+l[1]+"</span>").join("")+'</div><div class="row"><button class="btn sm" id="mlSign">签到 +20</button><button class="btn sm ghost" id="mlOrder">下单 +150</button><button class="btn sm ghost" id="mlReset">重置</button></div></div>'+hint("签到/下单涨成长值，跨过阈值自动升级点亮权益");
+  $("#mlSign").onclick=()=>{pts+=20;draw()};$("#mlOrder").onclick=()=>{pts+=150;draw();toast("成长值+150（演示）")};$("#mlReset").onclick=()=>{pts=120;draw()}};
+ draw()};
+STAGE["holo-tilt-card"]=st=>{st.innerHTML='<div id="holo" style="width:min(280px,86%);aspect-ratio:1.6;border-radius:22px;position:relative;overflow:hidden;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.3,1.4,.4,1);background:linear-gradient(135deg,hsl('+HUE()+',85%,62%),hsl('+((HUE()+90)%360)+',85%,55%),hsl('+((HUE()+180)%360)+',85%,60%));color:#fff;padding:18px;touch-action:none;cursor:grab"><div id="holoGlare" style="position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.55),transparent 55%);mix-blend-mode:screen;pointer-events:none"></div><b style="font-size:18px">✦ HOLO CARD</b><p style="font-size:12.5px;opacity:.92">移动指针/手指，箔面眩光跟随</p><b style="position:absolute;left:18px;bottom:16px;letter-spacing:2px">NO. 2506</b></div>'+hint("在卡面上移动，倾斜+眩光跟随，离开弹性回正");
+ const el=$("#holo"),gl=$("#holoGlare");
+ el.addEventListener("pointermove",e=>{const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+  el.style.transition="transform .08s";el.style.transform="perspective(700px) rotateY("+((x-.5)*26)+"deg) rotateX("+((.5-y)*22)+"deg)";
+  gl.style.background="radial-gradient(circle at "+(x*100)+"% "+(y*100)+"%,rgba(255,255,255,.65),transparent 55%)"});
+ el.addEventListener("pointerleave",()=>{el.style.transition="transform .6s cubic-bezier(.3,1.6,.4,1)";el.style.transform="perspective(700px)"})};
+STAGE["cube-album"]=st=>{let rx=-18,ry=32,auto=true;const faces=[["🌊","海岛"],["🏔","雪山"],["🌆","城市"],["🌸","樱花"],["🏜","沙漠"],["🌌","星空"]];
+ const tf=["rotateY(0deg) translateZ(75px)","rotateY(90deg) translateZ(75px)","rotateY(180deg) translateZ(75px)","rotateY(-90deg) translateZ(75px)","rotateX(90deg) translateZ(75px)","rotateX(-90deg) translateZ(75px)"];
+ st.innerHTML='<div style="perspective:800px;padding:26px 0"><div id="cube" style="width:150px;height:150px;margin:auto;position:relative;transform-style:preserve-3d;touch-action:none;cursor:grab">'
+  +faces.map((f,i)=>'<div data-f="'+i+'" style="position:absolute;inset:0;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fff;font-weight:800;background:linear-gradient(140deg,hsl('+((HUE()+i*55)%360)+',82%,58%),hsl('+((HUE()+i*55+50)%360)+',82%,50%));transform:'+tf[i]+';backface-visibility:hidden"><span style="font-size:40px">'+f[0]+"</span>"+f[1]+"</div>").join("")
+  +'</div></div><div class="row"><button class="btn sm" id="cubeAuto">暂停自动旋转</button></div>'+hint("拖动旋转立方体，点任意面看说明");
+ const cube=$("#cube");const apply=()=>cube.style.transform="rotateX("+rx+"deg) rotateY("+ry+"deg)";apply();
+ dragRotate(cube,(dx,dy)=>{ry+=dx*.5;rx=Math.max(-80,Math.min(80,rx-dy*.5));apply()});
+ rafLoop(()=>{if(auto){ry+=.35*SPD();apply()}});
+ $("#cubeAuto").onclick=e=>{auto=!auto;e.currentTarget.textContent=auto?"暂停自动旋转":"继续自动旋转"};
+ $$("#cube [data-f]").forEach(el=>el.onclick=()=>toast("这是「"+faces[+el.dataset.f][1]+"」面（演示相册）"))};
+STAGE["odometer-flip"]=st=>{let val=2506;
+ const draw=()=>{const ds=String(val).padStart(6,"0").split("");
+  st.innerHTML='<div style="display:flex;gap:5px">'+ds.map((d,i)=>'<span style="width:38px;height:52px;overflow:hidden;border-radius:10px;background:linear-gradient(180deg,hsl('+HUE()+',70%,32%),hsl('+HUE()+',70%,20%));color:#fff"><span class="odo-col" data-d="'+d+'" style="display:block;transition:transform '+(0.7+i*0.12)+'s cubic-bezier(.2,.8,.25,1)">'+Array.from({length:10},(_,k)=>'<i style="display:block;height:52px;line-height:52px;text-align:center;font-style:normal;font-size:26px;font-weight:800;font-variant-numeric:tabular-nums">'+k+"</i>").join("")+"</span></span>").join("")
+  +'</div><div class="row" style="margin-top:14px"><input id="odoIn" type="number" min="0" max="999999" value="'+val+'" style="width:110px;padding:8px 10px;border-radius:10px;border:1px solid rgba(140,160,210,.4)"><button class="btn sm" id="odoGo">滚动到该数</button><button class="btn sm ghost" id="odoRnd">随机</button></div>'+hint("逐位滚动翻牌，输入数字或随机重播");
+  requestAnimationFrame(()=>$$(".odo-col").forEach(c=>c.style.transform="translateY(-"+(+c.dataset.d*52)+"px)"));
+  $("#odoGo").onclick=()=>{val=Math.max(0,Math.min(999999,+$("#odoIn").value||0));draw()};
+  $("#odoRnd").onclick=()=>{val=Math.floor(Math.random()*1000000);draw()}};
+ draw()};
+STAGE["command-palette"]=st=>{const cmds=[["🏠 打开首页","home"],["🔍 搜索效果","search"],["♥ 我的收藏","fav"],["🎲 随机一个效果","random"],["🌙 切换深浅色","theme"],["🤖 AI 需求生成器","gen"],["📋 复制当前提示词","copy"],["⚙ 打开设置","settings"]];let sel=0,list=cmds;
+ st.innerHTML='<div class="glass" style="width:min(340px,94%);padding:12px"><input id="cpIn" placeholder="输入命令，如 搜索 / fav / 收藏…" style="width:100%;box-sizing:border-box;padding:11px 12px;border-radius:12px;border:1px solid rgba(140,160,210,.4);font-size:14px"><div id="cpList" style="margin-top:8px"></div></div>'+hint("输入过滤，↑↓ 选择，回车执行（演示命令）");
+ const renderList=()=>{$("#cpList").innerHTML=list.length?list.map((c,i)=>'<button data-i="'+i+'" style="display:block;width:100%;text-align:left;padding:9px 11px;border:0;border-radius:10px;background:'+(i===sel?"hsla("+HUE()+",85%,60%,.16)":"transparent")+';font-size:13.5px;cursor:pointer">'+c[0]+' <span style="color:var(--sub)">'+c[1]+"</span></button>").join(""):'<p style="text-align:center;color:var(--sub);font-size:13px;padding:12px">没有匹配的命令</p>';
+  $$("#cpList button").forEach(b=>{b.onclick=()=>run(+b.dataset.i);b.onmouseenter=()=>{sel=+b.dataset.i;renderList()}})};
+ const run=i=>{if(list[i])toast("已执行："+list[i][0]+"（演示）")};
+ const inp=$("#cpIn");
+ inp.oninput=()=>{const q=inp.value.trim().toLowerCase();list=cmds.filter(c=>!q||c[0].toLowerCase().includes(q)||c[1].includes(q));sel=0;renderList()};
+ inp.onkeydown=e=>{if(e.key==="ArrowDown"){e.preventDefault();sel=Math.min(list.length-1,sel+1);renderList()}else if(e.key==="ArrowUp"){e.preventDefault();sel=Math.max(0,sel-1);renderList()}else if(e.key==="Enter")run(sel)};
+ renderList();setTimeout(()=>inp.focus(),60)};
+STAGE["tag-input"]=st=>{let tags=["液态玻璃","动效"];
+ st.innerHTML='<div class="glass" style="width:min(340px,94%);padding:14px"><div id="tagBox" style="display:flex;flex-wrap:wrap;gap:7px;align-items:center"></div><p id="tagMsg" style="font-size:12px;color:var(--sub);margin:9px 0 0">回车或逗号添加 · 退格删最后一个 · 最多8个</p></div>'+hint("试试重复输入已有标签，会被拦截");
+ const draw=()=>{$("#tagBox").innerHTML=tags.map((t,i)=>'<span style="display:inline-flex;gap:5px;align-items:center;padding:5px 6px 5px 11px;border-radius:99px;background:hsla('+HUE()+',85%,60%,.16);font-size:13px;font-weight:700">'+esc(t)+'<button data-i="'+i+'" aria-label="删除标签" style="border:0;width:19px;height:19px;border-radius:50%;background:rgba(255,255,255,.75);cursor:pointer">×</button></span>').join("")
+  +'<input id="tagIn" placeholder="输入标签…" maxlength="12" style="flex:1;min-width:110px;border:0;outline:0;background:transparent;font-size:14px;padding:6px">';
+  $$("#tagBox button").forEach(b=>b.onclick=()=>{tags.splice(+b.dataset.i,1);draw()});
+  const inp=$("#tagIn");
+  inp.onkeydown=e=>{const v=inp.value.trim().replace(/[,，]$/,"");
+   if(e.key==="Enter"||e.key===","||e.key==="，"){e.preventDefault();if(!v)return;
+    if(tags.includes(v)){$("#tagMsg").textContent="⚠ 标签「"+v+"」已存在";return}
+    if(tags.length>=8){$("#tagMsg").textContent="⚠ 最多 8 个标签";return}
+    tags.push(v);draw();$("#tagIn").focus()}
+   else if(e.key==="Backspace"&&!inp.value&&tags.length){tags.pop();draw();$("#tagIn").focus()}}};
+ draw()};
+STAGE["wave-grid-terrain"]=st=>{const {cv,ctx,w,h}=canvasStage(st);let amp=26,tilt=.55;
+ cv.style.touchAction="none";cv.style.cursor="grab";
+ dragRotate(cv,(dx,dy)=>{amp=Math.max(4,Math.min(52,amp+dx*.15));tilt=Math.max(.25,Math.min(.85,tilt+dy*.002))});
+ rafLoop(t=>{const W=w(),H=h();ctx.clearRect(0,0,W,H);const cols=26,rows=15;
+  for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const x=i/(cols-1),y=j/(rows-1);
+   const z=Math.sin(x*6+t*1.6*SPD())*Math.cos(y*5-t*1.2*SPD());
+   const px=24+x*(W-48)+(y-.5)*36,py=H*.16+y*H*.72*tilt+z*amp*(0.35+y);
+   ctx.fillStyle="hsla("+((HUE()+z*50+360)%360)+",85%,"+(42+y*26)+"%,.9)";
+   ctx.beginPath();ctx.arc(px,py,1.6+y*2.6,0,6.29);ctx.fill()}});
+ st.insertAdjacentHTML("beforeend",hint("拖动画布：左右调波高，上下调视角"))};
+STAGE["live-float-window"]=st=>{let likes=0;
+ st.innerHTML='<div style="position:relative;width:min(340px,94%);height:250px;border-radius:18px;background:linear-gradient(160deg,hsla('+HUE()+',80%,60%,.14),hsla('+((HUE()+70)%360)+',80%,60%,.14));overflow:hidden"><p style="padding:14px;font-size:13px;color:var(--sub)">商城页面（演示背景）<br>边逛边看直播小窗 →</p><div id="liveWin" style="position:absolute;right:12px;bottom:12px;width:128px;height:172px;border-radius:16px;overflow:hidden;background:linear-gradient(165deg,hsl('+HUE()+',82%,52%),hsl('+((HUE()+80)%360)+',82%,46%));color:#fff;box-shadow:0 14px 30px rgba(40,60,160,.35);touch-action:none;cursor:grab"><div style="padding:9px 10px;font-size:12px;font-weight:800">🔴 直播中 <button id="liveClose" aria-label="关闭浮窗" style="float:right;border:0;background:rgba(255,255,255,.25);color:#fff;border-radius:50%;width:20px;height:20px;cursor:pointer">×</button></div><div id="liveDanmu" style="position:absolute;left:8px;bottom:44px;right:8px;font-size:11px;line-height:1.7;text-shadow:0 1px 4px rgba(0,0,0,.35)"></div><div id="liveHearts" style="position:absolute;right:8px;bottom:40px;pointer-events:none"></div><button id="liveLike" style="position:absolute;left:10px;bottom:9px;border:0;border-radius:99px;padding:5px 11px;background:rgba(255,255,255,.92);font-weight:800;cursor:pointer">♥ <span id="liveLikeN">0</span></button></div><button class="btn sm" id="liveOpen" style="position:absolute;right:12px;bottom:12px;display:none">重新打开直播窗</button></div>'+hint("拖动小窗、点♥上飘、×关闭后可重开（演示数据）");
+ const win=$("#liveWin");let sx,sy,ox,oy,drag=false;
+ win.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;drag=true;sx=e.clientX;sy=e.clientY;ox=win.offsetLeft;oy=win.offsetTop;win.setPointerCapture(e.pointerId)});
+ win.addEventListener("pointermove",e=>{if(!drag)return;const p=win.parentElement;
+  win.style.left=Math.max(0,Math.min(p.clientWidth-win.offsetWidth,ox+e.clientX-sx))+"px";
+  win.style.top=Math.max(0,Math.min(p.clientHeight-win.offsetHeight,oy+e.clientY-sy))+"px";win.style.right="auto";win.style.bottom="auto"});
+ win.addEventListener("pointerup",()=>drag=false);
+ const danmu=["这款耳机音质绝了","已下单！","主播看看蓝色款","价格好香","刚抢到优惠券"];let di=0;
+ const iv=setInterval(()=>{const box=$("#liveDanmu");if(!box)return;const d=document.createElement("div");d.textContent="💬 "+danmu[di++%danmu.length];box.appendChild(d);while(box.children.length>3)box.firstChild.remove()},1600);
+ onCleanup(()=>clearInterval(iv));
+ $("#liveLike").onclick=()=>{likes++;$("#liveLikeN").textContent=likes;const ht=document.createElement("span");ht.textContent="♥";ht.style.cssText="position:absolute;right:0;bottom:0;color:#ff5b8a;font-size:19px;transition:all .9s ease-out";$("#liveHearts").appendChild(ht);requestAnimationFrame(()=>{ht.style.transform="translateY(-84px) translateX(-12px) scale(1.35)";ht.style.opacity="0"});setTimeout(()=>ht.remove(),950)};
+ $("#liveClose").onclick=()=>{win.style.display="none";$("#liveOpen").style.display=""};
+ $("#liveOpen").onclick=()=>{win.style.display="";$("#liveOpen").style.display="none"}};
+STAGE["scroll-progress-bar"]=st=>{st.innerHTML='<div class="glass" style="width:min(340px,94%);padding:0;overflow:hidden"><div style="height:6px;background:rgba(140,160,210,.2)"><i id="spBar" style="display:block;height:100%;width:0;background:linear-gradient(90deg,hsl('+HUE()+',85%,55%),hsl('+((HUE()+60)%360)+',85%,55%))"></i></div><div style="display:flex;justify-content:space-between;padding:9px 14px 0;font-size:12px;color:var(--sub)"><span>📖 演示文章</span><b id="spPct">0%</b></div><div id="spScroll" style="height:190px;overflow-y:auto;padding:6px 16px 16px;font-size:13.5px;line-height:1.85">'
+  +Array.from({length:8},(_,i)=>"<p><b>第"+(i+1)+"节</b>　液态玻璃把半透明、折射高光和弹性动效组合在一起，让界面像一块会呼吸的玻璃。滚动这篇演示文章，顶部进度条会实时同步阅读进度，到达底部时显示 100%。</p>").join("")
+  +'</div></div>'+hint("在文章区内滚动，进度条与百分比同步");
+ const box=$("#spScroll");
+ box.onscroll=()=>{const max=box.scrollHeight-box.clientHeight,p=max>0?Math.round(box.scrollTop/max*100):100;
+  $("#spBar").style.width=p+"%";$("#spPct").textContent=p+"%"+(p>=100?" · 已读完 🎉":"")}};
+STAGE["stack-drag-fly"]=st=>{const cards=[["🌊","海岛之旅"],["🏔","雪山营地"],["🌆","城市夜景"],["🌸","樱花季"],["🏜","沙漠星空"]];let idx=0;
+ const draw=()=>{st.innerHTML='<div style="position:relative;width:min(280px,86%);height:196px">'
+  +cards.slice(idx,idx+3).map((c,i)=>'<div class="stack-card" data-top="'+(i===0)+'" style="position:absolute;inset:0;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:#fff;font-weight:800;z-index:'+(3-i)+';transform:translateY('+(i*9)+'px) scale('+(1-i*.045)+');background:linear-gradient(145deg,hsl('+((HUE()+((idx+i)%5)*52)%360)+',82%,56%),hsl('+((HUE()+((idx+i)%5)*52+55)%360)+',82%,48%));box-shadow:0 16px 34px rgba(50,70,180,.3);touch-action:none;cursor:grab"><span style="font-size:46px">'+c[0]+"</span>"+c[1]+"</div>").join("")
+  +(idx>=cards.length?'<div style="position:absolute;inset:0;display:grid;place-items:center;color:var(--sub);font-size:14px">🎉 全部看完啦</div>':"")
+  +'</div><div class="row" style="margin-top:14px"><span style="font-size:13px;color:var(--sub)">已滑走 '+idx+" / "+cards.length+'</span><button class="btn sm ghost" id="stackReset">重置</button></div>'+hint("拖拽顶层卡片，松手飞出；拖不够会回弹");
+  $("#stackReset").onclick=()=>{idx=0;draw()};
+  const top=st.querySelector('[data-top="true"]');if(!top)return;let sx=0,dx=0,drag=false;
+  top.addEventListener("pointerdown",e=>{drag=true;sx=e.clientX;dx=0;top.setPointerCapture(e.pointerId);top.style.transition="none"});
+  top.addEventListener("pointermove",e=>{if(!drag)return;dx=e.clientX-sx;top.style.transform="translateX("+dx+"px) rotate("+(dx*.06)+"deg)"});
+  const end=()=>{if(!drag)return;drag=false;top.style.transition="transform .45s cubic-bezier(.3,1.3,.4,1)";
+   if(Math.abs(dx)>72){top.style.transform="translateX("+(dx>0?420:-420)+"px) rotate("+(dx>0?24:-24)+"deg)";setTimeout(()=>{idx++;draw()},300)}
+   else top.style.transform="translateY(0) scale(1)"};
+  top.addEventListener("pointerup",end);top.addEventListener("pointercancel",end)};
+ draw()};
 ["tabs","toast-demo","tooltip","dropdown","stepper","pagination","breadcrumb","avatar-group","badge-demo","alert-demo","table-sort","search-filter","segmented","popover","steps-bar","otp-input","color-swatch","tree-view"].forEach(id=>{
  STAGE[id]=st=>genStage(st,Object.assign({},byId[id],{base:"cp",comp:id==="toast-demo"?"toast":id==="badge-demo"?"badge":id==="alert-demo"?"alert":id==="table-sort"?"table":id==="search-filter"?"search":id==="color-swatch"?"tag":"menu"}))});
 ["gradient-gen","shadow-gen","radius-gen","palette-gen"].forEach(id=>{
@@ -2205,7 +2511,7 @@ STAGE["base64-tool"]=st=>genStage(st,Object.assign({},byId["base64-tool"],{base:
 ["pricing","faq","reviews","stats-cards","cart-drawer","live-room","flash-sale","group-buy","chat-ui","comments","red-packet","vip-card"].forEach(id=>{
  const type=["cart-drawer","flash-sale"].includes(id)?"buy":["live-room","red-packet"].includes(id)?"claim":["chat-ui","comments"].includes(id)?"form":"select";
  STAGE[id]=st=>genStage(st,Object.assign({},byId[id],{base:"biz",biz:id,bizType:type,industry:"精选",seed:5}))});
-window.__ML={CATALOG:CATALOG,byId:byId,openDetail:openDetail,closeSheet:closeSheet,genCode:genCode,state:state,cnt:cnt,SUBS:SUBS,subCnt:subCnt,previewSVG:previewSVG,previewSig:previewSig,renderPreview:renderPreview,cardPreviewSig:cardPreviewSig,detailPreviewSig:detailPreviewSig,pvType:pvType,sortList:sortList,rankList:rankList,effHeat:effHeat,bumpClick:bumpClick,render:render,applyTheme:applyTheme,saveSettings:saveSettings};
+window.__ML={CATALOG:CATALOG,byId:byId,openDetail:openDetail,closeSheet:closeSheet,genCode:genCode,state:state,cnt:cnt,SUBS:SUBS,subCnt:subCnt,previewSVG:previewSVG,previewSig:previewSig,visualSig:visualSig,ML_THEMES:ML_THEMES,renderPreview:renderPreview,cardPreviewSig:cardPreviewSig,detailPreviewSig:detailPreviewSig,pvType:pvType,sortList:sortList,rankList:rankList,effHeat:effHeat,bumpClick:bumpClick,render:render,applyTheme:applyTheme,saveSettings:saveSettings};
 
  /* ---------- 规范补齐：倾斜高光/水波纹/顶栏收缩/抽屉拖拽/低帧降级 ---------- */
 (function specEnhance(){

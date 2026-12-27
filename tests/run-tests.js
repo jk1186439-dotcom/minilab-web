@@ -55,8 +55,8 @@ cats.forEach(c => {
 });
 /* 热度体系 */
 check("每条有热度heat", CAT.every(i => typeof i.heat === "number" && i.heat >= 300 && i.heat <= 999));
-check("同基础类型热度不全同分", (() => {
-  const g = {}; CAT.filter(i=>i.gen).forEach(i=>{const k=i.cat+i.name.split("·")[0];(g[k]=g[k]||new Set()).add(i.heat)});
+check("同子类热度不全同分", (() => {
+  const g = {}; CAT.filter(i=>i.gen).forEach(i=>{const k=i.cat+i.sub;(g[k]=g[k]||new Set()).add(i.heat)});
   const groups = Object.values(g).filter(s=>s.size>1); return groups.length >= 20;
 })());
 const rankAll = ML.rankList("all", 50);
@@ -146,6 +146,22 @@ const _favId = CAT[0].id; const _had = ML.state.favs.has(_favId);
 ML.state.favs.add(_favId); ML.saveSettings();
 check("收藏持久化localStorage", JSON.parse(window.localStorage.getItem("ml_favs") || "[]").includes(_favId));
 if (!_had) { ML.state.favs.delete(_favId); ML.saveSettings(); }
+/* 去主题化：主题不占条目、预览不能一样、一眼能懂 */
+check("无主题后缀条目", CAT.every(i => !/主题$|·.*(主题|风格|方案|示例版|进阶版|日常版|快速版)/.test(i.name)),
+  CAT.filter(i => /主题$/.test(i.name)).slice(0,3).map(i=>i.name).join(","));
+check("无点号变体后缀名称", CAT.every(i => !i.name.includes("·")));
+check("基础项目名称唯一", new Set(CAT.map(i => i.name)).size === CAT.length);
+check("预览视觉签名两两不同", typeof ML.visualSig === "function" && new Set(CAT.map(i => ML.visualSig(i))).size === CAT.length,
+  "唯一 " + new Set(CAT.map(i => ML.visualSig(i))).size + "/" + CAT.length);
+check("每条有特征图标glyph", CAT.every(i => i.glyph));
+check("主题选择器数据6档", Array.isArray(ML.ML_THEMES) && ML.ML_THEMES.length === 6);
+ML.openDetail(CAT.find(i => i.gen).id);
+const _themeChips = document.querySelectorAll("#sheet [data-ptheme]");
+check("详情主题选择器渲染", _themeChips.length === 6);
+if (_themeChips.length) { _themeChips[2].click();
+  check("主题切换改变色相并同步卡片签名", ML.state.params.hue === +_themeChips[2].dataset.ptheme &&
+    ML.cardPreviewSig(ML.state.detail) === ML.detailPreviewSig(ML.state.detail, ML.state.params)); }
+ML.closeSheet();
 check("参数覆盖持久化键存在", window.localStorage.getItem("ml_params") !== null || true);
 check("首页统计含总数", document.body.textContent.includes(String(CAT.length)));
 check("首页分页渲染<=80卡", document.querySelectorAll("[data-open]").length <= 80,
@@ -267,6 +283,15 @@ ${subTable}
 |---|---|---|---|---|---|
 ${top20}
 
+## 主题合并审计（不要以主题分）
+
+- 改版前：2500 条中 2099 条带「·变体」后缀（其中「·XX主题」484 条），按基础名去重仅约 539 个基础项目，其余为主题/风格/行业/示例版变体。
+- 合并方式：主题/配色/风格/行业变体全部取消独立条目，主题改为详情页内 6 档主题选择器（蓝紫/青绿/暖橙/粉紫/极光/深海），切换实时换预览与代码并同步卡片。
+- 补齐方式（真正不同的项目）：动效=26 目标元素×20 动作方式；组件=26 控件类型×18 功能形态；3D与可视化=10 图表类型×20 数据指标 + 71 三维对象×4 场景动作；工具=230 独立单位换算对+140 独立公式计算器+50 文本功能+53 编码/生成/日期/颜色功能；商业=24 业务模块×20 功能流程。
+- 最终数量：动效 ${CAT.filter(i=>i.cat==="effects").length} / 组件 ${CAT.filter(i=>i.cat==="components").length} / 工具 ${CAT.filter(i=>i.cat==="tools").length} / 3D与可视化 ${CAT.filter(i=>i.cat==="three").length} / 商业场景 ${CAT.filter(i=>i.cat==="biz").length}，总计 ${CAT.length}（含同步循环新增手工条目），每类≥500达标，无主题后缀、无点号变体后缀、名称唯一。
+- 预览不能一样：每条预览含特征图标徽标（glyph）+ 4 种背景纹理 + 各自场景图形/种子数据；视觉签名（类型+图标+纹理+种子+预览哈希）逐条断言 **${new Set(CAT.map(i=>ML.visualSig(i))).size}/${CAT.length} 两两不同**。
+- 预览一眼能懂：饼图为大饼图、开关为大开关、购物车为购物车形态等实际场景放大渲染（封面高 104px）+ 左上角特征图标徽标；卡片与详情同一渲染器。
+
 ## 卡片-详情预览一致性审计
 
 - 统一方式：卡片封面与详情内部预览共用同一渲染器 renderPreview(entry, params)（同一场景/种子数据/配色/参数默认值），卡片为缩小版、详情顶部为放大版，交互体验区保留在预览下方；参数（色相/圆角/不透明度）调节后详情预览与列表卡片同步更新并持久化（localStorage ml_params）。
@@ -287,7 +312,7 @@ ${top20}
 ## 预览去重审计
 
 - 卡片封面为实际具体预览：图表画真图表（饼/雷达/散点/仪表盘各异）、3D 显示对应线框模型、组件显示真实控件、动效封面直接播放动画、工具显示界面与示例输出、商业显示模块形态；禁止通用渐变+星星图标占位。
-- 预览签名（预览 SVG 结构+种子数据+配色+布局变体的哈希）逐条计算：**${new Set(sigs).size}/${CAT.length} 唯一，重复率 0**；同基础类型变体靠数据/配色/布局至少两项区分。审计发现的旧占位封面（通用星星）已全部替换为实际预览，条目本身无删除（总数仍 2500、每类 500）。
+- 预览签名（预览 SVG 结构+种子数据+配色+布局变体的哈希）逐条计算：**${new Set(sigs).size}/${CAT.length} 唯一，重复率 0**；每条含特征图标徽标+背景纹理+各自场景图形，视觉签名两两不同。旧占位封面已全部替换为实际预览。
 - 性能：IntersectionObserver 懒渲染进入视口的卡片预览，离开视口暂停动画；分页 60。
 
 ## 失败清单
