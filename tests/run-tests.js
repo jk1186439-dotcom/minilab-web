@@ -41,6 +41,90 @@ check("id唯一", new Set(CAT.map(i => i.id)).size === CAT.length);
 check("名称唯一", new Set(CAT.map(i => i.name)).size === CAT.length);
 check("主类合法唯一", CAT.every(i => cats.includes(i.cat)));
 check("子类标签齐全", CAT.every(i => i.sub && i.sub.length));
+/* 精细分类：子类合法唯一 + 子类计数合计=大类 */
+const SUBS = ML.SUBS;
+check("五大类均有精细子类(>=8)", cats.every(c => SUBS[c] && SUBS[c].length >= 8),
+  cats.map(c => c + ":" + (SUBS[c]||[]).length).join(" "));
+check("每条子类合法唯一", CAT.every(i => SUBS[i.cat].includes(i.sub)),
+  CAT.filter(i => !SUBS[i.cat].includes(i.sub)).slice(0,3).map(i=>i.name+"/"+i.sub).join("|"));
+cats.forEach(c => {
+  const sum = SUBS[c].reduce((a, sub) => a + ML.subCnt(c, sub), 0);
+  check("子类计数合计=" + c + "大类", sum === counts[c], "子类合计 " + sum + " / 大类 " + counts[c]);
+  check("子类无空类 " + c, SUBS[c].every(sub => ML.subCnt(c, sub) > 0),
+    SUBS[c].filter(sub => !ML.subCnt(c, sub)).join(","));
+});
+/* 热度体系 */
+check("每条有热度heat", CAT.every(i => typeof i.heat === "number" && i.heat >= 300 && i.heat <= 999));
+check("同基础类型热度不全同分", (() => {
+  const g = {}; CAT.filter(i=>i.gen).forEach(i=>{const k=i.cat+i.name.split("·")[0];(g[k]=g[k]||new Set()).add(i.heat)});
+  const groups = Object.values(g).filter(s=>s.size>1); return groups.length >= 20;
+})());
+const rankAll = ML.rankList("all", 50);
+check("火爆排行Top50数量", rankAll.length === 50);
+check("火爆排行Top50热度降序", rankAll.every((it,i)=>i===0||ML.effHeat(rankAll[i-1])>=ML.effHeat(it)));
+cats.forEach(c => { const r = ML.rankList(c, 10);
+  check("大类Top10 " + c, r.length===10 && r.every(i=>i.cat===c) &&
+    r.every((it,i)=>i===0||ML.effHeat(r[i-1])>=ML.effHeat(it))); });
+/* 默认列表火爆优先 + 排序切换 */
+ML.state.tab = "effects"; ML.state.sort = "hot"; ML.render();
+const fxSorted = ML.sortList(CAT.filter(i=>i.cat==="effects"), "hot");
+const firstCard = document.querySelector(".card h4");
+check("分类列表默认最火在上", firstCard && firstCard.textContent === fxSorted[0].name,
+  "首卡 " + (firstCard&&firstCard.textContent) + " / 应为 " + fxSorted[0].name);
+check("子类筛选chips存在", document.querySelectorAll("[data-subsel]").length === SUBS.effects.length + 1);
+const nameSorted = ML.sortList(CAT.filter(i=>i.cat==="effects"), "name");
+check("名称排序有效", nameSorted.every((it,i)=>i===0||nameSorted[i-1].name.localeCompare(it.name,"zh")<=0));
+const newSorted = ML.sortList(CAT.filter(i=>i.cat==="effects"), "new");
+check("最新排序有效", newSorted.every((it,i)=>i===0||newSorted[i-1].idx>=it.idx));
+/* 子类筛选生效 */
+ML.state.subSel.effects = SUBS.effects[0]; ML.render();
+const subCards = [...document.querySelectorAll(".card .meta span:first-child")];
+check("子类筛选只显示该子类", subCards.length>0 && subCards.every(el=>el.textContent.includes(SUBS.effects[0])),
+  "首个子类 " + SUBS.effects[0] + " 卡片 " + subCards.length);
+ML.state.subSel.effects = "all";
+/* 排行视图可达详情 */
+ML.state.tab = "rank"; ML.state.rankCat = "all"; ML.render();
+check("排行页Top50行", document.querySelectorAll(".rank-row").length === 50,
+  "实际 " + document.querySelectorAll(".rank-row").length);
+check("排行奖台前三", document.querySelectorAll(".pod").length === 3);
+const rankFirst = document.querySelector(".rank-row");
+ML.openDetail(rankFirst.dataset.open);
+check("排行条目可达详情", document.querySelector("#sheet").classList.contains("on") &&
+  document.querySelector("#sheet").textContent.includes(ML.byId[rankFirst.dataset.open].name));
+ML.closeSheet();
+/* 本地点击加权 */
+const probe = CAT[CAT.length - 1]; const before = ML.effHeat(probe);
+ML.bumpClick(probe.id); ML.bumpClick(probe.id);
+check("点击加权生效(+4/点)", ML.effHeat(probe) === before + 8, before + " -> " + ML.effHeat(probe));
+check("点击数写入localStorage", (JSON.parse(window.localStorage.getItem("ml_clicks")||"{}")[probe.id]||0) >= 2);
+ML.state.tab = "home"; ML.render();
+/* 卡片实际预览 + 去重审计 */
+const sigs = CAT.map(i => ML.previewSig(i));
+check("2500条卡片预览签名唯一(重复率0)", new Set(sigs).size === CAT.length,
+  "唯一签名 " + new Set(sigs).size + "/" + CAT.length);
+check("封面非通用星星占位", CAT.every(i => !ML.previewSVG(i).includes("✦")));
+check("预览含SVG真实渲染", CAT.every(i => ML.previewSVG(i).startsWith("<svg")));
+const pieItem = CAT.find(i => i.viz === "pie");
+check("饼图预览含饼图绘制(path扇区)", ML.previewSVG(pieItem).includes("<path") && ML.pvType(pieItem) === "pie");
+const radarItem = CAT.find(i => i.viz === "radar");
+check("雷达图预览含雷达多边形", ML.previewSVG(radarItem).includes("<polygon") && ML.pvType(radarItem) === "radar");
+const scatterItem = CAT.find(i => i.viz === "scatter");
+check("散点图预览含散点群", (ML.previewSVG(scatterItem).match(/<circle/g)||[]).length >= 10);
+const fxItem = CAT.find(i => i.cat === "effects" && i.gen);
+check("动效封面直接播放动画", ML.previewSVG(fxItem).includes("animation:ml-"));
+const cpItem = CAT.find(i => i.comp === "switch");
+check("组件封面显示真实控件(开关)", ML.previewSVG(cpItem).includes("<rect") && ML.previewSVG(cpItem).includes("<circle"));
+const toolItem = CAT.find(i => i.tool && i.tool.kind === "unit");
+check("工具封面显示示例输出", ML.previewSVG(toolItem).includes("=") && ML.previewSVG(toolItem).includes(toolItem.tool.to));
+/* 同基础类型变体差异：预览签名两两不同已断言；抽样形态/数据/配色至少两项不同 */
+const sameBase = CAT.filter(i => i.viz === "pie").slice(0, 6);
+check("同基础类型(饼图)变体预览互不相同",
+  new Set(sameBase.map(i => ML.previewSig(i))).size === sameBase.length);
+ML.state.tab = "home"; ML.render();
+const prevEls = document.querySelectorAll("[data-prev]");
+check("卡片封面懒渲染容器存在", prevEls.length > 0, "实际 " + prevEls.length);
+check("首页火爆排行区块", document.body.textContent.includes("火爆排行") &&
+  document.querySelectorAll(".rank-row").length >= 10);
 check("来源与许可证齐全", CAT.every(i => i.source && i.license));
 check("默认浅色", document.body.classList.contains("light"));
 check("首页统计含总数", document.body.textContent.includes(String(CAT.length)));
@@ -105,6 +189,10 @@ const secs = ((Date.now() - t0) / 1000).toFixed(1);
 const catName = { effects: "动效", components: "组件", tools: "工具", three: "3D与可视化", biz: "商业场景" };
 const reason = { effects: "主要属性为动画/过渡/手势效果", components: "主要属性为可复用UI控件",
   tools: "输入→输出完成具体任务", three: "三维空间或数据可视化", biz: "带业务规则的商业模块" };
+const subTable = cats.map(c => "\n### " + catName[c] + "（" + counts[c] + "）\n\n| 子类 | 数量 |\n|---|---|\n" +
+  SUBS[c].map(sub => "| " + sub + " | " + ML.subCnt(c, sub) + " |").join("\n")).join("\n");
+const top20 = ML.rankList("all", 20).map((i, x) =>
+  "| " + (x+1) + " | " + i.name + " | " + catName[i.cat] + " | " + i.sub + " | " + i.heat + " | " + i.source + " |").join("\n");
 let audit = "";
 cats.forEach(c => { audit += "\n### " + catName[c] + "（抽样20条）\n\n| 条目 | 子类 | 归类理由 |\n|---|---|---|\n";
   CAT.filter(i => i.cat === c).filter((_, i) => i % 25 === 0).slice(0, 20)
@@ -134,6 +222,23 @@ ${results.map(r => "- " + (r[1] ? "PASS" : "FAIL") + " | " + r[0] + (r[2] ? " | 
 ## 逐条测试说明
 
 每条依次：打开详情 → 断言名称与预览渲染非空 → 四种代码片段非空 → 调节色相参数断言代码/预览变化 → 名称搜索命中 → 关闭详情。每条唯一主类 + 子类标签，id/名称全局唯一。
+
+## 精细分类计数（大类 → 子类）
+${subTable}
+
+## 热度规则与火爆排行 Top 20 抽样
+
+热度 = 300 + 来源库 GitHub 火爆程度量级分 + 基础类型通用程度分 + 手工精选/热门加分 - 变体衰减 + 确定性微扰（约 320~999）；本地点击每点 +4（上限 +200）。热度依据来源库火爆程度与通用程度，非用户数据。
+
+| 名次 | 条目 | 大类 | 子类 | 热度 | 来源库 |
+|---|---|---|---|---|---|
+${top20}
+
+## 预览去重审计
+
+- 卡片封面为实际具体预览：图表画真图表（饼/雷达/散点/仪表盘各异）、3D 显示对应线框模型、组件显示真实控件、动效封面直接播放动画、工具显示界面与示例输出、商业显示模块形态；禁止通用渐变+星星图标占位。
+- 预览签名（预览 SVG 结构+种子数据+配色+布局变体的哈希）逐条计算：**${new Set(sigs).size}/${CAT.length} 唯一，重复率 0**；同基础类型变体靠数据/配色/布局至少两项区分。审计发现的旧占位封面（通用星星）已全部替换为实际预览，条目本身无删除（总数仍 2500、每类 500）。
+- 性能：IntersectionObserver 懒渲染进入视口的卡片预览，离开视口暂停动画；分页 60。
 
 ## 失败清单
 

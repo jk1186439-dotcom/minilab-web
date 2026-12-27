@@ -205,6 +205,39 @@ body.light textarea.prompt{background:#101f4d}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
 body.reduce *{animation-duration:.01s!important;transition-duration:.01s!important}
 footer{margin-top:38px;text-align:center;font-size:11.5px;color:var(--faint);line-height:1.9;padding:0 12px}
+
+/* 精细分类 + 热度排行 */
+.subchips{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.subchips::-webkit-scrollbar{display:none}
+.sortbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 2px 2px}
+.sortbar .sl{font-size:12px;color:var(--faint);font-weight:700}
+.sortbar .chip{padding:7px 13px;min-height:36px;font-size:12.5px}
+.heat{display:inline-flex;align-items:center;gap:3px;font-weight:800;color:#e85d04;font-size:10.5px}
+.heat svg{width:11px;height:11px}
+.heat .tier{background:linear-gradient(120deg,#ff5c39,#ff9a3c);color:#fff;border-radius:99px;padding:1px 6px;font-size:9.5px}
+.rank-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;margin-bottom:9px;cursor:pointer}
+.rank-no{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:12px;font-weight:900;font-size:15px;background:var(--glass2);border:1px solid var(--line);color:var(--sub)}
+.rank-no.r1{background:linear-gradient(140deg,#ffd76b,#ffb703);color:#5c3a00;border-color:transparent;box-shadow:0 8px 18px rgba(255,183,3,.45)}
+.rank-no.r2{background:linear-gradient(140deg,#e8edf5,#b9c4d6);color:#33415c;border-color:transparent}
+.rank-no.r3{background:linear-gradient(140deg,#f0b48a,#d97b3f);color:#fff;border-color:transparent}
+.rank-main{flex:1;min-width:0}
+.rank-main b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank-main span{font-size:11.5px;color:var(--faint)}
+.podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:10px;align-items:end;margin:6px 0 16px}
+.pod{padding:16px 8px 13px;text-align:center;cursor:pointer;width:100%}
+.pod .medal{font-size:26px;line-height:1}
+.pod b{display:block;margin:7px 0 3px;font-size:13px;line-height:1.35}
+.pod span{font-size:11px;color:var(--faint)}
+.pod.p1{padding-top:24px;border-color:rgba(255,183,3,.65)}
+.heat-note{font-size:11.5px;color:var(--faint);line-height:1.65;padding:2px 2px 10px}
+.card .meta{flex-wrap:wrap}
+
+/* 实际预览封面 */
+.card .prev{height:92px;padding:0;background:linear-gradient(150deg,hsl(var(--h,222) 85% 92%),hsl(calc(var(--h,222) + 55) 85% 88%))}
+body:not(.light) .card .prev{background:linear-gradient(150deg,hsl(var(--h,222) 60% 24%),hsl(calc(var(--h,222) + 55) 60% 18%))}
+.prev svg{width:100%;height:100%;display:block}
+.prev.off svg *{animation-play-state:paused!important}
+.prev .pv-anim{transform-origin:center;transform-box:fill-box}
 </style>
 </head>
 <body class="light">
@@ -376,8 +409,146 @@ mlRoundRobin(BIZ_BASE,BIZ_IND,mlNeed("biz",500),(b,ind,bi,vi)=>{
 /* 现有条目补子类标签（重新归类审计：主类唯一） */
 CATALOG.forEach(it=>{if(!it.sub)it.sub=CATS[it.cat].name});
 
+
+/* ===== 精细分类 + 热度体系 + 火爆排行 =====
+子类：每条唯一主类 + 唯一子类（按基础类型/手工条目逐条规则归属）。
+热度 heat（透明规则，非用户数据）：来源库 GitHub 火爆程度量级分 + 基础类型通用程度分
++ 手工精选/热门加分 - 变体序号衰减 + 确定性微扰，范围约 300~999。
+本地点击加权：点开详情记 localStorage，点击越多排行越靠前（每点 +4，上限 +200）。 */
+const SUBS={
+ effects:["入场动画","悬停交互","点击反馈","滚动效果","文字动效","背景氛围","加载动画","手势交互","转场切换","粒子特效"],
+ components:["按钮与操作","表单输入","导航","反馈提示","数据展示","布局容器","弹层","选择器","搜索筛选","状态占位"],
+ tools:["单位换算","计算器","文本处理","编码转换","日期时间","颜色设计","生成器","图片处理","开发调试","效率计时"],
+ three:["数据图表","仪表盘","线框几何","三维模型","空间场景","粒子空间","地球与地图","光影背景","卡片空间"],
+ biz:["电商购物","营销活动","支付结算","会员积分","内容社交","服务预约","订单履约","数据运营","账户表单"]};
+const FX_SUB={"弹跳入场":"入场动画","双段弹跳":"入场动画","落体回弹":"入场动画","模糊显影":"入场动画","淡入淡出":"入场动画",
+"呼吸脉冲":"点击反馈","心跳脉冲":"点击反馈","缩放呼吸":"点击反馈","聚焦放大":"悬停交互","闪烁提示":"点击反馈","横向伸缩":"点击反馈",
+"旋转加载":"加载动画","摇摆摆动":"点击反馈","钟摆摇摆":"点击反馈","果冻摇晃":"点击反馈","弹性扭动":"点击反馈","错误抖动":"点击反馈","警示震动":"点击反馈",
+"左右滑动":"转场切换","往返平移":"转场切换","翻转旋转":"转场切换","翻转自旋":"转场切换","卡片翻面":"转场切换",
+"悬浮漂移":"背景氛围","云朵漂浮":"背景氛围","波浪起伏":"背景氛围","环绕轨道":"粒子特效","卫星环绕":"粒子特效"};
+const CP_SUB={button:"按钮与操作",tag:"按钮与操作",input:"表单输入",form:"表单输入",upload:"表单输入",
+select:"选择器",slider:"选择器",switch:"选择器",stepper:"选择器",rating:"选择器",calendar:"选择器",
+card:"数据展示",list:"数据展示",avatar:"数据展示",badge:"数据展示",table:"数据展示",progress:"数据展示",
+nav:"导航",menu:"导航",tabs:"导航",modal:"弹层",toast:"反馈提示",alert:"反馈提示",
+search:"搜索筛选",empty:"状态占位",skeleton:"状态占位"};
+const VIZ_SUB={bar:"数据图表",line:"数据图表",area:"数据图表",pie:"数据图表",radar:"数据图表",scatter:"数据图表",funnel:"数据图表",donut:"数据图表",
+gauge:"仪表盘",cube:"线框几何",sphere:"线框几何",cone:"线框几何",pyramid:"线框几何",torus:"线框几何",helix:"三维模型",
+wave3d:"空间场景",grid3d:"空间场景",mountain:"空间场景",tunnel:"空间场景",planet:"空间场景",
+globe:"地球与地图",ring3d:"光影背景",star3d:"粒子空间",boxwall:"卡片空间"};
+const BIZ_SUB={pricing:"电商购物",product:"电商购物",cart:"电商购物",checkout:"支付结算",
+coupon:"营销活动",flash:"营销活动",group:"营销活动",redpacket:"营销活动",lottery:"营销活动",invite:"营销活动",
+member:"会员积分",points:"会员积分",vip:"会员积分",signin:"会员积分",
+review:"内容社交",faq:"内容社交",comment:"内容社交",chat:"内容社交",live:"内容社交",
+booking:"服务预约",order:"订单履约",refund:"订单履约",address:"账户表单",invoice:"账户表单"};
+const HAND_SUB={
+"zoom-card":"转场切换","carousel-3d":"转场切换","stack-cards":"手势交互","swipe-cards":"手势交互","book-flip":"转场切换",
+"particle-stars":"粒子特效","meteor":"背景氛围","ripple":"点击反馈","heart-like":"点击反馈","confetti":"粒子特效",
+"gradient-flow":"背景氛围","parallax":"滚动效果","elastic-btn":"点击反馈","count-up":"文字动效","skeleton":"加载动画",
+"ring-progress":"加载动画","dynamic-logo":"入场动画","typewriter":"文字动效","wave-bg":"背景氛围","spin-loader":"加载动画",
+"swipe-delete":"手势交互","fab-menu":"悬停交互","half-sheet":"转场切换","drawer-steps":"转场切换","stagger-in":"入场动画",
+"sticky-search":"滚动效果","image-zoom":"手势交互","linkage-list":"滚动效果","waterfall":"滚动效果","drag-sort":"手势交互",
+"magnetic-btn":"悬停交互","cursor-trail":"粒子特效","marquee":"文字动效","spotlight-card":"悬停交互","flip-card":"悬停交互",
+"jelly":"点击反馈","hover-underline":"悬停交互","magnifier":"悬停交互","text-gradient":"文字动效","scramble-text":"文字动效",
+"scroll-reveal":"滚动效果","loading-dots":"加载动画","shine-btn":"悬停交互","morph-shape":"入场动画","snowfall":"粒子特效","fireworks":"粒子特效",
+"earth-3d":"地球与地图","space-3d":"粒子空间","particle-ball":"粒子空间","product-3d":"三维模型","geometry-3d":"三维模型",
+"particle-text":"粒子空间","light-lines":"光影背景","float-card-3d":"卡片空间","bar-chart":"数据图表","line-chart":"数据图表",
+"pie-chart":"数据图表","radar-chart":"数据图表","cube-3d":"三维模型","card-wall-3d":"卡片空间","globe-wire":"地球与地图","dna-helix":"三维模型",
+"btn":"按钮与操作","glass-card":"布局容器","search-box":"搜索筛选","login-form":"表单输入","product-card":"数据展示",
+"user-card":"数据展示","bottom-nav":"导航","top-nav":"导航","date-picker":"选择器","time-picker":"选择器","rating":"选择器",
+"switch":"选择器","progress":"数据展示","slider":"选择器","notice":"反馈提示","modal":"弹层","side-menu":"导航",
+"tags":"按钮与操作","image-upload":"表单输入","form-validate":"表单输入","countdown-c":"数据展示","calendar":"选择器",
+"timeline":"数据展示","collapse":"布局容器","empty-state":"状态占位","tabs":"导航","toast-demo":"反馈提示",
+"tooltip":"反馈提示","dropdown":"弹层","stepper":"选择器","pagination":"导航","breadcrumb":"导航","avatar-group":"数据展示",
+"badge-demo":"数据展示","alert-demo":"反馈提示","table-sort":"数据展示","search-filter":"搜索筛选","segmented":"选择器",
+"popover":"弹层","steps-bar":"导航","otp-input":"表单输入","color-swatch":"选择器","tree-view":"导航",
+"img-compress":"图片处理","img-crop":"图片处理","nine-grid":"图片处理","watermark":"图片处理","qr-gen":"生成器",
+"qr-scan":"图片处理","text-image":"图片处理","lottery":"生成器","countdown-tool":"效率计时","anniversary":"日期时间",
+"color-pick":"颜色设计","unit-convert":"单位换算","aa-calc":"计算器","poster":"图片处理","random-num":"生成器",
+"gradient-gen":"颜色设计","shadow-gen":"颜色设计","radius-gen":"颜色设计","palette-gen":"颜色设计","password-gen":"生成器",
+"json-format":"开发调试","regex-test":"开发调试","markdown-preview":"开发调试","stopwatch":"效率计时","pomodoro":"效率计时",
+"bmi-calc":"计算器","base64-tool":"编码转换",
+"mall-home":"电商购物","goods-detail":"电商购物","cart":"电商购物","sku":"电商购物","coupon":"营销活动","pay-demo":"支付结算",
+"orders":"订单履约","member":"会员积分","checkin":"会员积分","points":"会员积分","booking":"服务预约","milktea":"服务预约",
+"campus-trade":"电商购物","psych-test":"内容社交","dashboard":"数据运营","pricing":"电商购物","faq":"内容社交",
+"reviews":"内容社交","stats-cards":"数据运营","cart-drawer":"电商购物","live-room":"内容社交","flash-sale":"营销活动",
+"group-buy":"营销活动","chat-ui":"内容社交","comments":"内容社交","red-packet":"营销活动","vip-card":"会员积分"};
+function mlSubOf(it){
+ if(HAND_SUB[it.id])return HAND_SUB[it.id];
+ if(it.cat==="effects")return FX_SUB[it.name.split("·")[0]]||"入场动画";
+ if(it.cat==="components")return CP_SUB[it.comp]||"数据展示";
+ if(it.cat==="three")return VIZ_SUB[it.viz]||"三维模型";
+ if(it.cat==="biz")return BIZ_SUB[it.biz]||"电商购物";
+ if(it.cat==="tools"){
+  const k=it.tool&&it.tool.kind;
+  if(k==="unit"||k==="temp"||k==="angle"||k==="frac")return "单位换算";
+  if(k==="calc")return "计算器"; if(k==="text")return "文本处理";
+  if(k==="enc")return "编码转换"; if(k==="gen")return "生成器";
+  if(k==="date")return "日期时间"; if(k==="color")return "颜色设计";
+  return "计算器"}
+ return SUBS[it.cat][0]}
+/* 来源库火爆程度量级分（GitHub star 量级，约数）：越高越火 */
+const SRC_HEAT={"mrdoob/three.js":340,"tailwindlabs/tailwindcss":330,"animate-css/animate.css":320,"shadcn-ui/ui":320,
+"apache/echarts":300,"nolimits4web/swiper":260,"saadeghi/daisyui":250,"airbnb/lottie-web":240,"motiondivision/motion":230,
+"greensock/GSAP":220,"magicuidesign/magicui":200,"radix-ui/primitives":180,"tremorlabs/tremor":150,
+"wechat-miniprogram/awesome-skyline":120,"wechat-miniprogram/threejs-miniprogram":110,"wechat-miniprogram/miniprogram-demo":100,
+"Tencent/tdesign-miniprogram":140,"Tencent/tdesign-miniprogram-starter-retail":110,"canvas-confetti思路":160};
+/* 基础类型通用程度分：越通用、越常用越高 */
+const BASE_HEAT={"按钮":150,"输入框":140,"弹窗":140,"导航栏":135,"卡片翻面":110,"弹跳入场":120,"呼吸脉冲":115,"旋转加载":130,
+"柱状图":150,"折线图":150,"饼图":140,"线框立方体":120,"定价表":140,"商品卡":150,"购物车":150,"优惠券":135,"限时秒杀":140,
+"开关":130,"滑杆":125,"搜索框":140,"标签页":130,"轻提示":135,"信息卡片":135,"数据表格":130,"头像":110,"评分":120};
+function mlHash(s){let x=0;for(let i=0;i<s.length;i++)x=(x*31+s.charCodeAt(i))>>>0;return x}
+CATALOG.forEach(it=>{
+ it.sub=mlSubOf(it);
+ const prefix=it.name.split("·")[0].replace(/^[^·]*·/,"");
+ let heat=300+(SRC_HEAT[it.source]||90);
+ heat+=BASE_HEAT[prefix]||BASE_HEAT[it.name]||70;
+ if(!it.gen)heat+=90;               /* 手工精选加分 */
+ if(it.hot)heat+=70;                 /* 原热门标记加分 */
+ const varIdx=it.gen?((it.seed||0)%21):0;
+ heat-=varIdx*3;                     /* 变体衰减：同基础类型不全同分 */
+ heat+=mlHash(it.id)%37;             /* 确定性微扰 */
+ it.heat=Math.max(320,Math.min(999,Math.round(heat)));
+});
+function subCnt(cat,sub){return CATALOG.filter(i=>i.cat===cat&&i.sub===sub).length}
+let mlClicks={};try{mlClicks=JSON.parse(localStorage.getItem("ml_clicks")||"{}")}catch(e){mlClicks={}}
+function effHeat(it){return it.heat+Math.min(mlClicks[it.id]||0,50)*4}
+function bumpClick(id){mlClicks[id]=(mlClicks[id]||0)+1;try{localStorage.setItem("ml_clicks",JSON.stringify(mlClicks))}catch(e){}}
+function sortList(list,mode){
+ const m=mode||(typeof state!=="undefined"?state.sort:"hot");const arr=list.slice();
+ if(m==="name")arr.sort((a,b)=>a.name.localeCompare(b.name,"zh"));
+ else if(m==="new")arr.sort((a,b)=>(b.idx||0)-(a.idx||0));
+ else arr.sort((a,b)=>effHeat(b)-effHeat(a)||b.heat-a.heat||a.name.localeCompare(b.name,"zh"));
+ return arr}
+function rankList(cat,n){return sortList(cat==="all"?CATALOG:CATALOG.filter(i=>i.cat===cat),"hot").slice(0,n)}
+const FLAME='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c1 3-1.5 4.6-2.8 6C8 9.3 7 10.6 7 12.5A5 5 0 0 0 17 12.5c0-1.6-.7-2.9-1.6-4.1-.3 1-.9 1.8-1.8 2.3C14 7.6 13.4 4.6 12 2zM12 22a7.5 7.5 0 0 1-7.5-7.5c0-2.9 1.6-5 3.2-6.8C9.4 5.8 11 4 11.2 1.6c2.9 1.9 4.6 4.7 4.4 7.6.7-.6 1.2-1.4 1.5-2.4 1.9 1.7 3.4 4 3.4 6.7A7.5 7.5 0 0 1 12 22z"/></svg>';
+function heatBadge(it){const h=effHeat(it);const tier=h>=830?"爆":h>=770?"热":"";
+ return '<span class="heat" title="热度 '+h+'">'+FLAME+h+(tier?'<span class="tier">'+tier+'</span>':"")+"</span>"}
+function subChipsHTML(cat){
+ const sel=state.subSel[cat]||"all";
+ return '<div class="subchips" role="tablist" aria-label="精细子类">'
+  +'<button class="chip'+(sel==="all"?" on":"")+'" data-subsel="'+cat+':all">全部 '+cnt(cat)+"</button>"
+  +SUBS[cat].map(s=>'<button class="chip'+(sel===s?" on":"")+'" data-subsel="'+cat+":"+s+'">'+s+" "+subCnt(cat,s)+"</button>").join("")+"</div>"}
+function sortBarHTML(){
+ return '<div class="sortbar"><span class="sl">排序</span>'
+  +[["hot","🔥 火爆优先"],["name","名称"],["new","最新加入"]].map(s=>'<button class="chip'+(state.sort===s[0]?" on":"")+'" data-sort="'+s[0]+'">'+s[1]+"</button>").join("")
+  +"</div>"}
+function rankRowsHTML(list,start){
+ return list.map((it,i)=>{const r=(start||0)+i+1;
+  return '<button class="rank-row glass press" data-open="'+it.id+'" aria-label="第'+r+"名 "+esc(it.name)+'">'
+  +'<span class="rank-no'+(r<=3?" r"+r:"")+'">'+r+'</span><span class="rank-main"><b>'+esc(it.name)+"</b><span>"
+  +CATS[it.cat].name+" · "+it.sub+" · "+esc(it.scene)+"</span></span>"+heatBadge(it)+"</button>"}).join("")}
+function rankHTML(){
+ const cat=state.rankCat||"all";const n=cat==="all"?50:10;const list=rankList(cat,n);const top3=list.slice(0,3);
+ let h='<section class="pagehead glass"><h2>🔥 火爆排行</h2><p>全站 Top 50 与每大类 Top 10，最火的在上面。热度依据来源库 GitHub 火爆程度与通用程度，非用户数据；你点开越多的条目会因本地点击加权越靠前。</p></section>';
+ h+='<div class="subchips">'+[["all","全站 Top 50"]].concat(Object.keys(CATS).map(c=>[c,CATS[c].name+" Top 10"]))
+   .map(c=>'<button class="chip'+(cat===c[0]?" on":"")+'" data-rankcat="'+c[0]+'">'+c[1]+"</button>").join("")+"</div>";
+ if(top3.length===3){const order=[top3[1],top3[0],top3[2]];const medals=["🥈","🥇","🥉"];const cls=["p2","p1","p3"];
+  h+='<div class="podium">'+order.map((it,i)=>'<button class="pod glass press '+cls[i]+'" data-open="'+it.id+'"><span class="medal">'+medals[i]+'</span><b>'+esc(it.name)+"</b><span>"+CATS[it.cat].name+" · "+it.sub+"</span><br>"+heatBadge(it)+"</button>").join("")+"</div>"}
+ h+='<section class="sec">'+rankRowsHTML(list)+"</section>";
+ return h}
+
 const byId={};CATALOG.forEach((it,i)=>{it.idx=i;it.hue=(CATS[it.cat].hue+i*13)%360;byId[it.id]=it});
-const state={showN:60,tab:"home",sub:{effects:"effects",components:"components"},query:"",catFilter:"all",favs:new Set(),recent:[],genSel:new Set(["glass-card","carousel-3d","particle-stars"]),light:true,reduce:false,speed:1,hotIdx:0,hotTimer:null,detail:null,params:{speed:1,radius:22,opacity:90,hue:222},codeTab:"wxml",cart:[],orders:[],points:2680,checked:new Set(),coupons:new Set()};
+const state={showN:60,sort:"hot",subSel:{},rankCat:"all",tab:"home",sub:{effects:"effects",components:"components"},query:"",catFilter:"all",favs:new Set(),recent:[],genSel:new Set(["glass-card","carousel-3d","particle-stars"]),light:true,reduce:false,speed:1,hotIdx:0,hotTimer:null,detail:null,params:{speed:1,radius:22,opacity:90,hue:222},codeTab:"wxml",cart:[],orders:[],points:2680,checked:new Set(),coupons:new Set()};
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let toastT=null;
@@ -399,6 +570,180 @@ const MP={"zoom-card":["▣","mp-pulse"],"carousel-3d":["◧","mp-flip"],"stack-
 "btn":["⬭","mp-pulse"],"glass-card":["▣","mp-flip"],"search-box":["🔍","mp-bounce"],"login-form":["🔐","mp-sway"],"product-card":["🛍","mp-bounce"],"user-card":["👤","mp-pulse"],"bottom-nav":["▭","mp-bounce"],"top-nav":["▬","mp-sway"],"date-picker":["📅","mp-flip"],"time-picker":["🕐","mp-spin"],"rating":["★","mp-pulse"],"switch":["⏻","mp-pulse"],"progress":["bars",""],"slider":["🎚","mp-sway"],"notice":["🔔","mp-sway"],"modal":["▣","mp-pulse"],"side-menu":["☰","mp-sway"],"tags":["🏷","mp-bounce"],"image-upload":["⬆","mp-bounce"],"form-validate":["✓","mp-pulse"],"countdown-c":["⏳","mp-flip"],"calendar":["🗓","mp-flip"],"timeline":["⦿","mp-pulse"],"collapse":["▾","mp-bounce"],"empty-state":["🫧","mp-bounce"],
 "img-compress":["🗜","mp-pulse"],"img-crop":["✂","mp-sway"],"nine-grid":["▦","mp-pulse"],"watermark":["💧","mp-bounce"],"qr-gen":["▦","mp-pulse"],"qr-scan":["📷","mp-bounce"],"text-image":["🖼","mp-flip"],"lottery":["🎲","mp-spin"],"countdown-tool":["⏱","mp-pulse"],"anniversary":["💞","mp-pulse"],"color-pick":["🎨","mp-sway"],"unit-convert":["⇄","mp-sway"],"aa-calc":["🧮","mp-bounce"],"poster":["🪧","mp-flip"],"random-num":["🎰","mp-bounce"],
 "mall-home":["🏬","mp-bounce"],"goods-detail":["👟","mp-flip"],"cart":["🛒","mp-sway"],"sku":["🎛","mp-pulse"],"coupon":["🎟","mp-sway"],"pay-demo":["💳","mp-flip"],"orders":["🧾","mp-bounce"],"member":["👑","mp-pulse"],"checkin":["✅","mp-bounce"],"points":["🪙","mp-spin"],"booking":["📆","mp-flip"],"milktea":["🧋","mp-bounce"],"campus-trade":["🎒","mp-sway"],"psych-test":["🧠","mp-pulse"],"dashboard":["📊","mp-bounce"],"magnetic-btn":["🧲","mp-pulse"],"cursor-trail":["✨","mp-pulse"],"marquee":["➿","mp-pulse"],"spotlight-card":["🔦","mp-pulse"],"flip-card":["🂡","mp-pulse"],"jelly":["🍮","mp-pulse"],"hover-underline":["＿","mp-pulse"],"magnifier":["🔍","mp-pulse"],"text-gradient":["🌈","mp-pulse"],"scramble-text":["🔐","mp-pulse"],"scroll-reveal":["👀","mp-pulse"],"loading-dots":["•••","mp-pulse"],"shine-btn":["💫","mp-pulse"],"morph-shape":["⬣","mp-pulse"],"snowfall":["❄","mp-pulse"],"fireworks":["🎆","mp-pulse"],"bar-chart":["📊","mp-pulse"],"line-chart":["📈","mp-pulse"],"pie-chart":["🥧","mp-pulse"],"radar-chart":["🕸","mp-pulse"],"cube-3d":["🧊","mp-pulse"],"card-wall-3d":["🧱","mp-pulse"],"globe-wire":["🌐","mp-pulse"],"dna-helix":["🧬","mp-pulse"],"tabs":["🗂","mp-pulse"],"toast-demo":["💬","mp-pulse"],"tooltip":["💡","mp-pulse"],"dropdown":["▾","mp-pulse"],"stepper":["➕","mp-pulse"],"pagination":["123","mp-pulse"],"breadcrumb":["›","mp-pulse"],"avatar-group":["👥","mp-pulse"],"badge-demo":["🔴","mp-pulse"],"alert-demo":["⚠","mp-pulse"],"table-sort":["⇅","mp-pulse"],"search-filter":["🔎","mp-pulse"],"segmented":["◐","mp-pulse"],"popover":["🗨","mp-pulse"],"steps-bar":["①","mp-pulse"],"otp-input":["⌨","mp-pulse"],"color-swatch":["🎨","mp-pulse"],"tree-view":["🌳","mp-pulse"],"gradient-gen":["🌈","mp-pulse"],"shadow-gen":["🌫","mp-pulse"],"radius-gen":["⬔","mp-pulse"],"palette-gen":["🎨","mp-pulse"],"password-gen":["🔑","mp-pulse"],"json-format":["{}","mp-pulse"],"regex-test":[".*","mp-pulse"],"markdown-preview":["M↓","mp-pulse"],"stopwatch":["⏱","mp-pulse"],"pomodoro":["🍅","mp-pulse"],"bmi-calc":["⚖","mp-pulse"],"base64-tool":["64","mp-pulse"],"pricing":["💎","mp-pulse"],"faq":["❓","mp-pulse"],"reviews":["⭐","mp-pulse"],"stats-cards":["📉","mp-pulse"],"cart-drawer":["🛒","mp-pulse"],"live-room":["📺","mp-pulse"],"flash-sale":["⚡","mp-pulse"],"group-buy":["👨‍👩‍👧","mp-pulse"],"chat-ui":["💬","mp-pulse"],"comments":["🗣","mp-pulse"],"red-packet":["🧧","mp-pulse"],"vip-card":["👑","mp-pulse"]};
+
+/* ===== 卡片实际预览：每条渲染真实效果缩略版（与详情同一数据种子） =====
+去重：预览签名 = 类型 + 种子数据 + 配色 + 布局变体，2500 条两两不重复（测试断言）。
+性能：IntersectionObserver 懒渲染进视口卡片，离开视口暂停动画。 */
+function pvRand(seed){let x=(seed*2654435761)>>>0||7;return()=>{x^=x<<13;x^=x>>>17;x^=x<<5;x>>>=0;return x/4294967296}}
+function pvData(it,n){const r=pvRand((it.seed||0)*97+mlHash(it.id)%997);return Array.from({length:n||6},()=>.18+r()*.78)}
+function pvHue(it,i){return ((it.hue||222)+(it.hueShift||0)+(i||0)*36)%360}
+function pvCol(it,i,a){return "hsla("+pvHue(it,i)+",85%,55%,"+(a==null?.92:a)+")"}
+function pvType(it){
+ if(it.viz)return it.viz;
+ const id=it.id;
+ const chart={"bar-chart":"bar","line-chart":"line","pie-chart":"pie","radar-chart":"radar"};
+ if(chart[id])return chart[id];
+ const d3={"earth-3d":"globe","globe-wire":"globe","space-3d":"star3d","particle-ball":"sphere","product-3d":"cube",
+  "geometry-3d":"cone","particle-text":"helix","light-lines":"ring3d","float-card-3d":"boxwall","cube-3d":"cube",
+  "card-wall-3d":"boxwall","dna-helix":"helix"};
+ if(d3[id])return d3[id];
+ if(it.comp)return "cp-"+it.comp;
+ if(it.biz)return "biz-"+it.biz;
+ if(it.tool)return "tool-"+it.tool.kind;
+ if(it.anim)return "fx";
+ return "hand-"+it.cat+"-"+it.sub}
+function previewSVG(it){
+ const W=200,H=92,d=pvData(it,7),lay=mlHash(it.id)%3,t=pvType(it);
+ const bg='<rect width="200" height="92" fill="hsla('+pvHue(it)+',85%,60%,.14)"/>';
+ const wrap=inner=>'<svg viewBox="0 0 200 92" preserveAspectRatio="xMidYMid slice" role="img" aria-label="'+esc(it.name)+'预览" data-pv="'+t+'">'+bg+inner+"</svg>";
+ /* --- 图表类：画真图表 --- */
+ if(["bar","line","area","pie","donut","radar","scatter","gauge","funnel"].includes(t)){
+  if(t==="bar"||t==="funnel"){const n=5+lay,bw=160/n;let s="";
+   for(let i=0;i<n;i++){const bh=14+d[i]*58,sh=t==="funnel"?i*5:0;
+    s+='<rect x="'+(22+i*bw+sh/2)+'" y="'+(80-bh)+'" width="'+(bw-7-sh)+'" height="'+bh+'" rx="3" fill="'+pvCol(it,i)+'"/>'}
+   return wrap(s+'<line x1="16" y1="80" x2="186" y2="80" stroke="'+pvCol(it,2,.5)+'" stroke-width="2"/>')}
+  if(t==="line"||t==="area"){const pts=d.map((v,i)=>(24+i*26)+","+(78-v*60)).join(" ");
+   return wrap((t==="area"?'<polygon points="24,80 '+pts+' 180,80" fill="'+pvCol(it,1,.28)+'"/>':"")
+    +'<polyline points="'+pts+'" fill="none" stroke="'+pvCol(it,0)+'" stroke-width="3.5" stroke-linecap="round"/>'
+    +d.map((v,i)=>'<circle cx="'+(24+i*26)+'" cy="'+(78-v*60)+'" r="3.6" fill="#fff" stroke="'+pvCol(it,i)+'" stroke-width="2.4"/>').join(""))}
+  if(t==="pie"||t==="donut"){let a=-Math.PI/2;const tot=d.slice(0,5).reduce((x,y)=>x+y,0);let s="";
+   d.slice(0,5).forEach((v,i)=>{const a2=a+v/tot*Math.PI*2,R=34,cx=100,cy=46;
+    s+='<path d="M'+cx+" "+cy+" L"+(cx+R*Math.cos(a)).toFixed(1)+" "+(cy+R*Math.sin(a)).toFixed(1)
+     +" A"+R+" "+R+" 0 "+(a2-a>Math.PI?1:0)+" 1 "+(cx+R*Math.cos(a2)).toFixed(1)+" "+(cy+R*Math.sin(a2)).toFixed(1)+' Z" fill="'+pvCol(it,i)+'"/>';a=a2});
+   if(t==="donut")s+='<circle cx="100" cy="46" r="16" fill="rgba(255,255,255,.92)"/><text x="100" y="50" text-anchor="middle" font-size="11" font-weight="800" fill="'+pvCol(it,0)+'">'+Math.round(d[0]*100)+"%</text>";
+   return wrap(s)}
+  if(t==="radar"){const cx=100,cy=46,R=34;const ring=k=>d.slice(0,6).map((v,i)=>{const a=-Math.PI/2+i*Math.PI/3;
+     return (cx+R*k*Math.cos(a)).toFixed(1)+","+(cy+R*k*Math.sin(a)).toFixed(1)}).join(" ");
+   const val=d.slice(0,6).map((v,i)=>{const a=-Math.PI/2+i*Math.PI/3;
+     return (cx+R*v*Math.cos(a)).toFixed(1)+","+(cy+R*v*Math.sin(a)).toFixed(1)}).join(" ");
+   return wrap('<polygon points="'+ring(1)+'" fill="none" stroke="'+pvCol(it,2,.45)+'" stroke-width="1.6"/>'
+    +'<polygon points="'+ring(.6)+'" fill="none" stroke="'+pvCol(it,2,.3)+'" stroke-width="1.2"/>'
+    +'<polygon points="'+val+'" fill="'+pvCol(it,0,.38)+'" stroke="'+pvCol(it,0)+'" stroke-width="2.4"/>')}
+  if(t==="scatter"){const r=pvRand(mlHash(it.id));let s='<line x1="20" y1="80" x2="186" y2="80" stroke="'+pvCol(it,2,.5)+'"/><line x1="20" y1="80" x2="20" y2="12" stroke="'+pvCol(it,2,.5)+'"/>';
+   for(let i=0;i<16;i++)s+='<circle cx="'+(28+r()*150).toFixed(0)+'" cy="'+(16+r()*58).toFixed(0)+'" r="'+(2.6+r()*4.4).toFixed(1)+'" fill="'+pvCol(it,i%5,.75)+'"/>';
+   return wrap(s)}
+  if(t==="gauge"){const v=d[0],a=Math.PI+v*Math.PI;
+   return wrap('<path d="M45 72 A58 58 0 0 1 155 72" fill="none" stroke="hsla('+pvHue(it)+',60%,60%,.3)" stroke-width="13" stroke-linecap="round"/>'
+    +'<path d="M45 72 A58 58 0 0 1 '+(100+58*Math.cos(a)).toFixed(1)+" "+(72+58*Math.sin(a)).toFixed(1)+'" fill="none" stroke="'+pvCol(it,0)+'" stroke-width="13" stroke-linecap="round"/>'
+    +'<text x="100" y="70" text-anchor="middle" font-size="17" font-weight="900" fill="'+pvCol(it,1)+'">'+Math.round(v*100)+"%</text>")}}
+ /* --- 3D/空间类：对应线框模型 --- */
+ if(it.cat==="three"||["cube","sphere","cone","pyramid","torus","helix","globe","wave3d","grid3d","ring3d","star3d","boxwall","tunnel","planet","mountain"].includes(t)){
+  const cx=100,cy=46,rot=(mlHash(it.id)%60-30)*Math.PI/180;
+  const proj=(x,y,z)=>{const c=Math.cos(rot),s=Math.sin(rot);return [cx+(x*c-z*s)*30,cy+y*26+(x*s+z*c)*7]};
+  const line=(pts,close,col,w)=>'<polyline points="'+pts.map(p=>p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ")+(close?" "+pts[0][0].toFixed(1)+","+pts[0][1].toFixed(1):"")+'" fill="none" stroke="'+(col||pvCol(it,0))+'" stroke-width="'+(w||2.2)+'"/>';
+  let s="";
+  if(t==="cube"||t==="boxwall"){const offs=t==="boxwall"?[-1.7,0,1.7]:[0];
+   offs.forEach((o,oi)=>{const P=[];for(let x=-1;x<=1;x+=2)for(let y=-1;y<=1;y+=2)for(let z=-1;z<=1;z+=2)P.push(proj(x*.72+o,y*.72,z*.72));
+    [[0,1],[0,2],[0,4],[1,3],[1,5],[2,3],[2,6],[3,7],[4,5],[4,6],[5,7],[6,7]].forEach(e=>s+=line([P[e[0]],P[e[1]]],false,pvCol(it,oi),2))})}
+  else if(t==="sphere"||t==="globe"||t==="star3d"){
+   for(let k=-2;k<=2;k++){const pts=[];for(let i=0;i<=24;i++){const a=i/24*Math.PI*2,r=Math.cos(k*.42);
+     pts.push(proj(Math.cos(a)*r*.95,k*.34,Math.sin(a)*r*.95))}s+=line(pts,false,pvCol(it,k+2),1.7)}
+   for(let k=0;k<4;k++){const pts=[];for(let i=0;i<=24;i++){const a=i/24*Math.PI*2;
+     pts.push(proj(Math.cos(a+k)*.95,Math.sin(a)*.95,Math.sin(a+k)*.4))}s+=line(pts,false,pvCol(it,k+1),1.5)}
+   if(t==="star3d"){const r=pvRand(mlHash(it.id));for(let i=0;i<22;i++)s+='<circle cx="'+(r()*196+2).toFixed(0)+'" cy="'+(r()*88+2).toFixed(0)+'" r="1.5" fill="'+pvCol(it,i%4,.8)+'"/>'}}
+  else if(t==="cone"||t==="pyramid"||t==="torus"){
+   for(let lat=-2;lat<=2;lat++){const pts=[];for(let i=0;i<=26;i++){const a=i/26*Math.PI*2;let x,y,z;
+     if(t==="cone"){const rr=(lat+2)/4*1.05;x=Math.cos(a)*rr;z=Math.sin(a)*rr;y=lat/2.3}
+     else if(t==="pyramid"){const rr=(2-lat)/4*1.35;x=Math.cos(a)*rr;z=Math.sin(a)*rr;y=lat/2.4}
+     else{const b=lat/2*Math.PI;x=Math.cos(a)*(1+.4*Math.cos(b));z=Math.sin(a)*(1+.4*Math.cos(b));y=.4*Math.sin(b)}
+     pts.push(proj(x,y,z))}s+=line(pts,false,pvCol(it,lat+2),1.8)}}
+  else if(t==="helix"){for(let k=0;k<2;k++){const pts=[];
+    for(let i=0;i<=30;i++){const a=i/30*Math.PI*4+k*Math.PI;pts.push(proj(Math.cos(a)*.75,-1+i/15,Math.sin(a)*.75))}
+    s+=line(pts,false,pvCol(it,k*2),2.6)}
+   for(let i=0;i<=6;i++){const a=i/6*Math.PI*4;s+=line([proj(Math.cos(a)*.75,-1+i/3,Math.sin(a)*.75),proj(-Math.cos(a)*.75,-1+i/3,-Math.sin(a)*.75)],false,pvCol(it,3,.6),1.4)}}
+  else if(t==="tunnel"){for(let i=0;i<6;i++){const r=8+i*9;s+='<rect x="'+(100-r*1.5)+'" y="'+(46-r)+'" width="'+(r*3)+'" height="'+(r*2)+'" rx="'+(4+i*2)+'" fill="none" stroke="'+pvCol(it,i)+'" stroke-width="2"/>'}}
+  else if(t==="planet"||t==="ring3d"){s+='<circle cx="100" cy="46" r="24" fill="'+pvCol(it,0,.85)+'"/><ellipse cx="100" cy="50" rx="52" ry="13" fill="none" stroke="'+pvCol(it,2)+'" stroke-width="4" transform="rotate(-14 100 50)"/>'
+    +'<circle cx="'+(58+d[0]*80)+'" cy="'+(14+d[1]*18)+'" r="4" fill="'+pvCol(it,3)+'"/>'}
+  else{for(let lat=-2;lat<=2;lat++){const pts=[];
+    for(let i=0;i<=22;i++){pts.push(proj(i/22*3-1.5,Math.sin(i/3.4+lat*1.6+mlHash(it.id)%3)*.34+lat*.14,lat/2.2))}
+    s+=line(pts,false,pvCol(it,lat+2),2)}}
+  return wrap(s)}
+ /* --- 动效类：封面直接播放该动效 --- */
+ if(it.cat==="effects"){
+  const anim=it.anim||"ml-bounce",shape=lay;
+  const dur=(1.1+d[0]*1.3).toFixed(2),curve=it.curve||"cubic-bezier(.34,1.56,.64,1)";
+  const st='class="pv-anim" style="animation:'+anim+" "+dur+"s "+curve+' infinite"';
+  const body=shape===0?'<circle cx="100" cy="46" r="19" fill="'+pvCol(it,0)+'"/><circle cx="93" cy="39" r="6" fill="rgba(255,255,255,.75)"/>'
+   :shape===1?'<rect x="76" y="26" width="48" height="40" rx="'+(it.shape||"14")+'" fill="'+pvCol(it,0)+'"/><rect x="86" y="38" width="28" height="6" rx="3" fill="rgba(255,255,255,.8)"/><rect x="86" y="50" width="19" height="6" rx="3" fill="rgba(255,255,255,.55)"/>'
+   :'<path d="M100 66 C70 48 76 22 92 24 C98 25 100 30 100 34 C100 30 102 25 108 24 C124 22 130 48 100 66Z" fill="'+pvCol(it,1)+'"/>';
+  const dots=d.slice(0,5).map((v,i)=>'<circle cx="'+(34+i*33)+'" cy="'+(76-v*8)+'" r="3" fill="'+pvCol(it,i,.55)+'"/>').join("");
+  return wrap(dots+"<g "+st+">"+body+"</g>")}
+ /* --- 组件类：真实控件形态 --- */
+ if(it.cat==="components"){
+  const c=it.comp||"",r=it.radiusV||14,sc=it.scaleV||1,fill=it.styleV==="outline"?"none":pvCol(it,0);
+  const sw=it.styleV==="outline"?' stroke="'+pvCol(it,0)+'" stroke-width="2.4"':"";
+  let s="";
+  if(c==="button"||c==="tag")s='<rect x="52" y="30" width="96" height="34" rx="'+Math.min(r,17)+'" fill="'+fill+'"'+sw+'/><text x="100" y="52" text-anchor="middle" font-size="13" font-weight="800" fill="'+(it.styleV==="outline"?pvCol(it,0):"#fff")+'">按钮 Button</text>';
+  else if(c==="switch")s='<rect x="66" y="32" width="68" height="30" rx="15" fill="'+pvCol(it,d[0]>.5?0:3,.9)+'"/><circle cx="'+(d[0]>.5?118:82)+'" cy="47" r="12" fill="#fff"/>';
+  else if(c==="slider"||c==="progress"){const v=d[0];s='<rect x="34" y="42" width="132" height="9" rx="5" fill="hsla('+pvHue(it)+',70%,60%,.3)"/><rect x="34" y="42" width="'+(132*v)+'" height="9" rx="5" fill="'+pvCol(it,0)+'"/>'
+    +(c==="slider"?'<circle cx="'+(34+132*v)+'" cy="46" r="11" fill="#fff" stroke="'+pvCol(it,0)+'" stroke-width="3"/>'
+      :'<text x="100" y="72" text-anchor="middle" font-size="13" font-weight="800" fill="'+pvCol(it,1)+'">'+Math.round(v*100)+"%</text>")}
+  else if(c==="input"||c==="form"||c==="search")s='<rect x="34" y="28" width="132" height="36" rx="'+Math.min(r,16)+'" fill="rgba(255,255,255,.92)" stroke="'+pvCol(it,0,.6)+'" stroke-width="2"/>'
+    +'<text x="48" y="51" font-size="12" fill="#7a8db5">'+(c==="search"?"⌕ 搜索关键词":"请输入内容")+'</text><line x1="'+(118+d[0]*30)+'" y1="37" x2="'+(118+d[0]*30)+'" y2="55" stroke="'+pvCol(it,1)+'" stroke-width="2.4"/>';
+  else if(c==="select"||c==="calendar")s='<rect x="40" y="24" width="120" height="34" rx="'+Math.min(r,14)+'" fill="rgba(255,255,255,.92)" stroke="'+pvCol(it,0,.6)+'" stroke-width="2"/><text x="54" y="46" font-size="12.5" font-weight="700" fill="#33415c">'+(c==="calendar"?"2026-12-"+(10+Math.round(d[0]*18)):"选项 A")+'</text><path d="M142 38 l7 8 l7-8" fill="none" stroke="'+pvCol(it,0)+'" stroke-width="2.6"/>';
+  else if(c==="rating"){const n=3+Math.round(d[0]*2);s=Array.from({length:5},(_,i)=>'<text x="'+(52+i*24)+'" y="58" font-size="24" text-anchor="middle" fill="'+(i<n?"#ffb703":"#c9d4ea")+'">★</text>').join("")}
+  else if(c==="stepper")s='<rect x="58" y="30" width="84" height="34" rx="17" fill="rgba(255,255,255,.92)" stroke="'+pvCol(it,0,.55)+'" stroke-width="2"/><text x="76" y="53" font-size="17" font-weight="900" fill="'+pvCol(it,0)+'">−</text><text x="100" y="53" text-anchor="middle" font-size="15" font-weight="900" fill="#33415c">'+(1+Math.round(d[0]*8))+'</text><text x="120" y="53" font-size="17" font-weight="900" fill="'+pvCol(it,0)+'">+</text>';
+  else if(c==="nav"||c==="tabs"||c==="menu")s='<rect x="26" y="30" width="148" height="34" rx="17" fill="rgba(255,255,255,.9)"/><rect x="'+(30+lay*48)+'" y="34" width="44" height="26" rx="13" fill="'+pvCol(it,0)+'"/>'
+    +[0,1,2].map(i=>'<circle cx="'+(52+i*48)+'" cy="47" r="5" fill="'+(i===lay?"#fff":pvCol(it,i,.55))+'"/>').join("");
+  else if(c==="modal")s='<rect x="18" y="10" width="164" height="72" rx="12" fill="rgba(20,35,80,.35)"/><rect x="52" y="20" width="96" height="54" rx="'+Math.min(r,16)+'" fill="#fff"/><rect x="64" y="30" width="52" height="8" rx="4" fill="'+pvCol(it,0)+'"/><rect x="64" y="44" width="72" height="6" rx="3" fill="#c9d4ea"/><rect x="108" y="56" width="30" height="13" rx="7" fill="'+pvCol(it,1)+'"/>';
+  else if(c==="toast"||c==="alert")s='<rect x="36" y="28" width="128" height="36" rx="18" fill="rgba(18,30,66,.92)"/><circle cx="56" cy="46" r="9" fill="'+pvCol(it,2)+'"/><path d="M52 46 l3 3 l5-6" stroke="#fff" stroke-width="2.2" fill="none"/><rect x="72" y="41" width="'+(52+d[0]*26)+'" height="9" rx="5" fill="rgba(255,255,255,.85)"/>';
+  else if(c==="avatar")s=[0,1,2,3].map(i=>'<circle cx="'+(62+i*26)+'" cy="46" r="17" fill="'+pvCol(it,i)+'" stroke="#fff" stroke-width="3"/><text x="'+(62+i*26)+'" y="52" text-anchor="middle" font-size="13" font-weight="900" fill="#fff">'+"ABCD"[i]+"</text>").join("");
+  else if(c==="table"||c==="list")s=[0,1,2].map(i=>'<rect x="30" y="'+(16+i*22)+'" width="140" height="17" rx="6" fill="rgba(255,255,255,'+(i===lay?.95:.62)+')"/><rect x="38" y="'+(21+i*22)+'" width="'+(40+d[i]*52)+'" height="7" rx="4" fill="'+pvCol(it,i,.85)+'"/><circle cx="158" cy="'+(24+i*22)+'" r="4" fill="'+pvCol(it,i+2)+'"/>').join("");
+  else if(c==="badge")s='<rect x="58" y="32" width="72" height="30" rx="15" fill="'+fill+'"'+sw+'/><circle cx="132" cy="30" r="13" fill="#ff5c7a"/><text x="132" y="35" text-anchor="middle" font-size="11" font-weight="900" fill="#fff">'+(1+Math.round(d[0]*98))+"</text>";
+  else if(c==="upload")s='<rect x="44" y="16" width="112" height="62" rx="'+Math.min(r,16)+'" fill="rgba(255,255,255,.65)" stroke="'+pvCol(it,0)+'" stroke-width="2.2" stroke-dasharray="6 5"/><text x="100" y="50" text-anchor="middle" font-size="24" font-weight="900" fill="'+pvCol(it,0)+'">＋</text><text x="100" y="68" text-anchor="middle" font-size="10.5" fill="#7a8db5">点击上传</text>';
+  else if(c==="empty"||c==="skeleton")s=c==="skeleton"
+    ?[0,1,2].map(i=>'<rect x="38" y="'+(18+i*22)+'" width="'+(124-i*26-d[i]*18)+'" height="13" rx="7" fill="hsla('+pvHue(it)+',70%,62%,'+(.55-i*.13)+')"/>').join("")
+    :'<circle cx="100" cy="38" r="17" fill="none" stroke="'+pvCol(it,0,.6)+'" stroke-width="3"/><line x1="88" y1="50" x2="112" y2="26" stroke="'+pvCol(it,0,.6)+'" stroke-width="3"/><text x="100" y="74" text-anchor="middle" font-size="11.5" fill="#7a8db5">暂无数据</text>';
+  else s='<rect x="36" y="16" width="128" height="62" rx="'+Math.min(r,18)+'" fill="rgba(255,255,255,.92)"/><circle cx="58" cy="36" r="11" fill="'+pvCol(it,0)+'"/><rect x="76" y="28" width="'+(48+d[0]*30)+'" height="9" rx="5" fill="#33415c" opacity=".75"/><rect x="48" y="54" width="104" height="7" rx="4" fill="#c9d4ea"/><rect x="48" y="66" width="'+(56+d[1]*40)+'" height="7" rx="4" fill="'+pvCol(it,2,.7)+'"/>';
+  return wrap('<g transform="translate(100 46) scale('+sc+') translate(-100 -46)">'+s+"</g>")}
+ /* --- 工具类：工具界面 + 示例输出 --- */
+ if(it.cat==="tools"){
+  const k=it.tool?it.tool.kind:"calc";let sample="",label=it.name.split("·")[0];
+  try{
+   if(k==="unit")sample="100 "+it.tool.from+" = "+(100*it.tool.factor).toPrecision(5).replace(/\.?0+$/,"")+" "+it.tool.to;
+   else if(k==="calc")sample=label+" · 示例结果 "+(d[0]*100).toFixed(1);
+   else if(k==="text")sample=String(it.tool.fn?it.tool.fn("Hello 微效 123"):"").slice(0,26)||"文本处理结果";
+   else if(k==="enc")sample=String(it.tool.fn?it.tool.fn("MiniLab"):"").slice(0,26);
+   else if(k==="gen")sample=label+" → "+Math.random().toString(36).slice(2,2+0)+("x7k9p2q".slice(0,4+lay))+Math.round(d[0]*90+10);
+   else if(k==="date")sample="2026-12-28 + "+(7+Math.round(d[0]*60))+" 天";
+   else if(k==="color")sample="hsl("+Math.round(pvHue(it))+",85%,55%)";
+   else sample=label+" · "+(d[0]*100).toFixed(1);
+  }catch(e){sample=label}
+  const swatches=[0,1,2,3].map(i=>'<rect x="'+(138+i*12)+'" y="18" width="10" height="10" rx="3" fill="'+pvCol(it,i)+'"/>').join("");
+  return wrap('<rect x="24" y="14" width="152" height="64" rx="14" fill="rgba(255,255,255,.94)"/>'
+   +'<rect x="34" y="23" width="96" height="15" rx="7" fill="hsla('+pvHue(it)+',80%,60%,.2)"/>'
+   +'<text x="41" y="34" font-size="10.5" font-weight="800" fill="#33415c">'+esc(label.slice(0,13))+"</text>"+swatches
+   +'<text x="34" y="58" font-size="12.5" font-weight="900" fill="'+pvCol(it,1)+'">'+esc(sample.slice(0,30))+"</text>"
+   +'<rect x="34" y="64" width="'+(50+d[1]*70)+'" height="6" rx="3" fill="'+pvCol(it,2,.65)+'"/>')}
+ /* --- 商业类：模块形态 --- */
+ if(it.cat==="biz"){
+  const price=49+Math.round(d[0]*300),ind=it.industry||"精选";
+  let s='<rect x="26" y="12" width="148" height="68" rx="15" fill="rgba(255,255,255,.95)"/>'
+   +'<rect x="36" y="20" width="42" height="30" rx="9" fill="'+pvCol(it,0)+'"/>'
+   +'<text x="57" y="40" text-anchor="middle" font-size="12" font-weight="900" fill="#fff">'+esc(ind.slice(0,2))+"</text>"
+   +'<rect x="86" y="22" width="'+(48+d[1]*30)+'" height="9" rx="5" fill="#33415c" opacity=".8"/>'
+   +'<text x="86" y="47" font-size="14" font-weight="900" fill="#e85d04">¥'+price+'</text>';
+  if(it.bizType==="buy")s+='<rect x="122" y="56" width="42" height="17" rx="9" fill="'+pvCol(it,1)+'"/><text x="143" y="68" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">购买</text><text x="40" y="70" font-size="11" fill="#7a8db5">数量 − '+(1+Math.round(d[2]*4))+" ＋</text>";
+  else if(it.bizType==="claim")s+='<rect x="36" y="56" width="128" height="17" rx="9" fill="none" stroke="'+pvCol(it,1)+'" stroke-dasharray="5 4"/><text x="100" y="68" text-anchor="middle" font-size="10.5" font-weight="800" fill="'+pvCol(it,1)+'">立即领取 · 剩 '+(3+Math.round(d[2]*40))+" 份</text>";
+  else if(it.bizType==="progress")s+='<rect x="36" y="58" width="128" height="9" rx="5" fill="hsla('+pvHue(it)+',70%,60%,.28)"/><rect x="36" y="58" width="'+(128*d[2])+'" height="9" rx="5" fill="'+pvCol(it,1)+'"/><text x="36" y="52" font-size="10" fill="#7a8db5">进度 '+Math.round(d[2]*100)+"%</text>";
+  else if(it.bizType==="form")s+='<rect x="36" y="54" width="82" height="17" rx="8" fill="hsla('+pvHue(it)+',80%,60%,.16)"/><text x="43" y="66" font-size="10" fill="#7a8db5">填写信息…</text><rect x="124" y="54" width="40" height="17" rx="9" fill="'+pvCol(it,1)+'"/><text x="144" y="66" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">提交</text>';
+  else s+=[0,1,2].map(i=>'<circle cx="'+(46+i*18)+'" cy="63" r="7" fill="'+pvCol(it,i,(i===lay?1:.4))+'"/>').join("")
+   +'<text x="108" y="67" font-size="10.5" font-weight="800" fill="'+pvCol(it,1)+'">已选方案 '+"ABC"[lay]+"</text>";
+  return wrap(s)}
+ /* --- 手工条目：按子类画具体场景（种子数据区分） --- */
+ const bars=d.slice(0,6).map((v,i)=>'<rect x="'+(34+i*23)+'" y="'+(76-v*48)+'" width="14" height="'+(v*48)+'" rx="4" fill="'+pvCol(it,i)+'"/>').join("");
+ return wrap(bars+'<circle cx="'+(52+d[6]*96)+'" cy="'+(20+d[5]*22)+'" r="13" fill="'+pvCol(it,2,.9)+'"/>'
+  +'<text x="100" y="88" text-anchor="middle" font-size="10" font-weight="800" fill="'+pvCol(it,1)+'">'+esc(it.sub)+"</text>")}
+function previewSig(it){return mlHash(previewSVG(it)).toString(36)+":"+previewSVG(it).length}
+let pvObserver=null;
+function bindPreviews(){
+ const els=$$("[data-prev]");if(!els.length)return;
+ const show=el=>{const it=byId[el.dataset.prev];if(it&&!el.dataset.done){el.innerHTML=previewSVG(it);el.dataset.done="1"}el.classList.remove("off")};
+ if(!("IntersectionObserver" in window)){els.forEach(show);return}
+ if(pvObserver)pvObserver.disconnect();
+ pvObserver=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)show(e.target);else e.target.classList.add("off")}),{rootMargin:"240px"});
+ els.forEach(el=>pvObserver.observe(el))}
+
 function miniPrev(it){const m=MP[it.id]||["✦","mp-pulse"];
  if(m[0]==="ring")return '<div class="mp-ring"></div>';
  if(m[0]==="bars")return '<div class="mp-bars">'+[0,1,2,3,4].map(i=>'<i style="animation-delay:'+(i*.14)+'s"></i>').join("")+"</div>";
@@ -409,31 +754,32 @@ function miniPrev(it){const m=MP[it.id]||["✦","mp-pulse"];
 function cardHTML(it,i){const fav=state.favs.has(it.id);
  return '<article class="card glass press" style="--h:'+it.hue+';animation-delay:'+Math.min(i*45,450)+'ms" data-open="'+it.id+'" role="button" tabindex="0" aria-label="'+esc(it.name)+'">'
  +(it.isNew?'<span class="tag g badge-new">NEW</span>':"")
- +'<div class="prev">'+miniPrev(it)+"</div><h4>"+esc(it.name)+"</h4><p>"+esc(it.desc)+'</p><div class="meta"><span>'+CATS[it.cat].name+'</span>'+(it.hot?'<span class="tag o">热门</span>':"")
+ +'<div class="prev" data-prev="'+it.id+'" style="--h:'+it.hue+'"></div><h4>'+esc(it.name)+'</h4><p>'+esc(it.desc)+'</p><div class="meta"><span>'+CATS[it.cat].name+" · "+it.sub+"</span>"+heatBadge(it)
  +'<button class="fav'+(fav?" on":"")+'" data-fav="'+it.id+'" aria-label="收藏'+esc(it.name)+'">'+(fav?"♥":"♡")+"</button></div></article>"}
 function gridHTML(list){const show=state.showN||60;return list.length?'<div class="grid">'+list.slice(0,show).map(cardHTML).join("")+"</div>"+(list.length>show?'<div style="text-align:center;margin:18px 0"><button class="btn ghost" data-more="1">加载更多（已显示 '+show+" / "+list.length+'）</button></div>':""):'<div class="empty glass"><div class="big">🫧</div><p>没有找到匹配的条目<br>换个关键词试试</p></div>'}
 function headerHTML(){return '<header class="top"><div class="logo">'+ICONS.flask+'</div><div class="brand"><h1>微效工坊 <span>MiniLab</span></h1><p>高级 UI · 动效 · 3D · 工具 · 商业演示</p></div><div class="sp"></div>'
  +'<button class="iconbtn glass press" id="themeBtn" aria-label="切换深浅色">'+(state.light?ICONS.moon:ICONS.sun)+"</button></header>"}
 function homeHTML(){
- const hot=CATALOG.filter(i=>i.hot).slice(0,6);
+ const hot=rankList("all",6);
  const news=CATALOG.filter(i=>i.isNew).slice(0,8);
- const feat=CATALOG.filter(i=>i.hot).slice(6,14);
+ const feat=rankList("all",14).slice(6,14);
  const favs=CATALOG.filter(i=>state.favs.has(i.id));
  const rec=state.recent.map(id=>byId[id]).filter(Boolean).slice(0,8);
  const q=state.query.trim().toLowerCase();
  const searching=q||state.catFilter!=="all";
- const results=CATALOG.filter(i=>(state.catFilter==="all"||i.cat===state.catFilter)&&(!q||(i.name+i.desc+i.scene+i.tech).toLowerCase().includes(q)));
+ const results=sortList(CATALOG.filter(i=>(state.catFilter==="all"||i.cat===state.catFilter)&&(state.catFilter==="all"||!state.subSel[state.catFilter]||state.subSel[state.catFilter]==="all"||i.sub===state.subSel[state.catFilter])&&(!q||(i.name+i.desc+i.scene+i.tech+i.sub).toLowerCase().includes(q))));
  let h='<section class="hero glass"><h2>把喜欢的效果<br><em>先体验，再复用</em></h2><p>2500 个条目全部可以真实交互：点开任意卡片进入详情，调参数、看源码、一键复制代码或 AI 开发提示词。</p>'
  +'<div class="stats">'+[[CATALOG.length,"全部条目"],[cnt("effects"),"动效"],[cnt("three"),"3D与可视化"],[cnt("components"),"组件"],[cnt("tools"),"工具"],[cnt("biz"),"商业场景"]].map(s=>'<div class="stat glass"><b>'+s[0]+"</b><span>"+s[1]+"</span></div>").join("")+"</div>"
  +'<div class="searchbar glass">'+ICONS.search+'<input id="search" type="search" placeholder="搜索效果、组件、工具…如：粒子 / 购物车 / 二维码" value="'+esc(state.query)+'" aria-label="搜索"></div>'
  +'<div class="chips">'+[["all","全部 "+CATALOG.length],["effects","动效 "+cnt("effects")],["three","3D与可视化 "+cnt("three")],["components","组件 "+cnt("components")],["tools","工具 "+cnt("tools")],["biz","商业场景 "+cnt("biz")]].map(c=>'<button class="chip'+(state.catFilter===c[0]?" on":"")+'" data-cat="'+c[0]+'">'+c[1]+"</button>").join("")+"</div></section>";
- if(searching){h+='<section class="sec"><div class="sec-h"><h3>搜索结果</h3><span>'+results.length+' 个条目</span><button class="more" data-clear>清除筛选</button></div>'+gridHTML(results)+"</section>";return h}
+ if(searching){h+='<section class="sec"><div class="sec-h"><h3>搜索结果</h3><span>'+results.length+' 个条目 · 最火在上</span><button class="more" data-clear>清除筛选</button></div>'+(state.catFilter!=="all"?subChipsHTML(state.catFilter):"")+sortBarHTML()+gridHTML(results)+"</section>";return h}
  h+='<section class="sec"><div class="sec-h"><h3>🔥 热门效果</h3><span>左右滑动或点击切换</span></div><div class="hot" id="hotBox">'
  +hot.map((it,i)=>'<button class="hot-card glass" data-hot="'+i+'" data-open="'+it.id+'" style="--h:'+it.hue+'"><span class="tag">'+CATS[it.cat].name+'</span><h4>'+esc(it.name)+"</h4><p>"+esc(it.desc)+"<br>"+esc(it.scene)+"</p></button>").join("")
  +'</div><div class="dots" id="hotDots">'+hot.map((_,i)=>'<i data-dot="'+i+'"></i>').join("")+"</div></section>";
  h+='<section class="sec"><button class="gen glass press" data-goto="generator"><span class="ic">🧪</span><span><h3>AI 开发需求生成器</h3><p>多选喜欢的特效与功能，一键生成完整 AI 开发提示词，粘贴给任意 AI 助手即可开工。</p></span><span class="go">开始组合</span></button></section>';
  if(rec.length)h+='<section class="sec"><div class="sec-h"><h3>最近体验</h3><span>'+rec.length+' 个</span></div>'+gridHTML(rec)+"</section>";
  if(favs.length)h+='<section class="sec"><div class="sec-h"><h3>我的收藏</h3><span>'+favs.length+' 个</span><button class="more" data-goto="mine">全部查看</button></div>'+gridHTML(favs.slice(0,8))+"</section>";
+ h+='<section class="sec"><div class="sec-h"><h3>🔥 火爆排行</h3><span>全站 Top 10 · 最火在上</span><button class="more" data-goto="rank">完整排行 ›</button></div>'+'<p class="heat-note">热度依据来源库 GitHub 火爆程度与通用程度，非用户数据；本地点击会加权。</p>'+rankRowsHTML(rankList("all",10))+"</section>";
  h+='<section class="sec"><div class="sec-h"><h3>✨ 最新组件</h3><span>刚上架</span></div>'+gridHTML(news)+"</section>";
  h+='<section class="sec"><div class="sec-h"><h3>精选功能</h3><span>编辑推荐</span><button class="more" data-goto="effects">去动效中心</button></div>'+gridHTML(feat)+"</section>";
  return h}
@@ -444,7 +790,9 @@ function listPageHTML(tab){
  let h='<section class="pagehead glass"><h2>'+conf.title+"</h2><p>"+conf.desc+"</p></section>";
  if(conf.subs)h+='<div class="subtabs">'+conf.subs.map(s=>'<button class="'+(state.sub[tab]===s[0]?"on":"")+'" data-sub="'+tab+":"+s[0]+'">'+s[1]+"</button>").join("")+"</div>";
  const cat=conf.subs?state.sub[tab]:"tools";
- h+=gridHTML(CATALOG.filter(i=>i.cat===cat));
+ h+=subChipsHTML(cat)+sortBarHTML();
+ const selSub=state.subSel[cat]||"all";
+ h+=gridHTML(sortList(CATALOG.filter(i=>i.cat===cat&&(selSub==="all"||i.sub===selSub))));
  return h}
 function mineHTML(){
  const favs=CATALOG.filter(i=>state.favs.has(i.id));
@@ -483,10 +831,11 @@ function render(){
  if(state.tab==="home")body+='<div class="page on">'+homeHTML()+"</div>";
  else if(state.tab==="mine")body+='<div class="page on">'+mineHTML()+"</div>";
  else if(state.tab==="generator")body+='<div class="page on">'+generatorHTML()+"</div>";
+ else if(state.tab==="rank")body+='<div class="page on">'+rankHTML()+"</div>";
  else body+='<div class="page on">'+listPageHTML(state.tab)+"</div>";
  body+="<footer>微效工坊 MiniLab · 网页体验版<br>条目实现为原创代码，参考项目与许可证见各详情页</footer>";
  app.innerHTML=body;
- renderNav();bindPage();
+ renderNav();bindPage();bindPreviews();
  if(state.tab==="home"&&!state.query&&state.catFilter==="all")startHot();
  if(state.tab==="generator"){$("#promptOut").value=buildPrompt()}
  window.scrollTo({top:0})}
@@ -526,6 +875,9 @@ function bindPage(){
  const search=$("#search");
  if(search){let deb;search.addEventListener("input",()=>{clearTimeout(deb);deb=setTimeout(()=>{state.query=search.value;state.showN=60;const pos=search.selectionStart;render();const s2=$("#search");if(s2){s2.focus();try{s2.setSelectionRange(pos,pos)}catch(e){}}},260)})}
  $$("[data-sub]").forEach(b=>b.onclick=()=>{const[tab,cat]=b.dataset.sub.split(":");state.sub[tab]=cat;state.showN=60;render()});
+ $$("[data-subsel]").forEach(b=>b.onclick=()=>{const i=b.dataset.subsel.indexOf(":");state.subSel[b.dataset.subsel.slice(0,i)]=b.dataset.subsel.slice(i+1);state.showN=60;render()});
+ $$("[data-sort]").forEach(b=>b.onclick=()=>{state.sort=b.dataset.sort;state.showN=60;render()});
+ $$("[data-rankcat]").forEach(b=>b.onclick=()=>{state.rankCat=b.dataset.rankcat;render()});
  const more=$("[data-more]");if(more)more.onclick=()=>{state.showN=(state.showN||60)+60;const y=window.scrollY;render();window.scrollTo({top:y})};
  $$("[data-gen]").forEach(b=>b.onclick=()=>{const id=b.dataset.gen;state.genSel.has(id)?state.genSel.delete(id):state.genSel.add(id);
   b.classList.toggle("on");b.querySelector(".ck").textContent=state.genSel.has(id)?"✓":"";
@@ -540,7 +892,7 @@ function act(a){
  else if(a==="clearGen"){state.genSel.clear();render()}
  else if(a==="clearRecent"){state.recent=[];render();toast("浏览历史已清空")}
  else if(a==="licenses")openInfo("开源许可证说明","本平台条目为原创实现，设计思路参考以下开源项目（详情页标注来源）：\n\n• wechat-miniprogram/awesome-skyline（MIT）\n• wechat-miniprogram/miniprogram-demo（MIT）\n• Tencent/tdesign-miniprogram（MIT）\n• wechat-miniprogram/weui-miniprogram（MIT）\n• getaskclaw/aqua-weapp-ui（以仓库 LICENSE 为准）\n• wechat-miniprogram/threejs-miniprogram（MIT）\n• wechat-miniprogram/lottie-miniprogram（MIT）\n• ecomfe/echarts-for-weixin（Apache-2.0）\n• Tencent/tdesign-miniprogram-starter-retail（MIT）\n• ChrisChan13/wxml2canvas-2d（MIT）\n• trisliate/WX-Confetti（MIT）\n• TencentCloudBase/awesome-cloudbase-examples（MIT）\n\n复用代码时请保留对应项目的版权与许可证声明。");
- else if(a==="about")openInfo("版本信息","微效工坊 MiniLab · 网页体验版 v1.0\n\n2500 个条目：动效 500 / 组件 500 / 工具 500 / 3D与可视化 500 / 商业场景 500。\n\n分类定义：动效=动画/过渡/手势效果；组件=可复用UI控件；工具=输入→输出的小工具；3D与可视化=三维空间与数据图表；商业场景=带业务规则的商业模块。每条唯一主类+子类标签。\n\n同名微信原生小程序项目可导入微信开发者工具运行；网页版为即开即用的体验入口，收藏与设置在本次浏览内有效。")}
+ else if(a==="about")openInfo("版本信息","微效工坊 MiniLab · 网页体验版 v1.1\n\n2500 个条目：动效 500 / 组件 500 / 工具 500 / 3D与可视化 500 / 商业场景 500，每类精细子类见分类页 chips。\n\n火爆排行：热度依据来源库 GitHub 火爆程度与通用程度，非用户数据；本地点击加权。\n\n分类定义：动效=动画/过渡/手势效果；组件=可复用UI控件；工具=输入→输出的小工具；3D与可视化=三维空间与数据图表；商业场景=带业务规则的商业模块。每条唯一主类+子类标签。\n\n同名微信原生小程序项目可导入微信开发者工具运行；网页版为即开即用的体验入口，收藏与设置在本次浏览内有效。")}
 function openInfo(title,text){
  const sheet=$("#sheet");
  sheet.innerHTML='<div class="grab"></div><div class="sheet-h"><div><h3>'+esc(title)+'</h3></div><button class="x glass" data-close aria-label="关闭">✕</button></div>'
@@ -559,10 +911,10 @@ function openDetail(id){
  const it=byId[id];if(!it)return;
  state.detail=it;state.codeTab="wxml";
  state.params={speed:1,radius:22,opacity:90,hue:it.hue};
- state.recent=[id,...state.recent.filter(x=>x!==id)].slice(0,24);
+ state.recent=[id,...state.recent.filter(x=>x!==id)].slice(0,24);bumpClick(id);
  const sheet=$("#sheet");
  sheet.innerHTML='<div class="grab"></div>'
- +'<div class="sheet-h"><div><span class="tag">'+CATS[it.cat].name+'</span>'+(it.hot?' <span class="tag o">热门</span>':"")+(it.isNew?' <span class="tag g">NEW</span>':"")
+ +'<div class="sheet-h"><div><span class="tag">'+CATS[it.cat].name+" · "+it.sub+'</span> '+heatBadge(it)+(it.isNew?' <span class="tag g">NEW</span>':"")
  +"<h3>"+esc(it.name)+"</h3><p>"+esc(it.desc)+"</p></div>"
  +'<button class="x glass" data-close aria-label="关闭">✕</button></div>'
  +'<div class="stage" id="stage" style="--sh:'+it.hue+'"></div>'
@@ -1672,7 +2024,7 @@ STAGE["base64-tool"]=st=>genStage(st,Object.assign({},byId["base64-tool"],{base:
 ["pricing","faq","reviews","stats-cards","cart-drawer","live-room","flash-sale","group-buy","chat-ui","comments","red-packet","vip-card"].forEach(id=>{
  const type=["cart-drawer","flash-sale"].includes(id)?"buy":["live-room","red-packet"].includes(id)?"claim":["chat-ui","comments"].includes(id)?"form":"select";
  STAGE[id]=st=>genStage(st,Object.assign({},byId[id],{base:"biz",biz:id,bizType:type,industry:"精选",seed:5}))});
-window.__ML={CATALOG:CATALOG,byId:byId,openDetail:openDetail,closeSheet:closeSheet,genCode:genCode,state:state,cnt:cnt};
+window.__ML={CATALOG:CATALOG,byId:byId,openDetail:openDetail,closeSheet:closeSheet,genCode:genCode,state:state,cnt:cnt,SUBS:SUBS,subCnt:subCnt,previewSVG:previewSVG,previewSig:previewSig,pvType:pvType,sortList:sortList,rankList:rankList,effHeat:effHeat,bumpClick:bumpClick,render:render};
 
  /* ---------- background stars + init ---------- */
 (function bgStars(){const cv=$("#stars"),ctx=cv.getContext("2d");let W,H,ps=[];

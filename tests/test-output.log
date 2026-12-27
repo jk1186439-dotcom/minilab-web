@@ -8,13 +8,56 @@ PASS | id唯一 |
 PASS | 名称唯一 | 
 PASS | 主类合法唯一 | 
 PASS | 子类标签齐全 | 
+PASS | 五大类均有精细子类(>=8) | effects:10 components:10 tools:10 three:9 biz:9
+PASS | 每条子类合法唯一 | 
+PASS | 子类计数合计=effects大类 | 子类合计 500 / 大类 500
+PASS | 子类无空类 effects | 
+PASS | 子类计数合计=components大类 | 子类合计 500 / 大类 500
+PASS | 子类无空类 components | 
+PASS | 子类计数合计=tools大类 | 子类合计 500 / 大类 500
+PASS | 子类无空类 tools | 
+PASS | 子类计数合计=three大类 | 子类合计 500 / 大类 500
+PASS | 子类无空类 three | 
+PASS | 子类计数合计=biz大类 | 子类合计 500 / 大类 500
+PASS | 子类无空类 biz | 
+PASS | 每条有热度heat | 
+PASS | 同基础类型热度不全同分 | 
+PASS | 火爆排行Top50数量 | 
+PASS | 火爆排行Top50热度降序 | 
+PASS | 大类Top10 effects | 
+PASS | 大类Top10 components | 
+PASS | 大类Top10 tools | 
+PASS | 大类Top10 three | 
+PASS | 大类Top10 biz | 
+PASS | 分类列表默认最火在上 | 首卡 下划线生长动画 / 应为 下划线生长动画
+PASS | 子类筛选chips存在 | 
+PASS | 名称排序有效 | 
+PASS | 最新排序有效 | 
+PASS | 子类筛选只显示该子类 | 首个子类 入场动画 卡片 60
+PASS | 排行页Top50行 | 实际 50
+PASS | 排行奖台前三 | 
+PASS | 排行条目可达详情 | 
+PASS | 点击加权生效(+4/点) | 679 -> 687
+PASS | 点击数写入localStorage | 
+PASS | 2500条卡片预览签名唯一(重复率0) | 唯一签名 2500/2500
+PASS | 封面非通用星星占位 | 
+PASS | 预览含SVG真实渲染 | 
+PASS | 饼图预览含饼图绘制(path扇区) | 
+PASS | 雷达图预览含雷达多边形 | 
+PASS | 散点图预览含散点群 | 
+PASS | 动效封面直接播放动画 | 
+PASS | 组件封面显示真实控件(开关) | 
+PASS | 工具封面显示示例输出 | 
+PASS | 同基础类型(饼图)变体预览互不相同 | 
+PASS | 卡片封面懒渲染容器存在 | 实际 17
+PASS | 首页火爆排行区块 | 
 PASS | 来源与许可证齐全 | 
 PASS | 默认浅色 | 
 PASS | 首页统计含总数 | 
-PASS | 首页分页渲染<=80卡 | 实际 22
+PASS | 首页分页渲染<=80卡 | 实际 33
 PASS | 逐条完整性 2500/2500 | 
 PASS | 工具抽查30条有输出 | 实际 30/30
 PASS | 搜索框存在 | 
 PASS | JS运行时错误为0 | 
-items 2500/2500 in 51.3s
+items 2500/2500 in 85.7s
 no item fails
