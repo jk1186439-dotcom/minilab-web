@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
 <title>微效工坊 MiniLab</title>
-<meta name="description" content="集合高级UI、交互动效、3D视觉、实用工具与商业演示的体验平台，2512个条目全部可实际体验、调参、复制代码。">
+<meta name="description" content="集合高级UI、交互动效、3D视觉、实用工具与商业演示的体验平台，2600个条目全部可实际体验、调参、复制代码。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
@@ -1610,7 +1610,7 @@ STAGE["count-up"]=st=>{st.innerHTML='<div class="big-num" id="cu">0</div><p styl
 STAGE["skeleton"]=st=>{st.innerHTML='<div id="sk" style="width:min(340px,92%)"></div><button class="btn sm" id="skBtn">模拟加载</button>'+hint("骨架流光 → 内容淡入");
  const skel='<div style="display:flex;gap:12px;align-items:center"><div class="skb" style="width:52px;height:52px;border-radius:16px"></div><div style="flex:1"><div class="skb" style="height:15px;border-radius:7px;width:62%"></div><div class="skb" style="height:12px;border-radius:6px;width:88%;margin-top:9px"></div></div></div>'
  +'<div class="skb" style="height:96px;border-radius:16px;margin-top:14px"></div><style>.skb{background:linear-gradient(100deg,rgba(160,180,230,.22) 40%,rgba(255,255,255,.5) 50%,rgba(160,180,230,.22) 60%);background-size:220% 100%;animation:skmove 1.25s linear infinite}@keyframes skmove{from{background-position:130% 0}to{background-position:-90% 0}}</style>';
- const real='<div style="display:flex;gap:12px;align-items:center;animation:rise .5s both"><div style="width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:26px;background:linear-gradient(140deg,var(--acc),var(--acc2))">🧪</div><div><b>MiniLab 上线啦</b><p style="margin:3px 0 0;color:var(--sub);font-size:12.5px">2512 个条目全部可以真实体验</p></div></div><div class="glass" style="padding:16px;margin-top:14px;animation:rise .5s .1s both">内容加载完成 ✅ 这就是骨架屏的完整闭环。</div>';
+ const real='<div style="display:flex;gap:12px;align-items:center;animation:rise .5s both"><div style="width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:26px;background:linear-gradient(140deg,var(--acc),var(--acc2))">🧪</div><div><b>MiniLab 上线啦</b><p style="margin:3px 0 0;color:var(--sub);font-size:12.5px">2600 个条目全部可以真实体验</p></div></div><div class="glass" style="padding:16px;margin-top:14px;animation:rise .5s .1s both">内容加载完成 ✅ 这就是骨架屏的完整闭环。</div>';
  const run=()=>{$("#sk").innerHTML=skel;setTimeout(()=>{const el=$("#sk");if(el)el.innerHTML=real},1900/SPD())};
  run();$("#skBtn").onclick=run};
 STAGE["ring-progress"]=st=>{st.innerHTML='<div style="position:relative;width:150px;height:150px"><svg width="150" height="150" viewBox="0 0 150 150"><circle cx="75" cy="75" r="64" fill="none" stroke="rgba(160,180,230,.25)" stroke-width="13"/><circle id="ringC" cx="75" cy="75" r="64" fill="none" stroke="url(#rg)" stroke-width="13" stroke-linecap="round" stroke-dasharray="402" stroke-dashoffset="402" transform="rotate(-90 75 75)"/><defs><linearGradient id="rg"><stop offset="0" stop-color="#5ea8ff"/><stop offset="1" stop-color="#3ee6c4"/></linearGradient></defs></svg><div class="big-num" id="ringN" style="position:absolute;inset:0;display:grid;place-items:center;font-size:34px">0%</div></div><button class="btn sm" id="ringBtn">↻ 重新播放</button>';
