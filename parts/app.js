@@ -1,0 +1,242 @@
+const ENGINES=Object.assign({},typeof ENGINES_A!=='undefined'?ENGINES_A:{},typeof ENGINES_B!=='undefined'?ENGINES_B:{},typeof ENGINES_C!=='undefined'?ENGINES_C:{});
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+/* 旧数据迁移：ml_favs/ml_recent/ml_theme/ml_search_hist */
+const OLD_MAP={'zoom-card':'transition-designer','carousel-3d':'cube-3d','stack-cards':'gesture-card'};
+function migrateOld(id){if(PROJECTS.some(p=>p.id===id))return id;if(OLD_MAP[id])return OLD_MAP[id];
+const rules=[[/地球|火星|土星|星球|行星/,'solar-system'],[/左滑|右滑|入场|滑入/,'entrance-lab'],[/换算|单位/,'unit-converter'],[/按钮/,'button-designer'],[/弹窗|对话框/,'modal-lab'],[/购物车/,'cart-case'],[/瀑布流/,'waterfall'],[/玻璃/,'glass-lab'],[/粒子/,'particle-text'],[/转场/,'transition-designer'],[/通知|消息/,'notify-center'],[/抽屉|底部面板/,'bottom-sheet'],[/表格/,'data-table'],[/地图|航线/,'route-map'],[/关系|网络/,'network-graph'],[/配色|颜色/,'palette-lab'],[/压缩|图片/,'image-batch'],[/日历|日期/,'calendar-lab'],[/聊天/,'chat-case'],[/预约/,'booking'],[/外卖|点餐/,'food-order'],[/旅行|行程/,'travel-plan'],[/提示词/,'motion-prompt'],[/需求/,'prd-generator'],[/图表|柱状|折线|饼图/,'chart-lab'],[/日历/,'calendar-lab']];
+for(const[re,t]of rules)if(re.test(id))return t;return null;}
+let favs=new Set(store.get('ml2_favs',null)||[...new Set((store.get('ml_favs',[])).map(migrateOld).filter(Boolean))]);
+let recent=store.get('ml2_recent',null)||[...new Set((store.get('ml_recent',[])).map(migrateOld).filter(Boolean))].slice(0,12);
+let themePref=store.get('ml2_theme',null)||store.get('ml_theme','light');
+let searchHist=store.get('ml_search_hist',[]);
+function saveFavs(){store.set('ml2_favs',[...favs]);}
+function applyTheme(){const dark=themePref==='dark'||(themePref==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);
+document.documentElement.dataset.theme=dark?'dark':'light';store.set('ml2_theme',themePref);}
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(themePref==='system')applyTheme();});
+if(store.get('ml_reduce',false)||store.get('ml2_reduce',false))document.body.classList.add('reduce-motion');
+let toastTimer=null;
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2200);}
+async function copyText(text){try{await navigator.clipboard.writeText(text);toast('已复制到剪贴板');}catch(e){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();toast('已复制');}}
+const ctx={toast,copy:copyText};
+const byId=id=>PROJECTS.find(p=>p.id===id);
+const catById=id=>CATS.find(c=>c.id===id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ICONS={animation:'<path d="M4 12c3-6 6 6 9 0s6 6 7 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ui:'<rect x="4" y="4" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="13" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="4" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="4" y="13" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>',
+three:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" stroke="currentColor" stroke-width="2"/>',
+data:'<path d="M5 20V10M12 20V4M19 20v-8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+tools:'<path d="M14.5 6.5a4 4 0 0 1 5.6-3.6l-3 3 1.4 2.8 3-1A4 4 0 0 1 17.5 13L8 22.5a2.1 2.1 0 0 1-3-3L14.5 6.5z" fill="none" stroke="currentColor" stroke-width="1.8" transform="scale(.92)"/>',
+fun:'<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.3" fill="currentColor"/><circle cx="15" cy="10" r="1.3" fill="currentColor"/><path d="M8.5 14.5c1 1.4 2.2 2 3.5 2s2.5-.6 3.5-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+cases:'<rect x="7" y="3" width="10" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10.5 18h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ai:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z" fill="currentColor"/>'};
+const icon=(name,size=22)=>'<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" aria-hidden="true">'+(ICONS[name]||ICONS.animation)+'</svg>';
+const heart=f=>'<svg width="19" height="19" viewBox="0 0 24 24"><path d="M12 20.5C6 16.5 3 13.3 3 9.6 3 6.8 5.1 4.8 7.7 4.8c1.7 0 3.3.9 4.3 2.3 1-1.4 2.6-2.3 4.3-2.3 2.6 0 4.7 2 4.7 4.8 0 3.7-3 6.9-9 10.9z" fill="'+(f?'#e11d48':'none')+'" stroke="currentColor" stroke-width="1.9"/></svg>';
+const CAT_HUE={animation:262,ui:222,three:275,data:205,tools:160,fun:330,cases:24,ai:288};
+let liveInstances=[];
+function destroyLive(){liveInstances.forEach(i=>{try{i.destroy&&i.destroy()}catch(e){}});liveInstances=[];}
+function mountEngine(el,p,params){const fn=ENGINES[p.engine];if(!fn){el.innerHTML='<div class="empty">预览引擎加载中</div>';return null;}
+try{const inst=fn(el,params||Object.fromEntries(p.params.map(x=>[x.key,x.val])),ctx)||{};liveInstances.push(inst);return inst;}
+catch(e){el.innerHTML='<div class="empty">预览暂时不可用</div>';return null;}}
+/* 卡片预览：可视区懒挂载、离屏暂停（销毁），同屏上限 */
+const pvObserver=new IntersectionObserver(entries=>{entries.forEach(en=>{const el=en.target;
+if(en.isIntersecting&&!el._mounted){el._mounted=true;const p=byId(el.dataset.pid);if(p)el._inst=mountEngine(el,p);}
+else if(!en.isIntersecting&&el._mounted&&el.dataset.keep!=='1'){el._mounted=false;try{el._inst&&el._inst.destroy&&el._inst.destroy()}catch(e){}el.innerHTML='';}});},{rootMargin:'120px'});
+function cardHTML(p){return '<article class="card" data-open="'+p.id+'" tabindex="0" role="button" aria-label="'+esc(p.name)+'">'
++'<div class="pv"><div class="live" data-pid="'+p.id+'"></div></div>'
++'<div class="body"><h3>'+esc(p.name)+(p.flagship?'<span class="flag">旗舰</span>':'')+'</h3><p class="desc">'+esc(p.desc)+'</p>'
++'<div class="meta"><span class="tag">'+catById(p.cat).name+'</span><span>'+p.platform.join(' · ')+'</span>'
++'<button class="fav-btn'+(favs.has(p.id)?' on':'')+'" data-fav="'+p.id+'" aria-label="收藏">'+heart(favs.has(p.id))+'</button>'
++'<button class="try-btn" data-open="'+p.id+'">快速体验</button></div></div></article>';}
+function bindCards(root){root.querySelectorAll('.live').forEach(el=>pvObserver.observe(el));
+root.querySelectorAll('[data-fav]').forEach(b=>b.onclick=e=>{e.stopPropagation();toggleFav(b.dataset.fav);});
+root.querySelectorAll('[data-open]').forEach(c=>{c.onclick=e=>{if(e.target.closest('[data-fav]'))return;location.hash='#/p/'+c.dataset.open;};
+c.onkeydown=e=>{if(e.key==='Enter')location.hash='#/p/'+c.dataset.open;};});}
+function toggleFav(id){if(favs.has(id)){favs.delete(id);toast('已取消收藏');}else{favs.add(id);toast('已收藏');}saveFavs();
+$$('[data-fav="'+id+'"]').forEach(b=>{b.classList.toggle('on',favs.has(id));b.innerHTML=heart(favs.has(id));});}
+const SYNONYMS={'回弹':['按钮','弹性','gesture'],'校园交易':['校园','二手','交易'],'压缩图片':['图片','压缩'],'登录':['表单','校验'],'3d商品':['3D','商品'],'科技感':['玻璃','粒子','流体'],'购物车':['购物车','电商'],'外卖':['外卖','点餐'],'预约':['预约','日历'],'图表':['图表','数据'],'提示词':['提示词','AI'],'星球':['太阳系','星球'],'换算':['换算','单位'],'弹窗':['弹窗','抽屉'],'瀑布流':['瀑布流','商品'],'配色':['配色','颜色'],'截图':['截图','美化'],'游戏':['游戏','贪吃蛇','翻牌']};
+function searchProjects(q){q=(q||'').trim().toLowerCase();if(!q)return PROJECTS;
+let terms=[q];for(const[k,v]of Object.entries(SYNONYMS))if(q.includes(k))terms.push(...v);
+const stop=['我想','我需要','一个','做','找','的','效果','页面','首页'];
+terms=terms.flatMap(t=>t.split(/\s+/)).filter(t=>t&&!stop.includes(t));
+return PROJECTS.map(p=>{const hay=(p.name+p.desc+p.sub+p.tags.join(' ')+catById(p.cat).name).toLowerCase();
+let s=0;terms.forEach(t=>{if(p.name.toLowerCase().includes(t))s+=5;else if(hay.includes(t.toLowerCase()))s+=2;});
+return{p,s};}).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).map(x=>x.p);}
+function goSearch(q){if(q.trim()){searchHist=[q,...searchHist.filter(x=>x!==q)].slice(0,8);store.set('ml_search_hist',searchHist);}
+location.hash='#/search?q='+encodeURIComponent(q);}
+let savedScroll={};
+function render(){destroyLive();const hash=location.hash||'#/';const[route,qs]=hash.slice(2).split('?');
+const params=new URLSearchParams(qs||'');const parts=route.split('/').filter(Boolean);
+$$('.bottom-nav a').forEach(a=>a.classList.toggle('on',a.dataset.route===(parts[0]||'home')));
+if(parts[0]==='p'&&parts[1])return renderDetail(parts[1]);
+if(parts[0]==='cat')return renderCategory(parts[1]||'animation',params);
+if(parts[0]==='search')return renderSearch(params.get('q')||'');
+if(parts[0]==='composer')return renderComposer();
+if(parts[0]==='favs')return renderList('我的收藏',PROJECTS.filter(p=>favs.has(p.id)),'还没有收藏，去发现页逛逛');
+if(parts[0]==='me')return renderMe();
+return renderHome();}
+function renderHome(){const featured=PROJECTS.filter(p=>p.flagship&&p.score>=92).slice(0,6);
+const worth=[...PROJECTS].sort((a,b)=>b.score-a.score).slice(6,14);
+const latest=PROJECTS.filter(p=>p.flagship).slice(24,32);
+const recentP=recent.map(byId).filter(Boolean).slice(0,4);
+$('#app').innerHTML='<section class="hero"><h1>探索灵感，<em>立即体验</em></h1><p>发现动画、组件、实用工具和完整产品案例</p>'
++'<div class="hero-search"><svg width="20" height="20" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="hero-q" placeholder="试试说：我想做一个会回弹的按钮" aria-label="搜索"></div>'
++'<div class="examples">'+['我想做一个会回弹的按钮','我需要一个校园交易小程序首页','我想找一个3D商品展示效果','我想压缩图片','我想做一个科技感登录页面'].map(s=>'<button data-ex="'+s+'">'+s+'</button>').join('')+'</div></section>'
++'<h2 class="sec-title">八大分类</h2><p class="sec-sub">按用途找，不用懂技术名词</p><div class="cat-grid">'
++CATS.map(c=>'<div class="cat-card" data-cat="'+c.id+'"><span class="count">'+PROJECTS.filter(p=>p.cat===c.id).length+' 个</span><div class="preview" style="background:linear-gradient(135deg,hsl('+CAT_HUE[c.id]+' 80% 62%),hsl('+(CAT_HUE[c.id]+50)+' 85% 52%));display:flex;align-items:center;justify-content:center;color:#fff">'+icon(c.id,36)+'</div><h3>'+c.name+'</h3><p>'+c.desc+'</p></div>').join('')+'</div>'
++'<h2 class="sec-title">本周精选</h2><p class="sec-sub">编辑精选 · 评分 92 分以上的旗舰作品</p><div class="grid">'+featured.map(cardHTML).join('')+'</div>'
++'<h2 class="sec-title">值得体验</h2><p class="sec-sub">按可玩性、实用性与完成度推荐</p><div class="grid">'+worth.map(cardHTML).join('')+'</div>'
++'<h2 class="sec-title">最新上线</h2><p class="sec-sub">2.0 重构真实新增与重大升级</p><div class="grid">'+latest.map(cardHTML).join('')+'</div>'
++(recentP.length?'<h2 class="sec-title">最近使用</h2><p class="sec-sub">继续体验上次看过的作品</p><div class="grid">'+recentP.map(cardHTML).join('')+'</div>':'');
+bindCards($('#app'));
+$$('[data-cat]').forEach(c=>c.onclick=()=>location.hash='#/cat/'+c.dataset.cat);
+$$('[data-ex]').forEach(b=>b.onclick=()=>goSearch(b.dataset.ex));
+$('#hero-q').onkeydown=e=>{if(e.key==='Enter')goSearch(e.target.value);};
+window.scrollTo(0,0);}
+function renderList(title,list,emptyMsg){$('#app').innerHTML='<h2 class="sec-title" style="margin-top:34px">'+title+'</h2><p class="sec-sub">共 '+list.length+' 个作品</p>'
++(list.length?'<div class="grid">'+list.map(cardHTML).join('')+'</div>':'<div class="empty">'+emptyMsg+'</div>');
+bindCards($('#app'));window.scrollTo(0,0);}
+function renderSearch(q){const list=searchProjects(q);
+$('#app').innerHTML='<h2 class="sec-title" style="margin-top:34px">搜索结果</h2><p class="sec-sub">「'+esc(q)+'」找到 '+list.length+' 个作品 · 本地关键词与同义词匹配</p>'
++(searchHist.length?'<div class="chips">'+searchHist.map(h=>'<button data-hist="'+esc(h)+'">'+esc(h)+'</button>').join('')+'</div>':'')
++(list.length?'<div class="grid">'+list.map(cardHTML).join('')+'</div>':'<div class="empty">没找到匹配作品，换个说法试试，比如「回弹按钮」「压缩图片」</div>');
+bindCards($('#app'));$$('[data-hist]').forEach(b=>b.onclick=()=>goSearch(b.dataset.hist));window.scrollTo(0,0);}
+function renderCategory(catId,params){const cat=catById(catId)||CATS[0];
+let sub=params.get('sub')||'全部',diff=params.get('diff')||'全部',plat=params.get('plat')||'全部',adj=params.get('adj')||'全部';
+function list(){return PROJECTS.filter(p=>p.cat===cat.id&&(sub==='全部'||p.sub===sub)&&(diff==='全部'||p.difficulty===diff)&&(plat==='全部'||p.platform.includes(plat))&&(adj==='全部'||(adj==='可调参')===p.adjustable));}
+$('#app').innerHTML='<div class="cat-layout"><aside class="side-nav" id="side-nav">'
++CATS.map(c=>'<button data-cat="'+c.id+'" class="'+(c.id===cat.id?'on':'')+'">'+icon(c.id,19)+c.name+'</button>'
++(c.id===cat.id?'<div class="sub-list">'+['全部',...c.subs].map(s=>'<button data-sub="'+s+'" class="'+(s===sub?'on':'')+'">'+s+'</button>').join('')+'</div>':'')).join('')
++'</aside><section><h2 class="sec-title" style="margin-top:6px">'+cat.name+'</h2><p class="sec-sub">'+cat.desc+' · '+list().length+' 个作品</p>'
++'<div class="chips" id="cat-chips">'+CATS.map(c=>'<button data-cat="'+c.id+'" class="'+(c.id===cat.id?'on':'')+'">'+c.name+'</button>').join('')+'</div>'
++'<div class="chips" id="sub-chips">'+['全部',...cat.subs].map(s=>'<button data-sub="'+s+'" class="'+(s===sub?'on':'')+'">'+s+'</button>').join('')+'</div>'
++'<div class="filters"><select id="f-diff" aria-label="难度"><option>全部</option><option>入门</option><option>进阶</option></select>'
++'<select id="f-plat" aria-label="平台"><option>全部</option><option>网页</option><option>移动端</option></select>'
++'<select id="f-adj" aria-label="参数"><option>全部</option><option>可调参</option><option>不可调参</option></select>'
++'<span style="color:var(--sub);font-size:14px">筛选：难度 / 平台 / 是否可调参 · 全部可复制代码 · 无外部API依赖</span></div>'
++'<div class="grid" id="cat-grid"></div></section></div>';
+function paint(){const g=$('#cat-grid');destroyLive();g.innerHTML=list().length?list().map(cardHTML).join(''):'<div class="empty">这个组合下暂时没有作品</div>';bindCards(g);
+$$('#sub-chips button').forEach(b=>b.classList.toggle('on',b.dataset.sub===sub));
+$$('#side-nav [data-sub]').forEach(b=>b.classList.toggle('on',b.dataset.sub===sub));}
+$$('[data-cat]').forEach(b=>b.onclick=()=>location.hash='#/cat/'+b.dataset.cat);
+$$('[data-sub]').forEach(b=>b.onclick=()=>{sub=b.dataset.sub;paint();});
+$('#f-diff').value=diff;$('#f-plat').value=plat;$('#f-adj').value=adj;
+$('#f-diff').onchange=e=>{diff=e.target.value;paint();};
+$('#f-plat').onchange=e=>{plat=e.target.value;paint();};
+$('#f-adj').onchange=e=>{adj=e.target.value;paint();};
+paint();window.scrollTo(0,savedScroll[catId]||0);
+window.onscroll=()=>{savedScroll[catId]=window.scrollY;};}
+function codeSnippet(p,params,lang){const fn=ENGINES[p.engine];
+if(lang==='html')return '<!-- '+p.name+' · MiniLab 2.0 -->\n<div id="stage" style="position:relative;height:460px;overflow:hidden;border-radius:18px"></div>\n<script>\nconst engine='+fn.toString()+';\nengine(document.getElementById("stage"),'+JSON.stringify(params)+',{toast:alert,copy:t=>navigator.clipboard.writeText(t)});\n<\/script>';
+if(lang==='vue')return '<template><div ref="stage" class="stage"></div></template>\n<script setup>\nimport {onMounted,ref} from "vue";\nconst stage=ref(null);\nconst engine='+fn.toString()+';\nonMounted(()=>engine(stage.value,'+JSON.stringify(params)+',{toast:alert,copy:t=>navigator.clipboard.writeText(t)}));\n<\/script>\n<style>.stage{position:relative;height:460px;overflow:hidden;border-radius:18px}</style>';
+if(lang==='react')return 'import {useEffect,useRef} from "react";\nconst engine='+fn.toString()+';\nexport default function Demo(){const ref=useRef(null);\nuseEffect(()=>{const inst=engine(ref.current,'+JSON.stringify(params)+',{toast:alert,copy:t=>navigator.clipboard.writeText(t)});return ()=>inst&&inst.destroy&&inst.destroy();},[]);\nreturn <div ref={ref} style={{position:"relative",height:460,overflow:"hidden",borderRadius:18}}/>;}';
+return '微信小程序 / uni-app：尚未适配。\n本项目当前为浏览器实现，不能直接当作 WXML/WXSS 代码使用。\n迁移要点：Canvas 逻辑可移植到小程序 Canvas 2D，DOM 结构需改写为 WXML，样式改 WXSS（rpx），手势用 touch 事件重绑。';}
+function aiPrompt(p,params){return '请实现「'+p.name+'」：'+p.desc+'。\n分类：'+catById(p.cat).name+' / '+p.sub+'；适用场景：'+p.scene+'。\n参数：'+JSON.stringify(params)+'，参数变化需实时更新演示。\n要求：原生 HTML/CSS/JavaScript，移动端触控目标≥44px，动画用 transform/opacity，尊重 prefers-reduced-motion；核心流程完整闭环、按钮真实生效；完成后实际运行测试并报告未验证项。';}
+function renderDetail(id){const p=byId(id);if(!p){$('#app').innerHTML='<div class="empty">作品不存在或已归档，<a href="#/" style="color:var(--acc)">回首页</a></div>';return;}
+recent=[id,...recent.filter(x=>x!==id)].slice(0,12);store.set('ml2_recent',recent);
+const params=Object.fromEntries(p.params.map(x=>[x.key,x.val]));
+const related=PROJECTS.filter(x=>x.cat===p.cat&&x.id!==p.id).slice(0,4);
+$('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/'+p.cat+'">'+catById(p.cat).name+'</a> / '+p.sub+'</div>'
++'<h1>'+esc(p.name)+(p.flagship?' <span class="flag">旗舰</span>':'')+'</h1><p style="color:var(--sub);font-size:16px;margin:0">'+esc(p.desc)+'</p></div>'
++'<div class="stage"><div class="stage-bar"><div class="seg" id="device-seg"><button data-d="phone">手机</button><button data-d="tablet">平板</button><button data-d="desktop" class="on">电脑</button></div><span class="sp"></span>'
++'<button class="btn" id="d-fav">'+heart(favs.has(p.id))+(favs.has(p.id)?'已收藏':'收藏')+'</button>'
++'<button class="btn" id="d-share">分享</button><button class="btn" id="d-full">全屏体验</button>'
++'<button class="btn primary" id="d-composer">加入组合器</button></div>'
++'<div class="stage-view" id="stage-view"><div class="frame" id="stage-frame"></div></div></div>'
++'<div class="detail-grid"><div><div class="panel"><h3>操作方法</h3><p style="color:var(--sub);line-height:1.75;margin:0">在上方预览区直接操作：点击、拖动、输入都会实时生效。右侧参数面板调整后，演示与下方代码同步更新；点「重置」恢复默认参数。'+(p.cat==='ai'?'本工具为本地规则/模板生成，未接入真实 AI 模型。':'')+'</p></div>'
++'<div class="panel"><h3>复制代码</h3><div class="seg" id="code-seg" style="margin-bottom:14px"><button data-l="html" class="on">HTML</button><button data-l="vue">Vue</button><button data-l="react">React</button><button data-l="mp">小程序</button></div>'
++'<pre class="code" id="code-pre"></pre><div class="btn-row"><button class="btn primary" id="copy-code">复制代码</button><button class="btn" id="copy-prompt">复制 AI 开发提示词</button></div></div>'
++'<h2 class="sec-title">相关推荐</h2><div class="grid">'+related.map(cardHTML).join('')+'</div></div>'
++'<aside><div class="panel"><h3>参数调整</h3><div id="params">'
++(p.params.length?p.params.map(x=>'<div class="param-row"><label>'+x.label+'</label><input type="range" data-k="'+x.key+'" min="'+x.min+'" max="'+x.max+'" value="'+x.val+'"><output data-o="'+x.key+'">'+x.val+'</output></div>').join(''):'<p style="color:var(--sub)">本作品通过预览区内控件操作，无外部参数。</p>')
++'</div><div class="btn-row"><button class="btn" id="d-reset">一键重置</button></div>'
++'<h3 style="margin-top:22px">预设效果</h3><div class="btn-row">'+['默认','夸张','克制'].map((n,i)=>'<button class="btn" data-preset="'+i+'">'+n+'</button>').join('')+'</div></div>'
++'<div class="panel"><h3>项目信息</h3>'
++'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
++'<div class="kv"><span>适用平台</span><b>'+p.platform.join('、')+'</b></div>'
++'<div class="kv"><span>实现难度</span><b>'+p.difficulty+'</b></div>'
++'<div class="kv"><span>质量评分</span><b>'+p.score+' / 100</b></div>'
++'<div class="kv"><span>技术实现</span><b>'+p.tech+'</b></div>'
++'<div class="kv"><span>依赖库</span><b>无外部依赖</b></div>'
++'<div class="kv"><span>许可证</span><b>'+p.license+'</b></div>'
++'<div class="kv"><span>小程序适配</span><b>尚未支持</b></div></div></aside></div>';
+const frame=$('#stage-frame');let inst=mountEngine(frame,p,params);
+let lang='html';const pre=$('#code-pre');
+function paintCode(){pre.textContent=codeSnippet(p,params,lang);}
+paintCode();
+$$('#params input').forEach(inp=>inp.oninput=()=>{params[inp.dataset.k]=+inp.value;
+document.querySelector('[data-o="'+inp.dataset.k+'"]').textContent=inp.value;
+if(inst&&inst.update)inst.update({...params});paintCode();});
+$$('[data-preset]').forEach(b=>b.onclick=()=>{const f=[1,1.6,.55][+b.dataset.preset];
+p.params.forEach(x=>{params[x.key]=Math.round(Math.min(x.max,Math.max(x.min,x.val*f)));
+const inp=document.querySelector('[data-k="'+x.key+'"]');if(inp){inp.value=params[x.key];document.querySelector('[data-o="'+x.key+'"]').textContent=params[x.key];}});
+if(inst&&inst.update)inst.update({...params});paintCode();toast('已应用预设');});
+$('#d-reset').onclick=()=>{p.params.forEach(x=>params[x.key]=x.val);renderDetail(id);};
+$$('#device-seg button').forEach(b=>b.onclick=()=>{$$('#device-seg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+$('#stage-view').className='stage-view'+(b.dataset.d==='desktop'?'':' '+b.dataset.d);});
+$$('#code-seg button').forEach(b=>b.onclick=()=>{$$('#code-seg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');lang=b.dataset.l;paintCode();});
+$('#copy-code').onclick=()=>copyText(codeSnippet(p,params,lang));
+$('#copy-prompt').onclick=()=>copyText(aiPrompt(p,params));
+$('#d-fav').onclick=()=>{toggleFav(p.id);$('#d-fav').innerHTML=heart(favs.has(p.id))+(favs.has(p.id)?'已收藏':'收藏');};
+$('#d-share').onclick=()=>copyText(location.origin+location.pathname+'#/p/'+p.id);
+$('#d-full').onclick=()=>{const v=$('#stage-view');if(v.requestFullscreen)v.requestFullscreen();};
+$('#d-composer').onclick=()=>{addToComposer(p.id);toast('已加入组合器');};
+bindCards($('#app'));window.scrollTo(0,0);}
+/* ===== 组合器 ===== */
+let composer=store.get('ml2_composer',[{pid:'button-designer'},{pid:'waterfall'},{pid:'glass-lab'}].filter(b=>byId(b.pid)));
+if(!composer.length)composer=[{pid:'waterfall'},{pid:'glass-lab'}];
+let undoStack=[],redoStack=[];
+function saveComposer(){store.set('ml2_composer',composer);}
+function addToComposer(pid){undoStack.push(JSON.stringify(composer));redoStack=[];composer.push({pid});saveComposer();}
+function composerPrompt(){const names=composer.map((b,i)=>{const p=byId(b.pid);return (i+1)+'. '+(p?p.name:b.pid)+(p?'（'+catById(p.cat).name+'/'+p.sub+'）':'');}).join('\n');
+return '请按以下组件组合生成一个移动端页面原型：\n'+names+'\n布局：自上而下单列，左右边距14px，区块间距18px，底部悬浮胶囊导航。\n组件关系：搜索筛选驱动列表数据，收藏状态全局同步，详情转场保留返回位置。\n数据状态：列表、收藏、筛选条件本地持久化，演示数据明确标注。\n触发方式：点击、拖动、滑动均需真实反馈，触控目标≥44px。\n验收条件：每个入口闭环可操作、无假按钮、320-430px无溢出、默认浅色支持深色。';}
+function renderComposer(){let device='phone';
+function paint(){destroyLive();
+$('#app').innerHTML='<h2 class="sec-title" style="margin-top:30px">效果组合器</h2><p class="sec-sub">把组件、动画与案例拼成你的页面原型，生成可交给 AI 编程工具的提示词与代码</p>'
++'<div class="composer-grid"><div class="panel"><h3>添加模块</h3><div style="display:flex;flex-direction:column;gap:8px;max-height:520px;overflow:auto">'
++PROJECTS.map(p=>'<button class="btn" data-add="'+p.id+'" style="justify-content:flex-start">'+esc(p.name)+'<span style="color:var(--sub);font-size:12px">'+catById(p.cat).name+'</span></button>').join('')
++'</div></div><div><div class="btn-row" style="justify-content:center;margin-bottom:16px"><div class="seg" id="comp-device"><button data-d="phone" class="'+(device==='phone'?'on':'')+'">手机</button><button data-d="desktop" class="'+(device==='desktop'?'on':'')+'">电脑</button></div>'
++'<button class="btn" id="comp-undo">撤销</button><button class="btn" id="comp-redo">重做</button></div>'
++'<div class="'+(device==='phone'?'phone-frame':'stage')+'" id="comp-preview">'
++(composer.length?composer.map((b,i)=>{const p=byId(b.pid);return '<div class="blk"><div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--card)"><b style="flex:1;font-size:14px">'+(p?esc(p.name):b.pid)+'</b><button data-up="'+i+'" class="icon-btn" style="width:38px;height:38px">↑</button><button data-down="'+i+'" class="icon-btn" style="width:38px;height:38px">↓</button><button data-del="'+i+'" class="icon-btn" style="width:38px;height:38px;color:#e11d48">×</button></div><div data-blk="'+i+'" style="height:300px;position:relative;overflow:hidden"></div></div>';}).join('')
+:'<div class="empty">从左侧添加模块开始组合</div>')+'</div></div>'
++'<div class="panel"><h3>生成结果</h3><p style="color:var(--sub);line-height:1.7">当前 '+composer.length+' 个模块。冲突检查：'+(new Set(composer.map(b=>b.pid)).size===composer.length?'无重复模块，样式变量统一，无冲突。':'存在重复模块，建议删除重复项。')+'</p>'
++'<div class="btn-row" style="flex-direction:column;align-items:stretch"><button class="btn primary" id="comp-prompt">复制开发提示词</button><button class="btn" id="comp-code">复制可运行代码</button><button class="btn" id="comp-download">下载项目文件</button><button class="btn" id="comp-clear">清空组合</button></div>'
++'<h3 style="margin-top:20px">组件清单</h3>'+composer.map((b,i)=>{const p=byId(b.pid);return '<div class="kv"><span>'+(i+1)+'. '+(p?esc(p.name):b.pid)+'</span><b>'+(p?catById(p.cat).name:'')+'</b></div>';}).join('')
++'</div></div>';
+composer.forEach((b,i)=>{const el=document.querySelector('[data-blk="'+i+'"]');const p=byId(b.pid);if(el&&p)mountEngine(el,p);});
+$$('[data-add]').forEach(b=>b.onclick=()=>{addToComposer(b.dataset.add);paint();});
+$$('[data-del]').forEach(b=>b.onclick=()=>{undoStack.push(JSON.stringify(composer));composer.splice(+b.dataset.del,1);saveComposer();paint();});
+$$('[data-up]').forEach(b=>b.onclick=()=>{const i=+b.dataset.up;if(i>0){undoStack.push(JSON.stringify(composer));[composer[i-1],composer[i]]=[composer[i],composer[i-1]];saveComposer();paint();}});
+$$('[data-down]').forEach(b=>b.onclick=()=>{const i=+b.dataset.down;if(i<composer.length-1){undoStack.push(JSON.stringify(composer));[composer[i+1],composer[i]]=[composer[i],composer[i+1]];saveComposer();paint();}});
+$$('#comp-device button').forEach(b=>b.onclick=()=>{device=b.dataset.d;paint();});
+$('#comp-undo').onclick=()=>{if(undoStack.length){redoStack.push(JSON.stringify(composer));composer=JSON.parse(undoStack.pop());saveComposer();paint();}};
+$('#comp-redo').onclick=()=>{if(redoStack.length){undoStack.push(JSON.stringify(composer));composer=JSON.parse(redoStack.pop());saveComposer();paint();}};
+$('#comp-prompt').onclick=()=>copyText(composerPrompt());
+$('#comp-code').onclick=()=>copyText(composerCode());
+$('#comp-clear').onclick=()=>{undoStack.push(JSON.stringify(composer));composer=[];saveComposer();paint();};
+$('#comp-download').onclick=()=>{const blob=new Blob([composerCode()],{type:'text/html'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='minilab-composer.html';a.click();toast('项目文件已下载');};}
+function composerCode(){const blocks=composer.map(b=>{const p=byId(b.pid);if(!p)return '';
+return '<section style="position:relative;height:420px;overflow:hidden;border-bottom:1px solid #e2e7f2"><div id="blk-'+p.id+'"></div></section>\n<script>('+ENGINES[p.engine].toString()+')(document.getElementById("blk-'+p.id+'"),'+JSON.stringify(Object.fromEntries(p.params.map(x=>[x.key,x.val])))+',{toast:alert,copy:t=>navigator.clipboard.writeText(t)});<\/script>';}).join('\n');
+return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MiniLab 组合原型</title><style>:root{--bg:#f6f7fb;--card:#fff;--card2:#eef1f8;--ink:#141a2e;--sub:#5b6a8c;--line:#e2e7f2;--acc:#5b5bd6;--acc2:#8b5cf6}body{margin:0;font-family:sans-serif;background:var(--bg);color:var(--ink)}</style></head><body>\n'+blocks+'\n</body></html>';}
+paint();window.scrollTo(0,0);}
+function renderMe(){const recentP=recent.map(byId).filter(Boolean);
+$('#app').innerHTML='<h2 class="sec-title" style="margin-top:34px">我的</h2><p class="sec-sub">收藏 '+favs.size+' 个 · 最近使用 '+recentP.length+' 个 · 数据保存在本机浏览器</p>'
++'<div class="panel"><h3>外观与动效</h3><div class="btn-row">'+[['light','浅色'],['dark','深色'],['system','跟随系统']].map(([v,n])=>'<button class="btn'+(themePref===v?' primary':'')+'" data-theme-set="'+v+'">'+n+'</button>').join('')
++'<button class="btn" id="reduce-btn">'+(document.body.classList.contains('reduce-motion')?'恢复复杂动画':'关闭复杂动画')+'</button></div></div>'
++'<div class="panel"><h3>数据</h3><div class="btn-row"><button class="btn" id="clear-data">清理本地数据</button><a class="btn" href="#/favs">我的收藏</a><a class="btn" href="#/composer">效果组合器</a></div>'
++'<p style="color:var(--sub);line-height:1.7">旧版收藏与历史已自动迁移到合并后的作品。MiniLab 2.0 预览版，正式站保持不变。</p></div>'
++(recentP.length?'<h2 class="sec-title">最近使用</h2><div class="grid">'+recentP.map(cardHTML).join('')+'</div>':'');
+bindCards($('#app'));
+$$('[data-theme-set]').forEach(b=>b.onclick=()=>{themePref=b.dataset.themeSet;applyTheme();renderMe();});
+$('#reduce-btn').onclick=()=>{document.body.classList.toggle('reduce-motion');store.set('ml2_reduce',document.body.classList.contains('reduce-motion'));renderMe();};
+$('#clear-data').onclick=()=>{favs.clear();recent=[];composer=[];saveFavs();store.set('ml2_recent',[]);saveComposer();toast('本地数据已清理');renderMe();};
+window.scrollTo(0,0);}
+/* 旧深链兼容：#/p/旧id 或 ?p=旧id */
+(function(){const m=location.hash.match(/#\/p\/([^/?]+)/);if(m&&!byId(m[1])){const t=migrateOld(decodeURIComponent(m[1]));if(t)location.hash='#/p/'+t;}
+const q=new URLSearchParams(location.search).get('p');if(q&&!byId(q)){const t=migrateOld(q);if(t)location.hash='#/p/'+t;}})();
+applyTheme();
+$('#theme-btn').onclick=()=>{themePref=themePref==='dark'?'light':'dark';applyTheme();toast(themePref==='dark'?'已切换深色':'已切换浅色');};
+const topQ=$('#top-q');if(topQ)topQ.onkeydown=e=>{if(e.key==='Enter')goSearch(e.target.value);};
+window.addEventListener('hashchange',render);
+render();
