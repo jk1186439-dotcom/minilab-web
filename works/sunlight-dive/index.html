@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="拖着阳光下潜：拖动深度尺下潜到任意深度，立刻看到阳光还剩多少、压力有多大、谁住在这里，带走一张深度明信片。">
+<title>拖着阳光下潜 · MiniLab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23065a8a'/%3E%3Ccircle cx='50' cy='34' r='13' fill='%23ffd166'/%3E%3Cpath d='M14 62q12-9 24 0t24 0 24 0' stroke='white' stroke-width='7' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#12303f;background:linear-gradient(180deg,#e8f6fd 0,#f4fafc 340px,#eef5f7 100%);min-height:100dvh}
+.wrap{max-width:920px;margin:0 auto;padding:18px 16px calc(30px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.back{min-height:44px;display:inline-flex;align-items:center;padding:9px 15px;border-radius:999px;background:rgba(255,255,255,.72);border:1px solid rgba(6,90,138,.2);color:#065a8a;text-decoration:none;font-weight:700;font-size:14px;backdrop-filter:blur(10px)}
+h1{font-size:clamp(27px,6vw,42px);margin:16px 0 6px;letter-spacing:.5px}
+.promise{color:#4c6b7a;font-size:15.5px;line-height:1.65;margin:0 0 16px;max-width:640px}
+.promise b{color:#065a8a}
+.layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:760px){.layout{grid-template-columns:1fr}}
+.stage-card{border-radius:24px;overflow:hidden;border:1px solid rgba(6,90,138,.18);box-shadow:0 18px 44px rgba(6,60,90,.16);background:#06283d}
+.stage{position:relative;height:min(62dvh,560px);min-height:420px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;overflow:hidden}
+.stage:active{cursor:grabbing}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ruler{position:absolute;top:0;right:0;bottom:0;width:74px;background:linear-gradient(90deg,transparent,rgba(3,25,40,.34));pointer-events:none}
+.ruler .band{position:absolute;right:0;width:26px;border-left:1px solid rgba(255,255,255,.35)}
+.ruler .band span{position:absolute;right:30px;top:4px;font-size:10.5px;color:rgba(255,255,255,.85);white-space:nowrap;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+.ruler .tick{position:absolute;right:26px;width:9px;height:2px;background:rgba(255,255,255,.8)}
+.ruler .mark{position:absolute;right:0;transform:translateY(-50%);display:flex;align-items:center;gap:4px;pointer-events:auto;background:none;border:0;padding:10px 2px 10px 10px;cursor:pointer;font:inherit}
+.ruler .mark i{width:9px;height:9px;border-radius:50%;background:#ffd166;border:2px solid rgba(255,255,255,.9);flex:none;box-shadow:0 0 8px rgba(255,209,102,.8)}
+.ruler .mark em{font-style:normal;font-size:10.5px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.65);white-space:nowrap}
+.depth-pin{position:absolute;left:14px;top:14px;color:#fff;text-shadow:0 2px 14px rgba(0,20,35,.55);pointer-events:none}
+.depth-pin .d{font-size:clamp(38px,9vw,56px);font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
+.depth-pin .z{font-size:15px;font-weight:800;opacity:.95}
+.depth-pin .s{font-size:13.5px;opacity:.88;margin-top:2px}
+.drag-hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(255,255,255,.78);color:#065a8a;font-weight:800;font-size:13px;padding:8px 16px;border-radius:999px;backdrop-filter:blur(8px);pointer-events:none;white-space:nowrap;transition:opacity .4s}
+.blackout{position:absolute;inset:0;background:#000;display:flex;align-items:center;justify-content:center;text-align:center;padding:28px;color:#eaf6ff;font-size:clamp(17px,4.6vw,23px);font-weight:800;line-height:1.7;opacity:0;pointer-events:none;transition:opacity .9s}
+.blackout.show{opacity:1}
+.slider-row{display:flex;align-items:center;gap:10px;padding:8px 16px 12px;background:rgba(255,255,255,.92)}
+.slider-row label{font-size:13px;font-weight:800;color:#065a8a;white-space:nowrap}
+.slider-row input{flex:1;height:44px;accent-color:#0783b8;margin:0}
+.card{background:rgba(255,255,255,.8);border:1px solid rgba(6,90,138,.16);border-radius:22px;padding:16px;box-shadow:0 14px 36px rgba(6,60,90,.08);backdrop-filter:blur(14px);margin-bottom:14px}
+.card h2{font-size:16px;margin:0 0 4px}.hint{color:#5f7d8c;font-size:13px;margin:0 0 12px;line-height:1.6}
+.sun-big{font-size:15px;color:#4c6b7a}.sun-big b{display:block;font-size:clamp(36px,8vw,50px);color:#d97706;line-height:1.12;font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.stat{background:rgba(232,246,253,.75);border:1px solid rgba(6,90,138,.12);border-radius:16px;padding:11px 13px}
+.stat .k{font-size:12.5px;color:#5f7d8c;font-weight:700}
+.stat .v{font-size:19px;font-weight:900;margin-top:2px;font-variant-numeric:tabular-nums}
+.stat .u{font-size:12px;color:#5f7d8c;line-height:1.55;margin-top:2px}
+.landmark{margin-top:12px;background:linear-gradient(90deg,rgba(255,209,102,.28),rgba(255,209,102,.1));border:1px solid rgba(217,119,6,.25);border-radius:16px;padding:11px 13px;font-size:14px;line-height:1.65}
+.creatures{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.creatures span{background:rgba(6,90,138,.09);border:1px solid rgba(6,90,138,.16);color:#065a8a;font-weight:700;font-size:13.5px;padding:7px 12px;border-radius:999px}
+.zone-desc{font-size:14.5px;line-height:1.75;color:#2c4a59;margin:8px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:9px 14px;border-radius:999px;border:1.5px solid rgba(6,90,138,.25);background:rgba(255,255,255,.85);color:#065a8a;font-weight:800;font-size:13.5px;cursor:pointer;font:inherit;transition:transform .15s,background .15s}
+.chip:active{transform:scale(.96)}
+.chip[aria-pressed="true"]{background:#065a8a;color:#fff;border-color:#065a8a}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.btn{min-height:48px;padding:11px 18px;border-radius:999px;border:1px solid rgba(6,90,138,.25);background:rgba(255,255,255,.88);color:#065a8a;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none;font-size:14.5px;font:inherit}
+.btn.primary{background:linear-gradient(90deg,#0a7fb8,#065a8a);color:#fff;border:0;box-shadow:0 10px 24px rgba(6,90,138,.28)}
+.btn:active{transform:scale(.97)}
+.foot{color:#6d8a99;font-size:12.5px;line-height:1.75;margin-top:16px}
+.foot a{color:#065a8a}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,16px);background:rgba(10,40,58,.92);color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:.3s;z-index:9;max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="back" href="../../">← MiniLab 作品馆</a></div>
+  <h1>拖着阳光下潜</h1>
+  <p class="promise">在海水里<b>上下拖动</b>，从海面一路潜到 10,935 米的挑战者深渊：阳光还剩多少、压力有多大、谁住在这里，实时算给你看。停在喜欢的深度，<b>带走一张深度明信片</b>。</p>
+
+  <div class="layout">
+    <div class="stage-card">
+      <div class="stage" id="stage" role="application" aria-label="海水剖面，上下拖动改变深度">
+        <canvas id="sea"></canvas>
+        <div class="ruler" id="ruler"></div>
+        <div class="depth-pin">
+          <div class="d" id="pin-depth">200 米</div>
+          <div class="z" id="pin-zone">阳光层下界</div>
+          <div class="s" id="pin-sun">阳光还剩约 1%</div>
+        </div>
+        <div class="drag-hint" id="drag-hint">↕ 上下拖动下潜</div>
+        <div class="blackout" id="blackout"><div>从这里开始，阳光为 0。<br>你看到的光，都是生物自己发的。<div style="font-size:14px;font-weight:700;opacity:.75;margin-top:14px">继续往下拖 ↓</div></div></div>
+      </div>
+      <div class="slider-row">
+        <label for="depth-slider">深度</label>
+        <input type="range" id="depth-slider" min="0" max="1000" step="1" aria-label="深度（对数刻度）">
+      </div>
+    </div>
+
+    <div>
+      <section class="card" aria-live="polite">
+        <div class="sun-big">阳光还剩<b id="sun-val">约 1%</b><span style="font-size:12.5px">按清澈大洋典型衰减估算，每下潜约 30 米减半，非实测</span></div>
+        <div class="grid2">
+          <div class="stat"><div class="k">水压</div><div class="v" id="pressure-val">—</div><div class="u" id="pressure-note"></div></div>
+          <div class="stat"><div class="k">水温（大致）</div><div class="v" id="temp-val">—</div><div class="u" id="temp-note"></div></div>
+        </div>
+        <div class="landmark" id="landmark-note"></div>
+      </section>
+
+      <section class="card">
+        <h2 id="zone-name">阳光层</h2>
+        <p class="hint" id="zone-range"></p>
+        <p class="zone-desc" id="zone-desc"></p>
+        <div class="creatures" id="creatures"></div><p class="hint" style="margin:10px 0 0">本层代表住户，不随深度逐米变化。</p>
+      </section>
+
+      <section class="card">
+        <h2>直达著名深度</h2>
+        <p class="hint">点一下平滑潜过去；也可以自己拖，深度尺上的金点同样可点。</p>
+        <div class="chips" id="chips"></div>
+      </section>
+
+      <div class="row">
+        <button type="button" class="btn primary" id="export-btn">导出深度明信片 PNG</button>
+        <button type="button" class="btn" id="copy-btn">复制文字版</button>
+        <button type="button" class="btn" id="share-btn">复制分享链接</button>
+        <button type="button" class="btn" id="reset-btn">回到 200 米</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="foot">口径说明：分层采用 NOAA 常用划分（阳光层 0–200 米、暮光层 200–1,000 米、午夜层 1,000–4,000 米、深渊层 4,000–6,000 米、海沟层 6,000 米以下）；阳光百分比按清澈大洋典型衰减估算（约 200 米处剩 1%），近岸浑浊水体衰减更快，非实测；水压按每下潜约 10 米增加 1 个大气压近似，不含海面大气压；水温为开阔大洋大致区间，随海域季节变化；生物为该层常见类群示意。地标深度：休闲潜水上限 40 米、自由潜恒重纪录 136 米、水肺纪录 332 米（2014）、喙鲸最深记录约 2,992 米、海洋平均深度约 3,682 米（NOAA）、泰坦尼克号残骸约 3,800 米、最深沉船约 6,865 米、挑战者深渊约 10,935 米。画面为示意剖面，深度用对数刻度压缩。</p>
+  <p class="foot">喜欢光与颜色？试试 <a href="../sunset-scarf/">《把晚霞织成围巾》</a>。作品集在 GitHub：<a href="https://github.com/jk1186439-dotcom/minilab-web" target="_blank" rel="noopener">给 MiniLab 点个 Star</a>。</p>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+var MAXD=10935, STARTD=200;
+var ZONES=[
+ {id:"sun",name:"阳光层",en:"Epipelagic",min:0,max:200,desc:"整个海洋的厨房：几乎所有光合作用在这里发生，浮游植物养活了上面的一切。越往下，红色先消失，世界只剩蓝绿。",creatures:["浮游植物","海龟","金枪鱼","海豚","水母"],temp:[18,28],tempNote:"随纬度季节变化大，表层最暖"},
+ {id:"twilight",name:"暮光层",en:"Mesopelagic",min:200,max:1000,desc:"光弱到不够光合作用，却还看得见。许多动物白天躲在这里，夜里浮上水面吃饭——这是地球上每天最大规模的迁徙。",creatures:["灯笼鱼","斧头鱼","磷虾","栉水母","巨型乌贼"],temp:[4,20],tempNote:"温跃层在此，水温陡降"},
+ {id:"midnight",name:"午夜层",en:"Bathypelagic",min:1000,max:4000,desc:"阳光到此为止，剩下的光全是生物自己发的。食物靠上方飘落的「海洋雪」，日子过得很慢、很省。",creatures:["鮟鱇鱼","深海章鱼","管水母","吞噬鳗","海猪"],temp:[2,4],tempNote:"终年寒冷稳定"},
+ {id:"abyss",name:"深渊层",en:"Abyssopelagic",min:4000,max:6000,desc:"地球上最平坦的地方：深海平原铺着细软的沉积物，压力大到普通潜艇也要三思，生命却依然在爬行觅食。",creatures:["海参","三脚鱼","海百合","异足类","深海海星"],temp:[2,3],tempNote:"接近冰点"},
+ {id:"trench",name:"海沟层",en:"Hadalpelagic",min:6000,max:10935,desc:"只存在于海沟里，以冥王哈迪斯命名。压力超过 600 个大气压，狮子鱼和端足类却在这里安了家。",creatures:["狮子鱼","端足类","海参","多毛类","深海虾"],temp:[1,2.5],tempNote:"略高于冰点"}
+];
+var LANDMARKS=[
+ {d:40,name:"休闲潜水上限",note:"普通潜水员的训练上限"},
+ {d:136,name:"自由潜纪录",note:"一口气恒重下潜的世界纪录"},
+ {d:332,name:"水肺纪录",note:"2014 年的深潜纪录，下去 12 分钟、上来近 15 小时"},
+ {d:2992,name:"喙鲸最深记录",note:"哺乳动物潜得最深的一次记录"},
+ {d:3682,name:"海洋平均深度",note:"把整个海洋摊平，大约就这么深"},
+ {d:3800,name:"泰坦尼克号",note:"残骸自 1912 年起躺在这里"},
+ {d:6865,name:"最深沉船",note:"已知的最深沉船残骸"},
+ {d:10935,name:"挑战者深渊",note:"地球海洋的最深处"}
+];
+function clamp(v,a,b){return Math.min(b,Math.max(a,v))}
+function zoneOf(d){for(var i=0;i<ZONES.length;i++)if(d<ZONES[i].max||i===ZONES.length-1)return ZONES[i];return ZONES[ZONES.length-1]}
+function sunlight(d){return 100*Math.exp(-0.023*d)}
+function sunText(d){var s=sunlight(d);if(d<=0)return"约 100%（海面参考值）";if(s>=10)return"约 "+Math.round(s)+"%";if(s>=1)return"约 "+s.toFixed(1)+"%";if(s>=0.01)return"约 "+s.toFixed(2)+"%";return"≈ 0%"}
+function pressureAtm(d){return d/10}
+function tempOf(d){var z=zoneOf(d);if(z.id==="sun")return Math.round(28-(d/200)*10);if(z.id==="twilight")return Math.round(20-((d-200)/800)*16);if(z.id==="midnight")return Math.max(2,Math.round(4-((d-1000)/3000)*1.5));return z.id==="abyss"?2.5:1.8}
+function fmtD(d){return Math.round(d).toLocaleString("zh-CN")}
+function landmarkNote(d){
+  var passed=null,next=null;
+  LANDMARKS.forEach(function(l){if(l.d<=d)passed=l;else if(!next)next=l});
+  if(passed&&Math.abs(passed.d-d)<1)return "你正停在「"+passed.name+"」（"+fmtD(passed.d)+" 米）："+passed.note+"。";
+  if(passed&&next)return "已越过「"+passed.name+"」（"+fmtD(passed.d)+" 米），距「"+next.name+"」（"+fmtD(next.d)+" 米）还有 "+fmtD(next.d-d)+" 米。";
+  if(next)return "下方第一个地标是「"+next.name+"」（"+fmtD(next.d)+" 米），还有 "+fmtD(next.d-d)+" 米。";
+  return "你已抵达海洋最深处。";
+}
+/* 对数刻度：t∈[0,1] ↔ depth */
+function tOf(d){return Math.log(1+(Math.exp(5)-1)*clamp(d,0,MAXD)/MAXD)/5}
+function dOf(t){return MAXD*(Math.exp(5*clamp(t,0,1))-1)/(Math.exp(5)-1)}
+
+var state={depth:STARTD,blackoutArmed:true,dragged:false};
+var $=function(id){return document.getElementById(id)};
+var stage=$("stage"),canvas=$("sea"),ctx=canvas.getContext("2d");
+var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* 深度尺：层带 + 地标金点 */
+(function buildRuler(){
+  var r=$("ruler"),html="";
+  ZONES.forEach(function(z){
+    var top=tOf(z.min)*100,h=(tOf(Math.min(z.max,MAXD))-tOf(z.min))*100;
+    html+='<div class="band" style="top:'+top+'%;height:'+h+'%"><span>'+z.name+'</span></div>';
+  });
+  [0,100,500,1000,2000,4000,6000,8000,10000].forEach(function(d){
+    html+='<div class="tick" style="top:'+(tOf(d)*100)+'%"></div>';
+  });
+  LANDMARKS.forEach(function(l){
+    var show=[40,332,3800,10935].indexOf(l.d)>=0;
+    html+='<button type="button" class="mark" data-d="'+l.d+'" style="top:'+(tOf(l.d)*100)+'%" aria-label="潜到'+l.name+' '+l.d+' 米">'+(show?'<em>'+l.name+'</em>':'')+'<i></i></button>';
+  });
+  r.innerHTML=html;
+  r.querySelectorAll(".mark").forEach(function(b){
+    b.addEventListener("pointerdown",function(e){e.stopPropagation()});
+    b.addEventListener("click",function(){animateTo(+b.dataset.d)});
+  });
+})();
+/* 直达 chips */
+(function buildChips(){
+  var c=$("chips");
+  c.innerHTML=LANDMARKS.map(function(l){return '<button type="button" class="chip" data-d="'+l.d+'" aria-pressed="false">'+l.name+' '+fmtD(l.d)+'m</button>'}).join("");
+  c.querySelectorAll(".chip").forEach(function(b){b.addEventListener("click",function(){animateTo(+b.dataset.d)})});
+})();
+
+/* 海洋雪粒子 */
+var snow=[];
+for(var i=0;i<90;i++)snow.push({x:Math.random(),y:Math.random(),r:.6+Math.random()*1.9,s:.008+Math.random()*.03,ph:Math.random()*6.28});
+var glow=[];
+for(var j=0;j<46;j++)glow.push({x:Math.random(),y:Math.random(),r:1+Math.random()*2.4,ph:Math.random()*6.28,sp:.6+Math.random()*1.6});
+
+function waterColor(d){
+  /* 深度→水色（视觉曲线，比阳光百分比衰减慢，暮光层仍留一丝蓝） */
+  var stops=[[0,[64,178,226]],[60,[28,128,190]],[200,[14,84,140]],[500,[8,52,96]],[1000,[4,28,58]],[2500,[2,14,34]],[6000,[1,7,20]],[10935,[0,3,10]]];
+  for(var i=1;i<stops.length;i++){
+    if(d<=stops[i][0]){var a=stops[i-1],b=stops[i],k=(d-a[0])/(b[0]-a[0]);
+      return [0,1,2].map(function(c){return Math.round(a[1][c]+(b[1][c]-a[1][c])*k)});}
+  }
+  return stops[stops.length-1][1];
+}
+function draw(now){
+  var w=stage.clientWidth,h=stage.clientHeight;
+  if(!w||!h)return;
+  var dpr=Math.min(2,window.devicePixelRatio||1);
+  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  var d=state.depth,top=waterColor(Math.max(0,d-140)),mid=waterColor(d),bot=waterColor(Math.min(MAXD,d+900));
+  var g=ctx.createLinearGradient(0,0,0,h);
+  g.addColorStop(0,"rgb("+top.join(",")+")");g.addColorStop(.55,"rgb("+mid.join(",")+")");g.addColorStop(1,"rgb("+bot.join(",")+")");
+  ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  /* 阳光光柱（浅海） */
+  var sun=sunlight(d)/100;
+  if(sun>0.004){
+    ctx.save();ctx.globalCompositeOperation="lighter";
+    for(var i=0;i<5;i++){
+      var x=w*(0.14+i*0.18)+Math.sin(now/2600+i*1.7)*14;
+      var lg=ctx.createLinearGradient(x,0,x+70,h);
+      lg.addColorStop(0,"rgba(255,236,170,"+(0.34*sun)+")");lg.addColorStop(1,"rgba(255,236,170,0)");
+      ctx.fillStyle=lg;ctx.beginPath();
+      ctx.moveTo(x-16,0);ctx.lineTo(x+16,0);ctx.lineTo(x+96,h);ctx.lineTo(x-40,h);ctx.closePath();ctx.fill();
+    }
+    ctx.restore();
+  }
+  /* 海洋雪 */
+  var snowAlpha=clamp(0.25+d/9000,0.25,0.85);
+  ctx.fillStyle="rgba(255,255,255,"+snowAlpha+")";
+  snow.forEach(function(p){
+    var y=((p.y+now/1000*p.s)%1)*h,x=p.x*w+Math.sin(now/1800+p.ph)*8;
+    ctx.globalAlpha=.35+.65*Math.abs(Math.sin(p.ph+now/2400));
+    ctx.beginPath();ctx.arc(x,y,p.r,0,6.29);ctx.fill();
+  });
+  ctx.globalAlpha=1;
+  /* 生物发光（1000 米以下渐显） */
+  var glowK=clamp((d-800)/700,0,1);
+  if(glowK>0){
+    glow.forEach(function(p){
+      var tw=.35+.65*Math.abs(Math.sin(now/900*p.sp+p.ph));
+      var x=p.x*w,y=p.y*h;
+      var rg=ctx.createRadialGradient(x,y,0,x,y,p.r*7);
+      rg.addColorStop(0,"rgba(140,240,255,"+(0.75*glowK*tw)+")");rg.addColorStop(1,"rgba(140,240,255,0)");
+      ctx.fillStyle=rg;ctx.beginPath();ctx.arc(x,y,p.r*7,0,6.29);ctx.fill();
+      ctx.fillStyle="rgba(220,252,255,"+(0.95*glowK*tw)+")";
+      ctx.beginPath();ctx.arc(x,y,p.r*.8,0,6.29);ctx.fill();
+    });
+  }
+  /* 当前深度线 */
+  ctx.strokeStyle="rgba(255,209,102,.85)";ctx.lineWidth=2;ctx.setLineDash([7,6]);
+  ctx.beginPath();ctx.moveTo(0,h/2);ctx.lineTo(w-30,h/2);ctx.stroke();ctx.setLineDash([]);
+}
+var rafId=null;
+function loop(now){draw(now||0);if(!reduced&&!document.hidden)rafId=requestAnimationFrame(loop);else rafId=null}
+function kick(){if(rafId===null)rafId=requestAnimationFrame(loop)}
+document.addEventListener("visibilitychange",function(){if(!document.hidden)kick()});
+
+var toastTimer=null;
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show")},2400)}
+
+function render(){
+  var d=state.depth,z=zoneOf(d);
+  $("pin-depth").textContent=fmtD(d)+" 米";
+  $("pin-zone").textContent=z.name+" · "+z.en;
+  $("pin-sun").textContent="阳光还剩 "+sunText(d);
+  $("sun-val").textContent=sunText(d);
+  var atm=pressureAtm(d);
+  $("pressure-val").textContent="约 "+fmtD(atm)+" 个大气压";
+  $("pressure-note").textContent="相当于每平方厘米压着约 "+fmtD(atm)+" 公斤"+(d>=3800?"，一块手掌大小要扛约 "+fmtD(atm*80/1000)+" 吨":"");
+  $("temp-val").textContent="约 "+tempOf(d)+" °C";
+  $("temp-note").textContent=z.tempNote;
+  $("landmark-note").textContent=landmarkNote(d);
+  $("zone-name").textContent=z.name+" · "+z.en;
+  $("zone-range").textContent=fmtD(z.min)+"–"+fmtD(z.max)+" 米";
+  $("zone-desc").textContent=z.desc;
+  $("creatures").innerHTML=z.creatures.map(function(c){return "<span>"+c+"</span>"}).join("");
+  $("depth-slider").value=Math.round(tOf(d)*1000);
+  document.querySelectorAll("#chips .chip").forEach(function(b){b.setAttribute("aria-pressed",Math.abs(+b.dataset.d-d)<1?"true":"false")});
+  /* 光熄灭瞬间 */
+  if(d>=1000&&state.blackoutArmed){
+    state.blackoutArmed=false;state.blackoutAt=d;
+    $("blackout").classList.add("show");
+  }
+  if(state.blackoutAt!=null&&Math.abs(d-state.blackoutAt)>60){
+    state.blackoutAt=null;$("blackout").classList.remove("show");
+  }
+  if(d<900)state.blackoutArmed=true;
+  kick();
+}
+function setDepth(d,fromDrag){
+  state.depth=clamp(d,0,MAXD);
+  if(fromDrag&&!state.dragged){state.dragged=true;$("drag-hint").style.opacity="0"}
+  render();
+}
+/* 平滑潜行 */
+var animId=null;
+function animateTo(target){
+  if(reduced){setDepth(target);return}
+  cancelAnimationFrame(animId);
+  var from=tOf(state.depth),to=tOf(target),t0=performance.now(),dur=900+Math.abs(to-from)*1600;
+  (function step(now){
+    var k=clamp((now-t0)/dur,0,1),e=1-Math.pow(1-k,3);
+    setDepth(dOf(from+(to-from)*e));
+    if(k<1)animId=requestAnimationFrame(step);
+  })(t0);
+}
+/* 拖动下潜 */
+var drag=null;
+stage.addEventListener("pointerdown",function(e){
+  drag={y:e.clientY,t:tOf(state.depth),id:e.pointerId};
+  stage.setPointerCapture(e.pointerId);
+  cancelAnimationFrame(animId);
+});
+stage.addEventListener("pointermove",function(e){
+  if(!drag||e.pointerId!==drag.id)return;
+  var dy=e.clientY-drag.y;
+  setDepth(dOf(drag.t+dy/Math.max(320,stage.clientHeight*1.15)),true);
+});
+["pointerup","pointercancel"].forEach(function(ev){stage.addEventListener(ev,function(){drag=null})});
+stage.addEventListener("wheel",function(e){e.preventDefault();cancelAnimationFrame(animId);setDepth(dOf(tOf(state.depth)+e.deltaY*0.00045),true)},{passive:false});
+$("depth-slider").addEventListener("input",function(e){cancelAnimationFrame(animId);setDepth(dOf(+e.target.value/1000),true)});
+$("reset-btn").addEventListener("click",function(){animateTo(STARTD);toast("已回到 200 米，阳光层下界")});
+
+/* 带走结果 */
+function diveSentence(d){
+  if(d<40)return "还在阳光里，鱼群和海龟陪着你。";
+  if(d<200)return "红色已经消失，世界只剩下蓝绿。";
+  if(d<1000)return "光弱到不够光合作用，动物们夜里才浮上去吃饭。";
+  if(d<4000)return "阳光早已为 0，这里的光都是生物自己发的。";
+  if(d<6000)return "地球上最平坦的地方，压力大得惊人，生命还在爬。";
+  if(d<10935)return "只存在于海沟的深度，狮子鱼在这里安了家。";
+  return "你抵达了地球海洋的最深处。";
+}
+function postcardLines(){
+  var d=state.depth,z=zoneOf(d);
+  return {d:d,z:z,sun:sunText(d),atm:pressureAtm(d),temp:tempOf(d),note:landmarkNote(d),sentence:diveSentence(d)};
+}
+function copyText(txt,okMsg){
+  function done(){toast(okMsg)}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,function(){fallback()})}
+  else fallback();
+  function fallback(){
+    var ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";
+    document.body.appendChild(ta);ta.select();
+    try{document.execCommand("copy");done()}catch(e){toast("复制失败，请长按手动复制")}
+    ta.remove();
+  }
+}
+$("copy-btn").addEventListener("click",function(){
+  var p=postcardLines();
+  copyText("《拖着阳光下潜》深度明信片\n我停在 "+fmtD(p.d)+" 米 · "+p.z.name+"（"+p.z.en+"）\n"+p.sentence+"\n阳光还剩 "+p.sun+"，水压约 "+fmtD(p.atm)+" 个大气压，水温约 "+p.temp+" °C\n"+p.note+"\n这一层住着："+p.z.creatures.join("、"),"文字版已复制");
+});
+$("share-btn").addEventListener("click",function(){
+  var url=location.origin+location.pathname+"?d="+Math.round(state.depth);
+  copyText(url,"分享链接已复制，打开直达这个深度");
+});
+$("export-btn").addEventListener("click",function(){
+  var p=postcardLines(),W=1080,H=1350;
+  var c=document.createElement("canvas");c.width=W;c.height=H;
+  var x=c.getContext("2d");
+  var top=waterColor(Math.max(0,p.d-300)),bot=waterColor(Math.min(MAXD,p.d+1400));
+  var g=x.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,"rgb("+top.join(",")+")");g.addColorStop(1,"rgb("+bot.join(",")+")");
+  x.fillStyle=g;x.fillRect(0,0,W,H);
+  var sun=sunlight(p.d)/100;
+  if(sun>0.004){x.save();x.globalCompositeOperation="lighter";
+    for(var i=0;i<5;i++){var bx=W*(0.14+i*0.18);
+      var lg=x.createLinearGradient(bx,0,bx+160,H);
+      lg.addColorStop(0,"rgba(255,236,170,"+(0.4*sun)+")");lg.addColorStop(1,"rgba(255,236,170,0)");
+      x.fillStyle=lg;x.beginPath();x.moveTo(bx-40,0);x.lineTo(bx+40,0);x.lineTo(bx+240,H);x.lineTo(bx-120,H);x.closePath();x.fill();}
+    x.restore();}
+  var seed=7;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
+  for(var s=0;s<160;s++){x.fillStyle="rgba(255,255,255,"+(0.25+rnd()*0.6)+")";
+    x.beginPath();x.arc(rnd()*W,rnd()*H,1+rnd()*3,0,6.29);x.fill();}
+  if(p.d>800){for(var q=0;q<40;q++){var gx=rnd()*W,gy=rnd()*H;
+    var rg=x.createRadialGradient(gx,gy,0,gx,gy,26);
+    rg.addColorStop(0,"rgba(140,240,255,.8)");rg.addColorStop(1,"rgba(140,240,255,0)");
+    x.fillStyle=rg;x.beginPath();x.arc(gx,gy,26,0,6.29);x.fill();}}
+  x.fillStyle="rgba(255,255,255,.94)";x.textAlign="left";
+  x.font="800 44px sans-serif";x.fillText("拖着阳光下潜",72,110);
+  x.font="700 30px sans-serif";x.globalAlpha=.85;x.fillText("MiniLab 深度明信片",72,158);x.globalAlpha=1;
+  x.font="900 150px sans-serif";x.fillText(fmtD(p.d)+" 米",66,360);
+  x.font="800 52px sans-serif";x.fillText(p.z.name+" · "+p.z.en,72,442);
+  x.font="700 40px sans-serif";
+  x.fillText("阳光还剩 "+p.sun,72,560);
+  x.fillText("水压约 "+fmtD(p.atm)+" 个大气压",72,632);
+  x.fillText("水温约 "+p.temp+" °C",72,704);
+  x.font="600 34px sans-serif";x.globalAlpha=.92;
+  wrapText(x,p.sentence,72,790,W-144,50);
+  x.globalAlpha=.85;wrapText(x,p.note,72,900,W-144,50);x.globalAlpha=.92;
+  x.fillText("这一层住着："+p.z.creatures.join("、"),72,1010);
+  x.globalAlpha=.75;x.font="600 28px sans-serif";
+  x.fillText("阳光与水压为估算 · jk1186439-dotcom.github.io/minilab-web",72,H-64);
+  x.globalAlpha=1;
+  function wrapText(ctx2,text,px,py,maxW,lh){
+    var line="",yy=py;
+    for(var i=0;i<text.length;i++){var test=line+text[i];
+      if(ctx2.measureText(test).width>maxW&&line){ctx2.fillText(line,px,yy);line=text[i];yy+=lh}
+      else line=test;}
+    if(line)ctx2.fillText(line,px,yy);
+  }
+  c.toBlob(function(blob){
+    if(!blob){toast("导出失败，请重试");return}
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download="sunlight-dive-"+Math.round(p.d)+"m.png";
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+    toast("明信片已导出");
+  },"image/png");
+});
+
+/* 分享链接恢复 ?d=深度 */
+(function init(){
+  var m=/[?&]d=([0-9]+(?:\.[0-9]+)?)/.exec(location.search);
+  var shared=false;
+  if(m){var d=clamp(parseFloat(m[1]),0,MAXD);if(isFinite(d)){state.depth=d;shared=true}}
+  render();kick();
+  if(shared)setTimeout(function(){toast("有人从 "+fmtD(state.depth)+" 米给你寄了张明信片，往下拖继续下潜")},450);
+})();
+window.addEventListener("resize",kick);
+</script>
+</body>
+</html>

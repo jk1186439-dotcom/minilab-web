@@ -4,11 +4,11 @@ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const data=JSON.parse(fs.readFileSync(path.join(root,'parts/data.json'),'utf8'));
 let pass=0,fail=0;const t=(name,ok)=>{ok?pass++:fail++;console.log((ok?'PASS ':'FAIL ')+name);};
 // 数据完整性
-t('66个项目',data.projects.length===66);
-t('34旗舰',data.projects.filter(p=>p.flagship).length===34);
+t('67个项目',data.projects.length===67);
+t('35旗舰',data.projects.filter(p=>p.flagship).length===35);
 t('八大分类齐全',data.cats.every(c=>data.projects.filter(p=>p.cat===c.id).length>=8));
-t('ID唯一',new Set(data.projects.map(p=>p.id)).size===66);
-t('名称唯一',new Set(data.projects.map(p=>p.name)).size===66);
+t('ID唯一',new Set(data.projects.map(p=>p.id)).size===67);
+t('名称唯一',new Set(data.projects.map(p=>p.name)).size===67);
 t('每项目一个主分类+二级合法',data.projects.every(p=>{const c=data.cats.find(x=>x.id===p.cat);return c&&c.subs.includes(p.sub);}));
 t('评分83-100',data.projects.every(p=>p.score>=80&&p.score<=100));
 t('精选门槛>=90存在',data.projects.some(p=>p.score>=90));

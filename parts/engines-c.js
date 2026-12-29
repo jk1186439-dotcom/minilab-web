@@ -513,5 +513,94 @@ q('copy').onclick=function(){
   ctx.copy(lines.join('\n'))};
 render();
 return{update:function(np){if(np&&np.serve){var v=Math.max(660,Math.min(1290,Math.round(np.serve/5)*5));if(v!==state.serve){state.serve=v;render()}}},destroy:function(){}};
+},
+'sunlight-dive':function(el,p,ctx){
+p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+var MAXD=10935;
+var ZONES=[
+{name:"阳光层",en:"Epipelagic",min:0,max:200,desc:"整个海洋的厨房，几乎所有光合作用在这里。",creatures:"浮游植物、海龟、金枪鱼、海豚"},
+{name:"暮光层",en:"Mesopelagic",min:200,max:1000,desc:"光弱到不够光合作用，动物夜里浮上水面吃饭。",creatures:"灯笼鱼、斧头鱼、磷虾、栉水母"},
+{name:"午夜层",en:"Bathypelagic",min:1000,max:4000,desc:"阳光到此为止，剩下的光都是生物自己发的。",creatures:"鮟鱇鱼、深海章鱼、管水母、吞噬鳗"},
+{name:"深渊层",en:"Abyssopelagic",min:4000,max:6000,desc:"地球上最平坦的深海平原，生命仍在爬行觅食。",creatures:"海参、三脚鱼、海百合、深海海星"},
+{name:"海沟层",en:"Hadalpelagic",min:6000,max:10935,desc:"只存在于海沟，压力超过 600 个大气压。",creatures:"狮子鱼、端足类、海参、深海虾"}];
+var LANDMARKS=[{d:40,name:"休闲潜水上限"},{d:136,name:"自由潜纪录"},{d:332,name:"水肺纪录"},{d:3800,name:"泰坦尼克号"},{d:10935,name:"挑战者深渊"}];
+var state={depth:Math.max(0,Math.min(MAXD,Math.round(p.depth||200)))};
+function clamp(v,a,b){return Math.min(b,Math.max(a,v))}
+function zoneOf(d){for(var i=0;i<ZONES.length;i++)if(d<ZONES[i].max||i===ZONES.length-1)return ZONES[i];return ZONES[4]}
+function sunText(d){var s=100*Math.exp(-0.023*d);if(d<=0)return"约 100%";if(s>=10)return"约 "+Math.round(s)+"%";if(s>=1)return"约 "+s.toFixed(1)+"%";if(s>=0.01)return"约 "+s.toFixed(2)+"%";return"≈ 0%"}
+function fmtD(d){return Math.round(d).toLocaleString("zh-CN")}
+function tOf(d){return Math.log(1+(Math.exp(5)-1)*clamp(d,0,MAXD)/MAXD)/5}
+function dOf(t){return MAXD*(Math.exp(5*clamp(t,0,1))-1)/(Math.exp(5)-1)}
+function waterColor(d){
+  var stops=[[0,[64,178,226]],[200,[14,84,140]],[1000,[4,28,58]],[6000,[1,7,20]],[10935,[0,3,10]]];
+  for(var i=1;i<stops.length;i++)if(d<=stops[i][0]){var a=stops[i-1],b=stops[i],k=(d-a[0])/(b[0]-a[0]);
+    return [0,1,2].map(function(c){return Math.round(a[1][c]+(b[1][c]-a[1][c])*k)});}
+  return stops[stops.length-1][1];
 }
+if(!document.getElementById('sd-style')){var st=document.createElement('style');st.id='sd-style';st.textContent=[
+'.sd-root{height:100%;overflow:auto;padding:14px;background:linear-gradient(180deg,rgba(10,127,184,.1),transparent 260px);color:var(--ink,#12303f)}',
+'.sd-wrap{max-width:680px;margin:0 auto}',
+'.sd-head b{font-size:19px}.sd-head span{display:block;color:var(--sub,#5f7d8c);font-size:13.5px;margin-top:4px;line-height:1.6}',
+'.sd-stage{position:relative;height:340px;border-radius:20px;overflow:hidden;margin:12px 0;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;border:1px solid rgba(6,90,138,.2)}',
+'.sd-pin{position:absolute;left:16px;top:14px;color:#fff;text-shadow:0 2px 14px rgba(0,20,35,.55);pointer-events:none}',
+'.sd-pin b{display:block;font-size:44px;line-height:1.1;font-variant-numeric:tabular-nums}',
+'.sd-pin span{font-size:14px;font-weight:700}',
+'.sd-hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(255,255,255,.8);color:#065a8a;font-weight:800;font-size:12.5px;padding:7px 14px;border-radius:999px;pointer-events:none;white-space:nowrap}',
+'.sd-card{background:var(--card,#fff);border:1px solid var(--line,#dbe9f0);border-radius:18px;padding:14px;margin:12px 0;box-shadow:0 8px 24px rgba(6,60,90,.07)}',
+'.sd-big{font-size:15px;color:var(--sub,#5f7d8c)}.sd-big b{display:block;font-size:40px;color:#d97706;line-height:1.15;font-variant-numeric:tabular-nums}',
+'.sd-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}',
+'.sd-stat{background:rgba(10,127,184,.08);border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.6}',
+'.sd-stat b{display:block;font-size:17px}',
+'.sd-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}',
+'.sd-chip{min-height:44px;padding:9px 14px;border-radius:999px;border:1.5px solid rgba(6,90,138,.3);background:var(--card,#fff);color:#065a8a;font-weight:800;font-size:13.5px;cursor:pointer;font:inherit}',
+'.sd-chip[aria-pressed="true"]{background:#065a8a;color:#fff}',
+'.sd-btn{min-height:46px;padding:10px 17px;border-radius:999px;border:1px solid var(--line,#dbe9f0);background:var(--card,#fff);color:inherit;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none;font-size:14px}',
+'.sd-btn.primary{background:linear-gradient(90deg,#0a7fb8,#065a8a);color:#fff;border:0}',
+'.sd-row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}',
+'.sd-slider{width:100%;height:46px;accent-color:#0783b8}'
+].join('');document.head.appendChild(st)}
+el.innerHTML='<div class="sd-root"><div class="sd-wrap">'
++'<div class="sd-head"><b>拖着阳光下潜</b><span>在海水里上下拖动，从海面潜到 10,935 米挑战者深渊：阳光、水压与住户实时算给你看。阳光与水压为估算。</span></div>'
++'<div class="sd-stage" data-sd="stage"><div class="sd-pin"><b data-sd="depth">200 米</b><span data-sd="zone"></span></div><div class="sd-hint">↕ 上下拖动下潜</div></div>'
++'<input type="range" class="sd-slider" data-sd="slider" min="0" max="1000" step="1" aria-label="深度（对数刻度）">'
++'<div class="sd-card"><div class="sd-big">阳光还剩<b data-sd="sun"></b></div>'
++'<div class="sd-grid"><div class="sd-stat">水压<b data-sd="pressure"></b><span data-sd="pressure-note"></span></div>'
++'<div class="sd-stat">这一层<b data-sd="zone2"></b><span data-sd="desc"></span></div></div>'
++'<div style="margin-top:10px;font-size:14px;line-height:1.7">住户：<span data-sd="creatures"></span></div>'
++'<div class="sd-chips" data-sd="chips"></div></div>'
++'<div class="sd-row"><button type="button" class="sd-btn primary" data-sd="copy">复制深度明信片文字版</button>'
++'<a class="sd-btn" data-sd="direct" target="_blank" rel="noopener">打开直达页（导出 PNG）</a></div>'
++'</div></div>';
+function q(s){return el.querySelector('[data-sd="'+s+'"]')}
+q('chips').innerHTML=LANDMARKS.map(function(l){return '<button type="button" class="sd-chip" data-d="'+l.d+'" aria-pressed="false">'+l.name+' '+fmtD(l.d)+'m</button>'}).join("");
+q('chips').querySelectorAll('.sd-chip').forEach(function(b){b.onclick=function(){setDepth(+b.dataset.d)}});
+function render(){
+  var d=state.depth,z=zoneOf(d);
+  var top=waterColor(Math.max(0,d-140)),bot=waterColor(Math.min(MAXD,d+900));
+  q('stage').style.background='linear-gradient(180deg,rgb('+top.join(',')+'),rgb('+bot.join(',')+'))';
+  q('depth').textContent=fmtD(d)+' 米';
+  q('zone').textContent=z.name+' · '+z.en;
+  q('sun').textContent=sunText(d);
+  q('pressure').textContent='约 '+fmtD(d/10)+' 个大气压';
+  q('pressure-note').textContent='每平方厘米约压着 '+fmtD(d/10)+' 公斤';
+  q('zone2').textContent=z.name+' '+fmtD(z.min)+'–'+fmtD(z.max)+' 米';
+  q('desc').textContent=z.desc;
+  q('creatures').textContent=z.creatures;
+  q('slider').value=Math.round(tOf(d)*1000);
+  q('direct').href='works/sunlight-dive/?d='+Math.round(d);
+  q('chips').querySelectorAll('.sd-chip').forEach(function(b){b.setAttribute('aria-pressed',Math.abs(+b.dataset.d-d)<1?'true':'false')});
+}
+function setDepth(d){state.depth=clamp(d,0,MAXD);render()}
+var drag=null,stage=q('stage');
+stage.addEventListener('pointerdown',function(e){drag={y:e.clientY,t:tOf(state.depth),id:e.pointerId};stage.setPointerCapture(e.pointerId)});
+stage.addEventListener('pointermove',function(e){if(!drag||e.pointerId!==drag.id)return;setDepth(dOf(drag.t+(e.clientY-drag.y)/390))});
+['pointerup','pointercancel'].forEach(function(ev){stage.addEventListener(ev,function(){drag=null})});
+q('slider').addEventListener('input',function(e){setDepth(dOf(+e.target.value/1000))});
+q('copy').onclick=function(){
+  var d=state.depth,z=zoneOf(d);
+  ctx.copy('《拖着阳光下潜》深度明信片\n我停在 '+fmtD(d)+' 米 · '+z.name+'（'+z.en+'）\n阳光还剩 '+sunText(d)+'，水压约 '+fmtD(d/10)+' 个大气压\n这一层住着：'+z.creatures)};
+render();
+return{update:function(np){if(np&&np.depth!=null){var v=clamp(Math.round(np.depth),0,MAXD);if(v!==state.depth)setDepth(v)}},destroy:function(){}};
+}
+
 };
