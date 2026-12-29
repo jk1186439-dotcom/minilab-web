@@ -1097,5 +1097,48 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
  render();
  return{update:function(np){if(np&&np.preset!=null){preset=Math.min(2,Math.max(0,Math.round(+np.preset)||0));selected=PRESETS[preset].slice();render();}},destroy:function(){}};
 }
+,'subtitle-fix':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ var mode=(p.mode!=null&&+p.mode>=1)?1:0;
+ var BASE=[{s:1000,e:3200,t:'清晨的海边，风把云吹得很低。'},{s:2800,e:5000,t:'她把围巾绕了两圈，还是觉得冷。'},{s:5400,e:7600,t:'远处有船，灯一闪一闪。'},{s:9200,e:11400,t:'她笑着说，把热茶递了过去。'}];
+ var cues=null;
+ function overlaps(list){var n=0;for(var i=1;i<list.length;i++)if(list[i].s<list[i-1].e)n++;return n;}
+ function fixed(list){
+  var out=list.map(function(c){return {s:c.s,e:c.e,t:c.t};});
+  for(var i=1;i<out.length;i++){
+   if(out[i].s<out[i-1].e){
+    if(mode===1){var d=out[i-1].e+80-out[i].s;out[i].s+=d;out[i].e+=d;}
+    else if(out[i].s-80-out[i-1].s>=300){out[i-1].e=out[i].s-80;}
+    else{var d2=out[i-1].e+80-out[i].s;out[i].s+=d2;out[i].e+=d2;}
+   }
+  }
+  return out;
+ }
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px">'
+ +'<div data-role="bars" role="img" aria-label="字幕时间轴预览，红色表示重叠"></div>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.55"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><button type="button" data-role="fix" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;border:0;background:linear-gradient(90deg,#4f46e5,#7c3aed);color:#fff;font-weight:900;font-family:inherit;cursor:pointer">一键修好</button>'
+ +'<a data-role="direct" href="works/subtitle-fix/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#eef2ff;color:#3730a3;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(79,70,229,.35)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">示例字幕预览：完整版可粘贴或上传自己的 SRT、拖动红色重叠段、切换两种修法并导出修正版 .srt，全程本地处理。</p></div>';
+ function q(r){return el.querySelector('[data-role="'+r+'"]');}
+ function render(){
+  var list=cues||BASE,t0=1000,t1=12000;
+  q('bars').innerHTML=list.map(function(c,i){
+   var bad=(i>0&&c.s<list[i-1].e)||(i<list.length-1&&list[i+1].s<c.e);
+   var left=(c.s-t0)/(t1-t0)*100,w=Math.max(4,(c.e-c.s)/(t1-t0)*100);
+   return '<div style="position:relative;height:30px;margin-bottom:6px;background:rgba(127,127,180,.08);border-radius:8px">'
+    +'<div style="position:absolute;top:3px;height:24px;border-radius:7px;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;padding:0 8px;overflow:hidden;white-space:nowrap;left:'+left+'%;width:'+w+'%;background:'+(bad?'linear-gradient(90deg,#e11d48,#fb7185)':'linear-gradient(90deg,#6366f1,#818cf8)')+'">'+c.t+'</div></div>';
+  }).join('');
+  var n=overlaps(list);
+  q('status').textContent=n?('检测到 '+n+' 处重叠（红色），点一键修好试试。'):'没有重叠了 ✓ 完整版还能导出修正版 .srt。';
+  q('fix').textContent=n?'一键修好':'回到示例';
+  q('direct').href='works/subtitle-fix/'+(mode?'?m=shift':'');
+ }
+ q('fix').addEventListener('click',function(){
+  cues=overlaps(cues||BASE)?fixed(cues||BASE):null;render();
+ });
+ render();
+ return{update:function(np){if(np&&np.mode!=null){mode=+np.mode>=1?1:0;cues=null;render();}},destroy:function(){}};
+}
 
 };
