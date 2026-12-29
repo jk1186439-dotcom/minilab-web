@@ -406,4 +406,112 @@ if(np.rows&&clamp(Math.round(np.rows),12,300)!==state.rows){state.rows=clamp(Mat
 if(changed){ensureRows();render();}},
 destroy:function(){if(ro)ro.disconnect();if(objUrl)URL.revokeObjectURL(objUrl);if(rafId)cancelAnimationFrame(rafId);},
 allocate:allocate,patternText:patternText};}
+,
+'serve-together':function(el,p,ctx){
+p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+var CAP={h:1,b:2,o:1,n:999},RESNAME={h:"需动手",b:"占灶眼",o:"占烤箱",n:"不用管",hb:"动手+灶眼"},RESCOLOR={h:"#f0764a",b:"#dc2626",o:"#7c3aed",n:"#22c55e",hb:"#b91c1c"};
+var DISHES=[
+{id:"ribs",name:"红烧排骨",color:"#c2410c",hold:20,steps:[["备菜、排骨泡水",10,"h"],["焯水去沫",5,"hb"],["炒糖色、下排骨上色",8,"hb"],["小火炖煮",35,"b"],["大火收汁",6,"hb"],["装盘上桌",2,"h"]]},
+{id:"greens",name:"清炒时蔬",color:"#16a34a",hold:5,steps:[["洗菜切配、拍蒜",8,"h"],["热锅爆香蒜末",2,"hb"],["大火快炒调味",4,"hb"],["装盘上桌",1,"h"]]},
+{id:"egg-soup",name:"番茄蛋汤",color:"#ea580c",hold:15,steps:[["切番茄、打蛋",6,"h"],["炒番茄出汁",5,"hb"],["加水煮开",6,"b"],["淋蛋液、调味",3,"hb"],["盛汤上桌",1,"h"]]},
+{id:"cola-wings",name:"可乐鸡翅",color:"#92400e",hold:15,steps:[["鸡翅改刀、备姜片",8,"h"],["煎至两面金黄",8,"hb"],["加可乐炖煮",18,"b"],["大火收汁",5,"hb"],["装盘上桌",1,"h"]]},
+{id:"broccoli",name:"蒜蓉西兰花",color:"#15803d",hold:8,steps:[["切分、洗净、切蒜",7,"h"],["焯水断生",3,"hb"],["蒜蓉快炒",4,"hb"],["装盘上桌",1,"h"]]},
+{id:"steamed-fish",name:"清蒸鲈鱼",color:"#0369a1",hold:5,steps:[["处理鱼身、塞姜葱",10,"h"],["水开后蒸鱼",9,"b"],["淋热油与蒸鱼豉油",3,"hb"],["上桌",1,"h"]]},
+{id:"roast-chicken",name:"烤鸡腿",color:"#b45309",hold:15,steps:[["鸡腿划口、抹腌料",10,"h"],["腌制等待",20,"n"],["预热烤箱",8,"o"],["烘烤",28,"o"],["出炉静置",5,"n"],["装盘上桌",2,"h"]]},
+{id:"tomato-egg",name:"番茄炒蛋",color:"#dc2626",hold:8,steps:[["切番茄、打蛋",6,"h"],["炒蛋盛出",4,"hb"],["炒番茄、合炒调味",5,"hb"],["装盘上桌",1,"h"]]},
+{id:"mapo",name:"麻婆豆腐",color:"#991b1b",hold:10,steps:[["切豆腐、备肉末调料",8,"h"],["炒肉末与豆瓣酱",6,"hb"],["加水烧豆腐入味",10,"b"],["勾芡、撒花椒面",3,"hb"],["装盘上桌",1,"h"]]},
+{id:"cucumber",name:"凉拌黄瓜",color:"#65a30d",hold:30,steps:[["拍黄瓜、切配",6,"h"],["调汁拌匀",3,"h"],["冷藏入味",15,"n"],["装盘上桌",1,"h"]]},
+{id:"rice",name:"米饭",color:"#a16207",hold:30,steps:[["淘米、加水",4,"h"],["电饭煲煮饭",35,"n"],["焖饭",10,"n"],["盛饭上桌",2,"h"]]},
+{id:"roast-potato",name:"蒜香烤土豆",color:"#7c2d12",hold:15,steps:[["土豆切块、拌油盐蒜粉",8,"h"],["预热烤箱",8,"o"],["烘烤至金黄",30,"o"],["撒香料、装盘",2,"h"]]}];
+var state={selected:["ribs","greens","egg-soup"],serve:Math.max(660,Math.min(1290,Math.round((p.serve||1110)/5)*5)),pace:1};
+function fmt(m){m=((m%1440)+1440)%1440;var h=Math.floor(m/60),x=m%60;return (h<10?"0":"")+h+":"+(x<10?"0":"")+x}
+function stepMins(s){return s[2].indexOf("h")>=0?Math.max(1,Math.ceil(s[1]*state.pace)):s[1]}
+function total(d){return d.steps.reduce(function(a,s){return a+stepMins(s)},0)}
+function schedule(selected,serve){
+  function place(order){var occ={h:{},b:{},o:{}},placed=[];
+    function fits(st,en,res){for(var i=0;i<res.length;i++){var r=res[i];if(r==="n")continue;for(var m=st;m<en;m++)if((occ[r][m]||0)>=CAP[r])return false}return true}
+    order.forEach(function(d){var cursor=serve;
+      for(var i=d.steps.length-1;i>=0;i--){var s=d.steps[i],dur=stepMins(s),end=cursor,g=0;
+        while(!fits(end-dur,end,s[2])&&g<900){end--;g++}
+        for(var m=end-dur;m<end;m++)for(var k=0;k<s[2].length;k++){var r=s[2][k];if(r!=="n")occ[r][m]=(occ[r][m]||0)+1}
+        placed.push({dish:d,idx:i,name:s[0],res:s[2],start:end-dur,end:end});cursor=end-dur}});
+    return placed}
+  function score(placed){var earliest=Math.min.apply(null,placed.map(function(x){return x.start})),pen=0;
+    selected.forEach(function(d){var last=Math.max.apply(null,placed.filter(function(x){return x.dish===d}).map(function(x){return x.end}));
+      var early=serve-last;pen+=Math.max(0,early-d.hold)*3+early*0.5;
+      var mine=placed.filter(function(x){return x.dish===d}).sort(function(a,b){return a.idx-b.idx});
+      for(var i=1;i<mine.length;i++){var gap=mine[i].start-mine[i-1].end;pen+=gap*(i===mine.length-1?0.1:0.4)+(i===mine.length-1?Math.max(0,gap-d.hold)*1.2:0)}});
+    return (serve-earliest)+pen}
+  var best=null,bs=Infinity;
+  (function perm(arr,rest){if(!rest.length){var pl=place(arr),sc=score(pl);if(sc<bs){bs=sc;best=pl}return}
+    for(var i=0;i<rest.length;i++)perm(arr.concat(rest[i]),rest.slice(0,i).concat(rest.slice(i+1)))})([],selected);
+  best.sort(function(a,b){return a.start-b.start||a.end-b.end});
+  return best;
+}
+if(!document.getElementById('st-style')){var st=document.createElement('style');st.id='st-style';st.textContent=[
+'.st-root{height:100%;overflow:auto;padding:14px;background:linear-gradient(180deg,rgba(240,118,74,.12),transparent 260px);color:var(--ink,#2b2118)}',
+'.st-wrap{max-width:680px;margin:0 auto}',
+'.st-head b{font-size:19px}.st-head span{display:block;color:var(--sub,#8a7460);font-size:13.5px;margin-top:4px;line-height:1.6}',
+'.st-card{background:var(--card,#fff);border:1px solid var(--line,#eee0d0);border-radius:18px;padding:14px;margin:12px 0;box-shadow:0 8px 24px rgba(146,84,20,.07)}',
+'.st-big{font-size:15px;color:var(--sub,#8a7460)}.st-big b{display:block;font-size:40px;color:#c2410c;line-height:1.15;font-variant-numeric:tabular-nums}',
+'.st-dishes{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:9px}',
+'.st-dish{min-height:56px;text-align:left;border:1.5px solid var(--line,#eee0d0);background:var(--card,#fff);border-radius:14px;padding:9px 12px;cursor:pointer;color:inherit;font:inherit}',
+'.st-dish[aria-pressed="true"]{border-color:#e85d3d;background:rgba(240,118,74,.12)}',
+'.st-dish b{font-size:14.5px}.st-dish span{display:block;color:var(--sub,#8a7460);font-size:12px;margin-top:3px}',
+'.st-band-row{display:grid;grid-template-columns:76px 1fr 48px;gap:9px;align-items:center;margin:8px 0;font-size:13px}',
+'.st-band{position:relative;height:24px;background:rgba(180,120,60,.12);border-radius:8px;overflow:hidden}',
+'.st-seg{position:absolute;top:3px;bottom:3px;border-radius:5px;min-width:3px;transition:left .35s,width .35s}',
+'.st-step{display:flex;gap:10px;padding:9px 2px;border-bottom:1px dashed var(--line,#eee0d0);font-size:14px;line-height:1.55}',
+'.st-step:last-child{border-bottom:0}.st-tm{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}',
+'.st-badge{font-size:11px;font-weight:800;padding:2px 7px;border-radius:99px;background:rgba(240,118,74,.16);color:#9a3412}',
+'.st-btn{min-height:46px;padding:10px 17px;border-radius:999px;border:1px solid var(--line,#eee0d0);background:var(--card,#fff);color:inherit;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none;font-size:14px}',
+'.st-btn.primary{background:linear-gradient(90deg,#f0764a,#e85d3d);color:#fff;border:0}',
+'.st-row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}',
+'.st-slider{width:100%;height:46px;accent-color:#e85d3d}',
+'@media(max-width:430px){.st-dishes{grid-template-columns:1fr 1fr}.st-band-row{grid-template-columns:64px 1fr 44px}}'
+].join('');document.head.appendChild(st)}
+el.innerHTML='<div class="st-root"><div class="st-wrap">'
++'<div class="st-head"><b>几道菜同时上桌</b><span>选菜、拖开饭时间，拿到倒推到分钟的操作顺序表：双手同时只做一件事，两个灶眼和烤箱不打架。时长为家常估算。</span></div>'
++'<div class="st-card"><div class="st-row" style="justify-content:space-between"><div class="st-big">最早动手<b data-st="earliest">--:--</b></div>'
++'<div style="flex:1;min-width:200px"><label style="font-weight:800;font-size:14px">开饭时间 <output data-st="serve-out"></output></label>'
++'<input type="range" class="st-slider" data-st="serve" min="660" max="1290" step="5" aria-label="开饭时间"></div></div></div>'
++'<div class="st-card"><b>今晚做哪几道？</b><span data-st="count" style="color:#c2410c;font-weight:700"></span><div class="st-dishes" data-st="dishes" style="margin-top:10px"></div></div>'
++'<div class="st-card"><b>每道菜占用的时段</b><div data-st="bands" style="margin-top:6px"></div></div>'
++'<div class="st-card"><b>照着做：操作顺序表</b><div data-st="steps" style="margin-top:6px"></div></div>'
++'<div class="st-row"><button type="button" class="st-btn primary" data-st="copy">复制文字版顺序表</button>'
++'<a class="st-btn" data-st="direct" target="_blank" rel="noopener">打开直达页（导出 PNG）</a></div>'
++'</div></div>';
+var current=[];
+function q(s){return el.querySelector('[data-st="'+s+'"]')}
+function render(){
+  q('dishes').innerHTML=DISHES.map(function(d){var on=state.selected.indexOf(d.id)>=0;
+    return '<button type="button" class="st-dish" data-id="'+d.id+'" aria-pressed="'+on+'"><b style="color:'+d.color+'">●</b> <b>'+d.name+'</b>'+(on?' <b style="color:#e85d3d">✓</b>':'')+'<span>≈'+total(d)+' 分钟</span></button>'}).join('');
+  q('count').textContent='（已选 '+state.selected.length+' 道）';
+  el.querySelectorAll('.st-dish').forEach(function(b){b.onclick=function(){var id=b.dataset.id,i=state.selected.indexOf(id);
+    if(i>=0){if(state.selected.length<=1){ctx.toast('至少留一道菜');return}state.selected.splice(i,1)}
+    else{if(state.selected.length>=6){ctx.toast('最多选 6 道');return}state.selected.push(id)}render()}});
+  var slider=q('serve');slider.value=state.serve;q('serve-out').textContent=fmt(state.serve);
+  var selected=DISHES.filter(function(d){return state.selected.indexOf(d.id)>=0});
+  current=schedule(selected,state.serve);
+  var earliest=Math.min.apply(null,current.map(function(x){return x.start}));
+  q('earliest').textContent=fmt(earliest);
+  var span=Math.max(1,state.serve-earliest);
+  q('bands').innerHTML=selected.map(function(d){
+    var segs=current.filter(function(x){return x.dish===d}).map(function(x){
+      return '<span class="st-seg" title="'+x.name+' '+fmt(x.start)+'–'+fmt(x.end)+'" style="left:'+((x.start-earliest)/span*100)+'%;width:'+((x.end-x.start)/span*100)+'%;background:'+RESCOLOR[x.res]+'"></span>'}).join('');
+    var first=Math.min.apply(null,current.filter(function(x){return x.dish===d}).map(function(x){return x.start}));
+    return '<div class="st-band-row"><span><b>'+d.name+'</b></span><span class="st-band">'+segs+'</span><span>'+fmt(first)+' 起</span></div>'}).join('');
+  q('steps').innerHTML=current.map(function(x){
+    return '<div class="st-step"><span class="st-tm">'+fmt(x.start)+'–'+fmt(x.end)+'</span><span><b style="color:'+x.dish.color+'">'+x.dish.name+'</b> '+x.name+' <span class="st-badge">'+RESNAME[x.res]+'</span></span></div>'}).join('');
+  q('direct').href='works/serve-together/?d='+state.selected.join(',')+'&t='+fmt(state.serve);
+}
+q('serve').addEventListener('input',function(e){state.serve=+e.target.value;render()});
+q('copy').onclick=function(){
+  var earliest=Math.min.apply(null,current.map(function(x){return x.start}));
+  var lines=['《几道菜同时上桌》顺序表','开饭 '+fmt(state.serve)+' · 最早动手 '+fmt(earliest),''];
+  current.forEach(function(x){lines.push(fmt(x.start)+'–'+fmt(x.end)+'  '+x.dish.name+'：'+x.name+'（'+RESNAME[x.res]+'）')});
+  ctx.copy(lines.join('\n'))};
+render();
+return{update:function(np){if(np&&np.serve){var v=Math.max(660,Math.min(1290,Math.round(np.serve/5)*5));if(v!==state.serve){state.serve=v;render()}}},destroy:function(){}};
+}
 };
