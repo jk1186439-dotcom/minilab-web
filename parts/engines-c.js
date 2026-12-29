@@ -1050,5 +1050,52 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
  render();
  return{update:function(np){if(np&&np.lane!=null){lane=Math.min(8,Math.max(1,Math.round(+np.lane)||8));render();}},destroy:function(){}};
 }
+,'balcony-bloom':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ var PLANTS=[
+  {id:'rose',name:'月季',color:'#e11d48',months:[4,5,6,7,8,9,10]},
+  {id:'jasmine',name:'茉莉',color:'#0891b2',months:[5,6,7,8]},
+  {id:'chrysanthemum',name:'菊花',color:'#b45309',months:[9,10,11]},
+  {id:'kalanchoe',name:'长寿花',color:'#f43f5e',months:[12,1,2,3,4]}
+ ];
+ var PRESETS=[[],['rose','jasmine','chrysanthemum'],['rose','jasmine','chrysanthemum','kalanchoe']];
+ var preset=1; if(p.preset!=null)preset=Math.min(2,Math.max(0,Math.round(+p.preset)||0));
+ var selected=PRESETS[preset].slice();
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px">'
+ +'<div data-role="months" style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px" role="img" aria-label="全年花历预览"></div>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.55"></div>'
+ +'<div data-role="plants" style="display:flex;gap:8px;flex-wrap:wrap"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><a data-role="direct" href="works/balcony-bloom/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:linear-gradient(90deg,#16a34a,#65a30d);color:#fff;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">示例阳台预览。完整版有 18 种阳台花卉、补一盆推荐、导出全年花历 PNG。花期为北半球温带常见品种参考，因品种气候养护而异。</p></div>';
+ function q(r){return el.querySelector('[data-role="'+r+'"]');}
+ function gaps(){var g=[];for(var m=1;m<=12;m++){var has=PLANTS.some(function(pl){return selected.indexOf(pl.id)>=0&&pl.months.indexOf(m)>=0;});if(!has)g.push(m);}return g;}
+ function render(){
+  var h='';
+  for(var m=1;m<=12;m++){
+   var who=PLANTS.filter(function(pl){return selected.indexOf(pl.id)>=0&&pl.months.indexOf(m)>=0;});
+   h+='<div style="border-radius:12px;padding:8px 2px;text-align:center;min-height:58px;'+(who.length?'background:#f0fdf4;border:1.5px solid #4ade80;color:#14532d':'background:#f3f4f6;border:1.5px dashed #b6c4b8;color:#7a8a7c')+'">'
+    +'<div style="font-weight:900;font-size:14px">'+m+'月</div><div style="font-size:10px;font-weight:600;line-height:1.4">'+(who.length?who.map(function(pl){return pl.name;}).join('·'):'空档')+'</div></div>';
+  }
+  q('months').innerHTML=h;
+  var g=gaps();
+  q('status').textContent=selected.length===0?'还没选植物，点下面一盆试试。'
+   :g.length===0?'全年有花：每个月都有花开。'
+   :'空档 '+g.length+' 个月（'+g.map(function(m){return m+'月';}).join('、')+'）——补一盆长寿花正好填上。';
+  q('plants').innerHTML=PLANTS.map(function(pl){
+   var on=selected.indexOf(pl.id)>=0;
+   return '<button type="button" data-id="'+pl.id+'" aria-pressed="'+on+'" style="min-height:46px;padding:9px 14px;border-radius:999px;font-family:inherit;font-weight:800;cursor:pointer;'+(on?'background:#16a34a;color:#fff;border:1.5px solid #16a34a':'background:#fff;color:#14532d;border:1.5px solid rgba(22,163,74,.4)')+'">'+pl.name+(on?' ✓':'')+'</button>';
+  }).join('');
+  Array.prototype.forEach.call(q('plants').querySelectorAll('button'),function(b){
+   b.addEventListener('click',function(){
+    var id=b.getAttribute('data-id');
+    selected=selected.indexOf(id)>=0?selected.filter(function(x){return x!==id;}):selected.concat([id]);
+    render();
+   });
+  });
+  q('direct').href='works/balcony-bloom/'+(selected.length?'?p='+selected.join(','):'');
+ }
+ render();
+ return{update:function(np){if(np&&np.preset!=null){preset=Math.min(2,Math.max(0,Math.round(+np.preset)||0));selected=PRESETS[preset].slice();render();}},destroy:function(){}};
+}
 
 };

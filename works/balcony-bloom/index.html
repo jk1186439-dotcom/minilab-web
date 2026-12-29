@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="阳台花历：点选你阳台的植物，立刻看清哪几个月没花开、补哪一盆能填上空档，带走一张全年花历。">
+<title>阳台花历 · MiniLab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23f0fdf4'/%3E%3Ccircle cx='50' cy='42' r='13' fill='%23e11d48'/%3E%3Ccircle cx='34' cy='56' r='10' fill='%23f59e0b'/%3E%3Ccircle cx='66' cy='56' r='10' fill='%237c3aed'/%3E%3Cpath d='M50 62 V86' stroke='%2316a34a' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#1c2b1e;background:linear-gradient(180deg,#dcfce7 0,#f7fdf4 340px,#fbfaf5 100%);min-height:100dvh}
+.wrap{max-width:920px;margin:0 auto;padding:18px 16px calc(30px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.back{min-height:44px;display:inline-flex;align-items:center;padding:9px 15px;border-radius:999px;background:rgba(255,255,255,.85);border:1px solid rgba(22,163,74,.3);color:#166534;text-decoration:none;font-weight:700;font-size:14px;backdrop-filter:blur(10px)}
+h1{font-size:clamp(27px,6vw,42px);margin:16px 0 6px;letter-spacing:.5px}
+.promise{color:#4c5f4e;font-size:15.5px;line-height:1.65;margin:0 0 14px;max-width:660px}
+.promise b{color:#15803d}
+.card{background:rgba(255,255,255,.88);border:1px solid rgba(22,163,74,.18);border-radius:20px;padding:16px;margin:0 0 14px;box-shadow:0 10px 28px rgba(22,101,52,.08);backdrop-filter:blur(12px)}
+.example-tag{display:none;align-items:center;gap:8px;background:#fef9c3;border:1px solid #facc15;color:#854d0e;border-radius:14px;padding:10px 13px;font-size:13.5px;font-weight:700;line-height:1.55;margin:0 0 12px}
+.example-tag.show{display:flex}
+.months{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+@media(min-width:720px){.months{grid-template-columns:repeat(12,1fr)}}
+.month{border-radius:14px;padding:9px 4px 8px;text-align:center;background:#eef2ee;border:1.5px dashed #b6c4b8;color:#7a8a7c;min-height:74px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;transition:background .3s,color .3s,border-color .3s}
+.month .m{font-size:15px;font-weight:900}
+.month .who{font-size:10px;line-height:1.45;font-weight:600;overflow-wrap:anywhere}
+.month.bloom{background:linear-gradient(180deg,#fff,#f0fdf4);border:1.5px solid #4ade80;color:#14532d}
+.month.gap{background:#f3f4f6}
+.month.just{animation:pop .55s ease both}
+@keyframes pop{0%{transform:scale(.86)}55%{transform:scale(1.09)}100%{transform:scale(1)}}
+.summary{margin:12px 0 0;font-size:15px;font-weight:800;line-height:1.6}
+.summary small{display:block;font-weight:600;color:#4c5f4e;font-size:13px;margin-top:2px}
+.reco{display:flex;flex-direction:column;gap:10px}
+.reco-text{font-size:15px;line-height:1.65;font-weight:700}
+.reco-text small{display:block;color:#4c5f4e;font-weight:600;font-size:13px;margin-top:3px;line-height:1.6}
+.btn{min-height:46px;padding:10px 14px;border-radius:999px;border:1px solid rgba(22,163,74,.4);background:rgba(255,255,255,.94);color:#14532d;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-size:14.5px;font-family:inherit}
+.btn.primary{background:linear-gradient(90deg,#16a34a,#65a30d);color:#fff;border:0;font-size:16px;font-weight:900;width:100%;min-height:54px}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:active{transform:scale(.97)}
+.row{display:flex;gap:9px;flex-wrap:wrap}.row .btn{flex:1}
+h2{font-size:17px;margin:0 0 4px}
+.sub{color:#4c5f4e;font-size:13px;line-height:1.6;margin:0 0 12px}
+.plants{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+@media(min-width:720px){.plants{grid-template-columns:repeat(3,1fr)}}
+.plant{min-height:64px;text-align:left;border-radius:16px;border:1.5px solid rgba(22,163,74,.22);background:rgba(255,255,255,.92);padding:10px 12px;cursor:pointer;font-family:inherit;color:#1c2b1e;display:flex;flex-direction:column;gap:6px;transition:border-color .2s,background .2s,box-shadow .2s}
+.plant .name{font-size:15px;font-weight:900;display:flex;align-items:center;gap:7px}
+.plant .dot{width:11px;height:11px;border-radius:50%;flex:none}
+.plant .check{margin-left:auto;font-size:12px;font-weight:900;color:#15803d;visibility:hidden}
+.plant[aria-pressed="true"]{border-color:#16a34a;background:#f0fdf4;box-shadow:inset 0 0 0 1px #16a34a}
+.plant[aria-pressed="true"] .check{visibility:visible}
+.plant.glow{box-shadow:0 0 0 3px #facc15}
+.mini{display:grid;grid-template-columns:repeat(12,1fr);gap:2px}
+.mini i{height:8px;border-radius:3px;background:#e5e7eb}
+.plant .range{font-size:11.5px;color:#4c5f4e;font-weight:600}
+.note{font-size:13px;color:#4c5f4e;line-height:1.7;margin:10px 0 0}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,16px);background:rgba(20,40,24,.92);color:#ecfdf5;font-weight:700;font-size:14px;padding:11px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center;z-index:9}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.related{display:flex;gap:9px;flex-wrap:wrap}.related .btn{flex:1}
+:focus-visible{outline:3px solid #16a34a;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.btn:active{transform:none}.month.just{animation:none}.month,.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="back" href="../../">← MiniLab 作品馆</a></div>
+  <h1>阳台花历</h1>
+  <p class="promise">点选你阳台的植物，立刻看清<b>哪几个月没花开</b>，再让它告诉你<b>补哪一盆能填上空档</b>。</p>
+
+  <div class="card">
+    <p class="example-tag" id="share-tag">这是分享链接里的阳台。你原来的选择还存在本机没被覆盖；点任意一盆花，这里就变成你的选择。</p>
+    <p class="example-tag" id="example-tag">示例阳台：先放了月季、茉莉、菊花 3 盆。点任意一盆花，就会换成你自己的选择。</p>
+    <div class="months" id="months" role="img" aria-label="全年花历：12 个月格子，有花的月份亮起，空档月份灰色"></div>
+    <p class="summary" id="summary" aria-live="polite"></p>
+  </div>
+
+  <div class="card reco">
+    <div class="reco-text" id="reco-text" aria-live="polite"></div>
+    <button type="button" class="btn primary" id="reco-btn">补一盆</button>
+    <div class="row">
+      <button type="button" class="btn" id="undo-btn">撤销上一步</button>
+      <button type="button" class="btn" id="clear-btn">清空重选</button>
+      <button type="button" class="btn" id="example-btn">回到示例阳台</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <button type="button" class="btn primary" id="export-btn" style="flex:1.4">导出全年花历 PNG</button>
+      <button type="button" class="btn" id="share-btn">复制分享链接</button>
+    </div>
+  <div class="card">
+    <h2>点选你的植物</h2>
+    <p class="sub">每盆下面 12 个小格是它的常见花期。再点一次取消。花期按北半球温带、露天阳台、常规养护的常见品种整理，因品种、气候、养护而异，非保证；只到月份，不假装精确到日。</p>
+    <div class="plants" id="plants"></div>
+  </div>
+
+    <p class="note">分享链接只编码植物编号，不含任何私人信息。选择只存在你自己的浏览器里。</p>
+  </div>
+
+  <div class="card">
+    <h2>接着看</h2>
+    <p class="sub">同样是把自然节律变成能摸到的东西：</p>
+    <div class="related">
+      <a class="btn" href="../sunlight-dive/">拖着阳光下潜 →</a>
+      <a class="btn" href="https://github.com/jk1186439-dotcom/minilab-web" target="_blank" rel="noopener">给作品集点 Star</a>
+    </div>
+  </div>
+  <p class="note">数据口径：18 种常见阳台花卉的常见花期月份（北半球温带参考）。同一花名不同品种花期可差很多，热带、高寒或温室反季节栽培不适用。推荐算法：在未选植物里选能覆盖最多空档月份的一盆，并列时选花期较短的，减少重复覆盖。</p>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function(){
+'use strict';
+var PLANTS=[
+ {id:'narcissus',name:'水仙',color:'#ca8a04',months:[12,1,2]},
+ {id:'plum',name:'梅花',color:'#e11d48',months:[1,2,3]},
+ {id:'camellia',name:'山茶花',color:'#dc2626',months:[2,3,4]},
+ {id:'tulip',name:'郁金香',color:'#db2777',months:[3,4,5]},
+ {id:'azalea',name:'杜鹃',color:'#c026d3',months:[4,5]},
+ {id:'rose',name:'月季',color:'#e11d48',months:[4,5,6,7,8,9,10]},
+ {id:'gardenia',name:'栀子花',color:'#65a30d',months:[5,6,7]},
+ {id:'jasmine',name:'茉莉',color:'#0891b2',months:[5,6,7,8]},
+ {id:'hydrangea',name:'绣球',color:'#2563eb',months:[5,6,7]},
+ {id:'bougainvillea',name:'三角梅',color:'#9333ea',months:[5,6,7,8,9,10]},
+ {id:'impatiens',name:'凤仙花',color:'#ea580c',months:[6,7,8,9]},
+ {id:'lavender',name:'薰衣草',color:'#7c3aed',months:[6,7,8]},
+ {id:'portulaca',name:'太阳花',color:'#f59e0b',months:[6,7,8,9]},
+ {id:'osmanthus',name:'桂花',color:'#d97706',months:[9,10]},
+ {id:'chrysanthemum',name:'菊花',color:'#b45309',months:[9,10,11]},
+ {id:'schlumbergera',name:'蟹爪兰',color:'#be185d',months:[11,12,1]},
+ {id:'kalanchoe',name:'长寿花',color:'#f43f5e',months:[12,1,2,3,4]},
+ {id:'cyclamen',name:'仙客来',color:'#a21caf',months:[10,11,12,1,2,3,4]}
+];
+var BY_ID={};PLANTS.forEach(function(p){BY_ID[p.id]=p;});
+var EXAMPLE=['rose','jasmine','chrysanthemum'];
+var KEY='minilab:balcony-bloom:v1';
+var selected=[],isExample=false,fromShare=false,history=[],justFilled=[],glowId=null,toastTimer=null;
+
+function $(id){return document.getElementById(id);}
+function clean(ids){
+ var out=[],seen={};
+ (ids||[]).forEach(function(id){if(BY_ID[id]&&!seen[id]){seen[id]=1;out.push(id);}});
+ return out;
+}
+function bloomingIn(month){return selected.map(function(id){return BY_ID[id];}).filter(function(p){return p.months.indexOf(month)>=0;});}
+function gaps(){
+ var g=[];for(var m=1;m<=12;m++)if(bloomingIn(m).length===0)g.push(m);return g;
+}
+function recommend(){
+ var g=gaps();
+ if(selected.length===0)return{kind:'empty',gaps:g};
+ if(g.length===0)return{kind:'full',gaps:g};
+ var best=null;
+ PLANTS.forEach(function(p){
+  if(selected.indexOf(p.id)>=0)return;
+  var covered=p.months.filter(function(m){return g.indexOf(m)>=0;});
+  if(covered.length===0)return;
+  // deterministic tie-break: most gap coverage, then shorter total bloom, then library order
+  if(!best||covered.length>best.covered.length||(covered.length===best.covered.length&&p.months.length<best.plant.months.length)){
+   best={plant:p,covered:covered};
+  }
+ });
+ if(!best)return{kind:'none',gaps:g};
+ return{kind:'pick',gaps:g,plant:best.plant,covered:best.covered};
+}
+function rangeText(p){
+ var ms=p.months.slice().sort(function(a,b){return a-b;}),parts=[],start=ms[0],prev=ms[0];
+ for(var i=1;i<=ms.length;i++){
+  if(ms[i]===prev+1){prev=ms[i];continue;}
+  parts.push(start===prev?start+'月':start+'–'+prev+'月');
+  start=prev=ms[i];
+ }
+ return parts.join('、');
+}
+function toast(msg){
+ var t=$('toast');t.textContent=msg;t.classList.add('show');
+ clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('show');},2600);
+}
+function persist(){
+ try{localStorage.setItem(KEY,JSON.stringify({p:selected,example:isExample}));}catch(e){}
+}
+function setSelected(ids,opts){
+ opts=opts||{};
+ if(opts.push!==false)history.push({p:selected.slice(),example:isExample});
+ selected=clean(ids);
+ if(opts.example!=null)isExample=opts.example;
+ if(opts.fromShare==null)fromShare=false;
+ justFilled=opts.justFilled||[];
+ glowId=opts.glowId||null;
+ persist();render();
+}
+function render(){
+ $('example-tag').classList.toggle('show',isExample);
+ $('share-tag').classList.toggle('show',fromShare);
+ var mh='';
+ for(var m=1;m<=12;m++){
+  var who=bloomingIn(m);
+  mh+='<div class="month '+(who.length?'bloom':'gap')+(justFilled.indexOf(m)>=0?' just':'')+'" style="'+(justFilled.indexOf(m)>=0?'animation-delay:'+(justFilled.indexOf(m)*0.15)+'s':'')+'">'
+   +'<span class="m">'+m+'月</span><span class="who">'
+   +(who.length?who.map(function(p){return p.name;}).join('·'):'空档')
+   +'</span></div>';
+ }
+ $('months').innerHTML=mh;
+ var g=gaps();
+ $('summary').innerHTML=selected.length===0
+  ?'还没选植物<small>点下面任意一盆，花历就会亮起来。</small>'
+  :'已选 '+selected.length+' 盆 · 全年有花 '+(12-g.length)+' 个月 · 空档 '+g.length+' 个月'
+   +(g.length?'<small>没花开的是：'+g.map(function(m){return m+'月';}).join('、')+((g.indexOf(12)>=0&&g.indexOf(1)>=0)?'（12月连着1月，跨年空档）':'')+'</small>':'<small>每个月都有花开。</small>');
+ var r=recommend(),btn=$('reco-btn');
+ if(r.kind==='empty'){
+  $('reco-text').innerHTML='先选几盆你阳台上有的花<small>选完我来告诉你哪几个月是空的、补哪一盆最划算。</small>';
+  btn.disabled=true;btn.textContent='补一盆（先选植物）';
+ }else if(r.kind==='full'){
+  $('reco-text').innerHTML='全年有花，无需再补<small>这组搭配每个月都有花开，导出花历贴在阳台边吧。</small>';
+  btn.disabled=true;btn.textContent='全年有花';
+ }else if(r.kind==='none'){
+  $('reco-text').innerHTML='现有植物里没有能补这些空档的<small>空档是 '+g.map(function(m){return m+'月';}).join('、')+'，植物库里暂时没有覆盖它们的未选品种。</small>';
+  btn.disabled=true;btn.textContent='无可补的盆';
+ }else{
+  $('reco-text').innerHTML='补一盆「'+r.plant.name+'」，能填上 '+r.covered.map(function(m){return m+'月';}).join('、')
+   +'<small>它在未选植物里覆盖空档最多（'+r.covered.length+' 个月）；并列时选花期较短的，减少重复覆盖。常见花期 '+rangeText(r.plant)+'。</small>';
+  btn.disabled=false;btn.textContent='补上'+r.plant.name+' · 填 '+r.covered.map(function(m){return m+'月';}).join('、');
+ }
+ $('undo-btn').disabled=history.length===0;
+ var ph='';
+ PLANTS.forEach(function(p){
+  var on=selected.indexOf(p.id)>=0,mini='';
+  for(var m=1;m<=12;m++)mini+='<i style="'+(p.months.indexOf(m)>=0?'background:'+p.color:'')+'"></i>';
+  ph+='<button type="button" class="plant'+(glowId===p.id?' glow':'')+'" data-id="'+p.id+'" aria-pressed="'+on+'" aria-label="'+p.name+'，常见花期'+rangeText(p)+(on?'，已选':'')+'">'
+   +'<span class="name"><span class="dot" style="background:'+p.color+'"></span>'+p.name+'<span class="check">已选 ✓</span></span>'
+   +'<span class="mini" aria-hidden="true">'+mini+'</span>'
+   +'<span class="range">常见花期 '+rangeText(p)+'</span></button>';
+ });
+ $('plants').innerHTML=ph;
+ Array.prototype.forEach.call(document.querySelectorAll('.plant'),function(el){
+  el.addEventListener('click',function(){
+   var id=el.getAttribute('data-id');
+   var next=selected.indexOf(id)>=0?selected.filter(function(x){return x!==id;}):selected.concat([id]);
+   setSelected(next,{example:false});
+  });
+ });
+}
+$('reco-btn').addEventListener('click',function(){
+ var r=recommend();if(r.kind!=='pick')return;
+ setSelected(selected.concat([r.plant.id]),{example:false,justFilled:r.covered.slice(),glowId:r.plant.id});
+ toast('已补上「'+r.plant.name+'」，填了 '+r.covered.length+' 个空档月');
+});
+$('undo-btn').addEventListener('click',function(){
+ var prev=history.pop();if(!prev)return;
+ selected=prev.p;isExample=prev.example;justFilled=[];glowId=null;persist();render();
+});
+$('clear-btn').addEventListener('click',function(){setSelected([],{example:false});toast('已清空，点选你的植物');});
+$('example-btn').addEventListener('click',function(){setSelected(EXAMPLE,{example:true});toast('回到示例阳台');});
+$('share-btn').addEventListener('click',function(){
+ var url=location.origin+location.pathname+'?p='+selected.join(',');
+ function done(){toast('分享链接已复制，只含植物编号');}
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(url).then(done,function(){window.prompt('复制这个链接：',url);});
+ }else window.prompt('复制这个链接：',url);
+});
+$('export-btn').addEventListener('click',function(){
+ var W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;
+ var x=c.getContext('2d');
+ x.fillStyle='#f7fdf4';x.fillRect(0,0,W,H);
+ x.fillStyle='#14532d';x.font='900 64px sans-serif';x.fillText('阳台花历',64,110);
+ x.font='600 30px sans-serif';x.fillStyle='#4c5f4e';
+ var g=gaps();
+ x.fillText(selected.length?('已选 '+selected.length+' 盆 · 全年有花 '+(12-g.length)+' 个月 · 空档 '+g.length+' 个月'):'还没选植物',64,162);
+ var cw=(W-128-33)/4,ch=150;
+ for(var m=1;m<=12;m++){
+  var col=(m-1)%4,row=Math.floor((m-1)/4),px=64+col*(cw+11),py=200+row*(ch+11),who=bloomingIn(m);
+  x.fillStyle=who.length?'#ffffff':'#eceff0';
+  x.strokeStyle=who.length?'#4ade80':'#b6c4b8';x.lineWidth=3;
+  x.beginPath();x.roundRect(px,py,cw,ch,18);x.fill();x.stroke();
+  x.fillStyle=who.length?'#14532d':'#7a8a7c';x.font='900 36px sans-serif';
+  x.fillText(m+'月',px+18,py+50);
+  x.font='600 24px sans-serif';
+  var names=who.length?who.map(function(p){return p.name;}):['空档'];
+  names.slice(0,3).forEach(function(n,i){x.fillText(n,px+18,py+92+i*32);});
+  if(names.length>3)x.fillText('等 '+names.length+' 种',px+18,py+92+3*32-6);
+ }
+ var ly=200+3*(ch+11)+46;
+ x.fillStyle='#14532d';x.font='900 32px sans-serif';x.fillText('每盆的常见花期',64,ly);ly+=16;
+ var list=selected.length?selected.map(function(id){return BY_ID[id];}):PLANTS.slice(0,6);
+ list.slice(0,10).forEach(function(p){
+  ly+=44;
+  x.fillStyle=p.color;x.beginPath();x.arc(80,ly-10,11,0,7);x.fill();
+  x.fillStyle='#1c2b1e';x.font='700 27px sans-serif';x.fillText(p.name,104,ly);
+  var bx=300,bw=(W-bx-64-22)/12;
+  for(var m=1;m<=12;m++){
+   x.fillStyle=p.months.indexOf(m)>=0?p.color:'#e5e7eb';
+   x.beginPath();x.roundRect(bx+(m-1)*(bw+2),ly-24,bw,20,5);x.fill();
+  }
+ });
+ if(list.length>10){ly+=44;x.fillStyle='#4c5f4e';x.font='600 25px sans-serif';x.fillText('…等 '+list.length+' 盆',64,ly);}
+ var rr=recommend();
+ if(rr.kind==='pick'){ly+=64;x.fillStyle='#14532d';x.font='900 34px sans-serif';
+  x.fillText('补一盆「'+rr.plant.name+'」，填上 '+rr.covered.map(function(m){return m+'月';}).join('、'),64,ly);}
+ else if(rr.kind==='full'){ly+=64;x.fillStyle='#14532d';x.font='900 34px sans-serif';x.fillText('全年有花，无需再补',64,ly);}
+ x.fillStyle='#4c5f4e';x.font='500 23px sans-serif';
+ x.fillText('花期按北半球温带常见品种整理，因品种、气候、养护而异，非保证。',64,H-84);
+ x.fillText('MiniLab 阳台花历 · jk1186439-dotcom.github.io/minilab-web/works/balcony-bloom/',64,H-44);
+ var a=document.createElement('a');
+ a.download='balcony-bloom.png';a.href=c.toDataURL('image/png');a.click();
+ toast('花历 PNG 已导出');
+});
+// init: share link > localStorage > example
+(function init(){
+ var params=new URLSearchParams(location.search),p=params.get('p');
+ var shared=p?clean(p.split(',')):[];
+ if(shared.length){ // share link is read-only: never writes localStorage on open
+  selected=shared;isExample=false;fromShare=true;
+ }else{ // empty/unknown ?p= counts as no parameter, fall back to local record
+  var saved=null;
+  try{saved=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){}
+  if(saved&&Array.isArray(saved.p)){selected=clean(saved.p);isExample=!!saved.example&&selected.length>0;}
+  else{selected=EXAMPLE.slice();isExample=true;}
+ }
+ render();
+})();
+window.__balconyBloom={
+ state:function(){return{p:selected.slice(),example:isExample};},
+ gaps:gaps,
+ recommend:function(){var r=recommend();return{kind:r.kind,plant:r.plant?r.plant.id:null,covered:r.covered||[],gaps:r.gaps};},
+ set:function(ids){setSelected(ids,{example:false});},
+ plants:PLANTS.map(function(p){return{id:p.id,name:p.name,months:p.months.slice()};})
+};
+})();
+</script>
+</body>
+</html>
