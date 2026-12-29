@@ -873,4 +873,91 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
  if(l!==levelIdx){levelIdx=l;angles=LEVELS[l].init.slice();selected=0;render();}}},
  destroy:function(){destroyed=true;}};
 }
+,
+'light-letter':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ var STARS=[{id:'proxima',name:'比邻星',dist:4.25},{id:'sirius',name:'天狼星',dist:8.6},{id:'vega',name:'织女星',dist:25},{id:'altair',name:'牛郎星',dist:16.7},{id:'arcturus',name:'大角星',dist:36.7},{id:'polaris',name:'北极星',dist:440},{id:'pleiades',name:'昴星团',dist:443},{id:'andromeda',name:'仙女座星系',dist:2500000}];
+ var SEND_YEAR=new Date().getFullYear();
+ var idx=2,progress=0,launched=false,arrived=false,destroyed=false,raf=null;
+ if(p.star!=null)idx=Math.min(7,Math.max(0,Math.round(p.star)));
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px">'
+ +'<div data-role="stage" style="position:relative;border-radius:18px;overflow:hidden;background:#101a38;aspect-ratio:1000/560;touch-action:none;cursor:grab"><canvas data-role="cv" style="position:absolute;inset:0;width:100%;height:100%;display:block" role="img" aria-label="星空光程预览"></canvas></div>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.55"></div>'
+ +'<div data-role="chips" style="display:flex;gap:7px;flex-wrap:wrap">'
+ +STARS.map(function(s,i){return '<button type="button" data-chip="'+i+'" aria-pressed="false" style="min-height:44px;padding:8px 13px;border-radius:999px;border:1.5px solid rgba(99,91,214,.35);background:var(--card);color:var(--ink);font-weight:700;cursor:pointer;font-family:inherit">'+s.name+'</button>';}).join('')
+ +'</div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><button type="button" data-role="launch" style="flex:1;min-height:50px;border:0;border-radius:999px;background:linear-gradient(90deg,#635bd6,#ec4899);color:#fff;font-weight:900;font-size:15px;cursor:pointer;font-family:inherit"></button>'
+ +'<a data-role="direct" href="works/light-letter/" style="min-height:50px;padding:12px 18px;border-radius:999px;border:1.5px solid rgba(99,91,214,.35);color:var(--ink);font-weight:700;text-decoration:none;display:inline-flex;align-items:center">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">光走 1 光年需要 1 年，星距为约数。完整版可写自己的句子、拖光点回看、导出光程明信片。</p></div>';
+ function q(r){return el.querySelector('[data-role="'+r+'"]');}
+ var stage=q('stage'),cv=q('cv'),cx=cv.getContext('2d');
+ function fmtDist(d){return d>=10000?'约 '+(d/10000)+' 万光年':(d>=100?'约 '+Math.round(d)+' 光年':'约 '+d+' 光年');}
+ function arrival(s){return s.dist>=10000?'约 '+(s.dist/10000)+' 万年后':(SEND_YEAR+Math.round(s.dist))+' 年';}
+ function pt(t,w,h){var x0=w*0.13,y0=h*0.72,x1=w*0.86,y1=h*0.3,cxp=w*0.5,cyp=h*0.16,u=1-t;
+  return{x:u*u*x0+2*u*t*cxp+t*t*x1,y:u*u*y0+2*u*t*cyp+t*t*y1,x0:x0,y0:y0,x1:x1,y1:y1,cx:cxp,cy:cyp};}
+ function draw(){
+  var rect=stage.getBoundingClientRect();if(rect.width<10)return;
+  var dpr=Math.min(2,window.devicePixelRatio||1),w=Math.round(rect.width),h=Math.round(rect.height);
+  if(cv.width!==w*dpr||cv.height!==h*dpr){cv.width=w*dpr;cv.height=h*dpr;}
+  cx.setTransform(dpr,0,0,dpr,0,0);
+  var g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#0d1734');g.addColorStop(1,'#1b2450');
+  cx.fillStyle=g;cx.fillRect(0,0,w,h);
+  var seed=7;function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;}
+  cx.fillStyle='#dbeafe';
+  for(var i=0;i<90;i++){cx.globalAlpha=0.3+rnd()*0.6;cx.beginPath();cx.arc(rnd()*w,rnd()*h,rnd()*1.5+0.4,0,7);cx.fill();}
+  cx.globalAlpha=1;
+  var s=STARS[idx],p0=pt(0,w,h),p1=pt(1,w,h);
+  cx.strokeStyle='rgba(253,230,138,.45)';cx.lineWidth=2;cx.setLineDash([2,9]);cx.lineCap='round';
+  cx.beginPath();cx.moveTo(p0.x0,p0.y0);cx.quadraticCurveTo(p0.cx,p0.cy,p0.x1,p0.y1);cx.stroke();cx.setLineDash([]);
+  if(progress>0){cx.strokeStyle='rgba(251,191,36,.95)';cx.lineWidth=3;cx.beginPath();
+   for(var j=0;j<=40;j++){var q2=pt(progress*j/40,w,h);if(j===0)cx.moveTo(q2.x,q2.y);else cx.lineTo(q2.x,q2.y);}cx.stroke();}
+  var er=Math.max(15,w*0.034);
+  cx.fillStyle='#2563eb';cx.beginPath();cx.arc(p0.x0,p0.y0,er,0,7);cx.fill();
+  cx.fillStyle='rgba(74,222,128,.85)';cx.beginPath();cx.arc(p0.x0-er*0.3,p0.y0-er*0.15,er*0.34,0,7);cx.fill();
+  cx.fillStyle='#dbeafe';cx.font='700 12px sans-serif';cx.textAlign='center';
+  cx.fillText('地球 · '+SEND_YEAR+' 年',p0.x0,p0.y0+er+18);
+  var tr=arrived?20:15;
+  cx.fillStyle='#fde68a';cx.beginPath();
+  for(var k=0;k<8;k++){var ang=k*Math.PI/4-Math.PI/2,rr=k%2?tr*0.38:tr;
+   var px=p1.x1+Math.cos(ang)*rr,py=p1.y1+Math.sin(ang)*rr;
+   if(k===0)cx.moveTo(px,py);else cx.lineTo(px,py);}
+  cx.closePath();cx.fill();
+  cx.fillStyle='#fef3c7';cx.font='800 13px sans-serif';
+  cx.fillText(s.name+' · '+fmtDist(s.dist),p1.x1,Math.max(16,p1.y1-tr-12));
+  if(launched){var lp=pt(progress,w,h);cx.fillStyle='#fff';cx.beginPath();cx.arc(lp.x,lp.y,5,0,7);cx.fill();
+   cx.strokeStyle='rgba(253,230,138,.8)';cx.lineWidth=3;cx.beginPath();cx.arc(lp.x,lp.y,11,0,7);cx.stroke();}
+ }
+ function render(){
+  var s=STARS[idx];
+  el.querySelectorAll('[data-chip]').forEach(function(ch,i){
+   ch.setAttribute('aria-pressed',i===idx?'true':'false');
+   ch.style.background=i===idx?'#635bd6':'var(--card)';ch.style.color=i===idx?'#fff':'var(--ink)';
+  });
+  q('launch').textContent=arrived?('再寄一束往'+s.name+' →'):('寄往'+s.name+' →');
+  q('status').textContent=arrived?('抵达'+s.name+'！这束光将在'+(s.dist>=10000?'':' ')+arrival(s)+(s.dist>=10000?'':' ')+'抵达')
+   :(launched&&progress>0?('光还在路上 · 全程 '+fmtDist(s.dist)+'，预计'+(s.dist>=10000?'':' ')+arrival(s)+'抵达')
+   :('目的地 '+s.name+'，'+fmtDist(s.dist)+'。现在寄出，'+(s.dist>=10000?'将在':'')+arrival(s)+'抵达。'));
+  q('direct').href='works/light-letter/?s='+s.id+'&p='+Math.round(progress*1000);
+  draw();
+ }
+ el.querySelectorAll('[data-chip]').forEach(function(ch){
+  ch.onclick=function(){idx=+ch.getAttribute('data-chip');progress=0;launched=false;arrived=false;
+   if(raf)cancelAnimationFrame(raf);render();};
+ });
+ q('launch').onclick=function(){
+  if(raf)cancelAnimationFrame(raf);
+  launched=true;arrived=false;progress=0;render();
+  var start=performance.now();
+  function frame(now){if(destroyed)return;
+   var t=Math.min(1,(now-start)/2400);progress=1-Math.pow(1-t,2.2);
+   if(t>=1){progress=1;arrived=true;render();return;}
+   render();raf=requestAnimationFrame(frame);}
+  raf=requestAnimationFrame(frame);
+ };
+ render();
+ if(window.ResizeObserver)new ResizeObserver(function(){if(!destroyed)draw();}).observe(stage);
+ return{update:function(np){if(np&&np.star!=null){var n=Math.min(7,Math.max(0,Math.round(np.star)));
+   if(n!==idx){idx=n;progress=0;launched=false;arrived=false;render();}}},
+  destroy:function(){destroyed=true;if(raf)cancelAnimationFrame(raf);}};
+}
 };

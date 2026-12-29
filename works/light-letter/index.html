@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="给未来寄一束光：写一句话、选一颗星，立刻知道这束光哪一年抵达，带走一张光程明信片。">
+<title>给未来寄一束光 · MiniLab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%2314203f'/%3E%3Ccircle cx='24' cy='68' r='10' fill='%2338bdf8'/%3E%3Cpath d='M32 62 L72 34' stroke='%23fbbf24' stroke-width='6' stroke-linecap='round' stroke-dasharray='2 10'/%3E%3Cpath d='M80 18l3.5 9 9 3.5-9 3.5L80 43l-3.5-9-9-3.5 9-3.5z' fill='%23fde68a'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#232038;background:linear-gradient(180deg,#e9edff 0,#f7f5ff 340px,#f4f2fb 100%);min-height:100dvh}
+.wrap{max-width:920px;margin:0 auto;padding:18px 16px calc(30px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.back{min-height:44px;display:inline-flex;align-items:center;padding:9px 15px;border-radius:999px;background:rgba(255,255,255,.75);border:1px solid rgba(99,91,214,.28);color:#4c45b8;text-decoration:none;font-weight:700;font-size:14px;backdrop-filter:blur(10px)}
+h1{font-size:clamp(27px,6vw,42px);margin:16px 0 6px;letter-spacing:.5px}
+.promise{color:#5d5878;font-size:15.5px;line-height:1.65;margin:0 0 16px;max-width:640px}
+.promise b{color:#b45309}
+.layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:860px){.layout{grid-template-columns:1fr}}
+.layout>*{min-width:0}
+.stage-card{position:relative;border-radius:24px;overflow:hidden;border:1px solid rgba(99,91,214,.3);box-shadow:0 18px 44px rgba(20,32,63,.3);background:#101a38}
+.stage{position:relative;aspect-ratio:1000/620;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.stage:active{cursor:grabbing}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.arrive-banner{position:absolute;top:12px;left:50%;transform:translateX(-50%) scale(.92);background:linear-gradient(90deg,#f59e0b,#ec4899);color:#fff;font-weight:900;font-size:15.5px;padding:10px 20px;border-radius:999px;box-shadow:0 12px 30px rgba(236,72,153,.45);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;white-space:nowrap;max-width:94%}
+.arrive-banner.on{opacity:1;transform:translateX(-50%) scale(1)}
+.drag-tip{position:absolute;right:12px;bottom:10px;background:rgba(16,26,56,.72);color:#fde68a;font-weight:700;font-size:12.5px;padding:6px 12px;border-radius:999px;pointer-events:none;backdrop-filter:blur(6px)}
+.card{background:rgba(255,255,255,.82);border:1px solid rgba(99,91,214,.18);border-radius:20px;padding:16px;margin:0 0 14px;box-shadow:0 10px 28px rgba(60,50,140,.08);backdrop-filter:blur(12px)}
+.status{font-size:17px;font-weight:800;line-height:1.55}
+.status small{display:block;font-weight:600;color:#5d5878;font-size:13.5px;margin-top:4px;line-height:1.6}
+label.f-label{display:block;font-weight:800;font-size:14px;margin:0 0 8px}
+#sentence.example{color:#8a86a8;font-style:italic}
+#sentence{width:100%;min-height:52px;border-radius:14px;border:1.5px solid rgba(99,91,214,.3);padding:12px 14px;font-size:16px;font-family:inherit;background:#fff;color:#232038;resize:vertical}
+.hint{font-size:12.5px;color:#5d5878;line-height:1.6;margin:7px 0 0}
+.stars{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:46px;padding:10px 16px;border-radius:999px;border:1px solid rgba(99,91,214,.3);background:rgba(255,255,255,.88);color:#3d3880;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-size:14.5px;font-family:inherit}
+.btn.primary{background:linear-gradient(90deg,#635bd6,#ec4899);color:#fff;border:0;font-size:16px;font-weight:900;width:100%;min-height:54px}
+.btn[aria-pressed="true"]{background:#635bd6;color:#fff;border-color:#635bd6}
+.btn:active{transform:scale(.97)}
+.star-chip{flex-direction:column;gap:1px;padding:8px 14px;border-radius:16px}
+.star-chip b{font-size:15px}
+.star-chip span{font-size:12px;opacity:.75;font-variant-numeric:tabular-nums}
+.more-stars{display:none;margin-top:8px}
+.more-stars.open{display:flex}
+.scrub-row{display:flex;align-items:center;gap:10px;margin-top:12px}
+.scrub-row label{font-size:13px;font-weight:700;color:#5d5878;white-space:nowrap}
+#scrub{flex:1;min-width:0;min-height:44px;accent-color:#635bd6}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.row .btn{flex:1}
+.note{font-size:13.5px;color:#5d5878;line-height:1.7;margin:10px 0 0}
+.related{display:flex;gap:9px;flex-wrap:wrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.arrive-banner{transition:none}.btn:active{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="back" href="../../">← MiniLab 作品馆</a></div>
+  <h1>给未来寄一束光</h1>
+  <p class="promise">写一句话，选一颗星，按下发射——<b>这束光哪一年抵达，你立刻就知道</b>。光走 1 光年需要 1 年，你的话会以光速赶路。</p>
+  <div class="layout">
+    <div>
+      <div class="stage-card">
+        <div class="stage" id="stage">
+          <canvas id="cv" role="img" aria-label="星空：地球在左，目标星在右，一束光沿虚线路径飞行"></canvas>
+          <div class="arrive-banner" id="arrive-banner"></div>
+          <div class="drag-tip">发射后可拖动光点回看旅程</div>
+        </div>
+      </div>
+      <p class="note">光点飞行已加速示意，年份刻度为真实光行时间。星距为约数，不同测量方法结果略有差异；北极星约 440 光年（测量值约在 430–450 光年之间），昴星团约 443 光年。</p>
+    </div>
+    <div>
+      <div class="card">
+        <div class="status" id="status" aria-live="polite">还没发射<small id="status-sub"></small></div>
+        <div class="scrub-row">
+          <label for="scrub">光程进度</label>
+          <input type="range" id="scrub" min="0" max="1000" step="1" value="0" aria-label="拖动回看光飞到哪一年">
+        </div>
+      </div>
+      <div class="card">
+        <label class="f-label" for="sentence">你想寄出的一句话</label>
+        <textarea id="sentence" rows="2" placeholder="比如：愿你看到这束光时，一切都好。">愿你看到这束光时，一切都好。</textarea>
+        <p class="hint" id="sentence-hint">这是示例句，改成你想说的话再寄。句子只保存在本机浏览器，不进分享链接；超过 50 字截取前 50 字。</p>
+      </div>
+      <div class="card">
+        <div class="stars" id="stars-main" role="group" aria-label="选择目的地星"></div>
+        <div class="stars more-stars" id="stars-more" role="group" aria-label="更多目的地"></div>
+        <div class="row" style="margin-top:10px">
+          <button type="button" class="btn" id="more-btn" aria-expanded="false">更多目的地</button>
+        </div>
+        <div style="margin-top:12px">
+          <button type="button" class="btn primary" id="launch-btn">寄往织女星 →</button>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button type="button" class="btn" id="reset-btn">回到地球重寄</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row">
+          <button type="button" class="btn" id="export-btn">导出光程明信片 PNG</button>
+          <button type="button" class="btn" id="share-btn">复制分享链接</button>
+        </div>
+        <p class="note" id="share-note">分享链接只编码目的地星与光程进度，不含你的句子；朋友打开能看到同一段旅程。</p>
+      </div>
+      <div class="card">
+        <div class="related">
+          <a class="btn" href="../sunlight-dive/">相关作品：《拖着阳光下潜》→</a>
+          <a class="btn" href="https://github.com/jk1186439-dotcom/minilab-web" target="_blank" rel="noopener">给作品集点 Star</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+'use strict';
+var EXAMPLE='愿你看到这束光时，一切都好。';
+var STARS=[
+ {id:'proxima',name:'比邻星',dist:4.25,note:'离太阳最近的恒星'},
+ {id:'sirius',name:'天狼星',dist:8.6,note:'夜空中最亮的恒星'},
+ {id:'vega',name:'织女星',dist:25,note:'夏夜大三角之一'},
+ {id:'altair',name:'牛郎星',dist:16.7,note:'与织女星隔河相望'},
+ {id:'arcturus',name:'大角星',dist:36.7,note:'春季夜空的橙色亮星'},
+ {id:'polaris',name:'北极星',dist:440,note:'约440光年，测量有争议'},
+ {id:'pleiades',name:'昴星团',dist:443,note:'约443光年，七姐妹星团'},
+ {id:'andromeda',name:'仙女座星系',dist:2500000,note:'约250万光年，邻近大星系'}
+];
+var SEND_YEAR=new Date().getFullYear();
+var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function $(id){return document.getElementById(id);}
+function starById(id){for(var i=0;i<STARS.length;i++)if(STARS[i].id===id)return STARS[i];return null;}
+function fmtDist(d){if(d>=10000)return '约 '+(d/10000)+' 万光年';if(d>=100)return '约 '+Math.round(d)+' 光年';return '约 '+d+' 光年';}
+function fmtYears(y){
+ if(y>=10000){var w=y/10000;return '约 '+(Math.round(w*10)/10)+' 万年';}
+ if(y>=100)return '约 '+Math.round(y)+' 年';
+ return (Math.round(y*10)/10)+' 年';
+}
+function arrivalText(star){
+ if(star.dist>=10000)return '约 '+(star.dist/10000)+' 万年后';
+ return (SEND_YEAR+Math.round(star.dist))+' 年';
+}
+var state={starId:'vega',progress:0,launched:false,arrived:false,reveal:0};
+var animId=null,animStart=0,animFrom=0;
+var sentenceEl=$('sentence'),statusEl=$('status'),statusSub=$('status-sub'),scrub=$('scrub');
+var banner=$('arrive-banner'),launchBtn=$('launch-btn'),shareNote=$('share-note'),hint=$('sentence-hint');
+function currentStar(){return starById(state.starId)||STARS[2];}
+function cleanSentence(){
+ var raw=sentenceEl.value.trim();
+ if(!raw)return{ text:EXAMPLE,empty:true,truncated:false};
+ var chars=Array.from(raw);
+ if(chars.length>50)return{text:chars.slice(0,50).join(''),empty:false,truncated:true};
+ return{text:raw,empty:false,truncated:false};
+}
+function saveLocal(){
+ try{localStorage.setItem('minilab-light-letter',JSON.stringify({starId:state.starId,sentence:sentenceEl.value}));}catch(e){}
+}
+function loadLocal(){
+ try{var raw=localStorage.getItem('minilab-light-letter');if(!raw)return;
+  var o=JSON.parse(raw);
+  if(o&&starById(o.starId))state.starId=o.starId;
+  if(o&&typeof o.sentence==='string'&&o.sentence)sentenceEl.value=o.sentence;
+ }catch(e){}
+}
+function applyParams(){
+ var q=new URLSearchParams(location.search);
+ var s=q.get('s');if(s&&starById(s))state.starId=s;
+ var p=q.get('p');
+ if(p!==null){var n=Number(p);if(isFinite(n)){state.progress=Math.min(1,Math.max(0,n/1000));state.launched=state.progress>0;state.arrived=state.progress>=1;state.reveal=state.arrived?1:0;}}
+}
+// ---- star chips ----
+function chipHTML(star){
+ return '<button type="button" class="btn star-chip" data-star="'+star.id+'" aria-pressed="false"><b>'+star.name+'</b><span>'+fmtDist(star.dist)+'</span></button>';
+}
+$('stars-main').innerHTML=STARS.slice(0,3).map(chipHTML).join('');
+$('stars-more').innerHTML=STARS.slice(3).map(chipHTML).join('');
+document.querySelectorAll('[data-star]').forEach(function(b){
+ b.addEventListener('click',function(){selectStar(b.getAttribute('data-star'));});
+});
+$('more-btn').addEventListener('click',function(){
+ var box=$('stars-more'),open=box.classList.toggle('open');
+ this.setAttribute('aria-expanded',open?'true':'false');
+ this.textContent=open?'收起更多目的地':'更多目的地';
+});
+function selectStar(id){
+ if(!starById(id))return;
+ stopAnim();
+ state.starId=id;state.progress=0;state.launched=false;state.arrived=false;state.reveal=0;
+ saveLocal();render();
+}
+// ---- canvas ----
+var stage=$('stage'),cv=$('cv'),ctx=cv.getContext('2d');
+var bgStars=[];
+(function(){var seed=42;function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;}
+ for(var i=0;i<140;i++)bgStars.push({x:rnd(),y:rnd(),r:rnd()*1.6+0.4,a:rnd()*0.7+0.25});})();
+function pathPoint(p,w,h){
+ var x0=w*0.13,y0=h*0.72,x1=w*0.86,y1=h*0.30;
+ var cx=w*0.5,cy=h*0.18;
+ var t=p,u=1-t;
+ return{x:u*u*x0+2*u*t*cx+t*t*x1,y:u*u*y0+2*u*t*cy+t*t*y1,x0:x0,y0:y0,x1:x1,y1:y1,cx:cx,cy:cy};
+}
+function tickFractions(dist){
+ var ticks=[];
+ if(dist<=50){for(var y=5;y<dist;y+=5)ticks.push({f:y/dist,label:String(SEND_YEAR+y)});}
+ else if(dist<=1000){for(var y2=100;y2<dist;y2+=100)ticks.push({f:y2/dist,label:String(SEND_YEAR+y2)});}
+ else{ticks.push({f:0.25,label:'62.5万年'},{f:0.5,label:'125万年'},{f:0.75,label:'187.5万年'});}
+ return ticks;
+}
+function draw(){
+ var rect=stage.getBoundingClientRect();
+ var dpr=Math.min(2,window.devicePixelRatio||1);
+ var w=Math.max(280,Math.round(rect.width)),h=Math.max(180,Math.round(rect.height));
+ if(cv.width!==w*dpr||cv.height!==h*dpr){cv.width=w*dpr;cv.height=h*dpr;}
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ var g=ctx.createLinearGradient(0,0,0,h);
+ g.addColorStop(0,'#0d1734');g.addColorStop(1,'#1b2450');
+ ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+ bgStars.forEach(function(s){ctx.globalAlpha=s.a;ctx.fillStyle='#dbeafe';ctx.beginPath();ctx.arc(s.x*w,s.y*h,s.r,0,7);ctx.fill();});
+ ctx.globalAlpha=1;
+ var star=currentStar();
+ var p0=pathPoint(0,w,h),p1=pathPoint(1,w,h);
+ // dashed path
+ ctx.strokeStyle='rgba(253,230,138,.45)';ctx.lineWidth=2;ctx.setLineDash([2,9]);ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(p0.x0,p0.y0);ctx.quadraticCurveTo(p0.cx,p0.cy,p0.x1,p0.y1);ctx.stroke();
+ ctx.setLineDash([]);
+ // travelled trail
+ if(state.progress>0){
+  ctx.strokeStyle='rgba(251,191,36,.95)';ctx.lineWidth=3;
+  ctx.beginPath();
+  for(var i=0;i<=40;i++){var pt=pathPoint(state.progress*i/40,w,h);if(i===0)ctx.moveTo(pt.x,pt.y);else ctx.lineTo(pt.x,pt.y);}
+  ctx.stroke();
+ }
+ // year ticks
+ ctx.font='600 11px sans-serif';ctx.textAlign='center';
+ tickFractions(star.dist).forEach(function(tk){
+  var pt=pathPoint(tk.f,w,h),passed=state.progress>=tk.f;
+  ctx.fillStyle=passed?'#fbbf24':'rgba(219,234,254,.55)';
+  ctx.beginPath();ctx.arc(pt.x,pt.y,passed?4:3,0,7);ctx.fill();
+  ctx.fillStyle=passed?'#fde68a':'rgba(219,234,254,.6)';
+  ctx.fillText(tk.label,pt.x,pt.y-10);
+ });
+ // Earth
+ var er=Math.max(17,w*0.035);
+ var eg=ctx.createRadialGradient(p0.x0-er*0.4,p0.y0-er*0.4,2,p0.x0,p0.y0,er);
+ eg.addColorStop(0,'#7dd3fc');eg.addColorStop(1,'#2563eb');
+ ctx.fillStyle=eg;ctx.beginPath();ctx.arc(p0.x0,p0.y0,er,0,7);ctx.fill();
+ ctx.fillStyle='rgba(74,222,128,.85)';
+ ctx.beginPath();ctx.arc(p0.x0-er*0.3,p0.y0-er*0.15,er*0.34,0,7);ctx.fill();
+ ctx.beginPath();ctx.arc(p0.x0+er*0.35,p0.y0+er*0.3,er*0.26,0,7);ctx.fill();
+ ctx.fillStyle='#dbeafe';ctx.font='700 13px sans-serif';
+ ctx.fillText('地球 · '+SEND_YEAR+' 年',p0.x0,p0.y0+er+20);
+ // target star
+ var tr=state.arrived?22:16;
+ var tg=ctx.createRadialGradient(p1.x1,p1.y1,1,p1.x1,p1.y1,tr*2.6);
+ tg.addColorStop(0,'rgba(253,230,138,.95)');tg.addColorStop(0.35,'rgba(251,191,36,.45)');tg.addColorStop(1,'rgba(251,191,36,0)');
+ ctx.fillStyle=tg;ctx.beginPath();ctx.arc(p1.x1,p1.y1,tr*2.6,0,7);ctx.fill();
+ ctx.fillStyle='#fde68a';
+ ctx.beginPath();
+ for(var k=0;k<8;k++){var ang=k*Math.PI/4-Math.PI/2,rr=k%2?tr*0.38:tr;
+  var px=p1.x1+Math.cos(ang)*rr,py=p1.y1+Math.sin(ang)*rr;
+  if(k===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);}
+ ctx.closePath();ctx.fill();
+ ctx.fillStyle='#fef3c7';ctx.font='800 14px sans-serif';
+ ctx.fillText(star.name,p1.x1,Math.max(18,p1.y1-tr-14));
+ ctx.font='600 12px sans-serif';ctx.fillStyle='rgba(254,243,199,.85)';
+ ctx.fillText(fmtDist(star.dist),p1.x1,p1.y1+tr+22);
+ // light point
+ if(state.progress>0&&state.progress<1||state.launched){
+  var lp=pathPoint(state.progress,w,h);
+  var lg=ctx.createRadialGradient(lp.x,lp.y,1,lp.x,lp.y,26);
+  lg.addColorStop(0,'rgba(255,255,255,1)');lg.addColorStop(0.3,'rgba(253,230,138,.8)');lg.addColorStop(1,'rgba(253,230,138,0)');
+  ctx.fillStyle=lg;ctx.beginPath();ctx.arc(lp.x,lp.y,26,0,7);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(lp.x,lp.y,5,0,7);ctx.fill();
+ }
+ // revealed sentence near target
+ if(state.arrived&&state.reveal>0){
+  var sent=cleanSentence().text;
+  var chars=Array.from(sent);
+  var shown=chars.slice(0,Math.ceil(chars.length*state.reveal)).join('');
+  ctx.font='700 15px sans-serif';ctx.textAlign='center';
+  var tw=Math.min(w*0.8,ctx.measureText('「'+sent+'」').width+28);
+  var bx=Math.min(Math.max(tw/2+8,p1.x1),w-tw/2-8),by=Math.min(h-34,p1.y1+tr+52);
+  ctx.fillStyle='rgba(16,26,56,.78)';
+  ctx.beginPath();
+  if(ctx.roundRect)ctx.roundRect(bx-tw/2,by-20,tw,34,17);else ctx.rect(bx-tw/2,by-20,tw,34);
+  ctx.fill();
+  ctx.fillStyle='#fef3c7';
+  ctx.fillText('「'+shown+'」',bx,by+3);
+ }
+}
+// ---- render/status ----
+function render(){
+ var star=currentStar();
+ document.querySelectorAll('[data-star]').forEach(function(b){
+  b.setAttribute('aria-pressed',b.getAttribute('data-star')===state.starId?'true':'false');
+ });
+ launchBtn.textContent=state.arrived?('再寄一束往'+star.name+' →'):('寄往'+star.name+' →');
+ scrub.value=String(Math.round(state.progress*1000));
+ var flown=state.progress*star.dist;
+ if(state.arrived){
+  statusEl.firstChild.textContent=arrivalText(star)+'抵达'+star.name+'！';
+  statusSub.textContent='光行时间 '+fmtYears(star.dist)+' · '+SEND_YEAR+' 年寄出。'+star.note+'。';
+  banner.textContent='你的话到了 · '+arrivalText(star);
+  banner.classList.add('on');
+ }else if(state.launched&&state.progress>0){
+  statusEl.firstChild.textContent='光已走 '+(star.dist>=10000?fmtYears(flown):((Math.round(flown*10)/10)+' 光年'))+'，还在路上';
+  var cal=star.dist>=10000?('光行时间 '+fmtYears(flown)):('对应日历 '+(SEND_YEAR+Math.round(flown))+' 年');
+  statusSub.textContent=cal+' · 全程 '+fmtDist(star.dist)+'，'+(star.dist>=10000?('预计'+arrivalText(star)+'抵达'):('预计 '+arrivalText(star)+' 抵达'))+'。拖动光点或进度条可回看。';
+  banner.classList.remove('on');
+ }else{
+  statusEl.firstChild.textContent='还没发射';
+  statusSub.textContent='目的地 '+star.name+'，'+fmtDist(star.dist)+'（'+star.note+'）。现在寄出，'+(star.dist>=10000?('将在'+arrivalText(star)+'抵达'):(arrivalText(star)+'抵达'))+'。';
+  banner.classList.remove('on');
+ }
+ draw();
+}
+// ---- launch animation ----
+function stopAnim(){if(animId!==null){cancelAnimationFrame(animId);animId=null;}}
+function launch(){
+ var cs=cleanSentence();
+ if(cs.empty)hint.textContent='你还没写句子，这次先寄示例句；换成自己的话再试一次？';
+ else if(cs.truncated)hint.textContent='句子超过 50 字，已截取前 50 字寄出。';
+ else hint.textContent='句子只保存在本机浏览器，不进分享链接。超过 50 字会截取前 50 字寄出。';
+ saveLocal();
+ stopAnim();
+ state.launched=true;state.arrived=false;state.reveal=0;state.progress=0;
+ render();
+ if(reduced){state.progress=1;state.arrived=true;state.reveal=1;render();return;}
+ animStart=performance.now();animFrom=0;
+ var dur=2800;
+ function frame(now){
+  var t=Math.min(1,(now-animStart)/dur);
+  var eased=1-Math.pow(1-t,2.2);
+  state.progress=eased;
+  if(t>=1){
+   state.progress=1;state.arrived=true;animId=null;render();
+   revealSentence();return;
+  }
+  render();animId=requestAnimationFrame(frame);
+ }
+ animId=requestAnimationFrame(frame);
+}
+function revealSentence(){
+ if(reduced){state.reveal=1;draw();return;}
+ var start=performance.now();
+ function step(now){
+  state.reveal=Math.min(1,(now-start)/900);draw();
+  if(state.reveal<1)requestAnimationFrame(step);
+ }
+ requestAnimationFrame(step);
+}
+launchBtn.addEventListener('click',launch);
+$('reset-btn').addEventListener('click',function(){
+ stopAnim();state.progress=0;state.launched=false;state.arrived=false;state.reveal=0;render();
+});
+function markExample(){sentenceEl.classList.toggle('example',sentenceEl.value.trim()===EXAMPLE);}
+sentenceEl.addEventListener('input',function(){markExample();saveLocal();if(state.arrived)draw();});
+// ---- scrub: slider + drag light point ----
+scrub.addEventListener('input',function(){
+ stopAnim();
+ state.progress=Number(scrub.value)/1000;
+ state.launched=state.progress>0;
+ state.arrived=state.progress>=1;
+ state.reveal=state.arrived?1:0;
+ render();
+});
+var dragId=null;
+function progressFromEvent(e){
+ var rect=stage.getBoundingClientRect();
+ var x=e.clientX-rect.left,y=e.clientY-rect.top;
+ var best=0,bd=1e18;
+ for(var i=0;i<=100;i++){var pt=pathPoint(i/100,rect.width,rect.height);
+  var d=(pt.x-x)*(pt.x-x)+(pt.y-y)*(pt.y-y);if(d<bd){bd=d;best=i/100;}}
+ return best;
+}
+stage.addEventListener('pointerdown',function(e){
+ if(!state.launched)return;
+ dragId=e.pointerId;stopAnim();
+ try{stage.setPointerCapture(e.pointerId);}catch(err){}
+ state.progress=progressFromEvent(e);
+ state.arrived=state.progress>=0.995;
+ if(state.arrived){state.progress=1;state.reveal=1;}else state.reveal=0;
+ render();e.preventDefault();
+});
+stage.addEventListener('pointermove',function(e){
+ if(dragId===null||e.pointerId!==dragId)return;
+ state.progress=progressFromEvent(e);
+ state.arrived=state.progress>=0.995;
+ if(state.arrived){state.progress=1;state.reveal=1;}else state.reveal=0;
+ render();
+});
+['pointerup','pointercancel'].forEach(function(ev){
+ stage.addEventListener(ev,function(){dragId=null;});
+});
+// ---- export postcard ----
+function wrapText(c,text,maxW){
+ var lines=[],line='';
+ Array.from(text).forEach(function(ch){
+  if(c.measureText(line+ch).width>maxW&&line){lines.push(line);line=ch;}else line+=ch;
+ });
+ if(line)lines.push(line);
+ return lines;
+}
+$('export-btn').addEventListener('click',function(){
+ var star=currentStar(),cs=cleanSentence();
+ var c=document.createElement('canvas');c.width=1080;c.height=1210;
+ var x=c.getContext('2d');
+ var g=x.createLinearGradient(0,0,0,1210);
+ g.addColorStop(0,'#0d1734');g.addColorStop(1,'#232a5e');
+ x.fillStyle=g;x.fillRect(0,0,1080,1210);
+ bgStars.forEach(function(s){x.globalAlpha=s.a;x.fillStyle='#dbeafe';x.beginPath();x.arc(s.x*1080,s.y*1210,s.r*1.8,0,7);x.fill();});
+ x.globalAlpha=1;
+ x.textAlign='center';
+ x.fillStyle='#fde68a';x.font='900 58px sans-serif';
+ x.fillText('给未来寄一束光',540,130);
+ // path
+ x.strokeStyle='rgba(253,230,138,.5)';x.lineWidth=4;x.setLineDash([3,16]);x.lineCap='round';
+ x.beginPath();x.moveTo(170,520);x.quadraticCurveTo(540,300,910,430);x.stroke();x.setLineDash([]);
+ x.fillStyle='#38bdf8';x.beginPath();x.arc(170,520,44,0,7);x.fill();
+ x.fillStyle='rgba(74,222,128,.9)';x.beginPath();x.arc(155,505,16,0,7);x.fill();
+ x.fillStyle='#dbeafe';x.font='700 34px sans-serif';
+ x.fillText('地球 · '+SEND_YEAR+' 年寄出',210,625);
+ var tg=x.createRadialGradient(910,430,2,910,430,110);
+ tg.addColorStop(0,'rgba(253,230,138,.95)');tg.addColorStop(1,'rgba(251,191,36,0)');
+ x.fillStyle=tg;x.beginPath();x.arc(910,430,110,0,7);x.fill();
+ x.fillStyle='#fde68a';x.beginPath();
+ for(var k=0;k<8;k++){var ang=k*Math.PI/4-Math.PI/2,rr=k%2?20:52;
+  var px=910+Math.cos(ang)*rr,py=430+Math.sin(ang)*rr;
+  if(k===0)x.moveTo(px,py);else x.lineTo(px,py);}
+ x.closePath();x.fill();
+ x.fillStyle='#fef3c7';x.font='800 40px sans-serif';
+ x.fillText(star.name+' · '+fmtDist(star.dist),820,560);
+ x.font='700 46px sans-serif';x.fillStyle='#ffffff';
+ var lines=wrapText(x,'「'+cs.text+'」',880);
+ lines.slice(0,4).forEach(function(ln,i){x.fillText(ln,540,760+i*66);});
+ x.fillStyle='#fde68a';x.font='900 52px sans-serif';
+ x.fillText(star.dist>=10000?('这束光将在'+arrivalText(star)+'抵达'):('这束光将在 '+arrivalText(star)+' 抵达'),540,760+Math.min(4,lines.length)*66+50);
+ x.fillStyle='rgba(219,234,254,.8)';x.font='600 30px sans-serif';
+ x.fillText('光走 1 光年需要 1 年 · 星距为约数',540,1120);
+ x.fillText('MiniLab《给未来寄一束光》',540,1170);
+ var a=document.createElement('a');
+ a.download='light-letter-'+star.id+'.png';
+ a.href=c.toDataURL('image/png');
+ document.body.appendChild(a);a.click();a.remove();
+ shareNote.textContent='明信片已导出：含你的句子、目的地与抵达时间。';
+});
+// ---- share link (no sentence) ----
+$('share-btn').addEventListener('click',function(){
+ var url=location.origin+location.pathname+'?s='+state.starId+'&p='+Math.round(state.progress*1000);
+ function done(ok){
+  shareNote.textContent=ok?('分享链接已复制（不含句子）：'+url):('复制失败，请手动复制：'+url);
+ }
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(url).then(function(){done(true);},function(){done(false);});
+ }else done(false);
+});
+window.addEventListener('resize',draw);
+loadLocal();applyParams();markExample();render();
+window.__lightLetter={
+ stars:STARS,sendYear:SEND_YEAR,
+ state:function(){return{starId:state.starId,progress:state.progress,launched:state.launched,arrived:state.arrived};},
+ arrivalText:arrivalText,cleanSentence:cleanSentence,fmtYears:fmtYears
+};
+})();
+</script>
+</body>
+</html>
