@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="三面镜子送光：转动三面镜子，把一束光折进黑暗里让花开，带走挑战码让朋友复现同一关。">
+<title>三面镜子送光 · MiniLab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%231e2440'/%3E%3Cpath d='M14 30h34l18 26h22' fill='none' stroke='%23fbbf24' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='88' cy='56' r='7' fill='%23f472b6'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#26233d;background:linear-gradient(180deg,#eef0ff 0,#f7f5ff 340px,#f4f2fb 100%);min-height:100dvh}
+.wrap{max-width:920px;margin:0 auto;padding:18px 16px calc(30px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.back{min-height:44px;display:inline-flex;align-items:center;padding:9px 15px;border-radius:999px;background:rgba(255,255,255,.75);border:1px solid rgba(99,91,214,.28);color:#4c45b8;text-decoration:none;font-weight:700;font-size:14px;backdrop-filter:blur(10px)}
+h1{font-size:clamp(27px,6vw,42px);margin:16px 0 6px;letter-spacing:.5px}
+.promise{color:#5d5878;font-size:15.5px;line-height:1.65;margin:0 0 16px;max-width:640px}
+.promise b{color:#b45309}
+.layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:860px){.layout{grid-template-columns:1fr}}
+.layout>*{min-width:0}
+.stage-card{position:relative;border-radius:24px;overflow:hidden;border:1px solid rgba(99,91,214,.3);box-shadow:0 18px 44px rgba(30,36,64,.28);background:#141a33}
+.stage{position:relative;aspect-ratio:1000/640;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.stage:active{cursor:grabbing}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.win-banner{position:absolute;top:12px;left:50%;transform:translateX(-50%) scale(.9);background:linear-gradient(90deg,#f59e0b,#ec4899);color:#fff;font-weight:900;font-size:16px;padding:10px 22px;border-radius:999px;box-shadow:0 12px 30px rgba(236,72,153,.45);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;white-space:nowrap}
+.win-banner.on{opacity:1;transform:translateX(-50%) scale(1)}
+.drag-tip{position:absolute;left:12px;bottom:10px;background:rgba(20,26,51,.72);color:#fde68a;font-weight:700;font-size:12.5px;padding:6px 12px;border-radius:999px;pointer-events:none;backdrop-filter:blur(6px)}
+.card{background:rgba(255,255,255,.8);border:1px solid rgba(99,91,214,.18);border-radius:20px;padding:16px;margin:0 0 14px;box-shadow:0 10px 28px rgba(60,50,140,.08);backdrop-filter:blur(12px)}
+.status{font-size:16px;font-weight:800;line-height:1.55}
+.status small{display:block;font-weight:600;color:#5d5878;font-size:13.5px;margin-top:4px}
+.progress{display:flex;gap:8px;margin:12px 0 2px}
+.progress i{flex:1;height:9px;border-radius:99px;background:#e3e0f5;transition:background .3s}
+.progress i.on{background:linear-gradient(90deg,#f59e0b,#ec4899)}
+.levels{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:46px;padding:10px 17px;border-radius:999px;border:1px solid rgba(99,91,214,.3);background:rgba(255,255,255,.85);color:#3d3880;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-size:14.5px;font-family:inherit}
+.btn.primary{background:linear-gradient(90deg,#635bd6,#ec4899);color:#fff;border:0}
+.btn[aria-pressed="true"]{background:#635bd6;color:#fff;border-color:#635bd6}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:active{transform:scale(.97)}
+.mirrors{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:12px}
+.mirror-chip{min-height:58px;border-radius:16px;border:1.5px solid rgba(99,91,214,.25);background:rgba(255,255,255,.7);cursor:pointer;font-family:inherit;color:#26233d;padding:8px 4px}
+.mirror-chip b{display:block;font-size:16px}
+.mirror-chip span{font-size:13px;color:#5d5878;font-variant-numeric:tabular-nums}
+.mirror-chip.selected{border-color:#635bd6;box-shadow:0 0 0 3px rgba(99,91,214,.25)}
+.rotate{display:flex;gap:8px;align-items:stretch}
+.rotate button{flex:1;min-height:52px;border-radius:16px;border:1.5px solid rgba(99,91,214,.3);background:#fff;color:#4c45b8;font-size:16px;font-weight:900;cursor:pointer;font-family:inherit}
+.rotate button:active{transform:scale(.96)}
+.rotate output{flex:1.1;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:900;font-variant-numeric:tabular-nums}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.code-row{display:flex;gap:8px;margin-top:12px}
+.code-row input{flex:1;min-width:0;min-height:46px;border-radius:14px;border:1.5px solid rgba(99,91,214,.3);padding:10px 13px;font-size:15px;font-family:inherit;background:#fff;color:#26233d}
+.note{font-size:13.5px;color:#5d5878;line-height:1.7;margin:10px 0 0}
+.related{display:flex;gap:9px;flex-wrap:wrap;margin-top:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.win-banner{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="back" href="../../">← MiniLab 作品馆</a></div>
+  <h1>三面镜子送光</h1>
+  <p class="promise">房间里只有一束光和一朵没开的花。<b>转动三面镜子</b>，把光一次次折过去——光打中花，它就开。开花后带走挑战码，让朋友复现同一关。</p>
+  <div class="layout">
+    <div>
+      <div class="stage-card">
+        <div class="stage" id="stage">
+          <canvas id="cv" role="img" aria-label="深色房间：一束光、三面可转动的镜子和一朵花"></canvas>
+          <div class="win-banner" id="win-banner">花开了！</div>
+          <div class="drag-tip">按住镜子拖动旋转 · 点选后也可用下方按钮</div>
+        </div>
+      </div>
+      <p class="note">光的规矩很简单：入射角等于反射角，镜面转 1°，光就偏 2°。墙会挡光，镜子两面都能反射。拖动时角度会轻轻吸附到 5° 的整数倍，方便对齐。</p>
+    </div>
+    <div>
+      <div class="card">
+        <div class="status" id="status" aria-live="polite">光还没折到花那里<small id="status-sub"></small></div>
+        <div class="progress" aria-hidden="true"><i id="p0"></i><i id="p1"></i><i id="p2"></i><i id="p3"></i></div>
+      </div>
+      <div class="card">
+        <div class="levels" role="group" aria-label="选择关卡">
+          <button type="button" class="btn" data-level="0" aria-pressed="true">第 1 关 · 拐两个弯</button>
+          <button type="button" class="btn" data-level="1" aria-pressed="false">第 2 关 · 绕墙而上</button>
+          <button type="button" class="btn" data-level="2" aria-pressed="false">第 3 关 · 长路送光</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="mirrors" id="mirrors"></div>
+        <div class="rotate">
+          <button type="button" id="rot--5" aria-label="选中镜子逆时针转5度">−5°</button>
+          <button type="button" id="rot--1" aria-label="选中镜子逆时针转1度">−1°</button>
+          <output id="angle-out" aria-label="选中镜子当前角度">10°</output>
+          <button type="button" id="rot-1" aria-label="选中镜子顺时针转1度">+1°</button>
+          <button type="button" id="rot-5" aria-label="选中镜子顺时针转5度">+5°</button>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button type="button" class="btn" id="hint-btn">提示：先调哪面？</button>
+          <button type="button" class="btn" id="undo-btn">撤销一步</button>
+          <button type="button" class="btn" id="reset-btn">重置本关</button>
+        </div>
+        <p class="note" id="moves-note"></p>
+      </div>
+      <div class="card">
+        <div class="row">
+          <button type="button" class="btn primary" id="export-btn">导出开花卡 PNG</button>
+          <button type="button" class="btn" id="share-btn">复制分享链接</button>
+          <button type="button" class="btn" id="code-btn">复制挑战码</button>
+        </div>
+        <div class="code-row">
+          <input id="code-in" placeholder="粘贴朋友的挑战码，如 MIRROR-L1-45-45--45" aria-label="输入挑战码">
+          <button type="button" class="btn" id="code-go">打开</button>
+        </div>
+        <p class="note" id="share-note">分享链接和挑战码只编码关卡与三面镜子的角度，不带任何私人信息。</p>
+      </div>
+      <div class="card">
+        <div class="related">
+          <a class="btn" href="../sunlight-dive/">相关作品：《拖着阳光下潜》→</a>
+          <a class="btn" href="https://github.com/jk1186439-dotcom/minilab-web" target="_blank" rel="noopener">给作品集点 Star</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+"use strict";
+var W=1000,H=640;
+var LEVELS=[
+ {name:"拐两个弯",src:{x:60,y:150},dir:0,flower:{x:680,y:180,r:42},
+  mirrors:[{x:300,y:150,len:130},{x:300,y:470,len:130},{x:680,y:470,len:130}],
+  walls:[[{x:500,y:50},{x:500,y:270}],[{x:450,y:310},{x:610,y:310}]],
+  sol:[45,45,-45],init:[10,80,-10]},
+ {name:"绕墙而上",src:{x:60,y:500},dir:0,flower:{x:620,y:470,r:42},
+  mirrors:[{x:260,y:500,len:130},{x:260,y:180,len:130},{x:620,y:180,len:130}],
+  walls:[[{x:440,y:280},{x:440,y:560}],[{x:360,y:330},{x:540,y:330}]],
+  sol:[-45,-45,45],init:[-80,-10,80]},
+ {name:"长路送光",src:{x:60,y:120},dir:0,flower:{x:800,y:200,r:42},
+  mirrors:[{x:380,y:120,len:115},{x:380,y:500,len:115},{x:800,y:500,len:115}],
+  walls:[[{x:600,y:60},{x:600,y:300}],[{x:520,y:320},{x:700,y:320}]],
+  sol:[45,45,-45],init:[75,15,-80]}
+];
+var NAMES=["A","B","C"];
+function norm(a){a=Math.round(a);while(a>90)a-=180;while(a<=-90)a+=180;return a}
+function trace(level,angles){
+  var o={x:level.src.x,y:level.src.y};
+  var d={x:Math.cos(level.dir*Math.PI/180),y:Math.sin(level.dir*Math.PI/180)};
+  var pts=[{x:o.x,y:o.y}],hits=[],end="bound";
+  for(var bounce=0;bounce<12;bounce++){
+    var best=null;
+    function seg(a,b,type,idx){
+      var ex=b.x-a.x,ey=b.y-a.y,den=d.x*ey-d.y*ex;
+      if(Math.abs(den)<1e-9)return;
+      var t=((a.x-o.x)*ey-(a.y-o.y)*ex)/den;
+      var u=((a.x-o.x)*d.y-(a.y-o.y)*d.x)/den;
+      if(t>1&&u>=-0.002&&u<=1.002){
+        var pri=(type==="mirror")?0:1;
+        if(!best||t<best.t-0.5||(Math.abs(t-best.t)<=0.5&&pri<best.pri))
+          best={t:t,type:type,idx:idx,pri:pri,p:{x:o.x+d.x*t,y:o.y+d.y*t}};
+      }
+    }
+    level.mirrors.forEach(function(m,i){
+      var th=angles[i]*Math.PI/180,h=m.len/2;
+      seg({x:m.x-Math.cos(th)*h,y:m.y-Math.sin(th)*h},{x:m.x+Math.cos(th)*h,y:m.y+Math.sin(th)*h},"mirror",i);
+    });
+    level.walls.forEach(function(w,i){seg(w[0],w[1],"wall",i)});
+    [[{x:0,y:0},{x:W,y:0}],[{x:W,y:0},{x:W,y:H}],[{x:W,y:H},{x:0,y:H}],[{x:0,y:H},{x:0,y:0}]]
+      .forEach(function(w,i){seg(w[0],w[1],"bound",i)});
+    var fx=level.flower.x-o.x,fy=level.flower.y-o.y,proj=fx*d.x+fy*d.y;
+    if(proj>1){
+      var px=o.x+d.x*proj,py=o.y+d.y*proj;
+      var dist=Math.hypot(level.flower.x-px,level.flower.y-py);
+      if(dist<level.flower.r){
+        var t2=proj-Math.sqrt(level.flower.r*level.flower.r-dist*dist);
+        if(t2>1&&(!best||t2<best.t))best={t:t2,type:"flower",pri:0,p:{x:o.x+d.x*t2,y:o.y+d.y*t2}};
+      }
+    }
+    if(!best)break;
+    pts.push(best.p);
+    if(best.type!=="mirror"){end=best.type;break}
+    hits.push(best.idx);
+    var th2=angles[best.idx]*Math.PI/180;
+    var n={x:-Math.sin(th2),y:Math.cos(th2)};
+    var dot=d.x*n.x+d.y*n.y;
+    if(Math.abs(dot)<1e-6){end="bound";break}
+    d={x:d.x-2*dot*n.x,y:d.y-2*dot*n.y};
+    o={x:best.p.x+d.x*2,y:best.p.y+d.y*2};
+  }
+  var near=1e9;
+  if(pts.length>=2){
+    var a2=pts[pts.length-2],b2=pts[pts.length-1];
+    var vx=b2.x-a2.x,vy=b2.y-a2.y,vv=vx*vx+vy*vy||1;
+    var tt=Math.max(0,Math.min(1,((level.flower.x-a2.x)*vx+(level.flower.y-a2.y)*vy)/vv));
+    near=Math.hypot(level.flower.x-(a2.x+vx*tt),level.flower.y-(a2.y+vy*tt));
+  }
+  return {pts:pts,hits:hits,end:end,win:end==="flower",near:near};
+}
+// ---- state ----
+var state={level:0,angles:LEVELS[0].init.slice(),selected:0,moves:0};
+var history=[],trails=[],bloom=0,hintIdx=-1,hintUntil=0;
+var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function loadFromURL(){
+  try{
+    var q=new URLSearchParams(location.search);
+    if(q.has("l")||q.has("a")){
+      var l=parseInt(q.get("l"),10);
+      if(l>=0&&l<3)state.level=l;
+      ["a","b","c"].forEach(function(k,i){
+        var v=parseFloat(q.get(k));
+        if(isFinite(v))state.angles[i]=norm(v);
+        else state.angles[i]=LEVELS[state.level].init[i];
+      });
+      return true;
+    }
+  }catch(e){}
+  try{
+    var saved=JSON.parse(localStorage.getItem("mirror-flower")||"null");
+    if(saved&&saved.level>=0&&saved.level<3&&Array.isArray(saved.angles)){
+      state.level=saved.level;
+      state.angles=saved.angles.map(function(v,i){return isFinite(+v)?norm(+v):LEVELS[state.level].init[i]});
+      state.moves=Math.max(0,parseInt(saved.moves,10)||0);
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
+function save(){
+  try{localStorage.setItem("mirror-flower",JSON.stringify({level:state.level,angles:state.angles,moves:state.moves}))}catch(e){}
+}
+function challengeCode(){
+  return "MIRROR-L"+(state.level+1)+"-"+state.angles.join("-");
+}
+function shareURL(){
+  return location.origin+location.pathname+"?l="+state.level+"&a="+state.angles[0]+"&b="+state.angles[1]+"&c="+state.angles[2];
+}
+// ---- dom ----
+var stage=document.getElementById("stage"),cv=document.getElementById("cv"),ctx=cv.getContext("2d");
+var mirrorsEl=document.getElementById("mirrors");
+mirrorsEl.innerHTML=NAMES.map(function(n,i){
+  return '<button type="button" class="mirror-chip" data-mirror="'+i+'" aria-label="选择镜子'+n+'"><b>镜子 '+n+'</b><span data-angle="'+i+'"></span></button>';
+}).join("");
+function q(s){return document.querySelector(s)}
+var result=trace(LEVELS[state.level],state.angles);
+function pushTrail(){
+  if(reduced)return;
+  trails.push({pts:result.pts,t:performance.now()});
+  if(trails.length>3)trails.shift();
+}
+function setAngles(next,countMove){
+  pushTrail();
+  history.push(state.angles.slice());
+  if(history.length>60)history.shift();
+  state.angles=next.map(norm);
+  if(countMove)state.moves++;
+  result=trace(LEVELS[state.level],state.angles);
+  save();render();
+}
+function rotate(i,delta){
+  var next=state.angles.slice();next[i]+=delta;
+  state.selected=i;setAngles(next,true);
+}
+function render(){
+  var level=LEVELS[state.level];
+  document.querySelectorAll("[data-level]").forEach(function(b){
+    b.setAttribute("aria-pressed",String(+b.dataset.level===state.level));
+  });
+  document.querySelectorAll(".mirror-chip").forEach(function(c,i){
+    c.classList.toggle("selected",i===state.selected);
+  });
+  NAMES.forEach(function(n,i){
+    q('[data-angle="'+i+'"]').textContent=state.angles[i]+"°";
+  });
+  q("#angle-out").textContent=state.angles[state.selected]+"°";
+  var folds=result.hits.length;
+  for(var i=0;i<4;i++){
+    q("#p"+i).classList.toggle("on",result.win?true:i<folds);
+  }
+  var st=q("#status"),sub=q("#status-sub");
+  if(result.win){
+    st.firstChild.textContent="花开了！光反射了 "+folds+" 次送到它身边";
+    sub.textContent="用了 "+state.moves+" 次转动。导出开花卡，或把挑战码发给朋友复现这一关。";
+  }else if(folds===0){
+    st.firstChild.textContent="光还没碰到任何镜子";
+    sub.textContent="先转镜子 A，把光接住再折出去。";
+  }else if(result.near<120){
+    st.firstChild.textContent="很接近了！光反射了 "+folds+" 次，擦着花过去";
+    sub.textContent="花苞在晃——微调最后一面镜子 ±1° 对准它。";
+  }else if(result.end==="wall"){
+    st.firstChild.textContent="光反射了 "+folds+" 次，被墙挡住了";
+    sub.textContent="试试转镜子 "+NAMES[Math.min(2,folds)]+"，让光绕开这面墙。";
+  }else{
+    st.firstChild.textContent="光反射了 "+folds+" 次，还没到花那里";
+    sub.textContent=folds<3?"继续调下一面镜子，把光一棒一棒传过去。":"三面镜子都用上了，微调角度对准花。";
+  }
+  q("#win-banner").classList.toggle("on",result.win);
+  q("#export-btn").style.boxShadow=result.win?"0 0 0 4px rgba(236,72,153,.35)":"";
+  q("#moves-note").textContent="本关已转动 "+state.moves+" 次 · 挑战码 "+challengeCode();
+  q("#undo-btn").disabled=history.length===0;
+  cv.setAttribute("aria-label","第"+(state.level+1)+"关"+level.name+"：光已折 "+folds+" 次"+(result.win?"，花已开":"，花未开")+"。三面镜子角度 "+state.angles.join("、")+" 度。");
+}
+// ---- drawing ----
+var dust=[];
+for(var di=0;di<70;di++)dust.push({x:(di*137.5)%W,y:(di*89.3)%H,r:1+(di%3)*0.7,p:di*0.7});
+function drawScene(c,cw,ch,time){
+  var level=LEVELS[state.level];
+  c.save();c.scale(cw/W,ch/H);
+  var g=c.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,"#1b2145");g.addColorStop(0.65,"#141a33");g.addColorStop(1,"#0e1226");
+  c.fillStyle=g;c.fillRect(0,0,W,H);
+  // moon window glow
+  var mg=c.createRadialGradient(880,90,10,880,90,260);
+  mg.addColorStop(0,"rgba(191,219,254,.28)");mg.addColorStop(1,"rgba(191,219,254,0)");
+  c.fillStyle=mg;c.fillRect(560,0,440,380);
+  c.beginPath();c.arc(880,90,34,0,7);c.fillStyle="#e8efff";c.fill();
+  c.beginPath();c.arc(864,80,30,0,7);c.fillStyle="#1b2145";c.fill();
+  dust.forEach(function(d){
+    var tw=reduced?0.5:0.35+0.3*Math.sin(time/900+d.p);
+    c.beginPath();c.arc(d.x,d.y,d.r,0,7);c.fillStyle="rgba(255,255,255,"+tw.toFixed(2)+")";c.fill();
+  });
+  // floor
+  c.fillStyle="rgba(255,255,255,.05)";c.fillRect(0,H-46,W,46);
+  c.fillStyle="rgba(255,255,255,.09)";c.fillRect(0,H-46,W,2);
+  // walls
+  level.walls.forEach(function(w){
+    c.lineCap="round";
+    c.beginPath();c.moveTo(w[0].x,w[0].y);c.lineTo(w[1].x,w[1].y);
+    c.strokeStyle="#3a4166";c.lineWidth=26;c.stroke();
+    c.beginPath();c.moveTo(w[0].x,w[0].y);c.lineTo(w[1].x,w[1].y);
+    c.strokeStyle="#4b5484";c.lineWidth=18;c.stroke();
+    c.beginPath();c.moveTo(w[0].x,w[0].y);c.lineTo(w[1].x,w[1].y);
+    c.strokeStyle="rgba(255,255,255,.16)";c.lineWidth=3;c.setLineDash([14,18]);c.stroke();c.setLineDash([]);
+  });
+  // trails (light afterimage)
+  if(!reduced){
+    trails=trails.filter(function(t){return time-t.t<1300});
+    trails.forEach(function(t){
+      var a=0.34*(1-(time-t.t)/1300);
+      c.beginPath();
+      t.pts.forEach(function(p,i){i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y)});
+      c.strokeStyle="rgba(251,191,36,"+a.toFixed(3)+")";c.lineWidth=3;c.lineJoin="round";c.stroke();
+    });
+  }
+  // beam
+  var pts=result.pts;
+  function beamPath(){c.beginPath();pts.forEach(function(p,i){i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y)})}
+  c.lineCap="round";c.lineJoin="round";
+  beamPath();c.strokeStyle="rgba(245,158,11,.20)";c.lineWidth=17;c.stroke();
+  beamPath();c.strokeStyle="rgba(251,191,36,.55)";c.lineWidth=8;c.stroke();
+  beamPath();c.strokeStyle="#fff7d6";c.lineWidth=3.2;c.stroke();
+  if(!reduced){
+    beamPath();c.strokeStyle="rgba(255,255,255,.85)";c.lineWidth=3.2;
+    c.setLineDash([2,46]);c.lineDashOffset=-(time/14)%48;c.stroke();c.setLineDash([]);
+  }
+  pts.slice(1,-1).forEach(function(p){
+    var sg=c.createRadialGradient(p.x,p.y,0,p.x,p.y,26);
+    sg.addColorStop(0,"rgba(255,240,190,.9)");sg.addColorStop(1,"rgba(255,240,190,0)");
+    c.fillStyle=sg;c.beginPath();c.arc(p.x,p.y,26,0,7);c.fill();
+  });
+  // source lamp
+  var s=level.src;
+  var lg=c.createRadialGradient(s.x,s.y,0,s.x,s.y,64);
+  lg.addColorStop(0,"rgba(251,191,36,.75)");lg.addColorStop(1,"rgba(251,191,36,0)");
+  c.fillStyle=lg;c.beginPath();c.arc(s.x,s.y,64,0,7);c.fill();
+  c.beginPath();c.arc(s.x,s.y,17,0,7);c.fillStyle="#fbbf24";c.fill();
+  c.beginPath();c.arc(s.x-5,s.y-5,6,0,7);c.fillStyle="#fff7d6";c.fill();
+  c.fillStyle="rgba(255,255,255,.85)";c.font="700 19px -apple-system,sans-serif";c.textAlign="center";
+  c.fillText("光源",s.x,s.y+44);
+  // mirrors
+  level.mirrors.forEach(function(m,i){
+    var th=state.angles[i]*Math.PI/180,h=m.len/2;
+    var x1=m.x-Math.cos(th)*h,y1=m.y-Math.sin(th)*h,x2=m.x+Math.cos(th)*h,y2=m.y+Math.sin(th)*h;
+    var hinting=(i===hintIdx&&time<hintUntil);
+    if(i===state.selected||hinting){
+      c.beginPath();c.arc(m.x,m.y,h+20,0,7);
+      c.strokeStyle=hinting?"rgba(236,72,153,.9)":"rgba(165,180,252,.75)";
+      c.lineWidth=3;c.setLineDash([8,9]);c.lineDashOffset=reduced?0:-(time/40)%17;c.stroke();c.setLineDash([]);
+    }
+    c.lineCap="round";
+    c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);
+    c.strokeStyle="#2c3357";c.lineWidth=15;c.stroke();
+    var grad=c.createLinearGradient(x1,y1,x2,y2);
+    grad.addColorStop(0,"#dbeafe");grad.addColorStop(0.5,"#ffffff");grad.addColorStop(1,"#a5b4fc");
+    c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);
+    c.strokeStyle=grad;c.lineWidth=9;c.stroke();
+    c.beginPath();c.arc(m.x,m.y,11,0,7);c.fillStyle="#f59e0b";c.fill();
+    c.beginPath();c.arc(m.x,m.y,5,0,7);c.fillStyle="#fff7d6";c.fill();
+    c.fillStyle="rgba(255,255,255,.92)";c.font="900 21px -apple-system,sans-serif";c.textAlign="center";
+    c.lineWidth=5;c.strokeStyle="rgba(14,18,38,.85)";c.strokeText(NAMES[i],m.x,m.y-h-26);c.fillText(NAMES[i],m.x,m.y-h-26);
+    if(i===state.selected){
+      c.font="800 20px -apple-system,sans-serif";
+      var label=state.angles[i]+"°";
+      c.fillStyle="rgba(20,26,51,.85)";
+      var bw=c.measureText(label).width+22;
+      c.beginPath();
+      if(c.roundRect)c.roundRect(m.x-bw/2,m.y+h+14,bw,32,16);else c.rect(m.x-bw/2,m.y+h+14,bw,32);
+      c.fill();c.fillStyle="#fde68a";c.fillText(label,m.x,m.y+h+37);
+    }
+  });
+  // flower
+  var f={x:level.flower.x+((!result.win&&result.near<120&&!reduced)?Math.sin(time/90)*3:0),y:level.flower.y,r:level.flower.r};
+  if(bloom>0.02){
+    var fg=c.createRadialGradient(f.x,f.y,0,f.x,f.y,120*bloom+30);
+    fg.addColorStop(0,"rgba(244,114,182,"+(0.4*bloom).toFixed(2)+")");fg.addColorStop(1,"rgba(244,114,182,0)");
+    c.fillStyle=fg;c.beginPath();c.arc(f.x,f.y,120*bloom+30,0,7);c.fill();
+  }
+  c.strokeStyle="#34d399";c.lineWidth=6;c.lineCap="round";
+  c.beginPath();c.moveTo(f.x,f.y+18);c.quadraticCurveTo(f.x+8,f.y+52,f.x+2,f.y+104);c.stroke();
+  c.beginPath();c.moveTo(f.x-26,f.y+104);c.lineTo(f.x+30,f.y+104);c.lineTo(f.x+20,f.y+140);c.lineTo(f.x-16,f.y+140);c.closePath();c.fillStyle="#b45309";c.fill();
+  c.beginPath();c.ellipse(f.x-20,f.y+58,20,9,-0.6,0,7);c.fillStyle="#2fbf8f";c.fill();
+  c.beginPath();c.ellipse(f.x+22,f.y+76,20,9,0.6,0,7);c.fillStyle="#27a87c";c.fill();
+  var open=0.25+0.75*bloom;
+  for(var pi=0;pi<6;pi++){
+    var pa=pi*Math.PI/3+(reduced?0:Math.sin(time/1400)*0.03);
+    var px=f.x+Math.cos(pa)*26*open,py=f.y+Math.sin(pa)*26*open;
+    c.beginPath();c.ellipse(px,py,21*open+4,13*open+3,pa,0,7);
+    c.fillStyle=bloom>0.5?"#f472b6":"#9d7bb8";c.fill();
+  }
+  c.beginPath();c.arc(f.x,f.y,14*open+4,0,7);c.fillStyle="#fbbf24";c.fill();
+  c.fillStyle="rgba(255,255,255,.85)";c.font="700 19px -apple-system,sans-serif";c.textAlign="center";
+  c.fillText(result.win?"开花了":"等光的花",f.x,f.y-58);
+  c.restore();
+}
+function frame(time){
+  var rect=stage.getBoundingClientRect();
+  var dpr=Math.min(2,window.devicePixelRatio||1);
+  var cw=Math.max(300,Math.round(rect.width)),ch=Math.round(cw*H/W);
+  if(cv.width!==cw*dpr||cv.height!==ch*dpr){cv.width=cw*dpr;cv.height=ch*dpr}
+  bloom+= ((result.win?1:0)-bloom)*(reduced?1:0.06);
+  if(Math.abs(bloom-(result.win?1:0))<0.01)bloom=result.win?1:0;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  drawScene(ctx,cw,ch,time||0);
+  requestAnimationFrame(frame);
+}
+// ---- interactions ----
+document.querySelectorAll("[data-level]").forEach(function(b){
+  b.addEventListener("click",function(){
+    var l=+b.dataset.level;
+    if(l===state.level)return;
+    pushTrail();
+    state.level=l;state.angles=LEVELS[l].init.slice();state.moves=0;state.selected=0;
+    history=[];hintIdx=-1;
+    result=trace(LEVELS[l],state.angles);save();render();
+  });
+});
+document.querySelectorAll(".mirror-chip").forEach(function(c){
+  c.addEventListener("click",function(){state.selected=+c.dataset.mirror;render()});
+});
+[["#rot--5",-5],["#rot--1",-1],["#rot-1",1],["#rot-5",5]].forEach(function(pair){
+  q(pair[0]).addEventListener("click",function(){rotate(state.selected,pair[1])});
+});
+q("#undo-btn").addEventListener("click",function(){
+  if(!history.length)return;
+  pushTrail();
+  state.angles=history.pop();
+  result=trace(LEVELS[state.level],state.angles);save();render();
+});
+q("#reset-btn").addEventListener("click",function(){
+  pushTrail();
+  state.angles=LEVELS[state.level].init.slice();state.moves=0;history=[];hintIdx=-1;
+  result=trace(LEVELS[state.level],state.angles);save();render();
+});
+q("#hint-btn").addEventListener("click",function(){
+  var level=LEVELS[state.level];
+  var idx=0;
+  for(var i=0;i<3;i++){
+    var diff=Math.abs(norm(state.angles[i]-level.sol[i]));
+    if(diff>2){idx=i;break}
+    idx=i;
+  }
+  hintIdx=idx;hintUntil=performance.now()+2600;state.selected=idx;render();
+  var diff=norm(level.sol[idx]-state.angles[idx]);
+  q("#status-sub").textContent="提示：先调镜子 "+NAMES[idx]+"，往"+(diff>0?"顺时针（+）":"逆时针（−）")+"转。粉圈就是它，可重复点提示。";
+});
+var drag=null;
+function stagePoint(e){
+  var rect=stage.getBoundingClientRect();
+  return {x:(e.clientX-rect.left)/rect.width*W,y:(e.clientY-rect.top)/rect.height*H,rect:rect};
+}
+stage.addEventListener("pointerdown",function(e){
+  var p=stagePoint(e),level=LEVELS[state.level];
+  var best=-1,bd=1e9;
+  level.mirrors.forEach(function(m,i){
+    var dist=Math.hypot(p.x-m.x,p.y-m.y);
+    if(dist<bd){bd=dist;best=i}
+  });
+  var thresh=Math.max(95,44/p.rect.width*W);
+  if(best<0||bd>thresh)return;
+  state.selected=best;
+  drag={id:e.pointerId,idx:best,startAngle:state.angles[best],
+        startPointer:Math.atan2(p.y-level.mirrors[best].y,p.x-level.mirrors[best].x)*180/Math.PI,
+        before:state.angles.slice(),changed:false};
+  try{stage.setPointerCapture(e.pointerId)}catch(err){}
+  render();e.preventDefault();
+});
+stage.addEventListener("pointermove",function(e){
+  if(!drag||e.pointerId!==drag.id)return;
+  var p=stagePoint(e),m=LEVELS[state.level].mirrors[drag.idx];
+  var cur=Math.atan2(p.y-m.y,p.x-m.x)*180/Math.PI;
+  var delta=cur-drag.startPointer;
+  while(delta>180)delta-=360;while(delta<-180)delta+=360;
+  var angle=norm(drag.startAngle+delta);
+  var snapped=Math.round(angle/5)*5;
+  if(Math.abs(norm(angle-snapped))<=2)angle=norm(snapped);
+  if(angle!==state.angles[drag.idx]){
+    if(!drag.changed){pushTrail();history.push(drag.before);if(history.length>60)history.shift();drag.changed=true}
+    state.angles[drag.idx]=angle;
+    result=trace(LEVELS[state.level],state.angles);
+    render();
+  }
+});
+function endDrag(e){
+  if(!drag||e.pointerId!==drag.id)return;
+  if(drag.changed){state.moves++;save();render()}
+  drag=null;
+}
+stage.addEventListener("pointerup",endDrag);
+stage.addEventListener("pointercancel",endDrag);
+document.addEventListener("keydown",function(e){
+  if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))return;
+  if(e.key==="1"||e.key==="2"||e.key==="3"){state.selected=+e.key-1;render()}
+  else if(e.key==="ArrowLeft"){rotate(state.selected,e.shiftKey?-5:-1);e.preventDefault()}
+  else if(e.key==="ArrowRight"){rotate(state.selected,e.shiftKey?5:1);e.preventDefault()}
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){q("#undo-btn").click();e.preventDefault()}
+});
+// ---- take-away ----
+function copyText(text,okMsg){
+  function done(){q("#share-note").textContent=okMsg}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done,function(){fallback()});
+  }else fallback();
+  function fallback(){
+    var ta=document.createElement("textarea");ta.value=text;
+    ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);
+    ta.select();var ok=false;try{ok=document.execCommand("copy")}catch(e){}
+    ta.remove();
+    if(ok)done();else q("#share-note").textContent="自动复制被浏览器拦了，请长按手动复制："+text;
+  }
+}
+q("#share-btn").addEventListener("click",function(){
+  copyText(shareURL(),"分享链接已复制：打开就是这一关、这组角度。");
+});
+q("#code-btn").addEventListener("click",function(){
+  copyText(challengeCode(),"挑战码已复制："+challengeCode()+"，朋友粘贴到下方即可复现。");
+});
+q("#code-go").addEventListener("click",function(){
+  var raw=q("#code-in").value.trim().toUpperCase();
+  var m=raw.match(/^MIRROR-L([123])-(-?\d+)-(-?\d+)-(-?\d+)$/);
+  if(!m){
+    q("#share-note").textContent="挑战码格式不对，应像 MIRROR-L1-45-45--45（负角度会有两个连字符）。";
+    return;
+  }
+  pushTrail();
+  state.level=+m[1]-1;
+  state.angles=[norm(+m[2]),norm(+m[3]),norm(+m[4])];
+  state.moves=0;history=[];hintIdx=-1;
+  result=trace(LEVELS[state.level],state.angles);save();render();
+  q("#share-note").textContent=result.win
+    ?"这是朋友的解法角度（第 "+(state.level+1)+" 关）。点「重置本关」从头挑战，你能用更少转动让花开吗？"
+    :"已打开挑战码：第 "+(state.level+1)+" 关，角度 "+state.angles.join("°、")+"°，接着转镜子把光送到花。";
+});
+q("#export-btn").addEventListener("click",function(){
+  var c=document.createElement("canvas");c.width=1080;c.height=1210;
+  var x=c.getContext("2d");
+  var g=x.createLinearGradient(0,0,0,1210);
+  g.addColorStop(0,"#eef0ff");g.addColorStop(1,"#f7f5ff");
+  x.fillStyle=g;x.fillRect(0,0,1080,1210);
+  x.fillStyle="#26233d";x.textAlign="left";
+  x.font="900 64px -apple-system,'PingFang SC',sans-serif";
+  x.fillText("三面镜子送光",64,110);
+  x.font="600 32px -apple-system,'PingFang SC',sans-serif";x.fillStyle="#5d5878";
+  x.fillText("第 "+(state.level+1)+" 关 · "+LEVELS[state.level].name+(result.win?" · 花开了":" · 还在送光的路上"),64,164);
+  x.save();
+  var sx=64,sy=205,sw=952,sh=sw*H/W;
+  x.beginPath();
+  if(x.roundRect)x.roundRect(sx,sy,sw,sh,36);else x.rect(sx,sy,sw,sh);
+  x.clip();x.translate(sx,sy);
+  var keepBloom=bloom;bloom=result.win?1:bloom;
+  drawScene(x,sw,sh,performance.now());
+  bloom=keepBloom;
+  x.restore();
+  x.fillStyle="#26233d";x.font="800 36px -apple-system,'PingFang SC',sans-serif";
+  x.fillText("镜子角度 A "+state.angles[0]+"° · B "+state.angles[1]+"° · C "+state.angles[2]+"°",64,sy+sh+78);
+  x.font="600 31px -apple-system,'PingFang SC',sans-serif";x.fillStyle="#5d5878";
+  x.fillText("挑战码 "+challengeCode()+" · 转动 "+state.moves+" 次",64,sy+sh+132);
+  x.fillText("jk1186439-dotcom.github.io/minilab-web/works/mirror-flower/",64,sy+sh+186);
+  c.toBlob(function(blob){
+    if(!blob){q("#share-note").textContent="导出失败，请换个浏览器再试。";return}
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download="mirror-flower-L"+(state.level+1)+".png";
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+    q("#share-note").textContent="开花卡已导出（1080×1210 PNG）。";
+  },"image/png");
+});
+// ---- init ----
+loadFromURL();
+result=trace(LEVELS[state.level],state.angles);
+render();
+requestAnimationFrame(frame);
+window.__mirrorFlower={
+  state:function(){return {level:state.level,angles:state.angles.slice(),moves:state.moves,selected:state.selected}},
+  result:function(){return {win:result.win,hits:result.hits.slice(),end:result.end,pts:result.pts.length,near:Math.round(result.near)}},
+  trace:trace,levels:LEVELS,code:challengeCode
+};
+})();
+</script>
+</body>
+</html>
