@@ -601,6 +601,143 @@ q('copy').onclick=function(){
   ctx.copy('《拖着阳光下潜》深度明信片\n我停在 '+fmtD(d)+' 米 · '+z.name+'（'+z.en+'）\n阳光还剩 '+sunText(d)+'，水压约 '+fmtD(d/10)+' 个大气压\n这一层住着：'+z.creatures)};
 render();
 return{update:function(np){if(np&&np.depth!=null){var v=clamp(Math.round(np.depth),0,MAXD);if(v!==state.depth)setDepth(v)}},destroy:function(){}};
+},
+'gear-speed':function(el,p,ctx){
+p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+var TARGETS=[30,36,45,75,90,100,120,150,180,200,240,270,300];
+var GEARS=[{key:"a",name:"A 输入",color:"#b45309",fill:"#f59e0b"},{key:"b",name:"B 同轴",color:"#0e7490",fill:"#22a7c6"},{key:"c",name:"C 同轴",color:"#15803d",fill:"#4caf6d"},{key:"d",name:"D 输出",color:"#be185d",fill:"#e7548c"}];
+function snapTarget(v){var best=180,bd=1e9;TARGETS.forEach(function(t){var d=Math.abs(t-v);if(d<bd){bd=d;best=t}});return best}
+var state={a:20,b:20,c:20,d:20,target:snapTarget(p.target||180)};
+var selected="a",rotA=0,lastTs=null,lastLayout=null,destroyed=false;
+function clampZ(v){v=Math.round(+v);if(!isFinite(v))return 20;return Math.min(40,Math.max(10,v))}
+function output(){return 60*(state.a/state.b)*(state.c/state.d)}
+function isHit(){return Math.abs(output()-state.target)<=Math.max(1,state.target*0.01)}
+function fmt(n){return (Math.round(n*10)/10).toLocaleString("zh-CN",{minimumFractionDigits:1,maximumFractionDigits:1})}
+if(!document.getElementById('gs-style')){var st=document.createElement('style');st.id='gs-style';st.textContent=[
+'.gs-root{height:100%;overflow:auto;padding:14px;background:linear-gradient(180deg,rgba(245,158,11,.12),transparent 260px);color:var(--ink,#33241a)}',
+'.gs-wrap{max-width:680px;margin:0 auto}',
+'.gs-head b{font-size:19px}.gs-head span{display:block;color:var(--sub,#7a5c48);font-size:13.5px;margin-top:4px;line-height:1.6}',
+'.gs-stage{position:relative;height:300px;border-radius:20px;overflow:hidden;margin:12px 0;background:linear-gradient(180deg,#fffaf0,#fdeed3);border:1px solid rgba(180,83,9,.22);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}',
+'.gs-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}',
+'.gs-hit{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:linear-gradient(90deg,#f59e0b,#b45309);color:#fff;font-weight:900;padding:8px 18px;border-radius:999px;opacity:0;transition:.3s;pointer-events:none;white-space:nowrap}',
+'.gs-hit.on{opacity:1}',
+'.gs-card{background:var(--card,#fff);border:1px solid var(--line,#f0e0cc);border-radius:18px;padding:14px;margin:12px 0;box-shadow:0 8px 24px rgba(120,60,10,.07)}',
+'.gs-big{font-size:14px;color:var(--sub,#7a5c48)}.gs-big b{display:block;font-size:38px;color:#b45309;line-height:1.15;font-variant-numeric:tabular-nums}',
+'.gs-gears{display:grid;grid-template-columns:1fr 1fr;gap:9px}',
+'.gs-gear{border:1.5px solid var(--line,#f0e0cc);border-radius:14px;padding:10px;background:var(--card,#fff)}',
+'.gs-gear.selected{border-color:#b45309;box-shadow:0 0 0 3px rgba(245,158,11,.22)}',
+'.gs-step{display:flex;align-items:center;gap:7px;margin-top:7px}',
+'.gs-step button{width:44px;height:44px;flex:none;border-radius:12px;border:1.5px solid rgba(180,83,9,.3);background:var(--card,#fff);color:#92400e;font-size:20px;font-weight:900;cursor:pointer}',
+'.gs-step output{flex:1;text-align:center;font-size:21px;font-weight:900;font-variant-numeric:tabular-nums}',
+'.gs-btn{min-height:46px;padding:10px 17px;border-radius:999px;border:1px solid var(--line,#f0e0cc);background:var(--card,#fff);color:inherit;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none;font-size:14px}',
+'.gs-btn.primary{background:linear-gradient(90deg,#f59e0b,#b45309);color:#fff;border:0}',
+'.gs-row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}'
+].join('');document.head.appendChild(st)}
+el.innerHTML='<div class="gs-root"><div class="gs-wrap">'
++'<div class="gs-head"><b>齿轮转速挑战</b><span>输入轴固定 60 转/分。点选齿轮上下拖动改齿数，让输出命中目标；想加速就让主动轮比从动轮大。</span></div>'
++'<div class="gs-stage" data-gs="stage"><canvas data-gs="cv"></canvas><div class="gs-hit" data-gs="hit">命中目标！</div></div>'
++'<div class="gs-card"><div class="gs-row" style="justify-content:space-between"><div class="gs-big">目标 <span data-gs="target"></span> 转/分<b data-gs="out"></b></div><div data-gs="diff" style="font-weight:800;color:#92400e"></div></div>'
++'<div data-gs="formula" style="font-size:14px;line-height:1.7;margin-top:6px"></div></div>'
++'<div class="gs-card"><div class="gs-gears" data-gs="gears"></div></div>'
++'<div class="gs-row"><button type="button" class="gs-btn primary" data-gs="new">换一题</button>'
++'<button type="button" class="gs-btn" data-gs="copy">复制文字版方案卡</button>'
++'<a class="gs-btn" data-gs="direct" target="_blank" rel="noopener">打开直达页（导出 PNG）</a></div>'
++'</div></div>';
+function q(s){return el.querySelector('[data-gs="'+s+'"]')}
+q('gears').innerHTML=GEARS.map(function(g){
+ return '<div class="gs-gear" data-gear="'+g.key+'"><b style="color:'+g.color+'">● '+g.name+'</b>'
+ +'<div class="gs-step"><button type="button" data-step="'+g.key+':-1" aria-label="'+g.name+'减一齿">−</button>'
+ +'<output data-out="'+g.key+'">20 齿</output>'
+ +'<button type="button" data-step="'+g.key+':1" aria-label="'+g.name+'加一齿">+</button></div></div>'}).join("");
+function render(){
+ var out=output(),hit=isHit(),diff=state.target-out;
+ q('target').textContent=state.target;
+ q('out').textContent=fmt(out)+' 转/分';
+ q('diff').textContent=hit?'命中！误差 '+fmt(Math.abs(diff))+' 转/分':(diff>0?'还差 +':'超出 ')+fmt(diff)+' 转/分（'+fmt(Math.abs(diff)/state.target*100)+'%）';
+ q('diff').style.color=hit?'#15803d':'#92400e';
+ q('formula').innerHTML='传动比 = (A÷B)×(C÷D) = ('+state.a+'÷'+state.b+')×('+state.c+'÷'+state.d+') = <b>'+(Math.round((state.a/state.b)*(state.c/state.d)*1000)/1000)+'</b>，输出与输入同向。B 与 C 同轴，转速相同。';
+ q('hit').classList.toggle('on',hit);
+ el.querySelectorAll('.gs-gear').forEach(function(g){g.classList.toggle('selected',g.dataset.gear===selected)});
+ GEARS.forEach(function(g){el.querySelector('[data-out="'+g.key+'"]').textContent=state[g.key]+' 齿'});
+ q('direct').href='works/gear-speed/?a='+state.a+'&b='+state.b+'&c='+state.c+'&d='+state.d+'&t='+state.target;
+}
+el.querySelectorAll('[data-step]').forEach(function(btn){
+ btn.onclick=function(){var pp=btn.dataset.step.split(':');selected=pp[0];state[pp[0]]=clampZ(state[pp[0]]+(+pp[1]));render()};
+});
+el.querySelectorAll('.gs-gear').forEach(function(g){g.addEventListener('click',function(){selected=g.dataset.gear;render()})});
+q('new').onclick=function(){var pool=TARGETS.filter(function(t){return t!==state.target});state.target=pool[Math.floor(Math.random()*pool.length)];render();ctx.toast('新目标：'+state.target+' 转/分')};
+q('copy').onclick=function(){ctx.copy('《齿轮转速挑战》传动方案卡\n目标 '+state.target+' 转/分 · 输出 '+fmt(output())+' 转/分'+(isHit()?'（命中！）':'')+'\n齿数 A='+state.a+' B='+state.b+' C='+state.c+' D='+state.d+'\n传动比 (A÷B)×(C÷D) = '+(Math.round((state.a/state.b)*(state.c/state.d)*1000)/1000)+'，输入 60 转/分，与输入同向')};
+function gearPath(x,cx,cy,r,z,rot){
+ var tooth=r*0.16,root=r-tooth*0.55,tip=r+tooth*0.45,step=Math.PI*2/z;
+ x.beginPath();
+ for(var i=0;i<z;i++){var a=rot+i*step;
+  [[root,a-step*0.5],[root,a-step*0.28],[tip,a-step*0.16],[tip,a+step*0.16],[root,a+step*0.28],[root,a+step*0.5]].forEach(function(pt,j){
+   var px=cx+Math.cos(pt[1])*pt[0],py=cy+Math.sin(pt[1])*pt[0];
+   if(i===0&&j===0)x.moveTo(px,py);else x.lineTo(px,py)})}
+ x.closePath();
+}
+function drawGear(x,cx,cy,r,z,rot,g){
+ gearPath(x,cx,cy,r,z,rot);x.fillStyle=g.fill;x.fill();
+ x.lineWidth=Math.max(1.5,r*0.045);x.strokeStyle=g.color;x.stroke();
+ x.beginPath();x.arc(cx,cy,r*0.62,0,Math.PI*2);x.fillStyle='rgba(255,255,255,.28)';x.fill();
+ for(var i=0;i<4;i++){var a=rot+i*Math.PI/2;x.beginPath();x.arc(cx+Math.cos(a)*r*0.4,cy+Math.sin(a)*r*0.4,Math.max(2.5,r*0.11),0,Math.PI*2);x.fillStyle='rgba(255,255,255,.75)';x.fill()}
+ x.beginPath();x.arc(cx,cy,Math.max(4,r*0.16),0,Math.PI*2);x.fillStyle='#fffaf0';x.fill();x.strokeStyle=g.color;x.lineWidth=2;x.stroke();
+}
+var stage=q('stage'),cv=q('cv'),cx2=cv.getContext('2d');
+var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function frame(ts){
+ if(destroyed)return;
+ if(lastTs==null)lastTs=ts;
+ var dt=Math.min(0.05,(ts-lastTs)/1000);lastTs=ts;
+ var slow=Math.max(1,output()/240);
+ if(!reduced&&!document.hidden)rotA+=dt*Math.PI*2/slow;
+ var rect=stage.getBoundingClientRect(),W=Math.round(rect.width),H=Math.round(rect.height);
+ var dpr=Math.min(2,window.devicePixelRatio||1);
+ if(cv.width!==W*dpr||cv.height!==H*dpr){cv.width=W*dpr;cv.height=H*dpr}
+ cx2.setTransform(dpr,0,0,dpr,0,0);cx2.clearRect(0,0,W,H);
+ var widthTeeth=state.a+state.b/2+state.c/2+state.d,heightTeeth=Math.max(state.a,state.b,state.c,state.d);
+ var scale=Math.min((W-36)/widthTeeth,(H-56)/heightTeeth);
+ var r={a:state.a/2*scale,b:state.b/2*scale,c:state.c/2*scale,d:state.d/2*scale};
+ var x0=(W-widthTeeth*scale)/2+r.a,cy=H/2,xB=x0+r.a+r.b,xD=xB+r.c+r.d;
+ var pos={a:[x0,cy],b:[xB,cy],c:[xB,cy],d:[xD,cy]};
+ lastLayout={pos:pos,r:r};
+ var rotB=-(state.a/state.b)*rotA+Math.PI+Math.PI/state.b;
+ var rots={a:rotA,b:rotB,c:rotB,d:-(state.c/state.d)*rotB+Math.PI+Math.PI/state.d};
+ cx2.beginPath();cx2.arc(xB,cy,Math.max(r.b,r.c)+10,0,Math.PI*2);
+ cx2.strokeStyle='rgba(14,116,144,.35)';cx2.setLineDash([5,6]);cx2.stroke();cx2.setLineDash([]);
+ ['b','c','a','d'].forEach(function(k){
+  var g=GEARS.filter(function(v){return v.key===k})[0];
+  if(k==='c'&&r.c>=r.b*0.9)cx2.globalAlpha=0.55;
+  drawGear(cx2,pos[k][0],pos[k][1],r[k],state[k],rots[k],g);
+  cx2.globalAlpha=1;
+  if(k===selected){cx2.beginPath();cx2.arc(pos[k][0],pos[k][1],r[k]*1.18,0,Math.PI*2);cx2.strokeStyle='rgba(180,83,9,.6)';cx2.lineWidth=2.5;cx2.stroke()}
+ });
+ cx2.font='800 13px -apple-system,sans-serif';cx2.textAlign='center';
+ GEARS.forEach(function(g){if(g.key==='c')return;cx2.fillStyle=g.color;cx2.fillText(g.name+' · '+state[g.key]+'齿',pos[g.key][0],H-10)});
+ cx2.fillStyle='#15803d';cx2.fillText('C · '+state.c+'齿（与 B 同轴）',xB,22);
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+var dragState=null;
+stage.addEventListener('pointerdown',function(e){
+ if(!lastLayout)return;
+ var rect=stage.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
+ var best=null,bd=1e9;
+ ['a','b','d'].forEach(function(k){var dx=x-lastLayout.pos[k][0],dy=y-lastLayout.pos[k][1],dist=Math.sqrt(dx*dx+dy*dy);
+  if(dist<Math.max(lastLayout.r[k],46)&&dist<bd){best=k;bd=dist}});
+ if(best==='b'){var dx2=x-lastLayout.pos.b[0],dy2=y-lastLayout.pos.b[1];best=Math.sqrt(dx2*dx2+dy2*dy2)<=lastLayout.r.c?'c':'b'}
+ if(best)selected=best;
+ dragState={y:e.clientY,key:selected,start:state[selected],id:e.pointerId};
+ try{stage.setPointerCapture(e.pointerId)}catch(err){}
+ render();
+});
+stage.addEventListener('pointermove',function(e){
+ if(!dragState||e.pointerId!==dragState.id)return;
+ state[dragState.key]=clampZ(dragState.start+Math.round((dragState.y-e.clientY)/7));render();
+});
+['pointerup','pointercancel'].forEach(function(ev){stage.addEventListener(ev,function(){dragState=null})});
+render();
+return{update:function(np){if(np&&np.target!=null){var v=snapTarget(np.target);if(v!==state.target){state.target=v;render()}}},destroy:function(){destroyed=true}};
 }
 
 };

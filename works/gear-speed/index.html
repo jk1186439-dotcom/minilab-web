@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="齿轮转速挑战：调四只齿轮的齿数，让末端转速命中目标，带走一张传动方案卡。">
+<title>齿轮转速挑战 · MiniLab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='38' cy='50' r='24' fill='none' stroke='%23b45309' stroke-width='10' stroke-dasharray='8 6'/%3E%3Ccircle cx='74' cy='50' r='14' fill='none' stroke='%230e7490' stroke-width='8' stroke-dasharray='7 5'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#33241a;background:linear-gradient(180deg,#fdf3e3 0,#fbf7ef 340px,#f6f1e7 100%);min-height:100dvh}
+.wrap{max-width:920px;margin:0 auto;padding:18px 16px calc(30px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.back{min-height:44px;display:inline-flex;align-items:center;padding:9px 15px;border-radius:999px;background:rgba(255,255,255,.72);border:1px solid rgba(180,83,9,.25);color:#92400e;text-decoration:none;font-weight:700;font-size:14px;backdrop-filter:blur(10px)}
+h1{font-size:clamp(27px,6vw,42px);margin:16px 0 6px;letter-spacing:.5px}
+.promise{color:#7a5c48;font-size:15.5px;line-height:1.65;margin:0 0 16px;max-width:640px}
+.promise b{color:#b45309}
+.layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:860px){.layout{grid-template-columns:1fr}}
+.layout>*{min-width:0}.card{min-width:0}
+.stage-card{position:relative;border-radius:24px;overflow:hidden;border:1px solid rgba(180,83,9,.22);box-shadow:0 18px 44px rgba(120,60,10,.14);background:linear-gradient(180deg,#fffaf0,#fdeed3)}
+.stage{position:relative;height:min(46dvh,420px);min-height:260px}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.slowmo{position:absolute;left:12px;bottom:10px;background:rgba(255,255,255,.85);color:#92400e;font-weight:800;font-size:12px;padding:6px 12px;border-radius:999px;pointer-events:none}
+.hit-banner{position:absolute;top:12px;left:50%;transform:translateX(-50%) scale(.9);background:linear-gradient(90deg,#f59e0b,#b45309);color:#fff;font-weight:900;font-size:16px;padding:10px 22px;border-radius:999px;box-shadow:0 12px 30px rgba(180,83,9,.4);opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;white-space:nowrap}
+.hit-banner.on{opacity:1;transform:translateX(-50%) scale(1)}
+.card{background:rgba(255,255,255,.78);border:1px solid rgba(180,83,9,.16);border-radius:20px;padding:16px;margin:0 0 14px;box-shadow:0 10px 28px rgba(120,60,10,.08);backdrop-filter:blur(12px)}
+.target-row{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.big{font-size:14px;color:#7a5c48}.big b{display:block;font-size:44px;line-height:1.1;color:#b45309;font-variant-numeric:tabular-nums}
+.big.out b{color:#0e7490}
+.diff{font-size:15px;font-weight:800;padding:8px 14px;border-radius:999px;background:rgba(180,83,9,.1);color:#92400e}
+.diff.ok{background:rgba(22,163,74,.14);color:#15803d}
+.formula{font-size:14.5px;line-height:1.7;color:#5b4232;margin-top:10px;font-variant-numeric:tabular-nums}
+.gears{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:380px){.gears{grid-template-columns:1fr}}
+.gear{min-width:0;border:1.5px solid rgba(180,83,9,.18);border-radius:16px;padding:12px;background:rgba(255,255,255,.65);cursor:pointer}
+.gear.selected{border-color:#b45309;box-shadow:0 0 0 3px rgba(245,158,11,.25)}
+.stage{touch-action:none;cursor:grab}.stage:active{cursor:grabbing}
+.gear .gname{font-weight:900;font-size:15px;display:flex;align-items:center;gap:7px}
+.dot{width:14px;height:14px;border-radius:50%;flex:none}
+.gear .grole{font-size:12.5px;color:#7a5c48;margin:2px 0 8px}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{width:46px;height:46px;flex:none;border-radius:14px;border:1.5px solid rgba(180,83,9,.3);background:#fff;font-size:22px;font-weight:900;color:#92400e;cursor:pointer}
+.stepper button:active{transform:scale(.94)}
+.stepper output{flex:1;min-width:0;white-space:nowrap;text-align:center;font-size:23px;font-weight:900;font-variant-numeric:tabular-nums}
+.stepper output small{font-size:13px;color:#7a5c48;font-weight:700}
+.gear input[type=range]{width:100%;height:44px;accent-color:#b45309;margin:2px 0 0}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.btn{min-height:48px;padding:11px 18px;border-radius:999px;border:1px solid rgba(180,83,9,.25);background:rgba(255,255,255,.85);color:#5b4232;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none;font-size:14.5px;font-family:inherit}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:linear-gradient(90deg,#f59e0b,#b45309);color:#fff;border:0}
+.hint{font-size:13.5px;color:#7a5c48;line-height:1.7}
+.foot{font-size:13.5px;color:#7a5c48;line-height:1.8;margin-top:18px}
+.foot a{color:#b45309;font-weight:700}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#33241a;color:#fff;font-weight:700;font-size:14px;padding:12px 20px;border-radius:999px;opacity:0;pointer-events:none;transition:.3s;z-index:9;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.shared-note{display:none;background:rgba(14,116,144,.1);border:1px solid rgba(14,116,144,.25);color:#155e75;border-radius:14px;padding:10px 14px;font-size:13.5px;line-height:1.6;margin-bottom:14px}
+.shared-note.on{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="back" href="../../">← MiniLab 作品馆</a></div>
+  <h1>齿轮转速挑战</h1>
+  <p class="promise">输入轴固定 <b>60 转/分</b>。调四只齿轮的齿数，让末端转速<b>命中目标</b>，带走一张传动方案卡。想加速，就让主动轮比从动轮大。</p>
+  <div class="shared-note" id="shared-note">这是朋友分享的传动方案：齿数和目标已按链接恢复，你可以接着调，或者换一题自己挑战。</div>
+  <div class="layout">
+    <div>
+      <div class="stage-card">
+        <div class="stage" id="stage"><canvas id="cv" aria-label="四只齿轮啮合转动的示意图"></canvas>
+          <div class="hit-banner" id="hit-banner">命中目标！</div>
+          <div class="slowmo" id="slowmo" hidden></div><div class="slowmo" id="drag-hint" style="left:auto;right:12px">↕ 点选齿轮，上下拖动改齿数</div>
+        </div>
+      </div>
+      <p class="hint">A 带动 B，B 与 C 同轴一起转，C 再带动输出轮 D。两次啮合，所以 D 与 A 转向相同。点选任意齿轮、上下拖动就能改齿数，整条传动链实时联动；齿轮大小按齿数成正比绘制，动画转速为示意（太快时自动慢动作，比例不变）。</p>
+    </div>
+    <div>
+      <div class="card">
+        <div class="target-row">
+          <div class="big">目标转速<b id="target-val">180</b>转/分</div>
+          <div class="big out">现在输出<b id="out-val">60.0</b>转/分</div>
+          <div class="diff" id="diff">还差 +120.0</div>
+        </div>
+        <div class="formula" id="formula"></div>
+        <div class="row" style="margin-top:12px">
+          <button type="button" class="btn primary" id="new-btn">换一题</button>
+          <button type="button" class="btn" id="undo-btn">撤销上一步</button>
+          <button type="button" class="btn" id="reset-btn">齿数恢复 20</button>
+        </div>
+        <p class="hint" id="streak" style="margin:10px 0 0"></p>
+      </div>
+      <div class="card">
+        <div class="gears" id="gears"></div>
+      </div>
+      <div class="card">
+        <div class="row">
+          <button type="button" class="btn primary" id="export-btn">导出方案卡 PNG</button>
+          <button type="button" class="btn" id="copy-btn">复制文字版</button>
+          <button type="button" class="btn" id="share-btn">复制分享链接</button>
+        </div>
+        <p class="hint" style="margin:10px 0 0">分享链接只带四只齿数和目标转速，不带任何个人信息。</p>
+      </div>
+    </div>
+  </div>
+  <p class="foot">喜欢动手调参数？试试 <a href="../sunlight-dive/">《拖着阳光下潜》</a>。作品集在 GitHub：<a href="https://github.com/jk1186439-dotcom/minilab-web" target="_blank" rel="noopener">给 MiniLab 点个 Star</a>。</p>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function(){
+"use strict";
+var INPUT_RPM=60, MINZ=10, MAXZ=40;
+var TARGETS=[30,36,45,75,90,100,120,150,180,200,240,270,300];
+var GEARS=[
+ {key:"a",name:"齿轮 A",role:"输入轴 · 主动轮",color:"#b45309",fill:"#f59e0b"},
+ {key:"b",name:"齿轮 B",role:"被 A 带动 · 与 C 同轴",color:"#0e7490",fill:"#22a7c6"},
+ {key:"c",name:"齿轮 C",role:"与 B 同轴 · 主动轮",color:"#15803d",fill:"#4caf6d"},
+ {key:"d",name:"齿轮 D",role:"输出轴 · 从动轮",color:"#be185d",fill:"#e7548c"}
+];
+function clampZ(v){v=Math.round(+v);if(!isFinite(v))return 20;return Math.min(MAXZ,Math.max(MINZ,v))}
+function validTarget(v){v=Math.round(+v);if(!isFinite(v))return 180;var best=180,bd=1e9;TARGETS.forEach(function(t){var d=Math.abs(t-v);if(d<bd){bd=d;best=t}});return best}
+var qs=new URLSearchParams(location.search);
+var shared=["a","b","c","d","t"].some(function(k){return qs.has(k)});
+var state={a:20,b:20,c:20,d:20,target:180};
+["a","b","c","d"].forEach(function(k){if(qs.has(k))state[k]=clampZ(qs.get(k))});
+if(qs.has("t"))state.target=validTarget(qs.get("t"));
+if(shared){var sn=document.getElementById("shared-note");sn.classList.add("on");
+ if(qs.has("t")&&TARGETS.indexOf(Math.round(+qs.get("t")))<0)sn.textContent="链接里的目标不在题库中，已载入最近的一题（"+state.target+" 转/分）；齿数已按链接恢复，可自行调整。"}
+var history=[], solvedKeys={}, selected="a", lastLayout=null;
+try{solvedKeys=JSON.parse(localStorage.getItem("gear-speed-solved")||"{}")||{}}catch(e){solvedKeys={}}
+function ratio(s){return (s.a/s.b)*(s.c/s.d)}
+function output(s){return INPUT_RPM*ratio(s)}
+function tolerance(t){return Math.max(1,t*0.01)}
+function isHit(s){return Math.abs(output(s)-s.target)<=tolerance(s.target)}
+function fmt(n){return (Math.round(n*10)/10).toLocaleString("zh-CN",{minimumFractionDigits:1,maximumFractionDigits:1})}
+var $=function(id){return document.getElementById(id)};
+var toastTimer=null;
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("on");clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("on")},2200)}
+/* 控件 */
+var gearsEl=$("gears");
+gearsEl.innerHTML=GEARS.map(function(g){
+ return '<div class="gear" data-gear="'+g.key+'"><div class="gname"><span class="dot" style="background:'+g.fill+'"></span>'+g.name+'</div>'
+ +'<div class="grole">'+g.role+'</div>'
+ +'<div class="stepper"><button type="button" data-step="'+g.key+':-1" aria-label="'+g.name+'减一齿">−</button>'
+ +'<output id="out-'+g.key+'">20 <small>齿</small></output>'
+ +'<button type="button" data-step="'+g.key+':1" aria-label="'+g.name+'加一齿">+</button></div>'
+ +'<input type="range" id="range-'+g.key+'" min="'+MINZ+'" max="'+MAXZ+'" step="1" aria-label="'+g.name+'齿数">'
+ +'</div>'}).join("");
+function pushHistory(){history.push({a:state.a,b:state.b,c:state.c,d:state.d,target:state.target});if(history.length>60)history.shift()}
+function setTeeth(key,v,record){
+ v=clampZ(v);if(state[key]===v)return;
+ if(record)pushHistory();
+ state[key]=v;render();
+}
+gearsEl.querySelectorAll("[data-step]").forEach(function(btn){
+ btn.addEventListener("click",function(){var p=btn.dataset.step.split(":");setTeeth(p[0],state[p[0]]+(+p[1]),true)});
+});
+GEARS.forEach(function(g){
+ var r=$("range-"+g.key),dragging=false;
+ r.addEventListener("pointerdown",function(){if(!dragging){pushHistory();dragging=true}});
+ r.addEventListener("input",function(){setTeeth(g.key,+r.value,false)});
+ r.addEventListener("change",function(){dragging=false});
+});
+$("new-btn").addEventListener("click",function(){
+ pushHistory();
+ var pool=TARGETS.filter(function(t){return t!==state.target});
+ state.target=pool[Math.floor(Math.random()*pool.length)];
+ render();toast("新目标："+state.target+" 转/分");
+});
+$("undo-btn").addEventListener("click",function(){
+ var prev=history.pop();if(!prev){toast("没有可撤销的步骤");return}
+ state=prev;render();toast("已撤销一步");
+});
+$("reset-btn").addEventListener("click",function(){
+ pushHistory();state.a=state.b=state.c=state.d=20;render();toast("齿数已重置为 20");
+});
+function solvedCount(){return Object.keys(solvedKeys).length}
+function render(){
+ var out=output(state),hit=isHit(state),diff=state.target-out;
+ $("target-val").textContent=state.target;
+ $("out-val").textContent=fmt(out);
+ var diffEl=$("diff");
+ if(hit){diffEl.textContent=(Math.abs(diff)<0.05?"命中！误差 ":"容差内命中，误差 ")+fmt(Math.abs(diff))+" 转/分";diffEl.classList.add("ok")}
+ else{diffEl.textContent=(diff>0?"还差 +":"超出 ")+fmt(diff)+" 转/分（"+fmt(Math.abs(diff)/state.target*100)+"%）";diffEl.classList.remove("ok")}
+ $("formula").innerHTML="传动比 = (A÷B) × (C÷D) = ("+state.a+"÷"+state.b+") × ("+state.c+"÷"+state.d+") = <b>"+(Math.round(ratio(state)*1000)/1000)+"</b><br>输出 = 60 × 传动比 = <b>"+fmt(out)+" 转/分</b>，与输入同向。";
+ $("hit-banner").classList.toggle("on",hit);$("hit-banner").textContent=Math.abs(diff)<0.05?"命中目标！":"容差内命中";
+ if(hit&&!solvedKeys[state.target]){
+   solvedKeys[state.target]=1;
+   try{localStorage.setItem("gear-speed-solved",JSON.stringify(solvedKeys))}catch(e){}
+ }
+ $("streak").textContent=solvedCount()>0?("已命中过 "+solvedCount()+" 种目标转速（共 "+TARGETS.length+" 种），换一题继续。"):"命中目标后这里会记下你的战绩。";
+ gearsEl.querySelectorAll(".gear").forEach(function(el){el.classList.toggle("selected",el.dataset.gear===selected)});
+ GEARS.forEach(function(g){
+   $("out-"+g.key).innerHTML=state[g.key]+" <small>齿</small>";
+   var r=$("range-"+g.key);if(+r.value!==state[g.key])r.value=state[g.key];
+ });
+ var slow=Math.max(1,out/240);
+ var sm=$("slowmo");
+ if(slow>1.01){sm.hidden=false;sm.textContent="为看清转动已放慢 ×"+(Math.round(slow*10)/10)+"（比例不变）"}
+ else sm.hidden=true;
+}
+/* 齿轮绘制 */
+function gearPath(ctx,x,y,r,z,rot){
+ var tooth=r*0.16,root=r-tooth*0.55,tip=r+tooth*0.45,step=Math.PI*2/z;
+ ctx.beginPath();
+ for(var i=0;i<z;i++){
+   var a=rot+i*step;
+   var pts=[[root,a-step*0.5],[root,a-step*0.28],[tip,a-step*0.16],[tip,a+step*0.16],[root,a+step*0.28],[root,a+step*0.5]];
+   pts.forEach(function(p,j){
+     var px=x+Math.cos(p[1])*p[0],py=y+Math.sin(p[1])*p[0];
+     if(i===0&&j===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+   });
+ }
+ ctx.closePath();
+}
+function drawGear(ctx,x,y,r,z,rot,g,hit){
+ gearPath(ctx,x,y,r,z,rot);
+ ctx.fillStyle=g.fill;ctx.fill();
+ ctx.lineWidth=Math.max(1.5,r*0.045);ctx.strokeStyle=g.color;ctx.stroke();
+ ctx.beginPath();ctx.arc(x,y,r*0.62,0,Math.PI*2);
+ ctx.fillStyle="rgba(255,255,255,.28)";ctx.fill();
+ ctx.strokeStyle="rgba(255,255,255,.65)";ctx.lineWidth=Math.max(1,r*0.03);ctx.stroke();
+ for(var i=0;i<4;i++){
+   var a=rot+i*Math.PI/2;
+   ctx.beginPath();ctx.arc(x+Math.cos(a)*r*0.4,y+Math.sin(a)*r*0.4,Math.max(2.5,r*0.11),0,Math.PI*2);
+   ctx.fillStyle="rgba(255,255,255,.75)";ctx.fill();
+ }
+ ctx.beginPath();ctx.arc(x,y,Math.max(4,r*0.16),0,Math.PI*2);
+ ctx.fillStyle="#fffaf0";ctx.fill();ctx.strokeStyle=g.color;ctx.lineWidth=2;ctx.stroke();
+ if(hit){ctx.beginPath();ctx.arc(x,y,r*1.22,0,Math.PI*2);ctx.strokeStyle="rgba(245,158,11,.55)";ctx.lineWidth=3;ctx.setLineDash([8,7]);ctx.stroke();ctx.setLineDash([])}
+}
+function layout(W,H,s){
+ var widthTeeth=s.a+s.b/2+s.c/2+s.d;
+ var heightTeeth=Math.max(s.a,s.b,s.c,s.d);
+ var scale=Math.min((W-84)/widthTeeth,(H-84)/heightTeeth);
+ var r={a:s.a/2*scale,b:s.b/2*scale,c:s.c/2*scale,d:s.d/2*scale};
+ var totalW=widthTeeth*scale;
+ var x0=(W-totalW)/2+r.a, cy=H/2;
+ var xB=x0+r.a+r.b, xD=xB+r.c+r.d;
+ return {scale:scale,r:r,pos:{a:[x0,cy],b:[xB,cy],c:[xB,cy],d:[xD,cy]}};
+}
+function rotations(rotA,s){
+ var rotB=-(s.a/s.b)*rotA+Math.PI+Math.PI/s.b;
+ var rotC=rotB;
+ var rotD=-(s.c/s.d)*rotC+Math.PI+Math.PI/s.d;
+ return {a:rotA,b:rotB,c:rotC,d:rotD};
+}
+var cv=$("cv"),stage=$("stage"),ctx2=cv.getContext("2d");
+var rotA=0,lastTs=null,reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function frame(ts){
+ if(lastTs==null)lastTs=ts;
+ var dt=Math.min(0.05,(ts-lastTs)/1000);lastTs=ts;
+ var out=output(state),slow=Math.max(1,out/240);
+ if(!reduced&&!document.hidden)rotA+=dt*Math.PI*2*(INPUT_RPM/60)/slow;
+ var rect=stage.getBoundingClientRect();
+ var dpr=Math.min(2,window.devicePixelRatio||1);
+ var W=Math.round(rect.width),H=Math.round(rect.height);
+ if(cv.width!==W*dpr||cv.height!==H*dpr){cv.width=W*dpr;cv.height=H*dpr}
+ ctx2.setTransform(dpr,0,0,dpr,0,0);
+ ctx2.clearRect(0,0,W,H);
+ var L=layout(W,H,state);lastLayout={L:L,W:W,H:H};var rots=rotations(rotA,state),hit=isHit(state);
+ /* 同轴虚线 */
+ ctx2.beginPath();ctx2.arc(L.pos.b[0],L.pos.b[1],Math.max(L.r.b,L.r.c)+12,0,Math.PI*2);
+ ctx2.strokeStyle="rgba(14,116,144,.35)";ctx2.lineWidth=1.5;ctx2.setLineDash([5,6]);ctx2.stroke();ctx2.setLineDash([]);
+ /* 先画 B 再画同轴 C（C 在前），A、D 最后 */
+ ["b","c","a","d"].forEach(function(k){
+   var g=GEARS.filter(function(x){return x.key===k})[0];
+   if(k==="c"&&L.r.c>=L.r.b*0.9)ctx2.globalAlpha=0.55;
+   drawGear(ctx2,L.pos[k][0],L.pos[k][1],L.r[k],state[k],rots[k],g,hit&&k==="d");
+   ctx2.globalAlpha=1;
+ });
+ ctx2.font="800 14px -apple-system,'PingFang SC',sans-serif";ctx2.textAlign="center";
+ GEARS.forEach(function(g){
+   if(g.key==="c")return;
+   ctx2.fillStyle=g.color;
+   ctx2.fillText(g.name+" · "+state[g.key]+"齿",L.pos[g.key][0],H-14);
+ });
+ ctx2.fillStyle="#15803d";
+ ctx2.fillText("C · "+state.c+"齿（与 B 同轴）",L.pos.b[0],26);
+ requestAnimationFrame(frame);
+}
+
+/* 点选齿轮 + 上下拖动改齿数（整链联动） */
+gearsEl.querySelectorAll(".gear").forEach(function(el){
+ el.addEventListener("click",function(){selected=el.dataset.gear;render()});
+});
+var dragState=null;
+stage.addEventListener("pointerdown",function(e){
+ if(!lastLayout)return;
+ var rect=stage.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
+ var L=lastLayout.L,best=null,bestDist=1e9;
+ ["a","b","d"].forEach(function(k){
+   var dx=x-L.pos[k][0],dy=y-L.pos[k][1],dist=Math.sqrt(dx*dx+dy*dy);
+   if(dist<Math.max(L.r[k],46)&&dist<bestDist){best=k;bestDist=dist}
+ });
+ if(best==="b"){
+   var dx2=x-L.pos.b[0],dy2=y-L.pos.b[1],dist2=Math.sqrt(dx2*dx2+dy2*dy2);
+   best=dist2<=L.r.c?"c":"b";
+ }
+ if(best)selected=best;
+ dragState={y:e.clientY,key:selected,start:state[selected],recorded:false,id:e.pointerId};var dh=document.getElementById("drag-hint");if(dh)dh.style.display="none";
+ try{stage.setPointerCapture(e.pointerId)}catch(err){}
+ render();
+});
+stage.addEventListener("pointermove",function(e){
+ if(!dragState||e.pointerId!==dragState.id)return;
+ var delta=Math.round((dragState.y-e.clientY)/7);
+ if(delta!==0&&!dragState.recorded){pushHistory();dragState.recorded=true}
+ setTeeth(dragState.key,dragState.start+delta,false);
+});
+["pointerup","pointercancel"].forEach(function(ev){stage.addEventListener(ev,function(){dragState=null})});
+requestAnimationFrame(frame);
+/* 带走结果 */
+function shareURL(){
+ var u=new URL(location.href);
+ u.search="?a="+state.a+"&b="+state.b+"&c="+state.c+"&d="+state.d+"&t="+state.target;
+ u.hash="";return u.toString();
+}
+function textCard(){
+ var out=output(state);
+ return "《齿轮转速挑战》传动方案卡\n目标 "+state.target+" 转/分 · 输出 "+fmt(out)+" 转/分"+(isHit(state)?"（命中！）":"（还差 "+fmt(state.target-out)+"）")
+ +"\n齿数 A="+state.a+" B="+state.b+" C="+state.c+" D="+state.d
+ +"\n传动比 (A÷B)×(C÷D) = "+(Math.round(ratio(state)*1000)/1000)+"，输入 60 转/分，与输入同向\n"+shareURL();
+}
+function copyText(txt,okMsg){
+ function done(){toast(okMsg)}
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+   navigator.clipboard.writeText(txt).then(done,function(){fallback()});
+ }else fallback();
+ function fallback(){
+   var ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";
+   document.body.appendChild(ta);ta.select();
+   try{document.execCommand("copy");done()}catch(e){toast("复制失败，请长按手动复制")}
+   ta.remove();
+ }
+}
+$("copy-btn").addEventListener("click",function(){copyText(textCard(),"文字版方案卡已复制")});
+$("share-btn").addEventListener("click",function(){copyText(shareURL(),"分享链接已复制")});
+$("export-btn").addEventListener("click",function(){
+ var W=1080,H=1350,c=document.createElement("canvas");c.width=W;c.height=H;
+ var x=c.getContext("2d");
+ var grad=x.createLinearGradient(0,0,0,H);grad.addColorStop(0,"#fdf3e3");grad.addColorStop(1,"#fdeed3");
+ x.fillStyle=grad;x.fillRect(0,0,W,H);
+ x.fillStyle="#33241a";x.textAlign="left";
+ x.font="900 64px -apple-system,'PingFang SC','Microsoft YaHei',sans-serif";
+ x.fillText("齿轮转速挑战",72,120);
+ x.font="700 34px -apple-system,'PingFang SC','Microsoft YaHei',sans-serif";x.fillStyle="#7a5c48";
+ x.fillText("传动方案卡 · MiniLab",72,176);
+ var L=layout(W,560,state),rots=rotations(0.6,state);
+ x.save();x.translate(0,230);
+ ["b","c","a","d"].forEach(function(k){
+   var g=GEARS.filter(function(v){return v.key===k})[0];
+   if(k==="c"&&L.r.c>=L.r.b*0.9)x.globalAlpha=0.55;
+   drawGear(x,L.pos[k][0],L.pos[k][1],L.r[k],state[k],rots[k],g,isHit(state)&&k==="d");
+   x.globalAlpha=1;
+ });
+ x.restore();
+ var out=output(state),y=880;
+ x.fillStyle="#33241a";x.font="900 44px -apple-system,'PingFang SC',sans-serif";
+ x.fillText("目标 "+state.target+" 转/分 → 输出 "+fmt(out)+" 转/分"+(isHit(state)?" · 命中！":""),72,y);y+=76;
+ x.font="700 38px -apple-system,'PingFang SC',sans-serif";x.fillStyle="#5b4232";
+ x.fillText("齿数  A="+state.a+"   B="+state.b+"   C="+state.c+"   D="+state.d,72,y);y+=64;
+ x.fillText("传动比 (A÷B)×(C÷D) = "+(Math.round(ratio(state)*1000)/1000),72,y);y+=64;
+ x.fillText("输入 60 转/分 · 输出与输入同向",72,y);y+=96;
+ x.font="600 28px -apple-system,'PingFang SC',sans-serif";x.fillStyle="#7a5c48";
+ x.fillText("jk1186439-dotcom.github.io/minilab-web/works/gear-speed/",72,y);
+ c.toBlob(function(blob){
+   if(!blob){toast("导出失败，请重试");return}
+   var a=document.createElement("a");a.href=URL.createObjectURL(blob);
+   a.download="gear-speed-"+state.target+"rpm.png";document.body.appendChild(a);a.click();
+   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},800);
+   toast("方案卡 PNG 已导出");
+ },"image/png");
+});
+render();
+/* 供验收脚本核对计算（只读） */
+window.__gearSpeed={state:function(){return {a:state.a,b:state.b,c:state.c,d:state.d,target:state.target}},
+ output:function(){return output(state)},ratio:function(){return ratio(state)},isHit:function(){return isHit(state)},
+ targets:TARGETS.slice()};
+})();
+</script>
+</body>
+</html>
