@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="柜门打开还剩多宽：拖动柜门把手打开衣柜门，立刻知道过道还剩多宽、能不能侧身过，带走一张平面示意卡。">
+<title>柜门打开还剩多宽 · MiniLab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23fff7ed'/%3E%3Crect x='14' y='18' width='26' height='64' rx='4' fill='%23b45309'/%3E%3Cpath d='M40 82 L78 46' stroke='%23ec4899' stroke-width='7' stroke-linecap='round'/%3E%3Ccircle cx='78' cy='46' r='8' fill='%23635bd6'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#2b2118;background:linear-gradient(180deg,#fff3e2 0,#fdf8f1 340px,#f7f2ea 100%);min-height:100dvh}
+.wrap{max-width:920px;margin:0 auto;padding:18px 16px calc(30px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.back{min-height:44px;display:inline-flex;align-items:center;padding:9px 15px;border-radius:999px;background:rgba(255,255,255,.8);border:1px solid rgba(180,83,9,.3);color:#92400e;text-decoration:none;font-weight:700;font-size:14px;backdrop-filter:blur(10px)}
+h1{font-size:clamp(27px,6vw,42px);margin:16px 0 6px;letter-spacing:.5px}
+.promise{color:#6b5a4a;font-size:15.5px;line-height:1.65;margin:0 0 16px;max-width:640px}
+.promise b{color:#be185d}
+.layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:860px){.layout{grid-template-columns:1fr}}
+.layout>*{min-width:0}
+.plan-card{position:relative;border-radius:24px;overflow:hidden;border:1px solid rgba(180,83,9,.28);box-shadow:0 18px 44px rgba(120,72,20,.18);background:rgba(255,255,255,.85);backdrop-filter:blur(12px)}
+.plan-card svg{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.drag-tip{position:absolute;right:12px;bottom:10px;background:rgba(43,33,24,.78);color:#fde68a;font-weight:700;font-size:12.5px;padding:6px 12px;border-radius:999px;pointer-events:none}
+.card{background:rgba(255,255,255,.85);border:1px solid rgba(180,83,9,.18);border-radius:20px;padding:16px;margin:0 0 14px;box-shadow:0 10px 28px rgba(120,72,20,.08);backdrop-filter:blur(12px)}
+.net{font-size:17px;font-weight:800;line-height:1.55}
+.net .big{font-size:40px;font-weight:900;font-variant-numeric:tabular-nums}
+.net small{display:block;font-weight:600;color:#6b5a4a;font-size:13.5px;margin-top:4px;line-height:1.6}
+label.f-label{display:block;font-weight:800;font-size:14px;margin:0 0 8px}
+.btn{min-height:46px;padding:10px 16px;border-radius:999px;border:1px solid rgba(180,83,9,.35);background:rgba(255,255,255,.9);color:#7c4a12;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-size:14.5px;font-family:inherit}
+.btn.primary{background:linear-gradient(90deg,#d97706,#ec4899);color:#fff;border:0;font-size:16px;font-weight:900;width:100%;min-height:54px}
+.btn[aria-pressed="true"]{background:#b45309;color:#fff;border-color:#b45309}
+.btn:active{transform:scale(.97)}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg .btn{flex:1;padding:10px 8px}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.row .btn{flex:1}
+.slider-row{display:flex;align-items:center;gap:10px}
+.slider-row label{font-size:13px;font-weight:700;color:#6b5a4a;white-space:nowrap}
+.slider-row input{flex:1;min-width:0;min-height:44px;accent-color:#d97706}
+.slider-row output{font-weight:800;font-variant-numeric:tabular-nums;min-width:64px;text-align:right}
+.note{font-size:13.5px;color:#6b5a4a;line-height:1.7;margin:10px 0 0;overflow-wrap:anywhere}
+.related{display:flex;gap:9px;flex-wrap:wrap}
+@media(prefers-reduced-motion:reduce){.btn:active{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="back" href="../../">← MiniLab 作品馆</a></div>
+  <h1>柜门打开还剩多宽</h1>
+  <p class="promise">拖动粉色把手打开衣柜门——<b>过道被门吃掉多少、还剩多宽，你立刻就知道</b>。买衣柜、摆床之前先在这里试一遍。</p>
+  <div class="layout">
+    <div>
+      <div class="plan-card">
+        <svg id="plan" viewBox="0 0 1000 600" role="img" aria-label="俯视平面图：左侧衣柜，右侧床或书桌，中间过道，柜门可拖动打开"></svg>
+        <div class="drag-tip">拖粉色把手开门</div>
+      </div>
+      <p class="note">按常见平开门示意：单扇门宽 45cm、绕柜角打开，床正对柜门建模；实际以你家门扇和家具位置为准。净宽=总宽−柜深−家具−门扇投影（45cm×sin角度），为简化估算；通行判断为一般生活参考，不是建筑规范。</p>
+    </div>
+    <div>
+      <div class="card">
+        <div class="net" id="net" aria-live="polite"></div>
+        <div class="slider-row" style="margin-top:8px">
+          <label for="angle">开门角度</label>
+          <input type="range" id="angle" min="0" max="110" step="1" value="60" aria-label="开门角度">
+          <output id="angle-out">60°</output>
+        </div>
+      </div>
+      <div class="card">
+        <label class="f-label">先试一个现成户型</label>
+        <div class="row">
+          <button type="button" class="btn" id="preset-small">小卧室 2.8m + 1.8m 床</button>
+          <button type="button" class="btn" id="preset-std">标准 3.3m + 1.5m 床</button>
+        </div>
+      </div>
+      <div class="card">
+        <label class="f-label" for="room-w">房间总宽（衣柜到对面墙）</label>
+        <div class="slider-row">
+          <input type="range" id="room-w" min="260" max="420" step="5" value="330" aria-label="房间总宽厘米">
+          <output id="room-w-out">330cm</output>
+        </div>
+        <label class="f-label" style="margin-top:14px">衣柜深度</label>
+        <div class="seg" id="depth-seg" role="group" aria-label="衣柜深度"></div>
+        <label class="f-label" style="margin-top:14px">对面放什么</label>
+        <div class="seg" id="opp-seg" role="group" aria-label="对面家具"></div>
+      </div>
+      <div class="card">
+        <div class="row">
+          <button type="button" class="btn" id="export-btn">导出平面示意卡 PNG</button>
+          <button type="button" class="btn" id="share-btn">复制分享链接</button>
+        </div>
+        <div class="row" style="margin-top:9px">
+          <button type="button" class="btn" id="reset-btn">回到标准户型</button>
+        </div>
+        <p class="note" id="share-note">分享链接编码房间宽、柜深、对面家具和开门角度，朋友打开是同一张平面图。</p>
+      </div>
+      <div class="card">
+        <div class="related">
+          <a class="btn" href="../serve-together/">相关作品：《几道菜同时上桌》→</a>
+          <a class="btn" href="https://github.com/jk1186439-dotcom/minilab-web" target="_blank" rel="noopener">给作品集点 Star</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+'use strict';
+var DOOR=45, ROOM_DEPTH=260;
+var DEPTHS=[55,60,65];
+var OPPS=[{v:150,label:'1.5m 床'},{v:180,label:'1.8m 床'},{v:60,label:'书桌 60cm'}];
+var DEF={w:330,d:60,b:150,a:60};
+var state={w:DEF.w,d:DEF.d,b:DEF.b,a:DEF.a};
+function clamp(v,lo,hi){return Math.min(hi,Math.max(lo,v));}
+function passage(){return state.w-state.d-state.b;}
+function maxAngle(){var p=passage();if(p>=DOOR)return 110;if(p<=0)return 0;return Math.asin(p/DOOR)*180/Math.PI;}
+function net(){return Math.max(0,passage()-DOOR*Math.sin(state.a*Math.PI/180));}
+function verdict(n){
+ if(passage()<=0)return{t:'家具已经顶在一起',c:'#dc2626',s:'衣柜和对面家具之间没有过道，先换小一号家具或挪位置。'};
+ if(n>=70)return{t:'轻松过',c:'#16a34a',s:'抱着被子走过去也不用侧身。'};
+ if(n>=50)return{t:'正面过',c:'#65a30d',s:'正常走过去没问题，手里别抱太宽的东西。'};
+ if(n>=38)return{t:'侧身过',c:'#d97706',s:'要侧着身子挤过去，拿衣服时先把门关小一点。'};
+ return{t:'很勉强',c:'#dc2626',s:'这个角度下人挤不过去，把门关小或换小一号家具。'};
+}
+function oppLabel(){for(var i=0;i<OPPS.length;i++)if(OPPS[i].v===state.b)return OPPS[i].label;return state.b+'cm';}
+function applyState(){
+ state.w=clamp(Math.round(state.w/5)*5,260,420);
+ if(DEPTHS.indexOf(state.d)<0)state.d=60;
+ if(!OPPS.some(function(o){return o.v===state.b;}))state.b=150;
+ state.a=clamp(state.a,0,110);
+ var ma=maxAngle(); if(state.a>ma)state.a=Math.floor(ma*10)/10;
+}
+var svg=document.getElementById('plan');
+function geom(){
+ var s=Math.min(900/state.w,500/ROOM_DEPTH);
+ var rw=state.w*s, rh=ROOM_DEPTH*s, x0=(1000-rw)/2, y0=(600-rh)/2+16;
+ var ward={x:x0,y:y0+40*s,w:state.d*s,h:190*s};
+ var oppLen=state.b===60?140:205;
+ var opp={x:x0+rw-state.b*s,y:y0+(ROOM_DEPTH-oppLen)/2*s,w:state.b*s,h:oppLen*s};
+ var hinge={x:ward.x+ward.w,y:ward.y+ward.h-20*s};
+ var rad=state.a*Math.PI/180;
+ var tip={x:hinge.x+DOOR*s*Math.sin(rad),y:hinge.y-DOOR*s*Math.cos(rad)};
+ var closedTip={x:hinge.x,y:hinge.y-DOOR*s};
+ return{s:s,x0:x0,y0:y0,rw:rw,rh:rh,ward:ward,opp:opp,hinge:hinge,tip:tip,closedTip:closedTip};
+}
+function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function render(){
+ applyState();
+ var g=geom(), n=net(), v=verdict(n), p=passage();
+ var blocked=passage()<DOOR&&state.a>=maxAngle()-0.6&&passage()>0;
+ var dimY=Math.min(g.hinge.y+34*g.s,g.y0+g.rh-64);
+ var dimX1=g.hinge.x+DOOR*g.s*Math.sin(state.a*Math.PI/180), dimX2=g.opp.x;
+ var sweep='M'+g.hinge.x+' '+g.hinge.y+' L'+g.closedTip.x+' '+g.closedTip.y+' A'+(DOOR*g.s)+' '+(DOOR*g.s)+' 0 0 1 '+g.tip.x+' '+g.tip.y+' Z';
+ var h='';
+ h+='<rect x="'+g.x0+'" y="'+g.y0+'" width="'+g.rw+'" height="'+g.rh+'" rx="14" fill="#fffaf2" stroke="#d6c3a8" stroke-width="3"/>';
+ // floor boards
+ for(var i=1;i<8;i++){var fx=g.x0+g.rw*i/8;h+='<line x1="'+fx+'" y1="'+g.y0+'" x2="'+fx+'" y2="'+(g.y0+g.rh)+'" stroke="#f3e5cf" stroke-width="2"/>';}
+ // passage tint
+ if(p>0)h+='<rect x="'+(g.ward.x+g.ward.w)+'" y="'+g.y0+'" width="'+(p*g.s)+'" height="'+g.rh+'" fill="rgba(99,91,214,.07)"/>';
+ // wardrobe
+ h+='<rect x="'+g.ward.x+'" y="'+g.ward.y+'" width="'+g.ward.w+'" height="'+g.ward.h+'" rx="8" fill="#b45309"/>';
+ h+='<rect x="'+(g.ward.x+6)+'" y="'+(g.ward.y+6)+'" width="'+(g.ward.w-12)+'" height="'+(g.ward.h-12)+'" rx="6" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2"/>';
+ h+='<text x="'+(g.ward.x+g.ward.w/2)+'" y="'+(g.ward.y+g.ward.h/2)+'" text-anchor="middle" fill="#fff" font-size="26" font-weight="800" transform="rotate(-90 '+(g.ward.x+g.ward.w/2)+' '+(g.ward.y+g.ward.h/2)+')">衣柜 '+state.d+'cm</text>';
+ // opposite furniture
+ var oppFill=state.b===60?'#0e7490':'#635bd6';
+ h+='<rect x="'+g.opp.x+'" y="'+g.opp.y+'" width="'+g.opp.w+'" height="'+g.opp.h+'" rx="10" fill="'+oppFill+'"/>';
+ if(state.b!==60){
+   h+='<rect x="'+(g.opp.x+10)+'" y="'+(g.opp.y+12)+'" width="'+(g.opp.w-20)+'" height="'+(44*g.s)+'" rx="8" fill="rgba(255,255,255,.85)"/>';
+   h+='<rect x="'+(g.opp.x+10)+'" y="'+(g.opp.y+16+44*g.s)+'" width="'+(g.opp.w-20)+'" height="'+(g.opp.h-40-44*g.s)+'" rx="8" fill="rgba(255,255,255,.35)"/>';
+ }
+ h+='<text x="'+(g.opp.x+g.opp.w/2)+'" y="'+(g.opp.y+g.opp.h/2)+'" text-anchor="middle" fill="#fff" font-size="26" font-weight="800">'+esc(oppLabel())+'</text>';
+ // sweep + door
+ if(state.a>0.5)h+='<path d="'+sweep+'" fill="rgba(236,72,153,.16)" stroke="rgba(236,72,153,.4)" stroke-width="1.5" stroke-dasharray="5 5"/>';
+ h+='<line x1="'+g.hinge.x+'" y1="'+g.hinge.y+'" x2="'+g.tip.x+'" y2="'+g.tip.y+'" stroke="#ec4899" stroke-width="10" stroke-linecap="round"/>';
+ h+='<circle cx="'+g.hinge.x+'" cy="'+g.hinge.y+'" r="7" fill="#831843"/>';
+ h+='<circle id="handle" cx="'+g.tip.x+'" cy="'+g.tip.y+'" r="30" fill="rgba(236,72,153,.22)" style="cursor:grab"><animate attributeName="r" values="26;36;26" dur="1.8s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;.45;1" dur="1.8s" repeatCount="indefinite"/></circle>';
+ h+='<circle cx="'+g.tip.x+'" cy="'+g.tip.y+'" r="15" fill="#ec4899" stroke="#fff" stroke-width="4" pointer-events="none"/>';
+ // dimension line for net width
+ if(p>0&&dimX2>dimX1+4){
+   h+='<line x1="'+dimX1+'" y1="'+dimY+'" x2="'+dimX2+'" y2="'+dimY+'" stroke="'+v.c+'" stroke-width="5" stroke-linecap="round"/>';
+   h+='<line x1="'+dimX1+'" y1="'+(dimY-12)+'" x2="'+dimX1+'" y2="'+(dimY+12)+'" stroke="'+v.c+'" stroke-width="4"/>';
+   h+='<line x1="'+dimX2+'" y1="'+(dimY-12)+'" x2="'+dimX2+'" y2="'+(dimY+12)+'" stroke="'+v.c+'" stroke-width="4"/>';
+   h+='<text x="'+((dimX1+dimX2)/2)+'" y="'+(dimY+40)+'" text-anchor="middle" fill="'+v.c+'" font-size="30" font-weight="900">还剩 '+Math.round(n)+'cm</text>';
+ }else if(p>0){
+   h+='<text x="'+((g.ward.x+g.ward.w+g.opp.x)/2)+'" y="'+(dimY+40)+'" text-anchor="middle" fill="#dc2626" font-size="28" font-weight="900">还剩 0cm</text>';
+ }
+ h+='<text x="'+(g.x0+g.rw/2)+'" y="'+(g.y0-16)+'" text-anchor="middle" fill="#6b5a4a" font-size="28" font-weight="700">房间总宽 '+state.w+'cm</text>';
+ svg.innerHTML=h;
+ var note=blocked?'门扇已经顶到对面家具，再开大就撞上了。':(state.a>90?'门扇转过 90° 后投影开始回收，所以净宽反而变大一点。':v.s);
+ document.getElementById('net').innerHTML='柜门开到 '+Math.round(state.a)+'°，过道还剩<br><span class="big" style="color:'+v.c+'">'+Math.round(n)+'cm</span> <span style="color:'+v.c+'">'+v.t+'</span>'+'<small>没开门时过道 '+Math.max(0,Math.round(p))+'cm，门扇吃掉 '+Math.round(DOOR*Math.sin(state.a*Math.PI/180))+'cm。'+esc(note)+'</small>';
+ document.getElementById('angle').value=Math.round(state.a);
+ document.getElementById('angle-out').textContent=Math.round(state.a)+'°';
+ document.getElementById('room-w').value=state.w;
+ document.getElementById('room-w-out').textContent=state.w+'cm';
+ syncSegs(); save();
+}
+function syncSegs(){
+ document.querySelectorAll('#depth-seg .btn').forEach(function(b){b.setAttribute('aria-pressed',String(+b.dataset.v===state.d));});
+ document.querySelectorAll('#opp-seg .btn').forEach(function(b){b.setAttribute('aria-pressed',String(+b.dataset.v===state.b));});
+}
+function save(){try{localStorage.setItem('clear-passage',JSON.stringify(state));}catch(e){}}
+// controls
+var depthSeg=document.getElementById('depth-seg'), oppSeg=document.getElementById('opp-seg');
+DEPTHS.forEach(function(d){var b=document.createElement('button');b.type='button';b.className='btn';b.dataset.v=d;b.textContent=d+'cm';b.setAttribute('aria-pressed','false');b.onclick=function(){state.d=d;render();};depthSeg.appendChild(b);});
+OPPS.forEach(function(o){var b=document.createElement('button');b.type='button';b.className='btn';b.dataset.v=o.v;b.textContent=o.label;b.setAttribute('aria-pressed','false');b.onclick=function(){state.b=o.v;render();};oppSeg.appendChild(b);});
+document.getElementById('angle').addEventListener('input',function(e){state.a=+e.target.value;render();});
+document.getElementById('room-w').addEventListener('input',function(e){state.w=+e.target.value;render();});
+document.getElementById('preset-small').onclick=function(){state={w:280,d:60,b:180,a:90};render();};
+document.getElementById('preset-std').onclick=function(){state={w:330,d:60,b:150,a:60};render();};
+document.getElementById('reset-btn').onclick=function(){state={w:DEF.w,d:DEF.d,b:DEF.b,a:DEF.a};render();};
+// drag handle
+var dragging=false;
+function svgPoint(e){var r=svg.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*1000,y:(e.clientY-r.top)/r.height*600};}
+svg.addEventListener('pointerdown',function(e){
+ var g=geom(),pt=svgPoint(e);
+ if(Math.hypot(pt.x-g.tip.x,pt.y-g.tip.y)<70){dragging=true;svg.setPointerCapture(e.pointerId);moveDrag(e);e.preventDefault();}
+});
+svg.addEventListener('pointermove',function(e){if(dragging)moveDrag(e);});
+svg.addEventListener('pointerup',function(){dragging=false;});
+svg.addEventListener('pointercancel',function(){dragging=false;});
+function moveDrag(e){
+ var g=geom(),pt=svgPoint(e);
+ var ang=Math.atan2(pt.x-g.hinge.x,-(pt.y-g.hinge.y))*180/Math.PI;
+ state.a=clamp(ang,0,110);render();
+}
+// share
+function shareUrl(){
+ var u=new URL(location.href);u.search='';
+ u.searchParams.set('w',state.w);u.searchParams.set('d',state.d);u.searchParams.set('b',state.b);u.searchParams.set('a',Math.round(state.a));
+ return u.toString();
+}
+document.getElementById('share-btn').onclick=function(){
+ var url=shareUrl(),note=document.getElementById('share-note');
+ function done(){note.textContent='当前参数已写入分享链接并复制，朋友打开是同一张平面图。';}
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(done,function(){note.textContent='复制失败，手动复制这条链接：'+url;});}
+ else note.textContent='手动复制这条链接：'+url;
+};
+// export PNG
+document.getElementById('export-btn').onclick=function(){
+ var n=net(),v=verdict(n),p=passage();
+ var cv=document.createElement('canvas');cv.width=1080;cv.height=1250;var c=cv.getContext('2d');
+ c.fillStyle='#fffaf2';c.fillRect(0,0,1080,1250);
+ c.fillStyle='#2b2118';c.font='900 58px sans-serif';c.textAlign='left';
+ c.fillText('柜门打开还剩多宽',64,96);
+ c.font='600 32px sans-serif';c.fillStyle='#6b5a4a';
+ c.fillText('房间总宽 '+state.w+'cm · 衣柜深 '+state.d+'cm · 对面'+oppLabel()+' · 开门 '+Math.round(state.a)+'°',64,152);
+ // plan
+ var s=Math.min(920/state.w,640/ROOM_DEPTH),rw=state.w*s,rh=ROOM_DEPTH*s,x0=(1080-rw)/2,y0=200;
+ c.fillStyle='#fff';c.strokeStyle='#d6c3a8';c.lineWidth=4;
+ c.beginPath();c.roundRect(x0,y0,rw,rh,18);c.fill();c.stroke();
+ if(p>0){c.fillStyle='rgba(99,91,214,.08)';c.fillRect(x0+state.d*s,y0,p*s,rh);}
+ c.fillStyle='#b45309';c.beginPath();c.roundRect(x0,y0+40*s,state.d*s,190*s,10);c.fill();
+ c.fillStyle=state.b===60?'#0e7490':'#635bd6';
+ var oppLen=state.b===60?140:205;
+ c.beginPath();c.roundRect(x0+rw-state.b*s,y0+(ROOM_DEPTH-oppLen)/2*s,state.b*s,oppLen*s,12);c.fill();
+ var hx=x0+state.d*s,hy=y0+(40+190-20)*s,rad=state.a*Math.PI/180;
+ var tx=hx+DOOR*s*Math.sin(rad),ty=hy-DOOR*s*Math.cos(rad);
+ if(state.a>0.5){c.fillStyle='rgba(236,72,153,.16)';c.beginPath();c.moveTo(hx,hy);c.lineTo(hx,hy-DOOR*s);c.arc(hx,hy,DOOR*s,-Math.PI/2,-Math.PI/2+rad);c.closePath();c.fill();}
+ c.strokeStyle='#ec4899';c.lineWidth=13;c.lineCap='round';
+ c.beginPath();c.moveTo(hx,hy);c.lineTo(tx,ty);c.stroke();
+ c.fillStyle='#ec4899';c.beginPath();c.arc(tx,ty,17,0,7);c.fill();
+ c.fillStyle='#fff';c.font='800 30px sans-serif';c.textAlign='center';
+ c.fillText('衣柜',x0+state.d*s/2,y0+140*s);
+ c.fillText(oppLabel(),x0+rw-state.b*s/2,y0+rh/2+10);
+ // dimension
+ var dimY=Math.min(hy+44*s,y0+rh-84),dimX2=x0+rw-state.b*s;
+ if(p>0&&dimX2>tx+4){
+   c.strokeStyle=v.c;c.lineWidth=7;c.beginPath();c.moveTo(tx,dimY);c.lineTo(dimX2,dimY);c.stroke();
+   c.fillStyle=v.c;c.font='900 40px sans-serif';
+   c.fillText('还剩 '+Math.round(n)+'cm',(tx+dimX2)/2,dimY+58);
+ }
+ c.textAlign='left';c.fillStyle=v.c;c.font='900 52px sans-serif';
+ c.fillText('过道还剩 '+Math.round(n)+'cm · '+v.t,64,1050);
+ c.fillStyle='#6b5a4a';c.font='600 30px sans-serif';
+ c.fillText('没开门时过道 '+Math.max(0,Math.round(p))+'cm，门扇吃掉 '+Math.round(DOOR*Math.sin(rad))+'cm',64,1110);
+ c.font='500 26px sans-serif';
+ c.fillText('单扇门宽 45cm 示意 · 通行判断为生活参考，非建筑规范',64,1162);
+ c.fillText('MiniLab · 柜门打开还剩多宽',64,1208);
+ cv.toBlob(function(blob){
+   var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='柜门打开还剩多宽.png';a.click();
+   setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+ },'image/png');
+};
+// init from URL or storage
+(function init(){
+ var q=new URLSearchParams(location.search),has=false;
+ ['w','d','b','a'].forEach(function(k){if(q.has(k)){state[k]=+q.get(k);has=true;}});
+ if(!has){try{var saved=JSON.parse(localStorage.getItem('clear-passage')||'null');if(saved)state={w:+saved.w||DEF.w,d:+saved.d||DEF.d,b:+saved.b||DEF.b,a:(saved.a==null?DEF.a:+saved.a)};}catch(e){}}
+ render();
+})();
+window.__clearPassage={state:function(){return{w:state.w,d:state.d,b:state.b,a:state.a};},net:net,maxAngle:maxAngle,passage:passage,
+ set:function(s){Object.assign(state,s);render();}};
+})();
+</script>
+</body>
+</html>

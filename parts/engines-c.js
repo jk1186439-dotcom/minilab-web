@@ -960,4 +960,42 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
    if(n!==idx){idx=n;progress=0;launched=false;arrived=false;render();}}},
   destroy:function(){destroyed=true;if(raf)cancelAnimationFrame(raf);}};
 }
+
+,'clear-passage':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ var angle=60; if(p.angle!=null)angle=Math.min(110,Math.max(0,+p.angle||0));
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px">'
+ +'<svg data-role="plan" viewBox="0 0 1000 600" style="width:100%;height:auto;display:block;border-radius:18px;background:#fffaf2" role="img" aria-label="平面图预览：衣柜门打开后过道净宽"></svg>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.55"></div>'
+ +'<label style="display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;color:var(--sub)">开门角度<input data-role="angle" type="range" min="0" max="110" step="1" style="flex:1;min-width:0;min-height:44px;accent-color:#d97706" aria-label="开门角度"></label>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><a data-role="direct" href="works/clear-passage/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:linear-gradient(90deg,#d97706,#ec4899);color:#fff;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">标准户型预览：房间 330cm、衣柜深 60cm、对面 1.5m 床。完整版可改尺寸、拖把手、导出平面示意卡。</p></div>';
+ function q(r){return el.querySelector('[data-role="'+r+'"]');}
+ function render(){
+  var W=330,D=60,B=150,DOOR=45,RD=260,s=Math.min(900/W,500/RD),rw=W*s,rh=RD*s,x0=(1000-rw)/2,y0=(600-rh)/2+16;
+  var ward={x:x0,y:y0+40*s,w:D*s,h:190*s},opp={x:x0+rw-B*s,y:y0+(RD-205)/2*s,w:B*s,h:205*s};
+  var hx=ward.x+ward.w,hy=ward.y+ward.h-20*s,rad=angle*Math.PI/180;
+  var tx=hx+DOOR*s*Math.sin(rad),ty=hy-DOOR*s*Math.cos(rad);
+  var net=Math.max(0,W-D-B-DOOR*Math.sin(rad));
+  var col=net>=70?'#16a34a':net>=50?'#65a30d':net>=38?'#d97706':'#dc2626';
+  var verdict=net>=70?'轻松过':net>=50?'正面过':net>=38?'侧身过':'很勉强';
+  var h='<rect x="'+x0+'" y="'+y0+'" width="'+rw+'" height="'+rh+'" rx="14" fill="#fffaf2" stroke="#d6c3a8" stroke-width="3"/>';
+  h+='<rect x="'+ward.x+'" y="'+ward.y+'" width="'+ward.w+'" height="'+ward.h+'" rx="8" fill="#b45309"/>';
+  h+='<rect x="'+opp.x+'" y="'+opp.y+'" width="'+opp.w+'" height="'+opp.h+'" rx="10" fill="#635bd6"/>';
+  h+='<text x="'+(opp.x+opp.w/2)+'" y="'+(opp.y+opp.h/2)+'" text-anchor="middle" fill="#fff" font-size="26" font-weight="800">1.5m 床</text>';
+  if(angle>0.5)h+='<path d="M'+hx+' '+hy+' L'+hx+' '+(hy-DOOR*s)+' A'+(DOOR*s)+' '+(DOOR*s)+' 0 0 1 '+tx+' '+ty+' Z" fill="rgba(236,72,153,.16)"/>';
+  h+='<line x1="'+hx+'" y1="'+hy+'" x2="'+tx+'" y2="'+ty+'" stroke="#ec4899" stroke-width="10" stroke-linecap="round"/>';
+  h+='<circle cx="'+tx+'" cy="'+ty+'" r="15" fill="#ec4899" stroke="#fff" stroke-width="4"/>';
+  var dimY=hy+34*s;
+  h+='<line x1="'+tx+'" y1="'+dimY+'" x2="'+opp.x+'" y2="'+dimY+'" stroke="'+col+'" stroke-width="5" stroke-linecap="round"/>';
+  h+='<text x="'+((tx+opp.x)/2)+'" y="'+(dimY+40)+'" text-anchor="middle" fill="'+col+'" font-size="30" font-weight="900">还剩 '+Math.round(net)+'cm</text>';
+  q('plan').innerHTML=h;
+  q('status').textContent='柜门开到 '+Math.round(angle)+'°，过道还剩 '+Math.round(net)+'cm · '+verdict;
+  q('angle').value=Math.round(angle);
+  q('direct').href='works/clear-passage/?w=330&d=60&b=150&a='+Math.round(angle);
+ }
+ q('angle').addEventListener('input',function(e){angle=+e.target.value;render();});
+ render();
+ return{update:function(np){if(np&&np.angle!=null){angle=Math.min(110,Math.max(0,+np.angle||0));render();}},destroy:function(){}};
+}
 };
