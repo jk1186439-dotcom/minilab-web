@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>把晚霞织成围巾 · MiniLab 微效工坊</title>
+<meta name="description" content="拖动取色带，把晚霞或你的照片织成条纹围巾，导出行数严格对齐的针织图纸。">
+<meta property="og:title" content="把晚霞织成围巾 · MiniLab">
+<meta property="og:description" content="拖动取色带，晚霞颜色立刻织进条纹，导出能照着织的纯图纸。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jk1186439-dotcom.github.io/minilab-web/works/sunset-scarf/">
+<style>
+:root{--ink:#141a2e;--sub:#5b6a8c;--card:rgba(255,255,255,.82);--card2:#eef1f8;--line:#e2e7f2;--acc:#5b5bd6;color-scheme:light}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(180deg,#fdf3ec,#f6f7fb 320px);color:var(--ink);min-height:100dvh}
+header{max-width:780px;margin:0 auto;padding:18px 14px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{font-size:22px;margin:0}header p{margin:0;color:var(--sub);font-size:13.5px;width:100%}
+header a{margin-left:auto;min-height:44px;display:inline-flex;align-items:center;padding:9px 15px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;font-size:13.5px;font-weight:600;backdrop-filter:blur(10px)}
+#app{max-width:780px;margin:0 auto}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:rgba(20,16,40,.88);color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:9;max-width:92vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%)}
+footer{max-width:780px;margin:0 auto;padding:6px 14px calc(26px + env(safe-area-inset-bottom));color:var(--sub);font-size:13px;display:flex;gap:10px;flex-wrap:wrap}
+footer a{color:var(--acc)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><h1>把晚霞织成围巾</h1><a href="../../">← MiniLab 作品馆</a>
+<p>拖动取色带，夕阳、云层和海面的颜色立刻织进条纹；换成你的照片，导出能照着织的图纸。照片只在本地处理，不上传。</p></header>
+<main id="app"></main>
+<footer><span>MiniLab 微效工坊 · 原创作品</span><a href="https://github.com/jk1186439-dotcom/minilab-web" target="_blank" rel="noopener">给作品集点 Star</a><a href="../../#/p/palette-lab">相关作品：智能配色工作台</a></footer>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+var toastEl=document.getElementById('toast'),toastT=null;
+var ctx={toast:function(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(toastT);toastT=setTimeout(function(){toastEl.classList.remove('on')},2600)},
+copy:function(t){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t);var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(e){}ta.remove();return Promise.resolve()}};
+var q=new URLSearchParams(location.search);
+var params={colors:parseInt(q.get('c'),10)||4,repeats:parseInt(q.get('r'),10)||3,rows:parseInt(q.get('n'),10)||101};
+var engine=function(el,p,ctx){
+p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+var clamp=function(v,a,b){return Math.max(a,Math.min(b,v));};
+var state={colors:clamp(Math.round(p.colors||4),3,8),repeats:clamp(Math.round(p.repeats||3),1,6),rows:clamp(Math.round(p.rows||101),12,300),band:0.5,bandH:0.62,order:[],sampled:[],isExample:true};
+function resetOrder(){state.order=[];for(var i=0;i<state.colors;i++)state.order.push(i);}
+resetOrder();
+if(!document.getElementById('ss-style')){var st=document.createElement('style');st.id='ss-style';st.textContent=[
+'.ss-root{height:100%;overflow:auto;padding:14px;background:linear-gradient(180deg,rgba(240,118,74,.10),transparent 240px);color:var(--ink,#141a2e)}',
+'.ss-wrap{max-width:780px;margin:0 auto}',
+'.ss-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:2px 0 12px}',
+'.ss-head b{font-size:19px}.ss-head span{color:var(--sub,#5b6a8c);font-size:13.5px}',
+'.ss-badge{margin-left:auto;font-size:12px;font-weight:700;color:#9a3412;background:rgba(240,118,74,.16);padding:5px 10px;border-radius:999px}',
+'.ss-main{display:flex;gap:14px;align-items:flex-start}',
+'.ss-photo{flex:1.35;min-width:0;position:relative}',
+'.ss-photo canvas{width:100%;display:block;border-radius:18px;box-shadow:0 14px 34px rgba(60,30,60,.22)}',
+'.ss-band{position:absolute;left:8px;right:8px;border:2px solid rgba(255,255,255,.95);border-radius:14px;background:rgba(255,255,255,.07);box-shadow:0 0 0 1px rgba(20,10,40,.35),inset 0 0 24px rgba(255,255,255,.12);cursor:grab;touch-action:none;display:flex;flex-direction:column;overflow:hidden}',
+'.ss-band:active{cursor:grabbing}.ss-band:focus-visible{outline:3px solid var(--acc,#5b5bd6);outline-offset:2px}',
+'.ss-band-seg{flex:1;border-bottom:1px dashed rgba(255,255,255,.55);position:relative}',
+'.ss-band-seg:last-child{border-bottom:0}',
+'.ss-band-seg i{position:absolute;left:6px;top:3px;font-style:normal;font-size:11px;font-weight:800;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.65)}',
+'.ss-band-seg.on{background:rgba(255,255,255,.28)}',
+'.ss-band-handle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(20,16,40,.72);color:#fff;font-size:12px;font-weight:700;padding:6px 12px;border-radius:999px;pointer-events:none;white-space:nowrap;backdrop-filter:blur(6px)}',
+'.ss-scarf-box{width:34%;max-width:168px;min-width:96px;flex:none}',
+'.ss-scarf{border-radius:14px;overflow:hidden;box-shadow:0 16px 36px rgba(60,30,60,.25);display:flex;flex-direction:column;border:1px solid rgba(20,10,40,.14)}',
+'.ss-stripe{position:relative;transition:filter .15s;background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.16) 0 2px,transparent 2px 7px),repeating-linear-gradient(0deg,rgba(0,0,0,.10) 0 1px,transparent 1px 5px)}',
+'.ss-stripe.on{filter:brightness(1.22) saturate(1.25);box-shadow:inset 0 0 0 2px #fff}',
+'.ss-fringe{height:24px}',
+'.ss-cap{margin-top:8px;text-align:center;color:var(--sub,#5b6a8c);font-size:12.5px}',
+'.ss-summary{margin:14px 0 4px;background:var(--card,#fff);border:1px solid var(--line,#e2e7f2);border-radius:16px;padding:13px 16px;display:flex;gap:8px 16px;flex-wrap:wrap;align-items:center;box-shadow:0 8px 24px rgba(30,40,90,.07)}',
+'.ss-summary b{font-size:15.5px}.ss-summary span{color:var(--sub,#5b6a8c);font-size:13.5px}',
+'.ss-ok{color:#15803d;font-weight:800}',
+'.ss-row{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0;align-items:center}',
+'.ss-btn{min-height:46px;padding:11px 18px;border-radius:999px;border:1px solid var(--line,#e2e7f2);background:var(--card,#fff);color:var(--ink,#141a2e);font-weight:700;font-size:14.5px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}',
+'.ss-btn:active{transform:scale(.97)}',
+'.ss-btn.primary{background:linear-gradient(90deg,#e85d3d,#b83a5e);color:#fff;border:0}',
+'.ss-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:6px 0}',
+'.ss-ctl{background:var(--card,#fff);border:1px solid var(--line,#e2e7f2);border-radius:16px;padding:12px 14px}',
+'.ss-ctl label{display:block;color:var(--sub,#5b6a8c);font-size:13px;margin-bottom:8px;font-weight:700}',
+'.ss-step{display:flex;align-items:center;gap:8px}',
+'.ss-step button{width:44px;height:44px;flex:none;border-radius:50%;border:1px solid var(--line,#e2e7f2);background:var(--card2,#eef1f8);color:var(--ink,#141a2e);font-size:19px;cursor:pointer}',
+'.ss-step output{flex:1;text-align:center;font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}',
+'.ss-step input{flex:1;min-width:0;height:44px;text-align:center;font-size:18px;font-weight:800;border:1px solid var(--line,#e2e7f2);border-radius:12px;background:var(--card,#fff);color:var(--ink,#141a2e)}',
+'.ss-slider{width:100%;height:44px;accent-color:#e85d3d}',
+'.ss-hint{min-height:22px;color:#b45309;font-size:13.5px;font-weight:600}',
+'.ss-order{display:flex;flex-direction:column;gap:8px;margin:8px 0}',
+'.ss-ocol{display:flex;align-items:center;gap:10px;background:var(--card,#fff);border:1px solid var(--line,#e2e7f2);border-radius:14px;padding:7px 10px 7px 14px}',
+'.ss-sw{width:38px;height:38px;border-radius:10px;flex:none;border:1px solid rgba(0,0,0,.14);background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.16) 0 2px,transparent 2px 6px)}',
+'.ss-ocol b{font-size:14.5px}.ss-ocol span{color:var(--sub,#5b6a8c);font-size:13px}',
+'.ss-ocol .sp{flex:1}',
+'.ss-move{width:44px;height:44px;border-radius:50%;border:1px solid var(--line,#e2e7f2);background:var(--card2,#eef1f8);color:var(--ink,#141a2e);cursor:pointer;font-size:16px}',
+'.ss-move:disabled{opacity:.35;cursor:default}',
+'.ss-seglist{color:var(--sub,#5b6a8c);font-size:13.5px;line-height:1.9;word-break:break-all}',
+'.ss-note{color:var(--sub,#5b6a8c);font-size:13px;line-height:1.75}',
+'.ss-foot{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0 8px}',
+'.ss-foot a{min-height:44px;display:inline-flex;align-items:center;padding:10px 16px;border-radius:999px;border:1px solid var(--line,#e2e7f2);background:var(--card,#fff);color:var(--ink,#141a2e);font-size:13.5px;font-weight:600;text-decoration:none}',
+'@media(max-width:430px){.ss-root{padding:11px}.ss-main{gap:10px}.ss-scarf-box{min-width:86px}.ss-head b{font-size:17px}.ss-badge{margin-left:0}}'
+].join('');document.head.appendChild(st);}
+el.innerHTML='<div class="ss-root"><div class="ss-wrap">'
++'<div class="ss-head"><b>拖动取色带，把晚霞织成围巾</b><span>颜色立刻织进条纹，导出能照着织的图纸</span><span class="ss-badge">图纸行数严格对齐</span></div>'
++'<div class="ss-main"><div class="ss-photo"><canvas class="ss-canvas" width="720" height="540" aria-label="取色照片"></canvas>'
++'<div class="ss-band" tabindex="0" role="slider" aria-label="取色带位置，上下方向键移动" aria-valuemin="0" aria-valuemax="100"><span class="ss-band-handle">取色带 · 上下拖动</span></div></div>'
++'<div class="ss-scarf-box"><div class="ss-scarf" aria-label="围巾预览"></div><div class="ss-fringe"></div><div class="ss-cap">围巾预览 · 条纹按行数成比例</div></div></div>'
++'<div class="ss-summary" data-testid="ss-summary"></div>'
++'<div class="ss-row"><label class="ss-btn"><input type="file" class="ss-file" accept="image/*" hidden>换一张照片</label>'
++'<button type="button" class="ss-btn ss-example">用回示例晚霞</button>'
++'<button type="button" class="ss-btn primary ss-export">导出纯图纸 PNG</button>'
++'<button type="button" class="ss-btn ss-copy">复制色值与行数</button></div>'
++'<div class="ss-controls">'
++'<div class="ss-ctl"><label>取色带位置</label><input type="range" class="ss-band-range ss-slider" min="0" max="100" value="50" aria-label="取色带位置"></div>'
++'<div class="ss-ctl"><label>色数（循环单元）</label><div class="ss-step"><button type="button" class="ss-colors-dec" aria-label="减少色数">−</button><output class="ss-colors-out"></output><button type="button" class="ss-colors-inc" aria-label="增加色数">+</button></div></div>'
++'<div class="ss-ctl"><label>整组循环次数</label><div class="ss-step"><button type="button" class="ss-rep-dec" aria-label="减少循环次数">−</button><output class="ss-rep-out"></output><button type="button" class="ss-rep-inc" aria-label="增加循环次数">+</button></div></div>'
++'<div class="ss-ctl"><label>总行数（12–300）</label><div class="ss-step"><button type="button" class="ss-rows-dec" aria-label="总行数减一">−</button><input type="number" class="ss-rows-in" min="12" max="300" inputmode="numeric" aria-label="总行数"><button type="button" class="ss-rows-inc" aria-label="总行数加一">+</button></div></div>'
++'</div><div class="ss-hint" aria-live="polite"></div>'
++'<div class="ss-head" style="margin-top:10px"><b style="font-size:16px">条纹顺序</b><span class="ss-cycle-note"></span></div>'
++'<div class="ss-order"></div>'
++'<div class="ss-row"><button type="button" class="ss-btn ss-reverse">反序（只反循环单元）</button><button type="button" class="ss-btn ss-restore">恢复自上而下</button></div>'
++'<p class="ss-seglist"></p>'
++'<p class="ss-note">取色方式：取色带等分为色数段，每段取饱和度较高的一簇像素平均，保住晚霞的颜色不发灰。照片只在本机浏览器处理、不上传；过高照片居中裁切取色。导出的纯图纸默认不带原照片。智能配色是生成配色方案，本作是把一张照片织成可施工的图纸。</p>'
++'<div class="ss-foot"><a href="#/p/palette-lab">相关作品：智能配色工作台</a>'
++'<a href="https://github.com/jk1186439-dotcom/minilab-web" target="_blank" rel="noopener">给作品集点 Star</a>'
++'<a href="https://github.com/jk1186439-dotcom" target="_blank" rel="noopener">在 GitHub 关注作者</a></div>'
++'</div></div>';
+var q=function(s){return el.querySelector(s);};
+var canvas=q('.ss-canvas'),band=q('.ss-band'),scarf=q('.ss-scarf'),fringe=q('.ss-fringe'),summary=q('.ss-summary'),hint=q('.ss-hint');
+var objUrl=null,rafId=0;
+function hex(c){return '#'+c.map(function(v){return clamp(Math.round(v),0,255).toString(16).padStart(2,'0');}).join('').toUpperCase();}
+function allocate(rows,segs){var base=Math.floor(rows/segs),rem=rows-base*segs,out=[];for(var i=0;i<segs;i++)out.push(base);
+for(var k=0;k<rem;k++){out[Math.floor((k+0.5)*segs/rem)]++;}return{base:base,rem:rem,list:out};}
+function orderedColors(){return state.order.map(function(i){return state.sampled[i];}).filter(Boolean);}
+function segmentRows(){return allocate(state.rows,state.colors*state.repeats);}
+function drawExample(){canvas.width=720;canvas.height=540;var g=canvas.getContext('2d');
+var sky=g.createLinearGradient(0,0,0,340);sky.addColorStop(0,'#3b2a6e');sky.addColorStop(.38,'#9c3862');sky.addColorStop(.68,'#e85d3d');sky.addColorStop(1,'#ffd29d');
+g.fillStyle=sky;g.fillRect(0,0,720,340);
+var sun=g.createRadialGradient(360,318,8,360,318,120);sun.addColorStop(0,'rgba(255,246,200,1)');sun.addColorStop(.32,'rgba(255,196,110,.95)');sun.addColorStop(1,'rgba(255,150,80,0)');
+g.fillStyle=sun;g.beginPath();g.arc(360,318,120,0,7);g.fill();
+g.fillStyle='#ffe9b8';g.beginPath();g.arc(360,322,46,0,7);g.fill();
+g.fillStyle='rgba(62,32,84,.55)';
+[[120,96,190,26],[470,72,230,22],[210,168,260,24],[540,196,190,20],[90,238,170,18]].forEach(function(c){g.beginPath();g.ellipse(c[0],c[1],c[2]/2,c[3]/2,0,0,7);g.fill();});
+g.fillStyle='rgba(255,170,120,.5)';
+[[300,140,220,16],[120,282,240,14],[560,262,200,14]].forEach(function(c){g.beginPath();g.ellipse(c[0],c[1],c[2]/2,c[3]/2,0,0,7);g.fill();});
+var sea=g.createLinearGradient(0,340,0,540);sea.addColorStop(0,'#7a4a63');sea.addColorStop(.25,'#33506e');sea.addColorStop(1,'#16283f');
+g.fillStyle=sea;g.fillRect(0,340,720,200);
+for(var i=0;i<46;i++){var y=348+i*4.2,w=26+((i*37)%70),x=360-w/2+((i*53)%41)-20;
+g.fillStyle='rgba(255,'+(170-(i%5)*12)+',110,'+(0.55-i*0.009)+')';g.fillRect(x,y,w,2.4);}
+g.strokeStyle='rgba(40,24,64,.8)';g.lineWidth=2.4;g.lineCap='round';
+[[150,120],[196,104],[560,132]].forEach(function(b){g.beginPath();g.moveTo(b[0]-13,b[1]);g.quadraticCurveTo(b[0]-4,b[1]-8,b[0],b[1]);g.quadraticCurveTo(b[0]+4,b[1]-8,b[0]+13,b[1]);g.stroke();});
+state.isExample=true;}
+function sample(){var g=canvas.getContext('2d'),W=canvas.width,H=canvas.height;
+var top=clamp((state.band-state.bandH/2)*H,0,H-2),bh=Math.min(state.bandH*H,H-top);
+var data;try{data=g.getImageData(0,Math.floor(top),W,Math.ceil(bh));}catch(e){return;}
+var segH=data.height/state.colors,out=[];
+for(var s=0;s<state.colors;s++){var px=[];
+for(var y=Math.floor(s*segH);y<Math.floor((s+1)*segH);y+=3){for(var x=0;x<W;x+=6){var o=(y*W+x)*4;
+var r=data.data[o],gg=data.data[o+1],b=data.data[o+2],mx=Math.max(r,gg,b),mn=Math.min(r,gg,b);
+px.push([r,gg,b,mx===0?0:(mx-mn)/mx]);}}
+px.sort(function(a,b){return b[3]-a[3];});
+var take=Math.max(1,Math.floor(px.length*0.3)),sr=0,sg=0,sb=0;
+for(var i=0;i<take;i++){sr+=px[i][0];sg+=px[i][1];sb+=px[i][2];}
+out.push([sr/take,sg/take,sb/take]);}
+state.sampled=out;}
+function syncBand(){var top=(state.band-state.bandH/2)*100;band.style.top=top+'%';band.style.height=(state.bandH*100)+'%';
+band.setAttribute('aria-valuenow',Math.round(state.band*100));
+var segs=band.querySelectorAll('.ss-band-seg');
+if(segs.length!==state.colors){band.querySelectorAll('.ss-band-seg').forEach(function(n){n.remove();});
+for(var i=0;i<state.colors;i++){var d=document.createElement('div');d.className='ss-band-seg';d.innerHTML='<i>'+(i+1)+'</i>';band.insertBefore(d,band.firstChild);}}
+q('.ss-band-range').value=Math.round(state.band*100);}
+function render(){sample();syncBand();
+var cols=orderedColors(),alloc=segmentRows(),segs=state.colors*state.repeats;
+var photoH=canvas.clientHeight||260,scarfH=clamp(photoH,190,420);
+scarf.style.height=scarfH+'px';
+var html='';for(var r=0;r<state.repeats;r++){for(var i=0;i<state.colors;i++){var idx=r*state.colors+i;
+html+='<div class="ss-stripe" data-pos="'+i+'" title="第'+(idx+1)+'段 · '+alloc.list[idx]+'行" style="background-color:'+hex(cols[i]||[200,200,200])+';height:'+(alloc.list[idx]/state.rows*100)+'%"></div>';}}
+scarf.innerHTML=html;
+fringe.style.background='repeating-linear-gradient(90deg,'+cols.map(function(c,i){return hex(c)+' '+(i*9)+'px '+(i*9+5)+'px,transparent '+(i*9+5)+'px '+(i*9+9)+'px';}).join(',')+')';
+fringe.style.webkitMaskImage='linear-gradient(180deg,#000 55%,transparent)';fringe.style.maskImage='linear-gradient(180deg,#000 55%,transparent)';
+summary.dataset.segments=segs;summary.dataset.total=state.rows;summary.dataset.rowsList=alloc.list.join(',');
+summary.innerHTML='<b>'+state.colors+' 色 · 整组循环 '+state.repeats+' 次 · 共 '+segs+' 段 · '+state.rows+' 行</b>'
++'<span>基础 '+alloc.base+' 行/段'+(alloc.rem?'，'+alloc.rem+' 段 +1 行（均匀分散）':'，正好整除')+'</span>'
++'<span class="ss-ok">合计 '+alloc.list.reduce(function(a,b){return a+b;},0)+' 行 ✓ 与设置一致</span>';
+q('.ss-colors-out').textContent=state.colors;q('.ss-rep-out').textContent=state.repeats;
+var rowsIn=q('.ss-rows-in');if(document.activeElement!==rowsIn)rowsIn.value=state.rows;
+q('.ss-cycle-note').textContent='循环单元：'+state.order.map(function(v,i){return '色'+(i+1);}).join(' → ')+'，整组循环 '+state.repeats+' 次';
+var totals=cols.map(function(_,i){var t=0;for(var r2=0;r2<state.repeats;r2++)t+=alloc.list[r2*state.colors+i];return t;});
+q('.ss-order').innerHTML=cols.map(function(c,i){return '<div class="ss-ocol"><span class="ss-sw" style="background-color:'+hex(c)+'"></span>'
++'<b>色'+(i+1)+' '+hex(c)+'</b><span>共 '+totals[i]+' 行</span><span class="sp"></span>'
++'<button type="button" class="ss-move" data-up="'+i+'" aria-label="色'+(i+1)+'上移" '+(i===0?'disabled':'')+'>↑</button>'
++'<button type="button" class="ss-move" data-down="'+i+'" aria-label="色'+(i+1)+'下移" '+(i===cols.length-1?'disabled':'')+'>↓</button></div>';}).join('');
+el.querySelectorAll('[data-up]').forEach(function(b){b.onclick=function(){var i=+b.dataset.up;var t=state.order[i-1];state.order[i-1]=state.order[i];state.order[i]=t;render();};});
+el.querySelectorAll('[data-down]').forEach(function(b){b.onclick=function(){var i=+b.dataset.down;var t=state.order[i+1];state.order[i+1]=state.order[i];state.order[i]=t;render();};});
+q('.ss-seglist').textContent='逐段行数：'+alloc.list.map(function(v,i){return (i+1)+'段 '+v+'行';}).join(' · ');
+p.colors=state.colors;p.repeats=state.repeats;p.rows=state.rows;}
+function setHint(msg){hint.textContent=msg||'';}
+function ensureRows(){var segs=state.colors*state.repeats;
+if(state.rows<segs){state.rows=segs;setHint('每段至少 1 行：共 '+segs+' 段，总行数已按下限设为 '+segs+' 行。');return true;}return false;}
+function scheduleRender(){if(rafId)return;rafId=requestAnimationFrame(function(){rafId=0;render();});}
+var drag=null;
+band.addEventListener('pointerdown',function(e){drag={y:e.clientY,band:state.band};band.setPointerCapture(e.pointerId);e.preventDefault();});
+band.addEventListener('pointermove',function(e){var rect=canvas.getBoundingClientRect();
+var relY=(e.clientY-rect.top)/rect.height;
+var segIdx=clamp(Math.floor((relY-(state.band-state.bandH/2))/state.bandH*state.colors),0,state.colors-1);
+band.querySelectorAll('.ss-band-seg').forEach(function(n,i){n.classList.toggle('on',i===segIdx);});
+scarf.querySelectorAll('.ss-stripe').forEach(function(n){n.classList.toggle('on',+n.dataset.pos===segIdx);});
+if(!drag)return;state.band=clamp(drag.band+(e.clientY-drag.y)/rect.height,state.bandH/2,1-state.bandH/2);scheduleRender();});
+function endDrag(){drag=null;band.querySelectorAll('.ss-band-seg.on').forEach(function(n){n.classList.remove('on');});
+scarf.querySelectorAll('.ss-stripe.on').forEach(function(n){n.classList.remove('on');});}
+band.addEventListener('pointerup',endDrag);band.addEventListener('pointercancel',endDrag);band.addEventListener('pointerleave',function(){if(!drag)endDrag();});
+band.addEventListener('keydown',function(e){if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();
+state.band=clamp(state.band+(e.key==='ArrowDown'?0.03:-0.03),state.bandH/2,1-state.bandH/2);render();}});
+canvas.addEventListener('click',function(e){var rect=canvas.getBoundingClientRect();
+state.band=clamp((e.clientY-rect.top)/rect.height,state.bandH/2,1-state.bandH/2);render();});
+q('.ss-band-range').addEventListener('input',function(e){state.band=clamp(+e.target.value/100,state.bandH/2,1-state.bandH/2);scheduleRender();});
+function stepColors(d){state.colors=clamp(state.colors+d,3,8);resetOrder();if(!ensureRows())setHint('');render();}
+function stepReps(d){state.repeats=clamp(state.repeats+d,1,6);if(!ensureRows())setHint('');render();}
+function setRows(v,fromInput){if(!isFinite(v)){setHint('总行数请输入数字，已恢复为 '+state.rows+' 行。');render();return;}
+var nv=clamp(Math.round(v),12,300);state.rows=nv;
+if(nv!==Math.round(v))setHint('总行数范围 12–300，已设为 '+nv+' 行。');
+else if(!ensureRows())setHint('');
+render();}
+q('.ss-colors-dec').onclick=function(){stepColors(-1);};q('.ss-colors-inc').onclick=function(){stepColors(1);};
+q('.ss-rep-dec').onclick=function(){stepReps(-1);};q('.ss-rep-inc').onclick=function(){stepReps(1);};
+q('.ss-rows-dec').onclick=function(){setRows(state.rows-1);};q('.ss-rows-inc').onclick=function(){setRows(state.rows+1);};
+q('.ss-rows-in').addEventListener('change',function(e){setRows(parseFloat(e.target.value),true);});
+q('.ss-reverse').onclick=function(){state.order.reverse();render();};
+q('.ss-restore').onclick=function(){resetOrder();render();};
+q('.ss-example').onclick=function(){drawExample();setHint('');render();ctx.toast('已用回示例晚霞');};
+q('.ss-file').addEventListener('change',function(e){var f=e.target.files&&e.target.files[0];e.target.value='';
+if(!f)return;
+if(!/^image\//.test(f.type)){setHint('这个文件不是图片，已保留原来的图。');ctx.toast('请选择图片文件');return;}
+if(f.size>12*1024*1024){setHint('图片超过 12MB，已保留原来的图。换一张小一点的试试。');ctx.toast('图片太大了');return;}
+function drawImg(img,w,h){var targetH=clamp(Math.round(720*h/w),360,900);
+canvas.width=720;canvas.height=targetH;var g=canvas.getContext('2d');
+var scale=Math.max(720/w,targetH/h),dw=w*scale,dh=h*scale;
+g.drawImage(img,(720-dw)/2,(targetH-dh)/2,dw,dh);
+state.isExample=false;setHint('');render();ctx.toast('照片已织进围巾（只在本机处理）');}
+if(window.createImageBitmap){createImageBitmap(f,{imageOrientation:'from-image'}).then(function(bmp){drawImg(bmp,bmp.width,bmp.height);if(bmp.close)bmp.close();})
+.catch(function(){fallback();});}else fallback();
+function fallback(){if(objUrl)URL.revokeObjectURL(objUrl);objUrl=URL.createObjectURL(f);
+var img=new Image();img.onload=function(){drawImg(img,img.naturalWidth,img.naturalHeight);};
+img.onerror=function(){setHint('这张图片读不出来，已保留原来的图。');};img.src=objUrl;}});
+function patternText(){var cols=orderedColors(),alloc=segmentRows();
+var totals=cols.map(function(_,i){var t=0;for(var r=0;r<state.repeats;r++)t+=alloc.list[r*state.colors+i];return t;});
+return '《把晚霞织成围巾》图纸\n循环单元 '+state.colors+' 色，整组循环 '+state.repeats+' 次，共 '+(state.colors*state.repeats)+' 段，总行数 '+state.rows+' 行\n'
++cols.map(function(c,i){return '色'+(i+1)+' '+hex(c)+'（共 '+totals[i]+' 行）';}).join('\n')
++'\n逐段行数：'+alloc.list.map(function(v,i){return '第'+(i+1)+'段 '+v+'行';}).join('，')
++'\n基础 '+alloc.base+' 行/段'+(alloc.rem?'，'+alloc.rem+' 段 +1 行均匀分散':'')+'，合计 '+state.rows+' 行 ✓';}
+q('.ss-copy').onclick=function(){ctx.copy(patternText());};
+q('.ss-export').onclick=function(){var cols=orderedColors(),alloc=segmentRows(),segs=state.colors*state.repeats;
+var totals=cols.map(function(_,i){var t=0;for(var r=0;r<state.repeats;r++)t+=alloc.list[r*state.colors+i];return t;});
+var W=1080,scarfH=720,segLines=Math.ceil(segs/2);
+var tableH=70+state.colors*56+40+segLines*42+60;
+var H=180+Math.max(scarfH,tableH)+150;
+var cv=document.createElement('canvas');cv.width=W;cv.height=H;var g=cv.getContext('2d');
+g.fillStyle='#fffaf4';g.fillRect(0,0,W,H);
+g.fillStyle='#2b1a2e';var title='把晚霞织成围巾 · 纯图纸';var fs=52;
+g.font='800 '+fs+'px sans-serif';while(g.measureText(title).width>W-140&&fs>30){fs-=4;g.font='800 '+fs+'px sans-serif';}
+g.fillText(title,70,92);
+g.font='400 30px sans-serif';g.fillStyle='#6b5a6e';
+g.fillText(state.colors+' 色循环单元 × 整组循环 '+state.repeats+' 次 = '+segs+' 段 · 总行数 '+state.rows+' 行',70,142);
+var sx=70,sy=180,sw=320;
+g.save();g.beginPath();g.roundRect(sx,sy,sw,scarfH,22);g.clip();
+var y=sy;for(var r2=0;r2<state.repeats;r2++){for(var i2=0;i2<state.colors;i2++){var idx=r2*state.colors+i2,hh=alloc.list[idx]/state.rows*scarfH;
+g.fillStyle=hex(cols[i2]);g.fillRect(sx,y,sw,hh+1);
+g.strokeStyle='rgba(255,255,255,.20)';g.lineWidth=2;
+for(var lx=sx+8;lx<sx+sw;lx+=14){g.beginPath();g.moveTo(lx,y);g.lineTo(lx,y+hh);g.stroke();}
+if(hh>=34){g.fillStyle='rgba(255,255,255,.94)';g.font='700 25px sans-serif';
+g.fillText('第'+(idx+1)+'段 · '+alloc.list[idx]+'行',sx+18,y+hh/2+9);}
+y+=hh;}}
+g.restore();
+for(var fx=sx+6;fx<sx+sw-6;fx+=16){g.strokeStyle=hex(cols[Math.floor((fx-sx)/16)%state.colors]);g.lineWidth=5;
+g.beginPath();g.moveTo(fx,sy+scarfH+4);g.lineTo(fx,sy+scarfH+44);g.stroke();}
+var tx=450,ty=180;g.fillStyle='#2b1a2e';g.font='800 34px sans-serif';g.fillText('颜色表',tx,ty+34);ty+=64;
+cols.forEach(function(c,i){g.fillStyle=hex(c);g.beginPath();g.roundRect(tx,ty,64,42,10);g.fill();
+g.fillStyle='#2b1a2e';g.font='700 29px sans-serif';g.fillText('色'+(i+1)+'  '+hex(c),tx+82,ty+32);
+g.font='400 27px sans-serif';g.fillStyle='#6b5a6e';g.fillText('共 '+totals[i]+' 行',tx+390,ty+32);ty+=56;});
+ty+=26;g.fillStyle='#2b1a2e';g.font='800 34px sans-serif';g.fillText('逐段行数',tx,ty+34);ty+=70;
+g.font='400 28px sans-serif';
+alloc.list.forEach(function(v,i){var cx=tx+(i%2)*280,cy=ty+Math.floor(i/2)*42;
+g.fillStyle=hex(cols[i%state.colors]);g.beginPath();g.roundRect(cx,cy-24,26,26,6);g.fill();
+g.fillStyle='#2b1a2e';g.fillText('第'+(i+1)+'段 '+v+'行',cx+38,cy);});
+g.font='700 29px sans-serif';g.fillStyle='#15803d';
+g.fillText('基础 '+alloc.base+' 行/段'+(alloc.rem?'，'+alloc.rem+' 段 +1 行均匀分散':'，正好整除')+' · 合计 '+state.rows+' 行 ✓ 与设置一致',70,H-52);
+function done(url){var a=document.createElement('a');a.href=url;a.download='sunset-scarf-pattern.png';
+document.body.appendChild(a);a.click();a.remove();ctx.toast('纯图纸已导出（不带原照片）');}
+if(cv.toBlob)cv.toBlob(function(b){if(b){var u=URL.createObjectURL(b);done(u);setTimeout(function(){URL.revokeObjectURL(u);},4000);}else done(cv.toDataURL('image/png'));},'image/png');
+else done(cv.toDataURL('image/png'));};
+drawExample();ensureRows();render();
+var ro=null;if(window.ResizeObserver){ro=new ResizeObserver(function(){scheduleRender();});ro.observe(canvas);}
+return{update:function(np){if(!np)return;var changed=false;
+if(np.colors&&clamp(Math.round(np.colors),3,8)!==state.colors){state.colors=clamp(Math.round(np.colors),3,8);resetOrder();changed=true;}
+if(np.repeats&&clamp(Math.round(np.repeats),1,6)!==state.repeats){state.repeats=clamp(Math.round(np.repeats),1,6);changed=true;}
+if(np.rows&&clamp(Math.round(np.rows),12,300)!==state.rows){state.rows=clamp(Math.round(np.rows),12,300);changed=true;}
+if(changed){ensureRows();render();}},
+destroy:function(){if(ro)ro.disconnect();if(objUrl)URL.revokeObjectURL(objUrl);if(rafId)cancelAnimationFrame(rafId);},
+allocate:allocate,patternText:patternText};};
+engine(document.getElementById('app'),params,ctx);
+</script></body></html>

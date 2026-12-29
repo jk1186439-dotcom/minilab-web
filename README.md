@@ -1,5 +1,7 @@
-# MiniLab 2.0 微效工坊（预览版）
-64 个质量收录作品：八大分类（动画特效/UI组件/3D交互/数据图表/实用工具/趣味互动/产品案例/AI工具）各 8 个，含 32 个旗舰。全部可实际体验、调参、复制代码（HTML/Vue/React）、复制 AI 提示词，并可加入效果组合器拼页面原型。
+# MiniLab 微效工坊 · MiniLab
+65 个质量收录作品（八大分类：动画特效/UI组件/3D交互/数据图表/实用工具/趣味互动/产品案例/AI工具），含 33 个旗舰，全部可实际体验、调参、复制代码（HTML/Vue/React）、复制 AI 提示词，并可加入效果组合器拼页面原型。
+
+在线体验 Online: https://jk1186439-dotcom.github.io/minilab-web/  最新作品 New: 《把晚霞织成围巾》Sunset Scarf — 拖动取色带把晚霞/照片织成条纹围巾，导出行数严格对齐的纯图纸 PNG（不带原照片）。直达 Direct: https://jk1186439-dotcom.github.io/minilab-web/works/sunset-scarf/
 本地运行：直接打开 index.html，或 `python3 -m http.server 8125` 后访问 http://127.0.0.1:8125/
 构建：parts/ 为源码分片，`python3 build.py` 生成单文件 index.html。测试：`node tests/selfcheck.js`。
-正式站（V2.1）保持不变，验收后再替换。
+

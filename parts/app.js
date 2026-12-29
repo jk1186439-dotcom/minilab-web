@@ -77,7 +77,7 @@ if(parts[0]==='me')return renderMe();
 return renderHome();}
 function renderHome(){const featured=PROJECTS.filter(p=>p.flagship&&p.score>=92).slice(0,6);
 const worth=[...PROJECTS].sort((a,b)=>b.score-a.score).slice(6,14);
-const latest=PROJECTS.filter(p=>p.flagship).slice(24,32);
+const latest=[...PROJECTS].sort((a,b)=>String(b.added||'').localeCompare(String(a.added||''))).filter(p=>p.added).concat(PROJECTS.filter(p=>p.flagship&&!p.added).slice(24,31)).slice(0,8);
 const recentP=recent.map(byId).filter(Boolean).slice(0,4);
 $('#app').innerHTML='<section class="hero"><h1>探索灵感，<em>立即体验</em></h1><p>发现动画、组件、实用工具和完整产品案例</p>'
 +'<div class="hero-search"><svg width="20" height="20" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16.5 16.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="hero-q" placeholder="试试说：我想做一个会回弹的按钮" aria-label="搜索"></div>'
@@ -86,7 +86,7 @@ $('#app').innerHTML='<section class="hero"><h1>探索灵感，<em>立即体验</
 +CATS.map(c=>'<div class="cat-card" data-cat="'+c.id+'"><span class="count">'+PROJECTS.filter(p=>p.cat===c.id).length+' 个</span><div class="preview" style="background:linear-gradient(135deg,hsl('+CAT_HUE[c.id]+' 80% 62%),hsl('+(CAT_HUE[c.id]+50)+' 85% 52%));display:flex;align-items:center;justify-content:center;color:#fff">'+icon(c.id,36)+'</div><h3>'+c.name+'</h3><p>'+c.desc+'</p></div>').join('')+'</div>'
 +'<h2 class="sec-title">本周精选</h2><p class="sec-sub">编辑精选 · 评分 92 分以上的旗舰作品</p><div class="grid">'+featured.map(cardHTML).join('')+'</div>'
 +'<h2 class="sec-title">值得体验</h2><p class="sec-sub">按可玩性、实用性与完成度推荐</p><div class="grid">'+worth.map(cardHTML).join('')+'</div>'
-+'<h2 class="sec-title">最新上线</h2><p class="sec-sub">2.0 重构真实新增与重大升级</p><div class="grid">'+latest.map(cardHTML).join('')+'</div>'
++'<h2 class="sec-title">最新上线</h2><p class="sec-sub">最新作品与重大升级，先玩新作</p><div class="grid">'+latest.map(cardHTML).join('')+'</div>'
 +(recentP.length?'<h2 class="sec-title">最近使用</h2><p class="sec-sub">继续体验上次看过的作品</p><div class="grid">'+recentP.map(cardHTML).join('')+'</div>':'');
 bindCards($('#app'));
 $$('[data-cat]').forEach(c=>c.onclick=()=>location.hash='#/cat/'+c.dataset.cat);
@@ -225,7 +225,7 @@ $('#app').innerHTML='<h2 class="sec-title" style="margin-top:34px">我的</h2><p
 +'<div class="panel"><h3>外观与动效</h3><div class="btn-row">'+[['light','浅色'],['dark','深色'],['system','跟随系统']].map(([v,n])=>'<button class="btn'+(themePref===v?' primary':'')+'" data-theme-set="'+v+'">'+n+'</button>').join('')
 +'<button class="btn" id="reduce-btn">'+(document.body.classList.contains('reduce-motion')?'恢复复杂动画':'关闭复杂动画')+'</button></div></div>'
 +'<div class="panel"><h3>数据</h3><div class="btn-row"><button class="btn" id="clear-data">清理本地数据</button><a class="btn" href="#/favs">我的收藏</a><a class="btn" href="#/composer">效果组合器</a></div>'
-+'<p style="color:var(--sub);line-height:1.7">旧版收藏与历史已自动迁移到合并后的作品。MiniLab 2.0 预览版，正式站保持不变。</p></div>'
++'<p style="color:var(--sub);line-height:1.7">旧版收藏与历史已自动迁移到合并后的作品。新作品持续上线，收藏与历史保存在本机。</p></div>'
 +(recentP.length?'<h2 class="sec-title">最近使用</h2><div class="grid">'+recentP.map(cardHTML).join('')+'</div>':'');
 bindCards($('#app'));
 $$('[data-theme-set]').forEach(b=>b.onclick=()=>{themePref=b.dataset.themeSet;applyTheme();renderMe();});
