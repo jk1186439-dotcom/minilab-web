@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="弯道起跑线：点一条跑道、按发令，立刻看清 400 米外道为什么要往前站 53 米，带走一张起跑错位卡。">
+<title>弯道起跑线 · MiniLab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23fff7ed'/%3E%3Cpath d='M28 72 H62 A22 22 0 0 0 62 28 H38' fill='none' stroke='%23c2410c' stroke-width='9' stroke-linecap='round'/%3E%3Ccircle cx='28' cy='72' r='7' fill='%23635bd6'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#2b1a12;background:linear-gradient(180deg,#ffedd5 0,#fffaf3 340px,#f8f3ec 100%);min-height:100dvh}
+.wrap{max-width:920px;margin:0 auto;padding:18px 16px calc(30px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.back{min-height:44px;display:inline-flex;align-items:center;padding:9px 15px;border-radius:999px;background:rgba(255,255,255,.82);border:1px solid rgba(194,65,12,.3);color:#9a3412;text-decoration:none;font-weight:700;font-size:14px;backdrop-filter:blur(10px)}
+h1{font-size:clamp(27px,6vw,42px);margin:16px 0 6px;letter-spacing:.5px}
+.promise{color:#6b5546;font-size:15.5px;line-height:1.65;margin:0 0 16px;max-width:660px}
+.promise b{color:#c2410c}
+.layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:860px){.layout{grid-template-columns:1fr}}
+.layout>*{min-width:0}
+.track-card{position:relative;border-radius:24px;overflow:hidden;border:1px solid rgba(194,65,12,.28);box-shadow:0 18px 44px rgba(124,45,18,.16);background:rgba(255,255,255,.86);backdrop-filter:blur(12px)}
+.track-card svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+.banner{position:absolute;left:12px;right:12px;top:10px;text-align:center;background:rgba(43,26,18,.82);color:#ffedd5;font-weight:800;font-size:14.5px;line-height:1.5;padding:9px 14px;border-radius:16px;pointer-events:none;opacity:0;transition:opacity .25s}
+.banner.show{opacity:1}
+.card{background:rgba(255,255,255,.86);border:1px solid rgba(194,65,12,.18);border-radius:20px;padding:16px;margin:0 0 14px;box-shadow:0 10px 28px rgba(124,45,18,.08);backdrop-filter:blur(12px)}
+.readout{font-size:16.5px;font-weight:800;line-height:1.55}
+.readout .big{font-size:42px;font-weight:900;font-variant-numeric:tabular-nums;color:#c2410c}
+.readout small{display:block;font-weight:600;color:#6b5546;font-size:13.5px;margin-top:4px;line-height:1.65}
+label.f-label{display:block;font-weight:800;font-size:14px;margin:0 0 8px}
+.btn{min-height:46px;padding:10px 14px;border-radius:999px;border:1px solid rgba(194,65,12,.35);background:rgba(255,255,255,.92);color:#7c2d12;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-size:14.5px;font-family:inherit}
+.btn.primary{background:linear-gradient(90deg,#ea580c,#db2777);color:#fff;border:0;font-size:16.5px;font-weight:900;width:100%;min-height:56px}
+.btn[aria-pressed="true"]{background:#c2410c;color:#fff;border-color:#c2410c}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.55}
+.seg{display:flex;gap:7px;flex-wrap:wrap}
+.seg .btn{flex:1;padding:10px 4px;min-width:44px}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.row .btn{flex:1}
+.slider-row{display:flex;align-items:center;gap:10px}
+.slider-row label{font-size:13px;font-weight:700;color:#6b5546;white-space:nowrap}
+.slider-row input{flex:1;min-width:0;min-height:44px;accent-color:#ea580c}
+.slider-row output{font-weight:800;font-variant-numeric:tabular-nums;min-width:70px;text-align:right}
+.note{font-size:13.5px;color:#6b5546;line-height:1.7;margin:10px 0 0;overflow-wrap:anywhere}
+.related{display:flex;gap:9px;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 4px;text-align:right;border-bottom:1px solid rgba(194,65,12,.12)}
+th:first-child,td:first-child{text-align:left}
+tr.sel td{font-weight:900;color:#c2410c;background:rgba(234,88,12,.08)}
+@media(prefers-reduced-motion:reduce){.btn:active{transform:none}.banner{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="back" href="../../">← MiniLab 作品馆</a></div>
+  <h1>弯道起跑线</h1>
+  <p class="promise">外道的人为什么站在那么前面？点一条跑道、按发令——<b>第 8 道要往前站 53 米，才和第 1 道跑一样远</b>。</p>
+  <div class="layout">
+    <div>
+      <div class="track-card">
+        <svg id="track" viewBox="0 0 1000 640" role="img" aria-label="俯视 400 米跑道：8 条道，起跑线按错位画在弯道上，终点在下方直道右端"></svg>
+        <div class="banner" id="banner" role="status"></div>
+      </div>
+      <p class="note">按 World Athletics 标准跑道计算：道宽 1.22 米，第 1 道测量线距内沿 0.30 米、其余道距内侧分道线 0.20 米。400 米前伸数 = 2π×[(道次−1)×1.22−0.10] 米，200 米只跑一个弯道，为 π×[(道次−1)×1.22−0.10] 米。动画为同速示意（加速播放），起跑位置按公式沿测量线画出；老旧跑道道宽可能为 1.25 米，数字会略有不同。</p>
+    </div>
+    <div>
+      <div class="card">
+        <div class="readout" id="readout" aria-live="polite"></div>
+        <div style="height:12px"></div>
+        <button type="button" class="btn primary" id="race-btn">发令：错位起跑</button>
+        <div class="row" style="margin-top:9px">
+          <button type="button" class="btn" id="contrast-btn">先看同一起跑线会怎样</button>
+          <button type="button" class="btn" id="reset-btn">回到起点</button>
+        </div>
+        <p class="note" id="race-note">8 个人同速跑：错位起跑时同时冲线；同一起跑线时外道要多跑一截。</p>
+      </div>
+      <div class="card">
+        <label class="f-label">跑多远</label>
+        <div class="seg" id="dist-seg" role="group" aria-label="比赛距离"></div>
+        <label class="f-label" style="margin-top:14px">点一条道看它前伸多少</label>
+        <div class="seg" id="lane-seg" role="group" aria-label="选择道次"></div>
+        <label class="f-label" style="margin-top:14px">起跑方式</label>
+        <div class="seg" id="mode-seg" role="group" aria-label="起跑方式"></div>
+      </div>
+      <div class="card">
+        <label class="f-label" for="radius">弯道半径（拖拖看，错位变不变）</label>
+        <div class="slider-row">
+          <input type="range" id="radius" min="30" max="45" step="0.5" value="36.5" aria-label="弯道半径米">
+          <output id="radius-out">36.5 米</output>
+        </div>
+        <p class="note" id="radius-note"></p>
+      </div>
+      <div class="card">
+        <label class="f-label" id="table-title">各道前伸数</label>
+        <table id="stagger-table" aria-label="各道起跑前伸数表"></table>
+      </div>
+      <div class="card">
+        <div class="row">
+          <button type="button" class="btn" id="export-btn">导出起跑错位卡 PNG</button>
+          <button type="button" class="btn" id="share-btn">复制分享链接</button>
+        </div>
+        <p class="note" id="share-note">分享链接编码距离、所选道、半径和起跑方式，朋友打开是同一条跑道。</p>
+      </div>
+      <div class="card">
+        <div class="related">
+          <a class="btn" href="../gear-speed/">相关作品：《齿轮转速挑战》→</a>
+          <a class="btn" href="https://github.com/jk1186439-dotcom/minilab-web" target="_blank" rel="noopener">给作品集点 Star</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+'use strict';
+var LANE_W=1.22, LANES=8;
+var DEF={d:400,lane:8,r:36.5,mode:'stagger'};
+var state={d:DEF.d,lane:DEF.lane,r:DEF.r,mode:DEF.mode};
+var racing=false, raceToken=0, runners=null; // runners: [{lane,u,done}]
+function clamp(v,lo,hi){return Math.min(hi,Math.max(lo,v));}
+function stagger(n,d){ if(n<=1)return 0; var base=(n-1)*LANE_W-0.10; return (d===200?Math.PI:2*Math.PI)*base; }
+function straight(){ return (400-2*Math.PI*(state.r+0.30))/2; } // keep lane-1 lap = 400
+function measR(n){ return n===1?state.r+0.30:state.r+(n-1)*LANE_W+0.20; }
+function lap(n){ return 2*straight()+2*Math.PI*measR(n); }
+function startU(n){
+  if(state.mode==='stagger')return lap(n)-state.d;
+  return lap(1)-state.d; // everyone on lane 1's start line position (same u)
+}
+function applyState(){
+  state.d=(state.d===200?200:400);
+  state.lane=clamp(Math.round(state.lane)||8,1,8);
+  state.r=clamp(Math.round(state.r*2)/2||36.5,30,45);
+  if(state.mode!=='same')state.mode='stagger';
+}
+// position in meters, u measured along running direction from finish (bottom straight right end)
+function posM(n,u){
+  var rn=measR(n), L=straight(), a=L/2, bend=Math.PI*rn, total=lap(n);
+  u=((u%total)+total)%total;
+  if(u<bend){ var th=Math.PI/2-u/rn; return{x:a+rn*Math.cos(th),y:rn*Math.sin(th)}; }
+  u-=bend;
+  if(u<L)return{x:a-u,y:-rn};
+  u-=L;
+  if(u<bend){ var th2=-Math.PI/2-u/rn; return{x:-a+rn*Math.cos(th2),y:rn*Math.sin(th2)}; }
+  u-=bend;
+  return{x:-a+u,y:rn};
+}
+function geom(){
+  var outer=state.r+LANES*LANE_W, L=straight();
+  var totalW=L+2*outer, totalH=2*outer;
+  var s=Math.min(940/totalW,540/totalH);
+  return{s:s,cx:500,cy:320,L:L,a:L/2,outer:outer};
+}
+function toSvg(g,p){return{x:g.cx+p.x*g.s,y:g.cy+p.y*g.s};}
+function lanePath(g,rad){
+  var a=g.a*g.s, r=rad*g.s, cx=g.cx, cy=g.cy;
+  return 'M'+(cx-a)+' '+(cy+r)+' H'+(cx+a)+' A'+r+' '+r+' 0 0 0 '+(cx+a)+' '+(cy-r)+' H'+(cx-a)+' A'+r+' '+r+' 0 0 0 '+(cx-a)+' '+(cy+r)+' Z';
+}
+var COLORS=['#dc2626','#ea580c','#d97706','#65a30d','#0891b2','#2563eb','#7c3aed','#db2777'];
+var svg=document.getElementById('track');
+function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function render(){
+  applyState();
+  var g=geom(), h='';
+  // infield
+  h+='<path d="'+lanePath(g,state.r)+'" fill="#86c98a"/>';
+  h+='<path d="'+lanePath(g,state.r)+'" fill="none" stroke="#fff" stroke-width="3"/>';
+  // lane bands (outer to inner so inner paints over seams)
+  for(var n=LANES;n>=1;n--){
+    var center=state.r+(n-0.5)*LANE_W;
+    var fill=n%2?'#e0653a':'#d9552c';
+    if(n===state.lane)fill='#f59e0b';
+    h+='<path data-lane="'+n+'" d="'+lanePath(g,center)+'" fill="none" stroke="'+fill+'" stroke-width="'+(LANE_W*g.s+1)+'" style="cursor:pointer"/>';
+  }
+  // lane lines
+  for(var b=0;b<=LANES;b++){
+    h+='<path d="'+lanePath(g,state.r+b*LANE_W)+'" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="2" pointer-events="none"/>';
+  }
+  // finish line across lanes at u=0 (bottom straight right end x=+a)
+  var fx=g.cx+g.a*g.s;
+  h+='<line x1="'+fx+'" y1="'+(g.cy+state.r*g.s)+'" x2="'+fx+'" y2="'+(g.cy+g.outer*g.s)+'" stroke="#fff" stroke-width="7" pointer-events="none"/>';
+  h+='<text x="'+fx+'" y="'+(g.cy+g.outer*g.s+30)+'" text-anchor="middle" fill="#7c2d12" font-size="24" font-weight="800">终点</text>';
+  // start markers + lane numbers + runners
+  for(var m=1;m<=LANES;m++){
+    var su=startU(m), p=toSvg(g,posM(m,su));
+    var pA=toSvg(g,posM(m,su+1.2)), pB=toSvg(g,posM(m,su-1.2));
+    var dx=pA.x-pB.x, dy=pA.y-pB.y, len=Math.hypot(dx,dy)||1;
+    var nx=-dy/len, ny=dx/len, half=LANE_W*g.s/2;
+    var sel=m===state.lane;
+    h+='<line x1="'+(p.x-nx*half)+'" y1="'+(p.y-ny*half)+'" x2="'+(p.x+nx*half)+'" y2="'+(p.y+ny*half)+'" stroke="'+(sel?'#fff':'rgba(255,255,255,.9)')+'" stroke-width="'+(sel?8:5)+'" pointer-events="none"/>';
+    if(!runners){
+      h+='<circle cx="'+p.x+'" cy="'+p.y+'" r="'+(sel?17:13)+'" fill="'+COLORS[m-1]+'" stroke="#fff" stroke-width="3.5" pointer-events="none"/>';
+      h+='<text x="'+p.x+'" y="'+(p.y+6)+'" text-anchor="middle" fill="#fff" font-size="17" font-weight="900" pointer-events="none">'+m+'</text>';
+    }
+  }
+  if(runners){
+    runners.forEach(function(rn){
+      var p=toSvg(g,posM(rn.lane,rn.u));
+      var sel=rn.lane===state.lane;
+      h+='<circle cx="'+p.x+'" cy="'+p.y+'" r="'+(sel?18:14)+'" fill="'+COLORS[rn.lane-1]+'" stroke="#fff" stroke-width="3.5" pointer-events="none"/>';
+      h+='<text x="'+p.x+'" y="'+(p.y+6)+'" text-anchor="middle" fill="#fff" font-size="17" font-weight="900" pointer-events="none">'+rn.lane+'</text>';
+    });
+  }
+  svg.innerHTML=h;
+  svg.querySelectorAll('[data-lane]').forEach(function(el){
+    el.addEventListener('click',function(){ state.lane=+el.dataset.lane; stopRace(); render(); });
+  });
+  // readout
+  var st=stagger(state.lane,state.d), st8=stagger(8,state.d);
+  var ro=document.getElementById('readout');
+  if(state.lane===1){
+    ro.innerHTML='第 1 道是基准道<br><span class="big">不前伸</span>'
+      +'<small>它一圈正好 400.00 米。作为参照：第 8 道跑 '+state.d+' 米要往前站 '+st8.toFixed(2)+' 米。点上面的道次按钮换一条道看看。</small>';
+  }else{
+    ro.innerHTML='第 '+state.lane+' 道跑 '+state.d+' 米，要比第 1 道往前站<br><span class="big">'+st.toFixed(2)+' 米</span>'
+      +'<small>约等于半个足球场的长度。沿第 '+state.lane+' 道跑满一圈是 '+lap(state.lane).toFixed(2)+' 米，比第 1 道多 '+(lap(state.lane)-400).toFixed(2)+' 米，前伸正好把多出的弯道补回来。'+(state.d===200?'200 米只过一个弯道，所以前伸是 400 米的一半。':'')+'</small>';
+  }
+  document.getElementById('race-btn').textContent=state.mode==='stagger'?'发令：错位起跑':'发令：同一起跑线';
+  // radius note
+  var std=Math.abs(state.r-36.5)<0.01;
+  document.getElementById('radius-note').textContent=
+    '当前半径 '+state.r.toFixed(1)+' 米'+(std?'（标准跑道，直道 84.39 米）':'（非标准半径示意：直道随之调整为 '+straight().toFixed(1)+' 米，保持第 1 道一圈 400 米）')
+    +'。注意第 '+state.lane+' 道前伸还是 '+st.toFixed(2)+' 米——错位只取决于道宽，和弯道半径无关。';
+  document.getElementById('radius').value=state.r;
+  document.getElementById('radius-out').textContent=state.r.toFixed(1)+' 米';
+  // table
+  document.getElementById('table-title').textContent='各道前伸数（'+state.d+' 米）';
+  var th='<tr><th>道次</th><th>前伸（米）</th><th>跑满一圈（米）</th></tr>';
+  for(var i=1;i<=8;i++){
+    th+='<tr'+(i===state.lane?' class="sel"':'')+'><td>第 '+i+' 道</td><td>'+stagger(i,state.d).toFixed(2)+'</td><td>'+lap(i).toFixed(2)+'</td></tr>';
+  }
+  document.getElementById('stagger-table').innerHTML=th;
+  syncSegs(); save();
+}
+function syncSegs(){
+  document.querySelectorAll('#dist-seg .btn').forEach(function(b){b.setAttribute('aria-pressed',String(+b.dataset.v===state.d));});
+  document.querySelectorAll('#lane-seg .btn').forEach(function(b){b.setAttribute('aria-pressed',String(+b.dataset.v===state.lane));});
+  document.querySelectorAll('#mode-seg .btn').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.v===state.mode));});
+}
+function save(){try{localStorage.setItem('stagger-start',JSON.stringify(state));}catch(e){}}
+function banner(text){
+  var b=document.getElementById('banner');
+  if(text){b.textContent=text;b.classList.add('show');}
+  else{b.textContent='';b.classList.remove('show');}
+}
+function stopRace(){ raceToken++; racing=false; runners=null; banner(''); }
+// controls
+function seg(id,items,onPick){
+  var box=document.getElementById(id);
+  items.forEach(function(it){
+    var b=document.createElement('button');b.type='button';b.className='btn';b.dataset.v=it.v;b.textContent=it.label;
+    b.setAttribute('aria-pressed','false');
+    b.onclick=function(){onPick(it.v);};
+    box.appendChild(b);
+  });
+}
+seg('dist-seg',[{v:200,label:'200 米（一个弯道）'},{v:400,label:'400 米（两个弯道）'}],function(v){state.d=v;stopRace();render();});
+var laneItems=[];for(var i=1;i<=8;i++)laneItems.push({v:i,label:String(i)});
+seg('lane-seg',laneItems,function(v){state.lane=v;stopRace();render();});
+seg('mode-seg',[{v:'stagger',label:'错位起跑（正式比赛）'},{v:'same',label:'同一起跑线'}],function(v){state.mode=v;stopRace();render();});
+document.getElementById('radius').addEventListener('input',function(e){state.r=+e.target.value;stopRace();render();});
+document.getElementById('reset-btn').onclick=function(){stopRace();render();document.getElementById('race-note').textContent='已回到起点。8 个人同速跑：错位起跑时同时冲线；同一起跑线时外道要多跑一截。';};
+// race animation
+var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function runRace(mode,done){
+  var token=++raceToken; racing=true;
+  var speed=state.d/6.5; // meters per second, sped-up示意
+  runners=[];
+  for(var n=1;n<=8;n++){
+    var su=(mode==='stagger')?lap(n)-state.d:lap(1)-state.d;
+    runners.push({lane:n,u:su,start:su,finish:lap(n),done:false});
+  }
+  var maxDist=Math.max.apply(null,runners.map(function(r){return r.finish-r.start;}));
+  var dur=maxDist/speed*1000, t0=performance.now();
+  banner(mode==='stagger'?'发令！错位起跑——看他们冲线':'发令！同一起跑线——看外道吃亏');
+  function frame(now){
+    if(token!==raceToken)return;
+    var elapsed=(now-t0)/1000, allDone=true;
+    runners.forEach(function(r){
+      r.u=Math.min(r.finish,r.start+speed*elapsed);
+      if(r.u<r.finish)allDone=false;
+    });
+    render();
+    if(!allDone&&elapsed*1000<dur+400){requestAnimationFrame(frame);return;}
+    racing=false;
+    var extra=stagger(8,state.d);
+    if(mode==='stagger'){
+      banner('同时冲线！前伸的距离正好补上弯道');
+      document.getElementById('race-note').textContent='8 个人同速、同时到达终点——每人实际都跑了 '+state.d+' 米。第 8 道出发时看着领先 '+extra.toFixed(2)+' 米，其实只是把弯道多绕的路提前还了。';
+    }else{
+      banner('第 8 道最后才到：多跑了 '+extra.toFixed(2)+' 米');
+      document.getElementById('race-note').textContent='同一起跑线时，第 8 道要多跑 '+extra.toFixed(2)+' 米。按 400 米跑 50 秒的配速估算，约晚到 '+(extra/8).toFixed(1)+' 秒——所以正式比赛必须错位起跑。';
+    }
+    if(done)done();
+  }
+  if(reduced){
+    runners.forEach(function(r){r.u=r.finish;});
+    render(); racing=false;
+    banner(mode==='stagger'?'同时冲线！（已按减少动态效果直接显示结果）':'第 8 道多跑 '+stagger(8,state.d).toFixed(2)+' 米（已直接显示结果）');
+    if(done)done();
+    return;
+  }
+  requestAnimationFrame(frame);
+}
+document.getElementById('race-btn').onclick=function(){ if(racing)return; runRace(state.mode); };
+document.getElementById('contrast-btn').onclick=function(){
+  if(racing)return;
+  state.mode='same'; render();
+  runRace('same',function(){
+    var token=raceToken;
+    setTimeout(function(){
+      if(token!==raceToken||racing)return;
+      state.mode='stagger'; render();
+      banner('把起跑线错开，再跑一次——');
+      setTimeout(function(){ if(token===raceToken&&!racing)runRace('stagger'); },900);
+    },1400);
+  });
+};
+// share
+function shareUrl(){
+  var u=new URL(location.href);u.search='';
+  u.searchParams.set('d',state.d);u.searchParams.set('lane',state.lane);
+  u.searchParams.set('r',state.r);u.searchParams.set('mode',state.mode);
+  return u.toString();
+}
+document.getElementById('share-btn').onclick=function(){
+  var url=shareUrl(),note=document.getElementById('share-note');
+  function done(){note.textContent='当前参数已写入分享链接并复制，朋友打开是同一条跑道。';}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(url).then(done,function(){note.textContent='复制失败，手动复制这条链接：'+url;});}
+  else note.textContent='手动复制这条链接：'+url;
+};
+// export PNG
+document.getElementById('export-btn').onclick=function(){
+  var cv=document.createElement('canvas');cv.width=1080;cv.height=1350;var c=cv.getContext('2d');
+  c.fillStyle='#fffaf3';c.fillRect(0,0,1080,1350);
+  c.fillStyle='#2b1a12';c.font='900 58px sans-serif';c.textAlign='left';
+  c.fillText('弯道起跑线',64,96);
+  c.font='600 31px sans-serif';c.fillStyle='#6b5546';
+  c.fillText(state.d+' 米 · 第 '+state.lane+' 道前伸 '+stagger(state.lane,state.d).toFixed(2)+' 米 · 弯道半径 '+state.r.toFixed(1)+' 米',64,152);
+  // track
+  var g=geom(), scale=940/1000, ox=(1080-940)/2, oy=190;
+  function X(x){return ox+x*scale;} function Y(y){return oy+y*scale;}
+  function pathFor(rad){
+    var a=g.a*g.s,r=rad*g.s,cx=g.cx,cy=g.cy;
+    c.beginPath();
+    c.moveTo(X(cx-a),Y(cy+r));c.lineTo(X(cx+a),Y(cy+r));
+    c.arc(X(cx+a),Y(cy),r*scale,Math.PI/2,-Math.PI/2,true);
+    c.lineTo(X(cx-a),Y(cy-r));
+    c.arc(X(cx-a),Y(cy),r*scale,-Math.PI/2,Math.PI/2,true);
+    c.closePath();
+  }
+  pathFor(state.r);c.fillStyle='#86c98a';c.fill();
+  for(var n=8;n>=1;n--){
+    pathFor(state.r+(n-0.5)*LANE_W);
+    c.strokeStyle=n===state.lane?'#f59e0b':(n%2?'#e0653a':'#d9552c');
+    c.lineWidth=LANE_W*g.s*scale+1;c.stroke();
+  }
+  for(var b=0;b<=8;b++){pathFor(state.r+b*LANE_W);c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=2;c.stroke();}
+  // finish + starts
+  var fx=X(g.cx+g.a*g.s);
+  c.strokeStyle='#fff';c.lineWidth=7;c.beginPath();
+  c.moveTo(fx,Y(g.cy+state.r*g.s));c.lineTo(fx,Y(g.cy+g.outer*g.s));c.stroke();
+  for(var m=1;m<=8;m++){
+    var p=toSvg(g,posM(m,startU(m)));
+    c.fillStyle=COLORS[m-1];c.beginPath();c.arc(X(p.x),Y(p.y),m===state.lane?17:13,0,7);c.fill();
+    c.strokeStyle='#fff';c.lineWidth=3;c.stroke();
+    c.fillStyle='#fff';c.font='900 17px sans-serif';c.textAlign='center';
+    c.fillText(String(m),X(p.x),Y(p.y)+6);
+  }
+  c.textAlign='left';
+  // table
+  var ty=oy+640*scale+56;
+  c.fillStyle='#2b1a12';c.font='900 36px sans-serif';
+  c.fillText('各道前伸数（'+state.d+' 米）',64,ty);ty+=24;
+  c.font='600 30px sans-serif';
+  for(var i=1;i<=8;i++){
+    ty+=46;
+    if(i===state.lane){c.fillStyle='rgba(234,88,12,.12)';c.fillRect(52,ty-36,976,46);}
+    c.fillStyle=i===state.lane?'#c2410c':'#2b1a12';
+    c.fillText('第 '+i+' 道',64,ty);
+    c.fillText('前伸 '+stagger(i,state.d).toFixed(2)+' 米',330,ty);
+    c.fillText('一圈 '+lap(i).toFixed(2)+' 米',700,ty);
+  }
+  ty+=64;c.fillStyle='#6b5546';c.font='500 26px sans-serif';
+  c.fillText('按 World Athletics 标准：道宽 1.22 米，第 1 道测量线 0.30 米、其余道 0.20 米',64,ty);
+  c.fillText('错位只取决于道宽，与弯道半径无关 · MiniLab · 弯道起跑线',64,ty+42);
+  cv.toBlob(function(blob){
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='弯道起跑线.png';a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+  },'image/png');
+};
+// init
+(function init(){
+  var q=new URLSearchParams(location.search),has=false;
+  if(q.has('d')){state.d=+q.get('d');has=true;}
+  if(q.has('lane')){state.lane=+q.get('lane');has=true;}
+  if(q.has('r')){state.r=+q.get('r');has=true;}
+  if(q.has('mode')){state.mode=q.get('mode');has=true;}
+  if(!has){try{var saved=JSON.parse(localStorage.getItem('stagger-start')||'null');
+    if(saved)state={d:+saved.d||DEF.d,lane:+saved.lane||DEF.lane,r:+saved.r||DEF.r,mode:saved.mode||DEF.mode};}catch(e){}}
+  render();
+})();
+window.__staggerStart={state:function(){return{d:state.d,lane:state.lane,r:state.r,mode:state.mode};},
+ stagger:stagger,lap:lap,startU:startU,
+ set:function(s){Object.assign(state,s);stopRace();render();}};
+})();
+</script>
+</body>
+</html>

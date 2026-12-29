@@ -998,4 +998,57 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
  render();
  return{update:function(np){if(np&&np.angle!=null){angle=Math.min(110,Math.max(0,+np.angle||0));render();}},destroy:function(){}};
 }
+,'stagger-start':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ var lane=8; if(p.lane!=null)lane=Math.min(8,Math.max(1,Math.round(+p.lane)||8));
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px">'
+ +'<svg data-role="track" viewBox="0 0 1000 640" style="width:100%;height:auto;display:block;border-radius:18px;background:#fffaf3" role="img" aria-label="跑道预览：400米错位起跑线"></svg>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.55"></div>'
+ +'<label style="display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;color:var(--sub)">道次<input data-role="lane" type="range" min="1" max="8" step="1" style="flex:1;min-width:0;min-height:44px;accent-color:#ea580c" aria-label="道次"></label>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><a data-role="direct" href="works/stagger-start/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:linear-gradient(90deg,#ea580c,#db2777);color:#fff;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">400 米错位预览。完整版可切换 200/400 米、按发令看同速冲线、拖弯道半径、导出起跑错位卡。</p></div>';
+ function q(r){return el.querySelector('[data-role="'+r+'"]');}
+ var COLORS=['#dc2626','#ea580c','#d97706','#65a30d','#0891b2','#2563eb','#7c3aed','#db2777'];
+ function stagger(n){return n<=1?0:2*Math.PI*((n-1)*1.22-0.10);}
+ function render(){
+  var R=36.5,L=(400-2*Math.PI*(R+0.30))/2,outer=R+8*1.22;
+  var s=Math.min(940/(L+2*outer),540/(2*outer)),cx=500,cy=320,a=L/2;
+  function measR(n){return n===1?R+0.30:R+(n-1)*1.22+0.20;}
+  function lap(n){return 2*L+2*Math.PI*measR(n);}
+  function posM(n,u){
+   var rn=measR(n),bend=Math.PI*rn,total=lap(n);
+   u=((u%total)+total)%total;
+   if(u<bend){var th=Math.PI/2-u/rn;return{x:cx+(a+rn*Math.cos(th))*s,y:cy+rn*Math.sin(th)*s};}
+   u-=bend; if(u<L)return{x:cx+(a-u)*s,y:cy-rn*s};
+   u-=L; if(u<bend){var th2=-Math.PI/2-u/rn;return{x:cx+(-a+rn*Math.cos(th2))*s,y:cy+rn*Math.sin(th2)*s};}
+   u-=bend; return{x:cx+(-a+u)*s,y:cy+rn*s};
+  }
+  function lanePath(rad){
+   var aa=a*s,r=rad*s;
+   return 'M'+(cx-aa)+' '+(cy+r)+' H'+(cx+aa)+' A'+r+' '+r+' 0 0 0 '+(cx+aa)+' '+(cy-r)+' H'+(cx-aa)+' A'+r+' '+r+' 0 0 0 '+(cx-aa)+' '+(cy+r)+' Z';
+  }
+  var h='<path d="'+lanePath(R)+'" fill="#86c98a"/>';
+  for(var n=8;n>=1;n--){
+   h+='<path d="'+lanePath(R+(n-0.5)*1.22)+'" fill="none" stroke="'+(n===lane?'#f59e0b':(n%2?'#e0653a':'#d9552c'))+'" stroke-width="'+(1.22*s+1)+'"/>';
+  }
+  for(var b=0;b<=8;b++)h+='<path d="'+lanePath(R+b*1.22)+'" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="2"/>';
+  var fx=cx+a*s;
+  h+='<line x1="'+fx+'" y1="'+(cy+R*s)+'" x2="'+fx+'" y2="'+(cy+outer*s)+'" stroke="#fff" stroke-width="7"/>';
+  h+='<text x="'+fx+'" y="'+(cy+outer*s+30)+'" text-anchor="middle" fill="#7c2d12" font-size="24" font-weight="800">终点</text>';
+  for(var m=1;m<=8;m++){
+   var pt=posM(m,lap(m)-400),sel=m===lane;
+   h+='<circle cx="'+pt.x+'" cy="'+pt.y+'" r="'+(sel?17:13)+'" fill="'+COLORS[m-1]+'" stroke="#fff" stroke-width="3.5"/>';
+   h+='<text x="'+pt.x+'" y="'+(pt.y+6)+'" text-anchor="middle" fill="#fff" font-size="17" font-weight="900">'+m+'</text>';
+  }
+  q('track').innerHTML=h;
+  q('status').textContent=lane===1?'第 1 道是基准道，不前伸；第 8 道要往前站 '+stagger(8).toFixed(2)+' 米。'
+   :'第 '+lane+' 道跑 400 米，要比第 1 道往前站 '+stagger(lane).toFixed(2)+' 米。';
+  q('lane').value=lane;
+  q('direct').href='works/stagger-start/?d=400&lane='+lane+'&r=36.5&mode=stagger';
+ }
+ q('lane').addEventListener('input',function(e){lane=+e.target.value;render();});
+ render();
+ return{update:function(np){if(np&&np.lane!=null){lane=Math.min(8,Math.max(1,Math.round(+np.lane)||8));render();}},destroy:function(){}};
+}
+
 };
