@@ -1372,4 +1372,33 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
  return{update:function(np){if(np&&np.vol!=null){vol=Math.max(0,Math.min(50,+np.vol||0));render();}},destroy:function(){}};
 }
 
+
+,'queue-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ var lam=Math.max(1,Math.min(60,+p.lambda!=null?+p.lambda:12));
+ var c=Math.max(1,Math.min(12,Math.round(+p.servers!=null?+p.servers:4)));
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px">'
+ +'<div data-role="big" style="font-size:40px;font-weight:900;color:#1d4ed8;line-height:1.1"></div>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><button type="button" data-role="swap" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;border:0;background:linear-gradient(90deg,#2563eb,#1d4ed8);color:#fff;font-weight:900;font-family:inherit;cursor:pointer">加一台服务台</button>'
+ +'<a data-role="direct" href="works/queue-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#eff6ff;color:#1e40af;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(37,99,235,.35)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">平均服务 15 分钟（μ=4 人/时/台）。拖右侧 λ 与服务台数滑杆看等待概率 Pw 与平均排队等待 Wq（M/M/c · Erlang C）；完整版含服务水平、成本最优配台、蒙特卡洛仿真与导出。</p></div>';
+ function q(r){return el.querySelector('[data-role="'+r+'"]');}
+ function render(){
+  var mu=4,a=lam/mu,rho=a/c;
+  if(rho>=1){q('big').textContent='ρ = '+rho.toFixed(2)+' ≥ 1';
+   q('status').textContent='λ='+lam+' 人/时 · c='+c+' 台：系统不稳定，队列无限增长，至少需要 '+(Math.floor(a)+1)+' 台';}
+  else{var B=1;for(var k=1;k<=c;k++)B=a*B/(k+a*B);
+   var Pw=B/(1-rho*(1-B)),Wq=Pw/(c*mu-lam)*60;
+   q('big').textContent='Pw ≈ '+(Pw*100).toFixed(1)+'%';
+   q('status').textContent='λ='+lam+' 人/时 · c='+c+' 台 · ρ='+rho.toFixed(2)+' · 平均排队等待 Wq ≈ '+Wq.toFixed(1)+' 分钟';}
+  q('direct').href='works/queue-lab/';}
+ q('swap').addEventListener('click',function(){c=Math.min(12,c+1);render();ctx.toast('服务台数 c = '+c);});
+ render();
+ return{update:function(np){if(!np)return;
+  if(np.lambda!=null)lam=Math.max(1,Math.min(60,+np.lambda||12));
+  if(np.servers!=null)c=Math.max(1,Math.min(12,Math.round(+np.servers||4)));
+  render();},destroy:function(){}};
+}
+
 };

@@ -261,6 +261,39 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<div id="jx-basket-msg" class="gx-note"></div>'
 +'<div id="jx-basket-out" style="margin-top:12px"></div>'
 +'</div>'
++'<div class="panel" id="kx-panel"><h3>效率与批量</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">命令面板一键直达本页动作；批量场景表一次跑多组你给定的输入并出结果表（与「灵敏度扫描」不同：扫描是逐个参数 ± 一步探影响，批量是整组场景逐行验证）；演示脚本把多个状态编排成序自动播放（与「方案 / 快照」不同：那是单个状态的存取，脚本是多步连播）。数据都保存在本机浏览器。</p>'
++'<h3 style="margin-top:6px">命令面板</h3>'
++'<p class="gx-note" style="margin-top:0">点按钮或按 Ctrl/⌘+K 打开，输入关键词过滤动作，↑↓ 选择、回车执行、Esc 关闭。</p>'
++'<div class="btn-row"><button class="btn primary gx-btn" id="kx-cmd-open">打开命令面板（Ctrl/⌘+K）</button></div>'
++'<div id="kx-cmd-status" class="gx-note" aria-live="polite">尚未通过命令面板执行动作。</div>'
++'<h3 style="margin-top:22px">批量场景表</h3>'
++'<div id="kx-batch-mode" class="gx-note" style="margin-top:0"></div>'
++'<textarea id="kx-batch-input" class="gx-input" style="min-height:112px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace" placeholder="粘贴 CSV：首行表头，下面每行一组值" aria-label="批量场景 CSV"></textarea>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn gx-btn" id="kx-batch-example">填入示例两行</button><button class="btn primary gx-btn" id="kx-batch-run">批量运行</button><button class="btn gx-btn" id="kx-batch-export" disabled>导出结果 CSV</button></div>'
++'<div id="kx-batch-status" class="gx-note" aria-live="polite">尚未批量运行。最多 50 行，非法行会逐行标注、不中断其余行；运行后自动恢复运行前状态。</div>'
++'<div id="kx-batch-out" style="margin-top:12px"></div>'
++'<h3 style="margin-top:22px">页内查找</h3>'
++'<div id="kx-find-box">'
++'<div class="btn-row"><input id="kx-find-input" class="gx-input" style="flex:1;min-width:140px;width:auto" placeholder="在本页查找关键词" aria-label="页内查找关键词"><button class="btn primary gx-btn" id="kx-find-run">查找</button></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn gx-btn" id="kx-find-prev" disabled>上一个</button><button class="btn gx-btn" id="kx-find-next" disabled>下一个</button><button class="btn gx-btn" id="kx-find-clear">清除</button></div>'
++'<div id="kx-find-status" class="gx-out" aria-live="polite">尚未查找。输入关键词后统计本页出现次数与命中元素，并可逐个定位。</div>'
++'</div>'
++'<h3 style="margin-top:22px">语音播报</h3>'
++'<p class="gx-note" style="margin-top:0">播报作品名、简介、当前参数摘要与预览区文字摘录，使用浏览器自带语音合成，不上传任何内容。</p>'
++'<div class="btn-row" style="align-items:center"><label style="color:var(--sub);font-size:14px">语速 <select id="kx-voice-rate" aria-label="播报语速" class="gx-input" style="width:104px;display:inline-block"><option value="0.8">0.8×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option></select></label>'
++'<button class="btn gx-btn" id="kx-voice-preview">预览播报文本</button><button class="btn primary gx-btn" id="kx-voice-speak">开始播报</button><button class="btn gx-btn" id="kx-voice-stop">停止播报</button></div>'
++'<div id="kx-voice-status" class="gx-out" aria-live="polite">尚未播报。点「预览播报文本」可先看将要读出的内容。</div>'
++'<h3 style="margin-top:22px">演示脚本</h3>'
++'<p class="gx-note" style="margin-top:0">把当前状态存为一步，排好顺序后一键连播，适合讲解与录屏；脚本按作品保存在本机，最多 30 步，可导出 / 导入 JSON。</p>'
++'<div class="btn-row"><input id="kx-script-name" class="gx-input" style="flex:1;min-width:140px;width:auto" placeholder="步骤名（可选），如：开场状态" aria-label="步骤名">'
++'<label style="color:var(--sub);font-size:14px">间隔 ms <input id="kx-script-delay" type="number" value="900" min="100" max="10000" step="100" aria-label="每步间隔毫秒" class="gx-input" style="width:104px;display:inline-block"></label>'
++'<button class="btn primary gx-btn" id="kx-script-add">把当前状态存为一步</button></div>'
++'<div id="kx-script-list" style="margin-top:12px;display:flex;flex-direction:column;gap:8px"></div>'
++'<div class="btn-row" style="margin-top:12px"><button class="btn primary gx-btn" id="kx-script-play">播放脚本</button><button class="btn gx-btn" id="kx-script-stop" disabled>停止播放</button>'
++'<button class="btn gx-btn" id="kx-script-export">导出脚本 JSON</button><button class="btn gx-btn" id="kx-script-import-btn">导入脚本 JSON</button><input type="file" id="kx-script-import" accept="application/json,.json" hidden></div>'
++'<div id="kx-script-status" class="gx-note" aria-live="polite"></div>'
++'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
 +'<div class="kv"><span>适用平台</span><b>'+p.platform.join('、')+'</b></div>'
@@ -1071,6 +1104,7 @@ function jxRefreshAllPanels(){
  jxLog=(()=>{const v=store.get(jxLogKey,[]);
   return Array.isArray(v)?v.filter(e=>e&&typeof e.name==='string'):[];})();
  jxBaseline=jxSnapshotMap();jxRenderLog();jxRenderBasket();jxRenderReport(true);
+ if(typeof kxRenderScript==='function')kxRenderScript();
  jxRefreshDraftBox();
  const favBtn=$('#d-fav');if(favBtn)favBtn.innerHTML=heart(favs.has(p.id))+(favs.has(p.id)?'已收藏':'收藏');}
 $('#jx-mig-export').onclick=()=>{
@@ -1179,6 +1213,398 @@ $('#jx-basket-md').onclick=()=>{const basket=jxLoadBasket();
  $('#jx-basket-msg').textContent='对比 Markdown 已导出（'+basket.length+' 件）。';
  toast('对比 Markdown 已导出');};
 jxRenderBasket();
+/* ===== 效率与批量：命令面板/批量场景表/页内查找/语音播报/演示脚本（2026-12-31 06点轮新增） ===== */
+const kxPanelEl=$('#kx-panel');
+/* K1 命令面板 */
+const kxClick=id=>{const el=document.getElementById(id);if(el)el.click();};
+const kxScrollTo=id=>{const el=document.getElementById(id);
+ if(el)el.scrollIntoView({behavior:'smooth',block:'start'});};
+const kxActions=[
+ {name:'重置参数',run:()=>kxClick('d-reset')},
+ {name:'按种子随机',run:()=>kxClick('seed-apply')},
+ {name:'生成状态分享链接',run:()=>kxClick('gx-share-gen')},
+ {name:'保存方案',run:()=>kxClick('scheme-save')},
+ {name:'打点保存快照',run:()=>kxClick('hx-snap-add')},
+ {name:'锁定基线',run:()=>kxClick('ix-base-lock')},
+ {name:'进入演示模式',run:()=>kxClick('ix-demo-enter')},
+ {name:'打印报告',run:()=>kxClick('jx-print-btn')},
+ {name:'把本作加入对比篮',run:()=>kxClick('jx-basket-add')},
+ {name:'收藏/取消收藏',run:()=>kxClick('d-fav')},
+ {name:'加入组合器',run:()=>kxClick('d-composer')},
+ {name:'复制代码',run:()=>kxClick('copy-code')},
+ {name:'复制 AI 提示词',run:()=>kxClick('copy-prompt')},
+ {name:'滚动到「我的方案」面板',run:()=>kxScrollTo('scheme-panel')},
+ {name:'滚动到「交付与体检」面板',run:()=>kxScrollTo('gx-panel')},
+ {name:'滚动到「复现与对照」面板',run:()=>kxScrollTo('hx-panel')},
+ {name:'滚动到「演示与复盘」面板',run:()=>kxScrollTo('ix-panel')},
+ {name:'滚动到「迁移与协作」面板',run:()=>kxScrollTo('jx-panel')},
+ {name:'滚动到「效率与批量」面板',run:()=>kxScrollTo('kx-panel')}];
+let kxCmdOverlay=null,kxCmdItems=[],kxCmdSel=0;
+function kxCmdClose(){if(kxCmdOverlay){kxCmdOverlay.remove();kxCmdOverlay=null;kxCmdItems=[];}}
+function kxCmdPaintSel(){if(!kxCmdOverlay)return;
+ kxCmdOverlay.querySelectorAll('.kx-cmd-item').forEach((el,i)=>{
+  el.classList.toggle('sel',i===kxCmdSel);
+  el.setAttribute('aria-selected',i===kxCmdSel?'true':'false');
+  if(i===kxCmdSel)el.scrollIntoView({block:'nearest'});});}
+function kxCmdPaintList(q){if(!kxCmdOverlay)return;
+ const kw=(q||'').trim().toLowerCase();
+ kxCmdItems=kxActions.filter(a=>!kw||a.name.toLowerCase().includes(kw));
+ kxCmdSel=0;
+ const list=kxCmdOverlay.querySelector('.kx-cmd-list');
+ list.innerHTML=kxCmdItems.length?kxCmdItems.map((a,i)=>'<button class="kx-cmd-item" role="option" data-kx-cmd="'+i+'">'+esc(a.name)+'</button>').join('')
+  :'<p style="color:var(--sub);margin:6px 2px">没有匹配的动作，换个关键词试试，如「重置」「分享」「滚动」。</p>';
+ list.querySelectorAll('[data-kx-cmd]').forEach(b=>{
+  b.onclick=()=>kxCmdExec(+b.dataset.kxCmd);});
+ kxCmdPaintSel();}
+function kxCmdExec(i){const a=kxCmdItems[i];if(!a)return;
+ kxCmdClose();
+ const st=$('#kx-cmd-status');if(st)st.textContent='已执行：'+a.name;
+ try{a.run();}catch(e){if(st)st.textContent='已执行：'+a.name+'（执行时出错：'+e.message+'）';}}
+function kxCmdOpen(){if(kxCmdOverlay){kxCmdClose();return;}
+ kxCmdOverlay=document.createElement('div');
+ kxCmdOverlay.className='kx-cmd-overlay';kxCmdOverlay.id='kx-cmd-overlay';
+ kxCmdOverlay.innerHTML='<div class="kx-cmd-dialog" role="dialog" aria-modal="true" aria-label="命令面板">'
+  +'<input class="gx-input kx-cmd-input" placeholder="搜索动作，如：重置、分享、快照、滚动" aria-label="搜索动作">'
+  +'<div class="kx-cmd-list" role="listbox" aria-label="动作列表"></div>'
+  +'<div class="gx-note">↑↓ 选择 · 回车执行 · Esc 或点击遮罩关闭。动作均为本页已有功能的一键直达。</div></div>';
+ document.body.appendChild(kxCmdOverlay);
+ kxCmdOverlay.addEventListener('click',e=>{if(e.target===kxCmdOverlay)kxCmdClose();});
+ const input=kxCmdOverlay.querySelector('.kx-cmd-input');
+ input.addEventListener('input',()=>kxCmdPaintList(input.value));
+ input.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){e.preventDefault();kxCmdClose();}
+  else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();
+   if(kxCmdItems.length){kxCmdSel=(kxCmdSel+(e.key==='ArrowDown'?1:-1)+kxCmdItems.length)%kxCmdItems.length;kxCmdPaintSel();}}
+  else if(e.key==='Enter'){e.preventDefault();kxCmdExec(kxCmdSel);}});
+ kxCmdOverlay.addEventListener('keydown',e=>{if(e.key==='Escape')kxCmdClose();});
+ kxCmdPaintList('');
+ input.focus();}
+$('#kx-cmd-open').onclick=kxCmdOpen;
+/* 全局快捷键：旧详情页的监听器靠面板是否仍在 document 中自失效，不会重复触发 */
+document.addEventListener('keydown',e=>{
+ if(!(e.ctrlKey||e.metaKey)||String(e.key).toLowerCase()!=='k')return;
+ if(!document.contains(kxPanelEl))return;
+ e.preventDefault();kxCmdOpen();});
+/* K2 批量场景表 */
+function kxBatchMode(){
+ if(p.params.length)return{kind:'params',cols:p.params.map(x=>x.key),
+  desc:'本作有外部参数，表头用参数 key：'+p.params.map(x=>x.key+'（'+x.label+' '+x.min+'–'+x.max+'）').join('、')+'。'};
+ const fields=stageFields();
+ if(fields.length)return{kind:'stage',cols:fields.map((_,i)=>'f'+i),
+  desc:'本作无外部参数，表头用 f0、f1… 对应预览区控件序号（当前共 '+fields.length+' 项，顺序同预览区；开关填 1/0，下拉填选项值）。'};
+ return{kind:'fx',cols:['fx'],
+  desc:'本作无外部参数、预览区也无控件，表头用 fx（色相角度，单位：度，如 0、120、240）。'};}
+function kxPaintBatchMode(){$('#kx-batch-mode').textContent='表头规则：'+kxBatchMode().desc+' 首行表头、每行一组值。';}
+kxPaintBatchMode();
+function kxParseCSV(text){const rows=[];let row=[],cell='',inQ=false;
+ for(let i=0;i<text.length;i++){const ch=text[i];
+  if(inQ){if(ch==='"'){if(text[i+1]==='"'){cell+='"';i++;}else inQ=false;}else cell+=ch;}
+  else if(ch==='"'&&cell==='')inQ=true;
+  else if(ch===','){row.push(cell);cell='';}
+  else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&text[i+1]==='\n')i++;
+   row.push(cell);cell='';rows.push(row);row=[];}
+  else cell+=ch;}
+ if(cell!==''||row.length){row.push(cell);rows.push(row);}
+ return rows;}
+const kxCsvCell=v=>{v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+const kxParamFmt=(x,v)=>(x.min%1||x.max%1||x.val%1)?String(Math.round(v*10)/10):String(Math.round(v));
+$('#kx-batch-example').onclick=()=>{const mode=kxBatchMode();let r1,r2;
+ if(mode.kind==='params'){
+  r1=p.params.map(x=>kxParamFmt(x,x.val));
+  r2=p.params.map(x=>{let v=x.min+(x.max-x.min)*0.75;
+   if(Math.abs(v-x.val)<(x.max-x.min)*0.05)v=x.min+(x.max-x.min)*0.25;
+   return kxParamFmt(x,v);});
+ }else if(mode.kind==='stage'){const fields=stageFields();
+  r1=fields.map(f=>{if(f.type==='checkbox'||f.type==='radio')return f.checked?'1':'0';
+   const v=String(f.value);if(v.trim()!=='')return v;
+   if(f.type==='email')return 'demo-a@example.com';
+   if(f.type==='url')return 'https://example.com/a';
+   if(f.type==='password')return 'demo1234';
+   if(f.type==='date')return '2026-12-31';
+   if(f.type==='time')return '09:00';
+   if(f.type==='month')return '2026-12';
+   if(f.type==='week')return '2026-W52';
+   if(f.type==='color')return '#5b5bd6';
+   if(f.type==='range'||f.type==='number')return f.min!==''?String(f.min):'1';
+   return '示例文本A';});
+  r2=fields.map((f,i)=>{
+   if(f.type==='checkbox'||f.type==='radio')return f.checked?'0':'1';
+   if(f.tagName==='SELECT'&&f.options.length>1)
+    return f.options[(f.selectedIndex+1)%f.options.length].value;
+   if(f.type==='range'||f.type==='number'){const cur=parseFloat(f.value)||0;
+    const mn=f.min!==''?+f.min:null,mx=f.max!==''?+f.max:null;
+    let v=(mn!=null&&mx!=null)?mn+(mx-mn)*0.75:cur*1.5+1;
+    if(Math.abs(v-cur)<0.001)v=(mn!=null&&mx!=null)?mn+(mx-mn)*0.25:cur+1;
+    return String(Math.round(v*100)/100);}
+   if(f.type==='email')return 'demo@example.com';
+   if(f.type==='url')return 'https://example.com';
+   if(f.type==='password')return 'demo1234';
+   if(/^(date|time|month|week|color)$/.test(f.type))return r1[i];
+   return '示例文本B';});
+ }else{r1=['0'];r2=['120'];}
+ $('#kx-batch-input').value=[mode.cols.join(','),
+  r1.map(kxCsvCell).join(','),r2.map(kxCsvCell).join(',')].join('\n');
+ kxPaintBatchMode();
+ $('#kx-batch-status').textContent='已按本作实际'+(mode.kind==='params'?'参数':mode.kind==='stage'?'预览区控件':'色相变体')
+  +'填入示例两行（表头 '+mode.cols.join(',')+'），可改数值后点「批量运行」。';};
+let kxBatchRows=[];
+$('#kx-batch-run').onclick=async()=>{const status=$('#kx-batch-status'),
+ out=$('#kx-batch-out'),btn=$('#kx-batch-run');
+ const text=($('#kx-batch-input').value||'').trim();
+ if(!text){status.textContent='请先粘贴 CSV，或点「填入示例两行」再运行。';return;}
+ const parsed=kxParseCSV(text).filter(r=>!(r.length===1&&r[0].trim()===''));
+ if(parsed.length<2){status.textContent='CSV 至少需要表头 + 1 行数据，当前只有 '+(parsed.length?1:0)+' 行有效内容。';return;}
+ const mode=kxBatchMode();
+ const header=parsed[0].map(s=>s.trim());
+ const unknown=header.filter(h=>!mode.cols.includes(h));
+ if(unknown.length||new Set(header).size!==header.length){
+  status.textContent='表头不匹配：'+(unknown.length?'未知列「'+unknown.join('、')+'」':'有重复列')
+   +'。本作可用表头：'+mode.cols.join(',')+'（可只填其中一部分列）。';return;}
+ let dataRows=parsed.slice(1),truncNote='';
+ if(dataRows.length>50){truncNote='（共 '+dataRows.length+' 行超过上限，只运行前 50 行）';
+  dataRows=dataRows.slice(0,50);}
+ btn.disabled=true;status.textContent='批量运行中：逐行应用并记录预览区结果…';
+ const preState=captureState(),results=[];let ok=0,fail=0;
+ for(let ri=0;ri<dataRows.length;ri++){const cells=dataRows[ri];
+  const inputDesc=header.map((h,i)=>h+'='+(cells[i]==null?'':cells[i].trim())).join('，');
+  if(cells.length!==header.length){fail++;
+   results.push({row:ri+1,input:inputDesc,status:'错误：列数 '+cells.length+' 与表头 '+header.length+' 不符',summary:'',nodes:'',nums:''});
+   continue;}
+  const st=JSON.parse(JSON.stringify(preState));
+  st.clicks=recordedClicks.slice(); /* 保留操作步骤，不触发预览区重挂载 */
+  if(!Array.isArray(st.stage))st.stage=[];
+  let err='';
+  for(let ci=0;ci<header.length&&!err;ci++){const h=header[ci],raw=cells[ci].trim();
+   if(mode.kind==='params'){const v=Number(raw);
+    if(raw===''||!isFinite(v))err='参数 '+h+' 不是数值：「'+raw+'」';else st.params[h]=v;}
+   else if(mode.kind==='fx'){const v=Number(raw);
+    if(raw===''||!isFinite(v))err='fx 不是数值：「'+raw+'」';else st.fx=Math.round(v);}
+   else{const idx=+h.slice(1),f=stageFields()[idx];
+    if(!f)err='控件 '+h+' 不存在（预览区控件已变化，请重新填示例）';
+    else if(f.type==='checkbox'||f.type==='radio'){
+     if(/^(1|true|开|是)$/i.test(raw))st.stage[idx]={v:f.value,c:true};
+     else if(/^(0|false|关|否)$/i.test(raw))st.stage[idx]={v:f.value,c:false};
+     else err='控件 '+h+' 是开关，取值须为 1 或 0：「'+raw+'」';}
+    else if(f.tagName==='SELECT'){
+     const opt=[...f.options].find(o=>o.value===raw||o.textContent.trim()===raw);
+     if(!opt)err='控件 '+h+' 没有选项「'+raw+'」';else st.stage[idx]={v:opt.value,c:false};}
+    else if(f.type==='range'||f.type==='number'){const v=Number(raw);
+     if(raw===''||!isFinite(v))err='控件 '+h+' 不是数值：「'+raw+'」';
+     else st.stage[idx]={v:String(v),c:false};}
+    else st.stage[idx]={v:cells[ci],c:false};}}
+  if(err){fail++;
+   results.push({row:ri+1,input:inputDesc,status:'错误：'+err,summary:'',nodes:'',nums:''});
+   continue;}
+  try{applyState(st,false);await hxWait();
+   const txt=(frame.innerText||'').replace(/\s+/g,' ').trim();
+   const nums=(txt.match(/-?\d+(?:\.\d+)?/g)||[]).slice(0,8).join(' / ');
+   ok++;results.push({row:ri+1,input:inputDesc,status:'成功',
+    summary:txt.slice(0,60)||'（预览区无文字）',
+    nodes:frame.querySelectorAll('*').length,nums:nums||'—'});
+  }catch(e){fail++;
+   results.push({row:ri+1,input:inputDesc,status:'错误：应用失败 '+e.message,summary:'',nodes:'',nums:''});}}
+ try{const restore=JSON.parse(JSON.stringify(preState));
+  restore.clicks=recordedClicks.slice();applyState(restore,false);await hxWait();}catch(e){}
+ kxBatchRows=results;
+ out.innerHTML='<div class="kx-table-wrap"><table class="kx-table"><thead><tr>'
+  +'<th>行</th><th>输入</th><th>状态</th><th>预览区文本摘要</th><th>节点数</th><th>数值串</th></tr></thead><tbody>'
+  +results.map(r=>'<tr><td>'+r.row+'</td><td>'+esc(r.input)+'</td><td>'+esc(r.status)+'</td><td>'
+   +esc(r.summary)+'</td><td>'+esc(String(r.nodes))+'</td><td>'+esc(r.nums)+'</td></tr>').join('')
+  +'</tbody></table></div>';
+ $('#kx-batch-export').disabled=!results.length;
+ status.textContent='批量运行完成：成功 '+ok+' 行，失败 '+fail+' 行'+truncNote+'。已恢复运行前状态。';
+ btn.disabled=false;};
+$('#kx-batch-export').onclick=()=>{if(!kxBatchRows.length)return;
+ const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+ const csv='\ufeff行,输入,状态,预览区文本摘要,节点数,数值串\n'
+  +kxBatchRows.map(r=>[r.row,r.input,r.status,r.summary,r.nodes,r.nums].map(q).join(',')).join('\n');
+ hxDownload(p.id+'-batch-results.csv',csv,'text/csv;charset=utf-8');
+ toast('批量结果 CSV 已导出');};
+/* K3 页内查找 */
+let kxFindHits=[],kxFindIdx=-1,kxFindTotal=0,kxFindKw='';
+const kxFindClearMark=()=>document.querySelectorAll('.kx-find-hit')
+ .forEach(el=>el.classList.remove('kx-find-hit'));
+function kxFindPaint(){const st=$('#kx-find-status');
+ $('#kx-find-prev').disabled=!kxFindHits.length;
+ $('#kx-find-next').disabled=!kxFindHits.length;
+ if(!kxFindHits.length){
+  st.textContent='未找到「'+kxFindKw+'」：本页（不含查找框自身）没有出现这个词，换个关键词试试。';return;}
+ const el=kxFindHits[kxFindIdx];
+ const ctx=(el.innerText||el.textContent||'').replace(/\s+/g,' ').trim().slice(0,120);
+ st.textContent='关键词「'+kxFindKw+'」：本页共出现 '+kxFindTotal+' 次，命中 '+kxFindHits.length
+  +' 个元素。当前第 '+(kxFindIdx+1)+'/'+kxFindHits.length+' 处：'+ctx;}
+function kxFindGo(dir){if(!kxFindHits.length)return;
+ kxFindClearMark();
+ kxFindIdx=(kxFindIdx+dir+kxFindHits.length)%kxFindHits.length;
+ const el=kxFindHits[kxFindIdx];el.classList.add('kx-find-hit');
+ el.scrollIntoView({block:'center',behavior:'smooth'});
+ kxFindPaint();}
+$('#kx-find-run').onclick=()=>{const kw=($('#kx-find-input').value||'').trim();
+ const st=$('#kx-find-status');
+ if(!kw){st.textContent='请先输入关键词再查找。';$('#kx-find-input').focus();return;}
+ kxFindClearMark();kxFindKw=kw;
+ const app=$('#app'),exclude=$('#kx-find-box'),lower=kw.toLowerCase();
+ let total=0;const hits=[],seen=new Set();
+ const walker=document.createTreeWalker(app,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+  if(!n.nodeValue||!n.nodeValue.toLowerCase().includes(lower))return NodeFilter.FILTER_REJECT;
+  const par=n.parentElement;if(!par)return NodeFilter.FILTER_REJECT;
+  if(exclude&&exclude.contains(par))return NodeFilter.FILTER_REJECT;
+  if(/^(SCRIPT|STYLE|TEXTAREA)$/.test(par.tagName))return NodeFilter.FILTER_REJECT;
+  if(!par.getClientRects().length)return NodeFilter.FILTER_REJECT;
+  return NodeFilter.FILTER_ACCEPT;}});
+ let node;
+ while((node=walker.nextNode())){
+  const text=node.nodeValue.toLowerCase();let pos=0;
+  while((pos=text.indexOf(lower,pos))>=0){total++;pos+=lower.length;}
+  const par=node.parentElement;
+  if(!seen.has(par)){seen.add(par);hits.push(par);}}
+ kxFindHits=hits;kxFindTotal=total;kxFindIdx=hits.length?0:-1;
+ if(hits.length){hits[0].classList.add('kx-find-hit');
+  hits[0].scrollIntoView({block:'center',behavior:'smooth'});}
+ kxFindPaint();};
+$('#kx-find-input').addEventListener('keydown',e=>{
+ if(e.key==='Enter'){e.preventDefault();$('#kx-find-run').click();}});
+$('#kx-find-prev').onclick=()=>kxFindGo(-1);
+$('#kx-find-next').onclick=()=>kxFindGo(1);
+$('#kx-find-clear').onclick=()=>{kxFindClearMark();
+ kxFindHits=[];kxFindIdx=-1;kxFindTotal=0;kxFindKw='';
+ $('#kx-find-input').value='';
+ $('#kx-find-prev').disabled=true;$('#kx-find-next').disabled=true;
+ $('#kx-find-status').textContent='已清除查找描边与结果。';};
+/* K4 语音播报 */
+const kxVoiceSupported=()=>'speechSynthesis' in window
+ &&typeof SpeechSynthesisUtterance!=='undefined';
+function kxVoiceText(){const st=captureState();
+ const excerpt=(frame.innerText||'').replace(/\s+/g,' ').trim().slice(0,200);
+ return p.name+'。'+p.desc+' 当前参数：'+hxParamLines(st).join('；')
+  +'。预览区内容摘录：'+(excerpt||'（预览区暂无文字）');}
+$('#kx-voice-preview').onclick=()=>{
+ $('#kx-voice-status').textContent='播报文本预览：'+kxVoiceText()
+  +(kxVoiceSupported()?'':'（当前浏览器不支持语音合成 speechSynthesis，无法播报，只能看文本。）');};
+$('#kx-voice-speak').onclick=()=>{const text=kxVoiceText(),st=$('#kx-voice-status');
+ if(!kxVoiceSupported()){
+  st.textContent='当前浏览器不支持语音播报（speechSynthesis 不可用）。播报文本预览：'+text;return;}
+ try{speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang='zh-CN';u.rate=parseFloat($('#kx-voice-rate').value)||1;
+  u.onend=()=>{const s=$('#kx-voice-status');
+   if(s&&document.contains(kxPanelEl))s.textContent='播报已结束（已停止）。播报文本：'+text;};
+  u.onerror=e=>{const s=$('#kx-voice-status');
+   if(s&&document.contains(kxPanelEl))
+    s.textContent='播报已停止（语音引擎返回：'+(e.error||'未知错误')+'）。播报文本：'+text;};
+  st.textContent='播报中（语速 '+u.rate+'×）…播报文本：'+text;
+  speechSynthesis.speak(u);
+ }catch(e){st.textContent='播报失败：'+e.message+'。播报文本预览：'+text;}};
+$('#kx-voice-stop').onclick=()=>{
+ if(kxVoiceSupported()){try{speechSynthesis.cancel();}catch(e){}}
+ $('#kx-voice-status').textContent='已停止播报。'
+  +(kxVoiceSupported()?'':'（当前浏览器本就不支持语音合成。）');};
+/* K5 演示脚本 */
+const kxScriptKey='kx-script-'+p.id;
+const kxValidStep=s=>s&&typeof s==='object'&&s.state&&typeof s.state==='object';
+function kxLoadScript(){const v=store.get(kxScriptKey,null);
+ if(v&&v.app==='minilab-kx-script'&&Array.isArray(v.steps))
+  return v.steps.filter(kxValidStep).slice(0,30);
+ if(Array.isArray(v))return v.filter(kxValidStep).slice(0,30);
+ return [];}
+function kxSaveScript(steps){
+ store.set(kxScriptKey,{app:'minilab-kx-script',version:1,project:p.id,steps});}
+function kxRenderScript(){const steps=kxLoadScript(),box=$('#kx-script-list');
+ if(!box)return;
+ box.innerHTML=steps.length?steps.map((s,i)=>'<div class="kx-step-row">'
+   +'<b style="flex:1;min-width:120px">'+(i+1)+'. '+esc(s.name||('步骤 '+(i+1)))+'</b>'
+   +'<span style="color:var(--sub);font-size:13px">间隔 '+(s.delay||900)+' ms</span>'
+   +'<button class="btn gx-btn" data-kx-step-apply="'+i+'">应用</button>'
+   +'<button class="btn gx-btn" data-kx-step-up="'+i+'" aria-label="上移第 '+(i+1)+' 步">上移</button>'
+   +'<button class="btn gx-btn" data-kx-step-down="'+i+'" aria-label="下移第 '+(i+1)+' 步">下移</button>'
+   +'<button class="btn gx-btn" data-kx-step-del="'+i+'">删除</button></div>').join('')
+  :'<p style="color:var(--sub);margin:0">还没有步骤。调好一个状态，点「把当前状态存为一步」，再调下一个状态继续存，即可连播。</p>';
+ const move=(i,dir)=>{const l=kxLoadScript(),j=i+dir;
+  if(j<0||j>=l.length)return;
+  [l[i],l[j]]=[l[j],l[i]];kxSaveScript(l);kxRenderScript();
+  $('#kx-script-status').textContent='已'+(dir<0?'上移':'下移')+'到第 '+(j+1)+' 步，共 '+l.length+' 步。';};
+ box.querySelectorAll('[data-kx-step-apply]').forEach(b=>b.onclick=()=>{
+  const s=kxLoadScript()[+b.dataset.kxStepApply];if(!s)return;
+  applyState(s.state,false);
+  $('#kx-script-status').textContent='已应用步骤「'+(s.name||'')+'」。';});
+ box.querySelectorAll('[data-kx-step-up]').forEach(b=>b.onclick=()=>move(+b.dataset.kxStepUp,-1));
+ box.querySelectorAll('[data-kx-step-down]').forEach(b=>b.onclick=()=>move(+b.dataset.kxStepDown,1));
+ box.querySelectorAll('[data-kx-step-del]').forEach(b=>b.onclick=()=>{
+  const l=kxLoadScript(),removed=l.splice(+b.dataset.kxStepDel,1)[0];
+  kxSaveScript(l);kxRenderScript();
+  $('#kx-script-status').textContent='已删除步骤「'+(removed?removed.name:'')+'」，还剩 '+l.length+' 步。';});}
+$('#kx-script-add').onclick=()=>{const steps=kxLoadScript(),st=$('#kx-script-status');
+ if(steps.length>=30){st.textContent='脚本已达 30 步上限，先删除几步再添加。';toast('脚本已达 30 步上限');return;}
+ const name=($('#kx-script-name').value||'').trim().slice(0,40)||('步骤 '+(steps.length+1));
+ let delay=parseInt($('#kx-script-delay').value,10);
+ if(!isFinite(delay))delay=900;
+ delay=Math.min(10000,Math.max(100,delay));
+ $('#kx-script-delay').value=delay;
+ steps.push({name,delay,state:captureState()});
+ kxSaveScript(steps);$('#kx-script-name').value='';kxRenderScript();
+ st.textContent='已保存第 '+steps.length+' 步「'+name+'」（间隔 '+delay+' ms），共 '+steps.length+'/30 步，按作品保存在本机。';
+ toast('步骤已保存');};
+let kxPlaying=false,kxStopFlag=false;
+const kxSleep=ms=>new Promise(res=>{const end=Date.now()+ms;
+ const tick=()=>{if(kxStopFlag||Date.now()>=end)res();else setTimeout(tick,50);};
+ tick();});
+$('#kx-script-play').onclick=async()=>{if(kxPlaying)return;
+ const steps=kxLoadScript(),st=$('#kx-script-status');
+ if(!steps.length){st.textContent='脚本为空，先把当前状态存为一步再播放。';return;}
+ kxPlaying=true;kxStopFlag=false;
+ $('#kx-script-play').disabled=true;$('#kx-script-stop').disabled=false;
+ let last=-1;
+ for(let i=0;i<steps.length;i++){
+  if(kxStopFlag||!document.contains(kxPanelEl))break;
+  last=i;
+  st.textContent='播放中：第 '+(i+1)+'/'+steps.length+' 步「'+(steps[i].name||('步骤 '+(i+1)))+'」';
+  try{applyState(steps[i].state,false);}catch(e){
+   st.textContent='第 '+(i+1)+' 步应用失败：'+e.message+'，已停止播放。';kxStopFlag=true;break;}
+  await kxSleep(steps[i].delay||900);}
+ kxPlaying=false;
+ const playBtn=$('#kx-script-play'),stopBtn=$('#kx-script-stop');
+ if(playBtn)playBtn.disabled=false;if(stopBtn)stopBtn.disabled=true;
+ if(!document.contains(kxPanelEl))return;
+ st.textContent=kxStopFlag
+  ?'已停止播放（停在第 '+(last+1)+'/'+steps.length+' 步）。'
+  :'播放完成（共 '+steps.length+' 步）。';};
+$('#kx-script-stop').onclick=()=>{kxStopFlag=true;
+ $('#kx-script-status').textContent='正在停止播放…';};
+$('#kx-script-export').onclick=()=>{const steps=kxLoadScript(),st=$('#kx-script-status');
+ if(!steps.length){st.textContent='脚本为空，先存一步再导出。';toast('脚本为空');return;}
+ hxDownload(p.id+'-demo-script.json',JSON.stringify({app:'minilab-kx-script',version:1,
+  project:p.id,projectName:p.name,exportedAt:new Date().toISOString(),steps},null,2),
+  'application/json;charset=utf-8');
+ st.textContent='脚本 JSON 已导出（'+steps.length+' 步），导入时须回到本作品详情页。';
+ toast('脚本 JSON 已导出');};
+$('#kx-script-import-btn').onclick=()=>$('#kx-script-import').click();
+$('#kx-script-import').onchange=e=>{const f=e.target.files&&e.target.files[0];
+ e.target.value='';if(!f)return;
+ const st=$('#kx-script-status');
+ if(f.size>1024*1024){st.textContent='导入失败：文件超过 1MB，已拒绝。';toast('文件过大');return;}
+ f.text().then(t=>{let data;
+  try{data=JSON.parse(t);}catch(err){
+   st.textContent='导入失败：文件不是合法 JSON，未改动现有脚本。';toast('不是合法 JSON');return;}
+  if(!data||data.app!=='minilab-kx-script'||!Array.isArray(data.steps)){
+   st.textContent='导入失败：这不是 MiniLab 演示脚本 JSON，未改动现有脚本。';toast('不是演示脚本');return;}
+  if(data.project!==p.id){
+   st.textContent='导入失败：这是「'+(data.projectName||data.project||'其他作品')
+    +'」的脚本，不能导入本作品，未改动现有脚本。';toast('脚本作品不匹配');return;}
+  const steps=data.steps.filter(kxValidStep).slice(0,30).map((s,i)=>({
+   name:String(s.name||('步骤 '+(i+1))).slice(0,40),
+   delay:Math.min(10000,Math.max(100,parseInt(s.delay,10)||900)),
+   state:s.state}));
+  if(!steps.length){st.textContent='导入失败：脚本里没有有效步骤，未改动现有脚本。';return;}
+  kxSaveScript(steps);kxRenderScript();
+  st.textContent='已导入脚本：'+steps.length+' 步'
+   +(data.steps.length>30?'（原文件超过 30 步，只保留前 30 步）':'')
+   +'，点「播放脚本」即可连播。';
+  toast('脚本已导入');})
+ .catch(()=>{st.textContent='导入失败：读取文件出错，未改动现有脚本。';toast('读取文件失败');});};
+kxRenderScript();
+$('#kx-script-status').textContent=kxLoadScript().length
+ ?'已存 '+kxLoadScript().length+' 步（上限 30），点「播放脚本」按序连播。'
+ :'尚未存步骤：调好状态后点「把当前状态存为一步」。';
 $$('#params input').forEach(inp=>{inp.oninput=()=>{params[inp.dataset.k]=+inp.value;
 document.querySelector('[data-o="'+inp.dataset.k+'"]').textContent=inp.value;
 if(inst&&inst.update)inst.update({...params});paintCodeSoon();renderAB();saveDraftSoon();};

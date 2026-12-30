@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>排队系统诊断台 · Queue Lab</title>
+<meta name="description" content="M/M/c 排队模型（Erlang C）真实计算：等待概率、平均排队等待、服务水平、满足目标的最小服务台数、人力与等待总成本最优配台，并用种子可复现的蒙特卡洛仿真交叉验证。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%232563eb'/%3E%3Ctext x='50' y='68' font-size='54' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3EQ%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#eef4fb; --card:rgba(255,255,255,.78); --ink:#16233b; --muted:#5a6b85; --line:rgba(120,150,190,.35);
+  --accent:#2563eb; --accent2:#0e9f6e; --warn:#b45309; --bad:#dc2626; --good:#15803d; --chip:#e8f0fc;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:linear-gradient(160deg,#dbeafe 0%,#eef4fb 42%,#dcfce7 100%);background-attachment:fixed;color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.55;-webkit-text-size-adjust:100%}
+.wrap{max-width:1120px;margin:0 auto;padding:16px 14px calc(28px + env(safe-area-inset-bottom))}
+header.hero{background:linear-gradient(135deg,rgba(255,255,255,.85),rgba(219,234,254,.7) 55%,rgba(220,252,231,.75));
+  border:1px solid var(--line);border-radius:22px;padding:20px 18px;margin-bottom:14px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:0 10px 30px rgba(37,99,235,.10)}
+header.hero h1{margin:0 0 6px;font-size:26px;letter-spacing:.02em}
+header.hero p{margin:0;color:#334155;font-size:14.5px;max-width:780px}
+.badge{display:inline-block;background:rgba(255,255,255,.8);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:12.5px;margin:8px 6px 0 0;color:#1e3a5f}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.grid>*{min-width:0}
+@media(min-width:900px){.grid{grid-template-columns:380px minmax(0,1fr)}.span2{grid-column:1/-1}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:0 8px 24px rgba(30,60,110,.07)}
+.card h2{margin:0 0 10px;font-size:17px}
+.card h3{margin:14px 0 6px;font-size:14.5px}
+label.f{display:block;font-size:13.5px;color:var(--muted);margin:10px 0 4px}
+input[type=number],input[type=text],select{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:16px;background:rgba(255,255,255,.92);color:var(--ink)}
+input[aria-invalid=true]{border-color:var(--bad);outline:2px solid rgba(220,38,38,.18)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{min-height:44px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--chip);color:var(--ink);font-size:14.5px;cursor:pointer;font-family:inherit}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+button:active{transform:translateY(1px)}
+button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btnrow button{flex:1 1 auto}
+.preset-note{font-size:12.5px;color:var(--warn);margin-top:8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px}
+.kpi{background:rgba(255,255,255,.85);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.kpi .k{font-size:12.5px;color:var(--muted)}
+.kpi .v{font-size:22px;font-weight:800;line-height:1.25;word-break:break-all}
+.kpi .u{font-size:12.5px;color:var(--muted)}
+#status-msg{border-radius:14px;padding:12px 14px;font-size:14.5px;margin-bottom:12px;border:1px solid var(--line);background:rgba(255,255,255,.85)}
+#status-msg.ok{border-color:rgba(21,128,61,.45);background:rgba(240,253,244,.9)}
+#status-msg.warn{border-color:rgba(180,83,9,.5);background:rgba(255,251,235,.92)}
+#status-msg.bad{border-color:rgba(220,38,38,.55);background:rgba(254,242,242,.94);font-weight:700}
+.tblwrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.85)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:13.5px}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid rgba(120,150,190,.22);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{background:rgba(232,240,252,.9);font-weight:700}
+tr.cur td{background:rgba(219,234,254,.85);font-weight:700}
+tr.opt td{background:rgba(220,252,231,.9)}
+tr.unstable td{color:var(--bad)}
+.tag{display:inline-block;border-radius:999px;padding:0 8px;font-size:12px;border:1px solid var(--line);background:#fff;margin-left:4px}
+canvas#chart{width:100%;height:300px;display:block;background:rgba(255,255,255,.85);border:1px solid var(--line);border-radius:14px}
+.small{font-size:13px;color:var(--muted)}
+.mono{font-variant-numeric:tabular-nums}
+ul.check{list-style:none;margin:0;padding:0}
+ul.check li{padding:8px 0;border-bottom:1px dashed rgba(120,150,190,.35);font-size:14px}
+ul.check li:last-child{border-bottom:0}
+.pass{color:var(--good);font-weight:800}
+.fail{color:var(--bad);font-weight:800}
+code{background:rgba(232,240,252,.9);border-radius:6px;padding:0 5px;font-size:13px}
+.formula{background:rgba(255,255,255,.85);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px;overflow-x:auto}
+input[type=file]{min-height:44px;width:100%;padding:8px 0;font-size:14px}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <h1>排队系统诊断台</h1>
+  <p>窗口、呼叫中心、门诊分诊到底要开几个服务台，才不排长队又不浪费人力？用 M/M/c 排队模型（Erlang C）算清等待概率、平均等待、服务水平与总成本最优配台，再用种子可复现的蒙特卡洛仿真交叉验证。改任意输入实时重算。</p>
+  <span class="badge">M/M/c · Erlang C</span><span class="badge">蒙特卡洛交叉验证</span><span class="badge">成本最优配台</span><span class="badge">CSV / JSON / PNG 导出</span>
+</header>
+
+<div class="grid">
+<section class="card" aria-label="输入参数">
+  <h2>输入参数</h2>
+  <div class="btnrow" role="group" aria-label="示例预设">
+    <button type="button" data-preset="call">呼叫中心</button>
+    <button type="button" data-preset="gov">政务窗口</button>
+    <button type="button" data-preset="clinic">门诊分诊</button>
+  </div>
+  <p class="preset-note">上面三个是<strong>示例数据</strong>，只用于演示；请换成你自己的到达率与服务时长再做决策。</p>
+
+  <label class="f" for="in-lambda">到达率 λ（人/小时）</label>
+  <input id="in-lambda" type="number" min="0" step="any" value="12" inputmode="decimal">
+  <label class="f" for="in-service">平均服务时长（分钟/人）</label>
+  <input id="in-service" type="number" min="0" step="any" value="15" inputmode="decimal">
+  <label class="f" for="in-servers">服务台数 c（台）</label>
+  <input id="in-servers" type="number" min="1" step="1" value="4" inputmode="numeric">
+  <div class="row2">
+    <div>
+      <label class="f" for="in-target-t">目标等待上限 t（秒）</label>
+      <input id="in-target-t" type="number" min="0" step="any" value="300" inputmode="decimal">
+    </div>
+    <div>
+      <label class="f" for="in-target-sl">目标服务水平 P(等待≤t)（%）</label>
+      <input id="in-target-sl" type="number" min="0" max="100" step="any" value="85" inputmode="decimal">
+    </div>
+  </div>
+  <label class="f" for="in-target-pw">目标等待概率上限 Pw（%，可选对照）</label>
+  <input id="in-target-pw" type="number" min="0" max="100" step="any" value="50" inputmode="decimal">
+  <div class="row2">
+    <div>
+      <label class="f" for="in-staff-cost">每台每小时人力成本（元）</label>
+      <input id="in-staff-cost" type="number" min="0" step="any" value="60" inputmode="decimal">
+    </div>
+    <div>
+      <label class="f" for="in-wait-cost">每人每小时等待成本（元）</label>
+      <input id="in-wait-cost" type="number" min="0" step="any" value="50" inputmode="decimal">
+    </div>
+  </div>
+
+  <h3>导出与分享</h3>
+  <div class="btnrow">
+    <button type="button" id="btn-csv">导出配台表 CSV</button>
+    <button type="button" id="btn-json">导出 JSON</button>
+    <button type="button" id="btn-png">导出曲线 PNG</button>
+    <button type="button" id="btn-share" class="primary">复制分享链接</button>
+  </div>
+  <p class="small" id="share-note" aria-live="polite"></p>
+  <label class="f" for="in-import">导入 JSON 恢复参数</label>
+  <input id="in-import" type="file" accept="application/json,.json">
+</section>
+
+<section class="card" aria-label="诊断结果">
+  <h2>诊断结果</h2>
+  <div id="status-msg" role="status" aria-live="polite">计算中…</div>
+  <div class="kpis mono">
+    <div class="kpi"><div class="k">话务量 a = λ/μ</div><div class="v" id="out-a">—</div><div class="u">Erlang</div></div>
+    <div class="kpi"><div class="k">利用率 ρ = a/c</div><div class="v" id="out-rho">—</div><div class="u">每台平均忙碌比例</div></div>
+    <div class="kpi"><div class="k">等待概率 Pw</div><div class="v" id="out-pw">—</div><div class="u">到达后需排队的概率</div></div>
+    <div class="kpi"><div class="k">平均排队等待 Wq</div><div class="v" id="out-wq">—</div><div class="u">分钟（全体到达者平均）</div></div>
+    <div class="kpi"><div class="k">平均队长 Lq</div><div class="v" id="out-lq">—</div><div class="u">人（排队中）</div></div>
+    <div class="kpi"><div class="k">系统时间 W</div><div class="v" id="out-w">—</div><div class="u">分钟（等待+服务）</div></div>
+    <div class="kpi"><div class="k">系统人数 L</div><div class="v" id="out-l">—</div><div class="u">人（排队+服务中）</div></div>
+    <div class="kpi"><div class="k" id="out-sl-label">服务水平 P(等待≤t)</div><div class="v" id="out-sl">—</div><div class="u" id="out-sl-sub">—</div></div>
+    <div class="kpi"><div class="k">满足服务水平最小 c</div><div class="v" id="out-minc-sl">—</div><div class="u">台</div></div>
+    <div class="kpi"><div class="k">满足 Pw 上限最小 c</div><div class="v" id="out-minc-pw">—</div><div class="u">台</div></div>
+    <div class="kpi"><div class="k">总成本最优 c</div><div class="v" id="out-optc">—</div><div class="u" id="out-optc-sub">—</div></div>
+    <div class="kpi"><div class="k">当前总成本</div><div class="v" id="out-cost">—</div><div class="u">元/小时（人力+等待）</div></div>
+  </div>
+  <p class="small" id="diag-text"></p>
+</section>
+
+<section class="card span2" aria-label="配台表">
+  <h2>配台表：人力 + 等待总成本随 c 变化</h2>
+  <p class="small">等待成本按平均队长 Lq × 每人每小时等待成本计；人力成本按 c × 每台每小时人力成本计。ρ≥1 的行系统不稳定，不给假数字。</p>
+  <div class="tblwrap"><table id="staff-table">
+    <thead><tr><th>c（台）</th><th>ρ</th><th>Pw</th><th>Wq（分钟）</th><th>Lq（人）</th><th>服务水平</th><th>人力成本/时</th><th>等待成本/时</th><th>总成本/时</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+</section>
+
+<section class="card span2" aria-label="敏感性曲线">
+  <h2>敏感性曲线</h2>
+  <div class="btnrow" role="group" aria-label="曲线横轴">
+    <button type="button" id="chart-by-c" aria-pressed="true">Wq / Pw 随服务台数 c</button>
+    <button type="button" id="chart-by-lambda" aria-pressed="false">Wq / Pw 随到达率 λ</button>
+  </div>
+  <canvas id="chart" width="900" height="300" aria-label="敏感性曲线图"></canvas>
+  <p class="small">蓝线：平均排队等待 Wq（分钟，左轴）；绿线：等待概率 Pw（0–1，右轴）。ρ≥1 区间不绘制解析值。</p>
+</section>
+
+<section class="card" aria-label="蒙特卡洛仿真">
+  <h2>蒙特卡洛仿真交叉验证</h2>
+  <p class="small">离散事件<strong>模拟</strong>（非实测）：泊松到达 + 指数服务，种子固定可复现；前 10% 到达作预热丢弃。仿真值与解析值接近，说明公式实现无误；偏差来自抽样随机性，样本越大越小。</p>
+  <div class="row2">
+    <div>
+      <label class="f" for="in-seed">随机种子</label>
+      <input id="in-seed" type="number" step="1" value="20261231" inputmode="numeric">
+    </div>
+    <div>
+      <label class="f" for="in-simn">模拟到达人数</label>
+      <input id="in-simn" type="number" step="1000" min="1000" max="500000" value="60000" inputmode="numeric">
+    </div>
+  </div>
+  <div class="btnrow"><button type="button" id="btn-sim" class="primary">运行仿真</button></div>
+  <p class="mono" id="sim-result" aria-live="polite">尚未运行。</p>
+</section>
+
+<section class="card" aria-label="已知答案自检">
+  <h2>已知答案自检（真实计算，非写死）</h2>
+  <ul class="check mono" id="selfcheck"></ul>
+</section>
+
+<section class="card span2" aria-label="公式与适用边界">
+  <h2>公式与适用边界</h2>
+  <div class="formula mono">
+    a = λ/μ，ρ = a/c，μ = 60 / 平均服务分钟数<br>
+    Erlang B 递推：B₀=1，Bₖ = a·Bₖ₋₁ / (k + a·Bₖ₋₁)（数值稳定，a 很大也不溢出）<br>
+    Pw = B_c / (1 − ρ(1 − B_c))　·　Wq = Pw / (cμ − λ)　·　Lq = λ·Wq（Little 定律）<br>
+    W = Wq + 1/μ，L = λ·W　·　P(等待 &gt; t) = Pw · e<sup>−(cμ−λ)t</sup>，服务水平 = 1 − P(等待 &gt; t)
+  </div>
+  <h3>模型假设（不满足时结果仅供参考）</h3>
+  <p class="small">① 到达近似泊松过程（随机、互不影响、时段内到达率稳定）；② 服务时长近似指数分布（波动大）；③ 队列无限长、无人中途放弃、无优先插队；④ 各服务台同速、先到先服务；⑤ 系统已运行到稳态。真实场景的误差主要来自：高峰/低谷到达率随时间变化（应分时段分别算）、服务时长分布与指数分布的差异（波动越小实际等待越短）、放弃与回拨、排班交接与休息。ρ 接近 1 时 Wq 对 λ 极敏感，建议留余量并用高峰时段参数复核。</p>
+  <p class="small">来源：Erlang C 公式为排队论经典结果（A. K. Erlang, 1917；见 Gross &amp; Harris《Fundamentals of Queueing Theory》M/M/c 章节）。本页为自研实现，示例数据为虚构演示值。</p>
+</section>
+</div>
+</div>
+
+<script>
+'use strict';
+/* ---------- M/M/c core (numerically stable via Erlang B recursion) ---------- */
+function erlangB(a,c){var b=1;for(var k=1;k<=c;k++){b=a*b/(k+a*b);}return b;}
+function mmc(lambda,mu,c){
+  var a=lambda/mu,rho=a/c;
+  if(rho>=1)return{stable:false,a:a,rho:rho,minStableC:Math.floor(a)+1};
+  var B=erlangB(a,c);
+  var Pw=B/(1-rho*(1-B));
+  var Wq=Pw/(c*mu-lambda);           // hours
+  var Lq=lambda*Wq;
+  var W=Wq+1/mu, L=lambda*W;
+  return{stable:true,a:a,rho:rho,Pw:Pw,Wq:Wq,Lq:Lq,W:W,L:L};
+}
+function serviceLevel(r,lambda,mu,c,tSec){
+  if(!r.stable)return null;
+  var t=tSec/3600;
+  return 1-r.Pw*Math.exp(-(c*mu-lambda)*t);
+}
+function validate(p){
+  if(!(p.lambda>0))return'输入错误：到达率 λ 必须大于 0（人/小时）。';
+  if(!(p.serviceMin>0))return'输入错误：平均服务时长必须大于 0 分钟。';
+  if(!(Number.isInteger(p.c)&&p.c>=1))return'输入错误：服务台数 c 必须是 ≥1 的整数。';
+  if(!(p.targetTSec>=0))return'输入错误：目标等待上限 t 不能为负。';
+  if(!(p.targetSL>=0&&p.targetSL<=100))return'输入错误：目标服务水平应在 0–100% 之间。';
+  if(!(p.targetPw>=0&&p.targetPw<=100))return'输入错误：目标等待概率上限应在 0–100% 之间。';
+  if(!(p.staffCost>=0))return'输入错误：人力成本不能为负。';
+  if(!(p.waitCost>=0))return'输入错误：等待成本不能为负。';
+  return null;
+}
+function minCFor(lambda,mu,predicate){
+  var a=lambda/mu;
+  for(var c=Math.floor(a)+1;c<=Math.floor(a)+2000;c++){
+    var r=mmc(lambda,mu,c);
+    if(r.stable&&predicate(r,c))return c;
+  }
+  return null;
+}
+function staffingTable(p){
+  var mu=60/p.serviceMin,a=p.lambda/mu;
+  var start=Math.max(1,Math.floor(a)-1);
+  var end=Math.max(p.c,Math.floor(a)+1)+8;
+  var rows=[],opt=null;
+  for(var c=start;c<=end;c++){
+    var r=mmc(p.lambda,mu,c);
+    var row={c:c,rho:r.rho,stable:r.stable};
+    if(r.stable){
+      row.Pw=r.Pw;row.WqMin=r.Wq*60;row.Lq=r.Lq;
+      row.sl=serviceLevel(r,p.lambda,mu,c,p.targetTSec);
+      row.staff=p.staffCost*c;row.wait=p.waitCost*r.Lq;row.total=row.staff+row.wait;
+      if(!opt||row.total<opt.total)opt=row;
+    }
+    rows.push(row);
+  }
+  return{rows:rows,opt:opt};
+}
+/* ---------- seeded RNG + discrete-event simulation ---------- */
+function mulberry32(seed){var s=seed>>>0;return function(){s=(s+0x6D2B79F5)>>>0;var t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
+function simulate(lambda,mu,c,seed,n){
+  var rnd=mulberry32(seed);
+  var free=new Array(c).fill(0);       // time each server becomes free (hours)
+  var t=0,warm=Math.floor(n*0.1),sumWq=0,waited=0,count=0;
+  for(var i=0;i<n;i++){
+    t+=-Math.log(1-rnd())/lambda;     // inter-arrival
+    var svc=-Math.log(1-rnd())/mu;    // service time
+    var mi=0;for(var j=1;j<c;j++)if(free[j]<free[mi])mi=j;
+    var start=Math.max(t,free[mi]);
+    var wq=start-t;
+    free[mi]=start+svc;
+    if(i>=warm){sumWq+=wq;if(wq>1e-12)waited++;count++;}
+  }
+  return{WqMin:sumWq/count*60,Pw:waited/count,count:count};
+}
+
+/* ---------- UI ---------- */
+var $=function(id){return document.getElementById(id);};
+var FIELDS={lambda:'in-lambda',serviceMin:'in-service',c:'in-servers',targetTSec:'in-target-t',
+  targetSL:'in-target-sl',targetPw:'in-target-pw',staffCost:'in-staff-cost',waitCost:'in-wait-cost'};
+var PRESETS={
+  call:{lambda:90,serviceMin:6,c:12,targetTSec:20,targetSL:80,targetPw:50,staffCost:45,waitCost:30},
+  gov:{lambda:24,serviceMin:12,c:7,targetTSec:300,targetSL:85,targetPw:50,staffCost:60,waitCost:40},
+  clinic:{lambda:36,serviceMin:5,c:5,targetTSec:180,targetSL:90,targetPw:40,staffCost:80,waitCost:60}
+};
+var chartMode='c',lastResult=null,lastParams=null,lastTable=null;
+
+function readParams(){
+  var p={};
+  for(var k in FIELDS)p[k]=parseFloat($(FIELDS[k]).value);
+  p.c=parseFloat($(FIELDS.c).value);
+  return p;
+}
+function writeParams(p){
+  for(var k in FIELDS)if(p[k]!=null&&isFinite(p[k]))$(FIELDS[k]).value=p[k];
+}
+function fmt(x,d){return x==null||!isFinite(x)?'—':x.toFixed(d==null?2:d);}
+function pct(x){return x==null||!isFinite(x)?'—':(x*100).toFixed(1)+'%';}
+
+function render(){
+  var p=readParams();lastParams=p;
+  var err=validate(p);
+  var msg=$('status-msg');
+  for(var k in FIELDS)$(FIELDS[k]).removeAttribute('aria-invalid');
+  if(err){
+    msg.className='bad';msg.textContent=err;
+    ['out-a','out-rho','out-pw','out-wq','out-lq','out-w','out-l','out-sl','out-minc-sl','out-minc-pw','out-optc','out-cost']
+      .forEach(function(id){$(id).textContent='—';});
+    $('diag-text').textContent='';
+    document.querySelector('#staff-table tbody').innerHTML='';
+    lastResult=null;lastTable=null;drawChart(p,null);
+    return;
+  }
+  var mu=60/p.serviceMin;
+  var r=mmc(p.lambda,mu,p.c);
+  lastResult=r;
+  $('out-a').textContent=fmt(r.a,2);
+  $('out-rho').textContent=fmt(r.rho,3);
+  var table=staffingTable(p);lastTable=table;
+  var minSl=minCFor(p.lambda,mu,function(rr,cc){return serviceLevel(rr,p.lambda,mu,cc,p.targetTSec)*100>=p.targetSL;});
+  var minPw=minCFor(p.lambda,mu,function(rr){return rr.Pw*100<=p.targetPw;});
+  $('out-minc-sl').textContent=minSl==null?'—':minSl;
+  $('out-minc-pw').textContent=minPw==null?'—':minPw;
+  $('out-sl-label').textContent='服务水平 P(等待≤'+p.targetTSec+'秒)';
+  if(!r.stable){
+    msg.className='bad';
+    msg.textContent='系统不稳定，队列无限增长：ρ = '+fmt(r.rho,3)+' ≥ 1（话务量 a = '+fmt(r.a,2)+' Erlang，c = '+p.c+' 台）。至少需要 '+r.minStableC+' 台才可能稳定；满足目标服务水平需 '+(minSl==null?'—':minSl)+' 台。不输出无意义的等待数字。';
+    ['out-pw','out-wq','out-lq','out-w','out-l','out-sl','out-cost'].forEach(function(id){$(id).textContent='—';});
+    $('out-sl-sub').textContent='系统不稳定';
+    $('diag-text').textContent='诊断：到达总量已超过服务能力，加台或缩短服务时长是唯一出路；此时谈平均等待没有意义。';
+  }else{
+    var sl=serviceLevel(r,p.lambda,mu,p.c,p.targetTSec);
+    $('out-pw').textContent=pct(r.Pw);
+    $('out-wq').textContent=fmt(r.Wq*60,2);
+    $('out-lq').textContent=fmt(r.Lq,2);
+    $('out-w').textContent=fmt(r.W*60,2);
+    $('out-l').textContent=fmt(r.L,2);
+    $('out-sl').textContent=pct(sl);
+    $('out-sl-sub').textContent='目标 '+p.targetSL+'% · P(等待>'+p.targetTSec+'秒) = '+pct(1-sl);
+    var curCost=p.staffCost*p.c+p.waitCost*r.Lq;
+    $('out-cost').textContent=fmt(curCost,1);
+    var level=r.rho>=0.9?'warn':(r.rho>=0.75?'ok':'ok');
+    msg.className=level;
+    msg.textContent='ρ = '+fmt(r.rho,3)+'，等待概率 Pw = '+pct(r.Pw)+'，平均排队等待 Wq = '+fmt(r.Wq*60,2)+' 分钟，服务水平 '+pct(sl)+'（目标 '+p.targetSL+'%）。'+
+      (sl*100>=p.targetSL?'当前配台已达标。':'当前配台未达标，需至少 '+minSl+' 台。');
+    $('diag-text').textContent='诊断：'+(r.rho>=0.9?'利用率极高，等待对到达率波动极敏感，高峰时段极易爆队，建议加台或分流。':
+      r.rho>=0.75?'利用率偏高但可控，注意高峰时段单独复核。':
+      r.rho>=0.5?'利用率适中，等待与人力较平衡。':'利用率偏低，可能人力富余，可对照配台表考虑减台。')+
+      ' 总成本最优为 '+(table.opt?table.opt.c:'—')+' 台（'+(table.opt?fmt(table.opt.total,1):'—')+' 元/小时）。';
+  }
+  if(table.opt){$('out-optc').textContent=table.opt.c;$('out-optc-sub').textContent='台 · '+fmt(table.opt.total,1)+' 元/小时';}
+  else{$('out-optc').textContent='—';$('out-optc-sub').textContent='—';}
+  /* staffing table */
+  var html='';
+  table.rows.forEach(function(row){
+    var cls=(row.c===p.c?'cur ':'')+(table.opt&&row.c===table.opt.c?'opt ':'')+(!row.stable?'unstable':'');
+    var tags=(row.c===p.c?'<span class="tag">当前</span>':'')+(table.opt&&row.c===table.opt.c?'<span class="tag">成本最优</span>':'');
+    if(row.stable){
+      html+='<tr class="'+cls+'"><td>'+row.c+tags+'</td><td>'+fmt(row.rho,3)+'</td><td>'+pct(row.Pw)+'</td><td>'+fmt(row.WqMin,2)+
+        '</td><td>'+fmt(row.Lq,2)+'</td><td>'+pct(row.sl)+'</td><td>'+fmt(row.staff,1)+'</td><td>'+fmt(row.wait,1)+'</td><td>'+fmt(row.total,1)+'</td></tr>';
+    }else{
+      html+='<tr class="'+cls+'"><td>'+row.c+tags+'</td><td>'+fmt(row.rho,3)+'</td><td colspan="7">系统不稳定，队列无限增长</td></tr>';
+    }
+  });
+  document.querySelector('#staff-table tbody').innerHTML=html;
+  drawChart(p,r);
+}
+
+/* ---------- sensitivity chart ---------- */
+function drawChart(p,r){
+  var cv=$('chart'),dpr=window.devicePixelRatio||1;
+  var W=cv.clientWidth||900,H=300;
+  cv.width=W*dpr;cv.height=H*dpr;
+  var ctx=cv.getContext('2d');ctx.scale(dpr,dpr);
+  ctx.clearRect(0,0,W,H);
+  ctx.font='12px sans-serif';ctx.fillStyle='#5a6b85';
+  if(!p||validate(p)){ctx.fillText('参数无效，无法绘制曲线',16,28);return;}
+  var mu=60/p.serviceMin,a=p.lambda/mu,pts=[];
+  if(chartMode==='c'){
+    var c0=Math.max(1,Math.floor(a)+1),c1=c0+10;
+    for(var c=c0;c<=c1;c++){var rr=mmc(p.lambda,mu,c);if(rr.stable)pts.push({x:c,wq:rr.Wq*60,pw:rr.Pw});}
+  }else{
+    var lMax=p.c*mu*0.98;
+    for(var i=0;i<=40;i++){var lam=Math.max(0.1,lMax*i/40);var r2=mmc(lam,mu,p.c);if(r2.stable)pts.push({x:lam,wq:r2.Wq*60,pw:r2.Pw});}
+  }
+  if(pts.length<2){ctx.fillText('稳定区间不足，无法绘制曲线',16,28);return;}
+  var padL=52,padR=52,padT=18,padB=38,pw2=W-padL-padR,ph=H-padT-padB;
+  var xMin=pts[0].x,xMax=pts[pts.length-1].x;
+  var wqMax=Math.max.apply(null,pts.map(function(q){return q.wq;}))*1.1||1;
+  function X(x){return padL+(x-xMin)/(xMax-xMin||1)*pw2;}
+  function Yw(y){return padT+ph-(y/wqMax)*ph;}
+  function Yp(y){return padT+ph-y*ph;}
+  ctx.strokeStyle='rgba(120,150,190,.35)';ctx.lineWidth=1;
+  for(var g=0;g<=4;g++){
+    var y=padT+ph*g/4;
+    ctx.beginPath();ctx.moveTo(padL,y);ctx.lineTo(padL+pw2,y);ctx.stroke();
+    ctx.fillStyle='#2563eb';ctx.textAlign='right';ctx.fillText((wqMax*(1-g/4)).toFixed(1),padL-6,y+4);
+    ctx.fillStyle='#0e9f6e';ctx.textAlign='left';ctx.fillText((1-g/4).toFixed(2),padL+pw2+6,y+4);
+  }
+  ctx.fillStyle='#5a6b85';ctx.textAlign='center';
+  var ticks=chartMode==='c'?pts.map(function(q){return q.x;}):[0,.25,.5,.75,1].map(function(f){return xMin+(xMax-xMin)*f;});
+  ticks.forEach(function(x){ctx.fillText(chartMode==='c'?String(x):x.toFixed(0),X(x),H-20);});
+  ctx.fillText(chartMode==='c'?'服务台数 c（台）':'到达率 λ（人/小时）',padL+pw2/2,H-4);
+  ctx.textAlign='left';ctx.fillStyle='#2563eb';ctx.fillText('Wq 分钟（左轴）',padL,12);
+  ctx.fillStyle='#0e9f6e';ctx.fillText('Pw（右轴）',padL+110,12);
+  function line(key,Y,color){
+    ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.beginPath();
+    pts.forEach(function(q,i){var x=X(q.x),y=Y(q[key]);i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+    ctx.stroke();
+    ctx.fillStyle=color;
+    pts.forEach(function(q){ctx.beginPath();ctx.arc(X(q.x),Y(q[key]),3,0,7);ctx.fill();});
+  }
+  line('wq',Yw,'#2563eb');line('pw',Yp,'#0e9f6e');
+  if(r&&r.stable){
+    var cx=chartMode==='c'?p.c:p.lambda;
+    if(cx>=xMin&&cx<=xMax){
+      ctx.strokeStyle='rgba(220,38,38,.6)';ctx.setLineDash([4,4]);
+      ctx.beginPath();ctx.moveTo(X(cx),padT);ctx.lineTo(X(cx),padT+ph);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle='#dc2626';ctx.textAlign='center';ctx.fillText('当前',X(cx),padT+12);
+    }
+  }
+}
+
+/* ---------- exports / share / import ---------- */
+function download(name,blob){
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+}
+$('btn-csv').addEventListener('click',function(){
+  if(!lastTable)return;
+  var lines=['c,rho,Pw,Wq_min,Lq,service_level,staff_cost_per_h,wait_cost_per_h,total_cost_per_h,note'];
+  lastTable.rows.forEach(function(row){
+    if(row.stable)lines.push([row.c,row.rho.toFixed(4),row.Pw.toFixed(4),row.WqMin.toFixed(3),row.Lq.toFixed(3),
+      row.sl.toFixed(4),row.staff.toFixed(2),row.wait.toFixed(2),row.total.toFixed(2),
+      (lastTable.opt&&row.c===lastTable.opt.c?'cost-optimal':'')].join(','));
+    else lines.push([row.c,row.rho.toFixed(4),'','','','','','','','unstable'].join(','));
+  });
+  download('queue-lab-staffing.csv',new Blob(['\ufeff'+lines.join('\n')],{type:'text/csv;charset=utf-8'}));
+});
+function exportJSON(){
+  var p=lastParams,r=lastResult;
+  var out={app:'queue-lab',version:1,params:p,result:null};
+  if(r)out.result=r.stable?{stable:true,a:r.a,rho:r.rho,Pw:r.Pw,WqMin:r.Wq*60,Lq:r.Lq,WMin:r.W*60,L:r.L,
+    serviceLevel:serviceLevel(r,p.lambda,60/p.serviceMin,p.c,p.targetTSec)}
+    :{stable:false,a:r.a,rho:r.rho,minStableC:r.minStableC};
+  if(lastTable&&lastTable.opt)out.optimalC=lastTable.opt.c;
+  return out;
+}
+$('btn-json').addEventListener('click',function(){
+  download('queue-lab.json',new Blob([JSON.stringify(exportJSON(),null,2)],{type:'application/json'}));
+});
+$('btn-png').addEventListener('click',function(){
+  $('chart').toBlob(function(b){if(b)download('queue-lab-chart.png',b);},'image/png');
+});
+function shareURL(){
+  var code=btoa(unescape(encodeURIComponent(JSON.stringify(lastParams))))
+    .replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  return location.origin+location.pathname+'#p='+code;
+}
+$('btn-share').addEventListener('click',function(){
+  var url=shareURL();
+  history.replaceState(null,'','#p='+url.split('#p=')[1]);
+  function done(){$('share-note').textContent='分享链接已复制：'+url;}
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(url).then(done,function(){$('share-note').textContent='分享链接：'+url;});
+  else $('share-note').textContent='分享链接：'+url;
+});
+$('in-import').addEventListener('change',function(e){
+  var f=e.target.files&&e.target.files[0];if(!f)return;
+  f.text().then(function(txt){
+    try{
+      var obj=JSON.parse(txt);
+      var p=obj.params||obj;
+      if(validate(Object.assign(readParams(),p)))throw new Error('参数不合法');
+      writeParams(p);render();
+      $('share-note').textContent='已导入 JSON 并恢复参数。';
+    }catch(err){$('share-note').textContent='导入失败：'+err.message;}
+  });
+});
+
+/* ---------- simulation ---------- */
+$('btn-sim').addEventListener('click',function(){
+  var p=readParams(),err=validate(p),el=$('sim-result');
+  if(err){el.textContent=err;return;}
+  var mu=60/p.serviceMin,r=mmc(p.lambda,mu,p.c);
+  if(!r.stable){el.textContent='系统不稳定（ρ≥1），仿真队列会无限增长，无稳态均值可比；请先加台。';return;}
+  var seed=parseInt($('in-seed').value,10)||0;
+  var n=Math.max(1000,Math.min(500000,parseInt($('in-simn').value,10)||60000));
+  var s=simulate(p.lambda,mu,p.c,seed,n);
+  var devWq=(s.WqMin-r.Wq*60)/(r.Wq*60)*100;
+  el.textContent='模拟结果（种子 '+seed+'，有效样本 '+s.count+' 人）：仿真 Wq = '+s.WqMin.toFixed(2)+' 分钟，解析 Wq = '+(r.Wq*60).toFixed(2)+
+    ' 分钟，偏差 '+devWq.toFixed(1)+'%；仿真 Pw = '+(s.Pw*100).toFixed(1)+'%，解析 Pw = '+(r.Pw*100).toFixed(1)+'%。';
+  el.dataset.simWq=s.WqMin;el.dataset.analyticWq=r.Wq*60;el.dataset.devPct=devWq;
+});
+
+/* ---------- self-check: known answers, computed live ---------- */
+function runSelfCheck(){
+  var items=[];
+  var r1=mmc(8,2,5);
+  items.push({name:'正常样例 λ=8/时、服务 30 分钟（μ=2）、c=5',
+    detail:'a='+fmt(r1.a,2)+'（理论 4），ρ='+fmt(r1.rho,3)+'（理论 0.800），Pw='+fmt(r1.Pw,4)+'（理论 0.5541），Wq='+fmt(r1.Wq*60,2)+' 分钟（理论 16.62）',
+    ok:r1.stable&&Math.abs(r1.a-4)<1e-9&&Math.abs(r1.rho-0.8)<1e-9&&Math.abs(r1.Pw-0.5541)<5e-4&&Math.abs(r1.Wq*60-16.62)<0.05});
+  var r2=mmc(3,4,1);
+  items.push({name:'边界样例 M/M/1：λ=3/时、服务 15 分钟（μ=4）、c=1',
+    detail:'ρ='+fmt(r2.rho,3)+'（理论 0.750），Pw='+fmt(r2.Pw,4)+'（理论 0.7500，单台时 Pw=ρ），Wq='+fmt(r2.Wq*60,2)+' 分钟（理论 45.00）',
+    ok:r2.stable&&Math.abs(r2.Pw-0.75)<1e-9&&Math.abs(r2.Wq*60-45)<1e-6});
+  var r3=mmc(20,2,5);
+  items.push({name:'不稳定样例 λ=20/时、服务 30 分钟（μ=2）、c=5',
+    detail:'a='+fmt(r3.a,2)+'，ρ='+fmt(r3.rho,3)+' ≥ 1 → 应报「系统不稳定」，至少需 '+r3.minStableC+' 台（理论 11）',
+    ok:!r3.stable&&r3.minStableC===11});
+  var e4=validate({lambda:0,serviceMin:15,c:4,targetTSec:300,targetSL:85,targetPw:50,staffCost:60,waitCost:50});
+  items.push({name:'错误样例 λ=0',
+    detail:'应报输入错误，实际：'+(e4||'未报错'),
+    ok:!!e4});
+  var r5=mmc(400,10,50); /* large a: recursion must not overflow */
+  items.push({name:'大话务量数值稳定 λ=400/时、μ=10、c=50（a=40）',
+    detail:'Pw='+fmt(r5.Pw,4)+'，Wq='+fmt(r5.Wq*60,3)+' 分钟，均应为有限值',
+    ok:r5.stable&&isFinite(r5.Pw)&&isFinite(r5.Wq)&&r5.Pw>0&&r5.Pw<1});
+  $('selfcheck').innerHTML=items.map(function(it){
+    return '<li><span class="'+(it.ok?'pass':'fail')+'">'+(it.ok?'✓ 通过':'✗ 失败')+'</span> '+it.name+'<br><span class="small">'+it.detail+'</span></li>';
+  }).join('');
+  return items;
+}
+
+/* ---------- wiring ---------- */
+Object.keys(FIELDS).forEach(function(k){$(FIELDS[k]).addEventListener('input',render);});
+document.querySelectorAll('[data-preset]').forEach(function(btn){
+  btn.addEventListener('click',function(){writeParams(PRESETS[btn.dataset.preset]);render();});
+});
+$('chart-by-c').addEventListener('click',function(){chartMode='c';this.setAttribute('aria-pressed','true');$('chart-by-lambda').setAttribute('aria-pressed','false');render();});
+$('chart-by-lambda').addEventListener('click',function(){chartMode='lambda';this.setAttribute('aria-pressed','true');$('chart-by-c').setAttribute('aria-pressed','false');render();});
+window.addEventListener('resize',function(){drawChart(lastParams,lastResult);});
+
+/* restore from share hash */
+(function(){
+  var m=location.hash.match(/#p=([A-Za-z0-9_-]+)/);
+  if(m){
+    try{
+      var b64=m[1].replace(/-/g,'+').replace(/_/g,'/');
+      while(b64.length%4)b64+='=';
+      var p=JSON.parse(decodeURIComponent(escape(atob(b64))));
+      if(!validate(Object.assign(readParams(),p)))writeParams(p);
+    }catch(e){/* bad hash: keep defaults */}
+  }
+})();
+render();
+runSelfCheck();
+window.__queueLab={mmc:mmc,simulate:simulate,validate:validate,staffingTable:staffingTable,
+  get params(){return lastParams;},get result(){return lastResult;},get table(){return lastTable;}};
+</script>
+</body>
+</html>
