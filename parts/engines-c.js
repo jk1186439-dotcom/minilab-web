@@ -1325,4 +1325,29 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
  return{update:function(np){if(np&&np.tol!=null){tol=Math.max(0.2,Math.min(3,+np.tol||1));render();}},destroy:function(){}};
 }
 
+
+,'exposure-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ var iso=Math.max(100,Math.min(6400,+p.iso||100));
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px">'
+ +'<div data-role="big" style="font-size:40px;font-weight:900;color:#9a3412;line-height:1.1"></div>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><button type="button" data-role="swap" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;border:0;background:linear-gradient(90deg,#ea580c,#c2410c);color:#fff;font-weight:900;font-family:inherit;cursor:pointer">换夜景 f/2.8 · 1/60</button>'
+ +'<a data-role="direct" href="works/exposure-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#fff7ed;color:#9a3412;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(194,65,12,.35)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">阳光十六：f/16、1/125、ISO100 的 EV100≈14.97。拖右侧 ISO 看所需 EV 变化；完整版可算等效曝光表、景深/超焦距、星轨安全快门与 ND 长曝光，导出 PNG/CSV/JSON。</p></div>';
+ function q(r){return el.querySelector('[data-role="'+r+'"]');}
+ var night=false;
+ function render(){
+  var N=night?2.8:16,t=night?1/60:1/125;
+  var ev=Math.log(N*N/t)/Math.LN2;
+  var need=ev+Math.log(iso/100)/Math.LN2;
+  q('big').textContent='EV100 ≈ '+ev.toFixed(2);
+  q('status').textContent=(night?'夜景 f/2.8 · 1/60':'阳光十六 f/16 · 1/125')+' · ISO '+iso+' 时等效所需 EV '+need.toFixed(2)+'（ISO 每翻倍 +1 档）';
+  q('direct').href='works/exposure-lab/';
+ }
+ q('swap').addEventListener('click',function(){night=!night;q('swap').textContent=night?'回到阳光十六 f/16':'换夜景 f/2.8 · 1/60';render();});
+ render();
+ return{update:function(np){if(np&&np.iso!=null){iso=Math.max(100,Math.min(6400,+np.iso||100));render();}},destroy:function(){}};
+}
+
 };

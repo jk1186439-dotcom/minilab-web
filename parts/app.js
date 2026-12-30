@@ -201,6 +201,40 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<div class="btn-row"><button class="btn gx-btn" id="hx-manual-dl">下载 Markdown 说明书</button><button class="btn gx-btn" id="hx-manual-copy">复制说明书</button></div>'
 +'<div id="hx-manual-msg" class="gx-note"></div>'
 +'</div>'
++'<div class="panel" id="ix-panel"><h3>演示与复盘</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">锁定基线看差异、进演示模式计时讲解、给本作写批注、生成嵌入代码，最后给自己打分复盘。数据都保存在本机浏览器。</p>'
++'<h3 style="margin-top:6px">基线差异对比</h3>'
++'<p class="gx-note" style="margin-top:0">与「A/B 对比」不同：A/B 是把当前与 A 互换着看；这里是把当前状态锁定为固定基线，之后每处改动都实时列成差异表（差值与变化百分比），可导出 CSV 留档。</p>'
++'<div class="btn-row"><button class="btn primary gx-btn" id="ix-base-lock">锁定当前为基线</button><button class="btn gx-btn" id="ix-base-csv" disabled>导出差异 CSV</button><button class="btn gx-btn" id="ix-base-clear" disabled>清除基线</button></div>'
++'<div id="ix-base-out" class="gx-out">尚未锁定基线。调到一个满意的状态，点「锁定当前为基线」，再改参数或预览区控件，这里会实时列出差异。</div>'
++'<h3 style="margin-top:22px">演示模式</h3>'
++'<p class="gx-note" style="margin-top:0">把预览区放大到全屏（不支持全屏时在页面内放大），带演示计时，方便讲解或录屏；按 Esc 或点退出恢复。</p>'
++'<div class="btn-row"><button class="btn primary gx-btn" id="ix-demo-enter">进入演示模式</button></div>'
++'<div id="ix-demo-msg" class="gx-note"></div>'
++'<h3 style="margin-top:22px">批注笔记</h3>'
++'<input id="ix-note-title" placeholder="笔记标题（可选），如：调参心得" aria-label="笔记标题" class="gx-input">'
++'<textarea id="ix-note-body" placeholder="写下对本作品的批注：发现、待改点、灵感…" aria-label="笔记正文" class="gx-input" style="margin-top:10px;min-height:88px;resize:vertical"></textarea>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="ix-note-save">添加笔记</button><button class="btn gx-btn" id="ix-note-cancel" hidden>取消编辑</button><button class="btn gx-btn" id="ix-note-export">导出全部笔记 Markdown</button></div>'
++'<div id="ix-note-msg" class="gx-note"></div>'
++'<div id="ix-note-list" style="margin-top:12px;display:flex;flex-direction:column;gap:8px"></div>'
++'<h3 style="margin-top:22px">嵌入代码生成器</h3>'
++'<p class="gx-note" style="margin-top:0">把本作品嵌进你的博客或文档：选尺寸与主题，复制 iframe 代码即可（下方为尺寸示意，不会真嵌套加载）。</p>'
++'<div class="btn-row" style="align-items:center"><label style="color:var(--sub);font-size:14px">宽度 <input id="ix-embed-w" type="number" value="800" min="200" max="1600" aria-label="嵌入宽度" class="gx-input" style="width:104px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">高度 <input id="ix-embed-h" type="number" value="600" min="200" max="1200" aria-label="嵌入高度" class="gx-input" style="width:104px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">主题 <select id="ix-embed-theme" aria-label="嵌入主题" class="gx-input" style="width:104px;display:inline-block"><option value="light">浅色</option><option value="dark">深色</option></select></label></div>'
++'<div id="ix-embed-preview" style="margin-top:12px"></div>'
++'<textarea id="ix-embed-code" readonly aria-label="iframe 嵌入代码" class="gx-input" style="margin-top:10px;min-height:76px;resize:vertical;overflow-wrap:anywhere"></textarea>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="ix-embed-copy">复制嵌入代码</button></div>'
++'<div id="ix-embed-msg" class="gx-note"></div>'
++'<h3 style="margin-top:22px">个人评分复盘</h3>'
++'<div class="btn-row" id="ix-rate-stars" role="group" aria-label="给本作品评分" style="align-items:center">'
++[1,2,3,4,5].map(n=>'<button class="btn gx-btn ix-star" data-ix-star="'+n+'" aria-label="'+n+' 星" aria-pressed="false">☆</button>').join('')
++'<span id="ix-rate-label" class="gx-note" style="margin-top:0">尚未评分</span></div>'
++'<input id="ix-rate-review" placeholder="一句复盘，如：动效流畅，手机端还可再优化" aria-label="一句复盘" class="gx-input" style="margin-top:10px">'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="ix-rate-save">保存评分</button><button class="btn gx-btn" id="ix-rate-clear">清除本作评分</button><button class="btn gx-btn" id="ix-rate-export">导出评分 JSON</button></div>'
++'<div id="ix-rate-stats" class="gx-out"></div>'
++'<div id="ix-rate-msg" class="gx-note"></div>'
++'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
 +'<div class="kv"><span>适用平台</span><b>'+p.platform.join('、')+'</b></div>'
@@ -616,6 +650,228 @@ $('#hx-manual-copy').onclick=async()=>{const text=hxManual(),msg=$('#hx-manual-m
    msg.textContent=ok?'说明书已复制到剪贴板（降级复制）。':'复制失败：浏览器拒绝了剪贴板访问，请改用「下载 Markdown 说明书」。';
    toast(ok?'已复制':'复制失败，请下载说明书');}
   catch(e2){msg.textContent='复制失败：'+e2.message+'，请改用「下载 Markdown 说明书」。';toast('复制失败，请下载说明书');}}};
+/* ===== 演示与复盘：基线差异/演示模式/批注笔记/嵌入代码/个人评分（2026-12-31 02点轮新增） ===== */
+if(!document.getElementById('ix-style')){const ixCss=document.createElement('style');ixCss.id='ix-style';
+ ixCss.textContent='.ix-table-wrap{overflow-x:auto;max-width:100%}'
+ +'.ix-table{border-collapse:collapse;width:100%;font-size:13px}'
+ +'.ix-table th,.ix-table td{border:1px solid var(--line);padding:8px 10px;text-align:left;white-space:nowrap}'
+ +'.ix-table tr.ix-changed td{background:var(--card2);font-weight:700;color:var(--ink)}'
+ +'.ix-demo-zoom{position:fixed!important;inset:0;z-index:999;overflow:auto;background:var(--bg);padding:12px;box-sizing:border-box}'
+ +'.ix-demo-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;margin-bottom:12px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink)}'
+ +'.ix-demo-time{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;min-width:86px}'
+ +'.ix-star{min-width:52px;min-height:52px;padding:8px 0;font-size:24px;line-height:1;justify-content:center}'
+ +'.ix-star.on{color:#f59e0b;border-color:#f59e0b}'
+ +'.ix-note-item{border:1px solid var(--line);border-radius:14px;padding:12px 14px;overflow-wrap:anywhere}'
+ +'.ix-embed-box{border:2px dashed var(--acc);border-radius:14px;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;box-sizing:border-box;overflow-wrap:anywhere}'
+ +'.ix-embed-box.dark{background:#171a26;color:#e8eaf2}.ix-embed-box.light{background:var(--card2);color:var(--ink)}';
+ document.head.appendChild(ixCss);}
+const ixValidObj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+/* I1 基线差异对比 */
+const ixBaseKey='ml2_ix_base_'+p.id;
+const ixFieldLabel=(f,i)=>((f.getAttribute&&f.getAttribute('aria-label'))||f.placeholder||f.name
+ ||(f.tagName==='SELECT'?'下拉框':f.type==='checkbox'?'开关':f.type==='radio'?'单选':f.type==='range'?'滑杆':f.type==='number'?'数字框':'输入框'))+' #'+(i+1);
+const ixFieldVal=f=>(f.type==='checkbox'||f.type==='radio')?(f.checked?'开':'关'):String(f.value);
+function ixSnapshot(){const st=captureState();
+ return{ts:Date.now(),params:st.params||{},
+  stage:stageFields().map((f,i)=>({label:ixFieldLabel(f,i),v:ixFieldVal(f)})),
+  clicks:(st.clicks||[]).length,textLen:(frame.innerText||'').length,nodes:frame.querySelectorAll('*').length,
+  w:frame.clientWidth,h:frame.clientHeight,fx:st.fx==null?null:st.fx};}
+function ixBaseRows(base){const cur=ixSnapshot(),rows=[];
+ const push=(name,b,c)=>{const bn=parseFloat(b),cn=parseFloat(c);
+  const numeric=String(b).trim()!==''&&String(c).trim()!==''&&isFinite(bn)&&isFinite(cn)&&/^-?\d+(\.\d+)?$/.test(String(b).trim())&&/^-?\d+(\.\d+)?$/.test(String(c).trim());
+  const diff=numeric?Math.round((cn-bn)*100)/100:null;
+  const pct=numeric&&bn!==0?Math.round((cn-bn)/Math.abs(bn)*1000)/10:null;
+  rows.push({name,b:String(b),c:String(c),diff,pct,changed:String(b)!==String(c)});};
+ if(p.params.length)p.params.forEach(x=>push(x.label,base.params?base.params[x.key]:'—',cur.params[x.key]));
+ else{const n=Math.max((base.stage||[]).length,cur.stage.length);
+  for(let i=0;i<n;i++){const b=(base.stage||[])[i],c=cur.stage[i];
+   push((c&&c.label)||(b&&b.label)||('控件 #'+(i+1)),b?b.v:'（无）',c?c.v:'（无）');}
+  push('预览区控件数量',(base.stage||[]).length,cur.stage.length);
+  push('已记录操作步骤',base.clicks||0,cur.clicks);
+  push('预览区文本字数',base.textLen||0,cur.textLen);
+  push('预览区节点数',base.nodes||0,cur.nodes);
+  push('预览区宽度px',base.w||0,cur.w);
+  push('预览区高度px',base.h||0,cur.h);
+  push('色相变体°',base.fx==null?'无':base.fx,cur.fx==null?'无':cur.fx);}
+ return rows;}
+let ixBaseHtml='';
+function ixRenderBase(){const out=$('#ix-base-out');if(!out)return;
+ const base=store.get(ixBaseKey,null);
+ const valid=ixValidObj(base)&&(base.params||base.stage);
+ $('#ix-base-csv').disabled=!valid;$('#ix-base-clear').disabled=!valid;
+ if(!valid){if(base!=null)localStorage.removeItem(ixBaseKey);
+  out.textContent='尚未锁定基线。调到一个满意的状态，点「锁定当前为基线」，再改参数或预览区控件，这里会实时列出差异。';ixBaseHtml='';return;}
+ const rows=ixBaseRows(base),changed=rows.filter(r=>r.changed).length;
+ const html='<div style="margin-bottom:10px">基线锁定于 '+esc(hxTime(base.ts))+' · 共对比 '+rows.length+' 项，其中 <b>'+changed+' 项已变化</b>'
+  +(changed?'（高亮行）':'，与基线一致')+'。</div>'
+  +'<div class="ix-table-wrap"><table class="ix-table"><thead><tr><th>参数</th><th>基线</th><th>当前</th><th>差值</th><th>变化%</th></tr></thead><tbody>'
+  +rows.map(r=>'<tr'+(r.changed?' class="ix-changed"':'')+'><td>'+esc(r.name)+'</td><td>'+esc(r.b)+'</td><td>'+esc(r.c)+'</td><td>'
+   +(r.diff==null?'—':(r.diff>0?'+':'')+r.diff)+'</td><td>'+(r.pct==null?'—':(r.pct>0?'+':'')+r.pct+'%')+'</td></tr>').join('')
+  +'</tbody></table></div>';
+ if(html!==ixBaseHtml){out.innerHTML=html;ixBaseHtml=html;}}
+$('#ix-base-lock').onclick=()=>{store.set(ixBaseKey,ixSnapshot());ixBaseHtml='';ixRenderBase();
+ toast('已锁定当前状态为基线，改动会实时列出差异');};
+$('#ix-base-clear').onclick=()=>{localStorage.removeItem(ixBaseKey);ixRenderBase();toast('基线已清除');};
+$('#ix-base-csv').onclick=()=>{const base=store.get(ixBaseKey,null);if(!ixValidObj(base))return;
+ const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+ const csv='\ufeff参数,基线,当前,差值,变化%\n'+ixBaseRows(base).map(r=>[r.name,r.b,r.c,
+  r.diff==null?'':r.diff,r.pct==null?'':r.pct+'%'].map(q).join(',')).join('\n');
+ hxDownload(p.id+'-baseline-diff.csv',csv,'text/csv;charset=utf-8');toast('差异 CSV 已导出');};
+ixRenderBase();
+const ixBaseTimer=setInterval(()=>{if(!document.getElementById('ix-panel')){clearInterval(ixBaseTimer);return;}
+ if(store.get(ixBaseKey,null))ixRenderBase();},800);
+frame.addEventListener('input',()=>setTimeout(ixRenderBase,60),true);
+frame.addEventListener('change',()=>setTimeout(ixRenderBase,60),true);
+frame.addEventListener('click',()=>setTimeout(ixRenderBase,120),true);
+document.querySelectorAll('#params input').forEach(inp=>inp.addEventListener('input',()=>setTimeout(ixRenderBase,60)));
+/* I2 演示模式 */
+const ixStage=document.querySelector('.stage');
+let ixDemoElapsed=0,ixDemoStartAt=0,ixDemoRunning=false,ixDemoTimer=null,ixDemoActive=false;
+const ixDemoFmt=ms=>{const s=Math.floor(ms/1000);
+ return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
+const ixDemoBar=document.createElement('div');ixDemoBar.id='ix-demo-bar';ixDemoBar.className='ix-demo-bar';ixDemoBar.hidden=true;
+ixDemoBar.innerHTML='<span style="font-weight:700">演示中 · '+esc(p.name)+'</span>'
+ +'<span class="ix-demo-time" id="ix-demo-time" aria-live="off">00:00</span>'
+ +'<button class="btn gx-btn" id="ix-demo-toggle">暂停计时</button>'
+ +'<button class="btn gx-btn" id="ix-demo-reset">清零</button>'
+ +'<span style="flex:1"></span><button class="btn primary gx-btn" id="ix-demo-exit">退出演示</button>';
+if(ixStage)ixStage.insertBefore(ixDemoBar,ixStage.firstChild);
+function ixDemoPaint(){const t=document.getElementById('ix-demo-time');
+ if(t)t.textContent=ixDemoFmt(ixDemoElapsed+(ixDemoRunning?Date.now()-ixDemoStartAt:0));
+ const tg=document.getElementById('ix-demo-toggle');if(tg)tg.textContent=ixDemoRunning?'暂停计时':'开始计时';}
+function ixDemoSetRunning(on){if(on===ixDemoRunning)return;
+ if(on){ixDemoStartAt=Date.now();ixDemoRunning=true;
+  clearInterval(ixDemoTimer);ixDemoTimer=setInterval(()=>{if(!document.getElementById('ix-panel')){clearInterval(ixDemoTimer);return;}ixDemoPaint();},200);}
+ else{ixDemoElapsed+=Date.now()-ixDemoStartAt;ixDemoRunning=false;clearInterval(ixDemoTimer);}
+ ixDemoPaint();}
+function ixDemoExit(){if(!ixDemoActive)return;ixDemoActive=false;
+ ixDemoSetRunning(false);ixDemoBar.hidden=true;
+ if(ixStage)ixStage.classList.remove('ix-demo-zoom');
+ if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
+ const msg=$('#ix-demo-msg');if(msg)msg.textContent='已退出演示，本次计时 '+ixDemoFmt(ixDemoElapsed)+'。再点「进入演示模式」可继续（计时保留，可清零）。';}
+$('#ix-demo-enter').onclick=async()=>{if(!ixStage){toast('预览区未就绪');return;}
+ ixDemoActive=true;ixDemoBar.hidden=false;ixDemoSetRunning(true);
+ let mode='页面内放大';
+ try{if(ixStage.requestFullscreen){await ixStage.requestFullscreen();mode='全屏';}
+  else throw new Error('no-fullscreen');}
+ catch(e){ixStage.classList.add('ix-demo-zoom');mode='页面内放大（浏览器未允许全屏，已降级）';}
+ if(!document.fullscreenElement&&mode==='全屏'){ixStage.classList.add('ix-demo-zoom');mode='页面内放大（全屏未生效，已降级）';}
+ $('#ix-demo-msg').textContent='演示模式已开启（'+mode+'），计时进行中；按 Esc 或点「退出演示」恢复。';
+ const ex=document.getElementById('ix-demo-exit');if(ex)ex.focus();};
+ixDemoBar.querySelector('#ix-demo-toggle').onclick=()=>ixDemoSetRunning(!ixDemoRunning);
+ixDemoBar.querySelector('#ix-demo-reset').onclick=()=>{ixDemoElapsed=0;
+ if(ixDemoRunning)ixDemoStartAt=Date.now();ixDemoPaint();};
+ixDemoBar.querySelector('#ix-demo-exit').onclick=ixDemoExit;
+document.addEventListener('fullscreenchange',()=>{if(ixDemoActive&&!document.fullscreenElement)ixDemoExit();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ixDemoActive&&!document.fullscreenElement)ixDemoExit();});
+/* I3 批注笔记 */
+const ixNoteKey='ml2_ix_notes_'+p.id;
+const ixLoadNotes=()=>{const v=store.get(ixNoteKey,[]);
+ return Array.isArray(v)?v.filter(n=>ixValidObj(n)&&typeof n.body==='string'):[];};
+let ixEditingNote=null;
+function ixRenderNotes(){const list=ixLoadNotes(),box=$('#ix-note-list');if(!box)return;
+ box.innerHTML=list.length?list.map(n=>'<div class="ix-note-item"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'
+  +'<b style="flex:1;min-width:120px">'+esc(n.title||'（无标题）')+'</b>'
+  +'<span style="color:var(--sub);font-size:13px">'+esc(hxTime(n.updated||n.ts))+'</span>'
+  +'<button class="btn gx-btn" data-ix-note-edit="'+esc(String(n.id))+'">编辑</button>'
+  +'<button class="btn gx-btn" data-ix-note-del="'+esc(String(n.id))+'">删除</button></div>'
+  +'<div style="color:var(--sub);line-height:1.7;margin-top:6px;white-space:pre-wrap">'+esc(n.body)+'</div></div>').join('')
+ :'<p style="color:var(--sub);margin:0">还没有批注。写下第一条，保存后按作品存在本机。</p>';
+ box.querySelectorAll('[data-ix-note-edit]').forEach(b=>b.onclick=()=>{const n=ixLoadNotes().find(x=>String(x.id)===b.dataset.ixNoteEdit);
+  if(!n)return;ixEditingNote=n.id;$('#ix-note-title').value=n.title||'';$('#ix-note-body').value=n.body;
+  $('#ix-note-save').textContent='保存修改';$('#ix-note-cancel').hidden=false;
+  $('#ix-note-msg').textContent='正在编辑这条笔记，改完点「保存修改」。';$('#ix-note-body').focus();});
+ box.querySelectorAll('[data-ix-note-del]').forEach(b=>b.onclick=()=>{
+  store.set(ixNoteKey,ixLoadNotes().filter(x=>String(x.id)!==b.dataset.ixNoteDel));
+  if(String(ixEditingNote)===b.dataset.ixNoteDel)ixNoteResetForm();
+  ixRenderNotes();$('#ix-note-msg').textContent='笔记已删除。';toast('笔记已删除');});}
+function ixNoteResetForm(){ixEditingNote=null;$('#ix-note-title').value='';$('#ix-note-body').value='';
+ $('#ix-note-save').textContent='添加笔记';$('#ix-note-cancel').hidden=true;}
+$('#ix-note-save').onclick=()=>{const title=($('#ix-note-title').value||'').trim().slice(0,80);
+ const body=($('#ix-note-body').value||'').trim().slice(0,4000);
+ if(!body){$('#ix-note-msg').textContent='笔记正文不能为空，已拒绝保存。先写点内容再保存。';toast('笔记正文不能为空');$('#ix-note-body').focus();return;}
+ const list=ixLoadNotes();
+ if(ixEditingNote!=null){const n=list.find(x=>String(x.id)===String(ixEditingNote));
+  if(n){n.title=title;n.body=body;n.updated=Date.now();}
+  store.set(ixNoteKey,list);ixNoteResetForm();ixRenderNotes();
+  $('#ix-note-msg').textContent='笔记已更新并保存到本机。';toast('笔记已更新');}
+ else{list.unshift({id:Date.now()+'-'+Math.random().toString(36).slice(2,7),title,body,ts:Date.now(),updated:Date.now()});
+  store.set(ixNoteKey,list.slice(0,200));ixNoteResetForm();ixRenderNotes();
+  $('#ix-note-msg').textContent='笔记已添加（共 '+Math.min(list.length,200)+' 条），按作品保存在本机。';toast('笔记已添加');}};
+$('#ix-note-cancel').onclick=()=>{ixNoteResetForm();$('#ix-note-msg').textContent='已取消编辑。';};
+$('#ix-note-export').onclick=()=>{const list=ixLoadNotes();
+ if(!list.length){$('#ix-note-msg').textContent='还没有笔记可导出，先添加一条。';toast('暂无笔记');return;}
+ const md='# '+p.name+' · 批注笔记\n\n> 作品直达链接：https://jk1186439-dotcom.github.io/minilab-web/#/p/'+p.id
+  +'\n> 共 '+list.length+' 条，导出于 '+hxTime(Date.now())+'\n\n'
+  +list.map(n=>'## '+(n.title||'（无标题）')+'\n\n- 时间：'+hxTime(n.updated||n.ts)+'\n\n'+n.body+'\n').join('\n');
+ hxDownload(p.id+'-notes.md',md,'text/markdown;charset=utf-8');
+ $('#ix-note-msg').textContent='全部 '+list.length+' 条笔记已导出为 Markdown。';toast('笔记 Markdown 已导出');};
+ixRenderNotes();
+/* I4 嵌入代码生成器 */
+function ixEmbedPaint(fromChange){const wIn=$('#ix-embed-w'),hIn=$('#ix-embed-h'),th=$('#ix-embed-theme').value;
+ let w=Math.round(parseFloat(wIn.value)),h=Math.round(parseFloat(hIn.value));const notes=[];
+ if(!isFinite(w)){w=800;notes.push('宽度不是数字，已恢复 800');}
+ if(!isFinite(h)){h=600;notes.push('高度不是数字，已恢复 600');}
+ if(w<200||w>1600){const c=Math.min(1600,Math.max(200,w));notes.push('宽度 '+w+' 超出 200–1600，已钳制为 '+c);w=c;}
+ if(h<200||h>1200){const c=Math.min(1200,Math.max(200,h));notes.push('高度 '+h+' 超出 200–1200，已钳制为 '+c);h=c;}
+ if(fromChange){wIn.value=w;hIn.value=h;}
+ const src='https://jk1186439-dotcom.github.io/minilab-web/#/p/'+p.id;
+ const code='<iframe src="'+src+'" width="'+w+'" height="'+h+'" data-theme="'+th+'" title="'+p.name.replace(/"/g,'&quot;')+' · MiniLab 微效工坊" loading="lazy" style="border:0;border-radius:16px;max-width:100%" allowfullscreen></iframe>';
+ $('#ix-embed-code').value=code;
+ const scale=Math.min(1,340/w);
+ $('#ix-embed-preview').innerHTML='<div class="ix-embed-box '+th+'" style="width:'+Math.round(w*scale)+'px;max-width:100%;height:'+Math.max(64,Math.round(h*scale))+'px">'
+  +'<div><b>'+esc(p.name)+'</b><br>'+w+' × '+h+' · '+(th==='dark'?'深色':'浅色')+'主题<br><span style="font-size:13px;opacity:.75">尺寸示意（按比例缩放，非真实嵌套）</span></div></div>';
+ if(notes.length)$('#ix-embed-msg').textContent=notes.join('；')+'。';
+ else if(fromChange)$('#ix-embed-msg').textContent='嵌入代码已按 '+w+' × '+h+' · '+(th==='dark'?'深色':'浅色')+'更新。';
+ return code;}
+['ix-embed-w','ix-embed-h'].forEach(id=>{const el=document.getElementById(id);
+ el.addEventListener('input',()=>ixEmbedPaint(false));
+ el.addEventListener('change',()=>ixEmbedPaint(true));});
+$('#ix-embed-theme').addEventListener('change',()=>ixEmbedPaint(true));
+$('#ix-embed-copy').onclick=()=>copyText(ixEmbedPaint(true));
+ixEmbedPaint(false);
+/* I5 个人评分复盘 */
+const ixRateKey='ml2_ix_ratings';
+const ixLoadRatings=()=>{const v=store.get(ixRateKey,{});
+ if(!ixValidObj(v))return{};
+ const out={};Object.entries(v).forEach(([k,r])=>{if(ixValidObj(r)&&r.stars>=1&&r.stars<=5)
+  out[k]={stars:Math.round(r.stars),review:String(r.review||''),ts:r.ts||0};});
+ return out;};
+let ixPendingStars=0;
+function ixPaintStars(){document.querySelectorAll('[data-ix-star]').forEach(b=>{const n=+b.dataset.ixStar;
+  b.textContent=n<=ixPendingStars?'★':'☆';b.classList.toggle('on',n<=ixPendingStars);
+  b.setAttribute('aria-pressed',n===ixPendingStars?'true':'false');});
+ $('#ix-rate-label').textContent=ixPendingStars?('已选 '+ixPendingStars+' 星，点「保存评分」生效'):'尚未评分';}
+function ixRenderRateStats(){const all=ixLoadRatings();
+ const entries=Object.entries(all).filter(([id])=>byId(id));
+ const avg=entries.length?entries.reduce((s,[,r])=>s+r.stars,0)/entries.length:0;
+ const top=entries.slice().sort((a,b)=>b[1].stars-a[1].stars||b[1].ts-a[1].ts)[0];
+ $('#ix-rate-stats').textContent=entries.length
+  ?'全馆已评分 '+entries.length+' 件 · 平均 '+avg.toFixed(1)+' 星 · 最高分：「'+byId(top[0]).name+'」'+top[1].stars+' 星'
+   +(all[p.id]?' · 本作当前 '+all[p.id].stars+' 星'+(all[p.id].review?'，复盘：「'+all[p.id].review+'」':''):' · 本作尚未评分')
+  :'全馆还没有评分。给本作打第一颗星，统计会出现在这里。';}
+document.querySelectorAll('[data-ix-star]').forEach(b=>b.onclick=()=>{ixPendingStars=+b.dataset.ixStar;ixPaintStars();});
+$('#ix-rate-save').onclick=()=>{if(!ixPendingStars){$('#ix-rate-msg').textContent='先点选 1–5 星，再保存评分。';toast('先选星级');return;}
+ const all=ixLoadRatings();
+ all[p.id]={stars:ixPendingStars,review:($('#ix-rate-review').value||'').trim().slice(0,200),ts:Date.now()};
+ store.set(ixRateKey,all);ixRenderRateStats();
+ $('#ix-rate-msg').textContent='已保存本作评分 '+ixPendingStars+' 星'+(all[p.id].review?'，复盘已记录':'')+'，可随时修改后重新保存。';
+ toast('评分已保存');};
+$('#ix-rate-clear').onclick=()=>{const all=ixLoadRatings();
+ if(!all[p.id]){$('#ix-rate-msg').textContent='本作还没有评分，无需清除。';return;}
+ delete all[p.id];store.set(ixRateKey,all);ixPendingStars=0;$('#ix-rate-review').value='';
+ ixPaintStars();ixRenderRateStats();$('#ix-rate-msg').textContent='本作评分已清除，全馆统计已更新。';toast('本作评分已清除');};
+$('#ix-rate-export').onclick=()=>{const all=ixLoadRatings();
+ const list=Object.entries(all).filter(([id])=>byId(id)).map(([id,r])=>({id,name:byId(id).name,
+  stars:r.stars,review:r.review,ratedAt:r.ts?new Date(r.ts).toISOString():null}))
+  .sort((a,b)=>b.stars-a.stars);
+ hxDownload('minilab-my-ratings.json',JSON.stringify({app:'minilab-my-ratings',exportedAt:new Date().toISOString(),
+  count:list.length,average:list.length?Math.round(list.reduce((s,r)=>s+r.stars,0)/list.length*10)/10:null,ratings:list},null,2),
+  'application/json;charset=utf-8');
+ $('#ix-rate-msg').textContent='已导出全馆 '+list.length+' 件评分 JSON。';toast('评分 JSON 已导出');};
+(function ixInitRate(){const mine=ixLoadRatings()[p.id];
+ if(mine){ixPendingStars=mine.stars;$('#ix-rate-review').value=mine.review||'';}
+ ixPaintStars();ixRenderRateStats();})();
 $$('#params input').forEach(inp=>{inp.oninput=()=>{params[inp.dataset.k]=+inp.value;
 document.querySelector('[data-o="'+inp.dataset.k+'"]').textContent=inp.value;
 if(inst&&inst.update)inst.update({...params});paintCodeSoon();renderAB();saveDraftSoon();};

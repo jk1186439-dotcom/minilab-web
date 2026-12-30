@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>曝光三脚诊断台 · Exposure Lab</title>
+<meta name="description" content="摄影曝光诊断：EV、等效曝光、景深/超焦距、星轨与手持安全快门、ND 长曝光换算。真实公式，本地计算。">
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#17202a;--muted:#5b6b7a;--line:#dbe3ea;--accent:#0b6bcb;--accent2:#e8f2fc;--good:#137333;--warn:#b3261e;--amber:#8a5a00;--radius:16px}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-text-size-adjust:100%}
+body{padding:16px 14px calc(28px + env(safe-area-inset-bottom));max-width:1080px;margin:0 auto;overflow-x:hidden}
+h1{font-size:26px;margin:4px 0 6px;line-height:1.25}
+h2{font-size:18px;margin:0 0 10px}
+.sub{color:var(--muted);margin:0 0 16px;line-height:1.6;font-size:14px}
+.grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:820px){.grid{grid-template-columns:1fr 1fr}.wide{grid-column:1/-1}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:0 1px 3px rgba(20,40,60,.05);min-width:0}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:380px){.fields{grid-template-columns:1fr}}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:5px}
+input,select,button{font:inherit;font-size:16px;min-height:44px;border-radius:10px}
+input,select{width:100%;padding:10px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+input:focus,select:focus,button:focus-visible{outline:3px solid #9ec9f2;outline-offset:1px}
+button{padding:10px 14px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;min-width:44px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button:active{transform:translateY(1px)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.row button{flex:1 1 140px}
+.result{background:var(--accent2);border-radius:12px;padding:12px;margin-top:12px;line-height:1.7;overflow-wrap:anywhere}
+.big{font-size:24px;font-weight:700}
+.muted{color:var(--muted);font-size:13px;line-height:1.6}
+.error{display:none;background:#fdecea;border:1px solid #f2b8b5;color:var(--warn);border-radius:12px;padding:12px;margin-bottom:14px;line-height:1.6;overflow-wrap:anywhere}
+.error.show{display:block}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;min-height:44px}
+tbody tr{cursor:pointer;min-height:44px}
+tbody tr:hover,tbody tr:focus{background:#f0f6fd}
+tr.current{background:var(--accent2);font-weight:700}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--accent);color:#fff;font-size:12px;vertical-align:middle}
+.formula{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#f0f3f6;border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.barwrap{margin-top:14px}
+.bar{position:relative;height:26px;background:linear-gradient(90deg,#dfe9f2,#bcd6ef);border-radius:999px;overflow:hidden}
+.dofzone{position:absolute;top:0;bottom:0;background:rgba(11,107,203,.45)}
+.marker{position:absolute;top:0;bottom:0;width:3px;background:#17202a}
+.barlabels{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+ul.check{margin:8px 0;padding-left:20px;line-height:1.8}
+.pass{color:var(--good);font-weight:700}.fail{color:var(--warn);font-weight:700}
+#timerDisplay{font-size:28px;font-weight:700;font-variant-numeric:tabular-nums}
+footer{color:var(--muted);font-size:13px;line-height:1.7;margin-top:18px}
+</style>
+</head>
+<body>
+<header>
+<h1>曝光三脚诊断台</h1>
+<p class="sub">光圈、快门、ISO 三者互相牵制：改任意一项，EV、等效组合、景深、星轨/手持安全快门与 ND 长曝光全部实时重算。全部本地计算，无外部资源；场景预设为参考值，公式结果以你的输入为准。</p>
+</header>
+
+<div id="errorBox" class="error" role="alert" aria-live="polite"></div>
+
+<main class="grid">
+<section class="card" aria-labelledby="h-basic">
+<h2 id="h-basic">1 · 曝光诊断（EV）</h2>
+<div class="fields">
+<div><label for="aperture">光圈 N（f 值）</label><input id="aperture" type="number" inputmode="decimal" step="any" min="0" value="16"></div>
+<div><label for="aperturePreset">光圈快捷档位</label><select id="aperturePreset"></select></div>
+<div><label for="shutter">快门 t（秒，如 1/125 = 0.008）</label><input id="shutter" type="number" inputmode="decimal" step="any" min="0" value="0.008"></div>
+<div><label for="shutterPreset">快门快捷档位</label><select id="shutterPreset"></select></div>
+<div><label for="iso">ISO</label><input id="iso" type="number" inputmode="numeric" step="any" min="0" value="100"></div>
+<div><label for="sceneEv">场景 EV100</label><input id="sceneEv" type="number" inputmode="decimal" step="any" value="15"></div>
+<div><label for="scenePreset">场景预设（参考值）</label><select id="scenePreset"></select></div>
+</div>
+<div class="result" id="evResult" aria-live="polite">—</div>
+<p class="formula">EV100 = log₂(N² / t)；所需 EV = 场景EV100 + log₂(ISO/100)；过曝档数 = 所需EV − 当前EV（正=过曝，负=欠曝）。</p>
+</section>
+
+<section class="card" aria-labelledby="h-equiv">
+<h2 id="h-equiv">2 · 等效曝光表（固定 EV）</h2>
+<p class="muted">与当前组合 EV 相同的标准光圈档位及对应快门。点任意一行即可载入该组合（ISO 不变，曝光量不变，景深与动感改变）。</p>
+<table aria-label="等效曝光表"><thead><tr><th>光圈</th><th>快门</th><th>秒数</th></tr></thead><tbody id="equivBody"></tbody></table>
+</section>
+
+<section class="card" aria-labelledby="h-dof">
+<h2 id="h-dof">3 · 景深与超焦距</h2>
+<div class="fields">
+<div><label for="focal">焦距 f（mm）</label><input id="focal" type="number" inputmode="decimal" step="any" min="0" value="50"></div>
+<div><label for="focusDist">对焦距离 s（m）</label><input id="focusDist" type="number" inputmode="decimal" step="any" min="0" value="5"></div>
+<div><label for="sensor">画幅（决定弥散圆/裁切系数参考）</label>
+<select id="sensor"><option value="ff">全画幅 c=0.029mm · ×1.0</option><option value="apsc">APS-C c=0.019mm · ×1.5</option><option value="m43">M43 c=0.015mm · ×2.0</option><option value="custom">自定义</option></select></div>
+<div><label for="coc">弥散圆 c（mm，可改）</label><input id="coc" type="number" inputmode="decimal" step="any" min="0" value="0.029"></div>
+<div><label for="crop">裁切系数（可改）</label><input id="crop" type="number" inputmode="decimal" step="any" min="0" value="1"></div>
+</div>
+<div class="result" id="dofResult" aria-live="polite">—</div>
+<div class="barwrap" aria-hidden="true"><div class="bar"><div class="dofzone" id="dofZone"></div><div class="marker" id="focusMarker"></div></div>
+<div class="barlabels"><span id="barNear">近界 —</span><span id="barFocus">对焦 —</span><span id="barFar">远界 —</span></div></div>
+<p class="formula">H = f²/(N·c) + f；近界 = s(H−f)/(H+s−2f)；远界 = s(H−f)/(H−s)，s≥H 时远界为无穷。条形为对数刻度示意（0.2m–200m 截断显示）。</p>
+</section>
+
+<section class="card" aria-labelledby="h-star">
+<h2 id="h-star">4 · 星轨 / 手持安全快门</h2>
+<div class="fields">
+<div><label for="pixelPitch">像元间距 p（μm，NPF 用）</label><input id="pixelPitch" type="number" inputmode="decimal" step="any" min="0" value="4"></div>
+<div><label for="declination">星体赤纬 δ（度，−90~90）</label><input id="declination" type="number" inputmode="decimal" step="any" value="0"></div>
+<div><label for="stabilization">防抖收益（档，手持参考）</label><input id="stabilization" type="number" inputmode="decimal" step="any" min="0" value="0"></div>
+</div>
+<div class="result" id="starResult" aria-live="polite">—</div>
+<p class="formula">500 法则：t ≈ 500/(f·裁切系数) 秒（经验法则）。NPF 简化式：t = (35N + 30p)/(f·cosδ) 秒（源自 NPF 规则的常用简化表达，为近似值，实际还受像素、观看尺寸与容忍度影响）。手持参考：t ≈ 1/(f·裁切系数)，防抖每档约放宽一倍，仅作参考。</p>
+</section>
+
+<section class="card" aria-labelledby="h-nd">
+<h2 id="h-nd">5 · ND 滤镜长曝光</h2>
+<div class="fields">
+<div><label for="ndStops">ND 档数（stops）</label><input id="ndStops" type="number" inputmode="decimal" step="any" min="0" value="10"></div>
+<div><label for="ndPreset">ND 快捷（参考标注）</label>
+<select id="ndPreset"><option value="">选择…</option><option value="1">ND2 · 1 档</option><option value="2">ND4 · 2 档</option><option value="3">ND8 · 3 档</option><option value="6">ND64 · 6 档</option><option value="10">ND1000 · 10 档</option><option value="13">ND8000 · 约13 档</option></select></div>
+</div>
+<div class="result" id="ndResult" aria-live="polite">—</div>
+<div class="row"><button id="timerStart" type="button">开始长曝光计时</button><button id="timerStop" type="button">停止计时</button></div>
+<p style="margin:12px 0 0"><span id="timerDisplay">00:00.0</span> <span class="muted" id="timerNote">计时参考：按上方 ND 换算时长倒计时，结束震动提示（设备支持时）。</span></p>
+<p class="formula">新快门 t′ = t · 2^(ND档数)。ND 实际密度以滤镜标注/实测为准。</p>
+</section>
+
+<section class="card" aria-labelledby="h-export">
+<h2 id="h-export">6 · 导出与分享</h2>
+<div class="row">
+<button id="exportPng" type="button" class="primary">导出 PNG 卡片</button>
+<button id="exportCsv" type="button">导出 CSV 等效表</button>
+<button id="exportJson" type="button">导出 JSON 报告</button>
+<button id="copyConclusion" type="button">复制结论</button>
+<button id="shareLink" type="button">复制分享链接</button>
+</div>
+<p class="muted" id="exportNote" aria-live="polite">分享链接把当前全部输入编码进网址 #s=…，打开即可恢复（不上传任何数据）。</p>
+</section>
+
+<section class="card wide" aria-labelledby="h-check">
+<h2 id="h-check">内置自检（已知样例）</h2>
+<div id="selfCheckResult">自检运行中…</div>
+<p class="muted">样例经独立核算：f/16、1/125、ISO100 → EV100=log₂(32000)≈14.97（阳光十六约 EV15）；f/2.8、1/60 → ≈8.88；f=50mm、N=8、c=0.029 → H≈10.83m；ND10 档下 1/125 → 8.192s。</p>
+</section>
+</main>
+
+<footer>说明：本工具为计算参考，不替代测光表与实拍验证；场景预设、500 法则、NPF 简化式、手持公式均为近似。默认浅色、手机优先；输入只在本机处理。</footer>
+
+<script>
+"use strict";
+/* ---------- pure functions ---------- */
+function isPos(x){return typeof x==="number"&&isFinite(x)&&x>0;}
+function ev100(N,t){if(!isPos(N)||!isPos(t))return null;return Math.log2((N*N)/t);}
+function exposureDiff(N,t,iso,sceneEv){
+  var ev=ev100(N,t);if(ev===null||!isPos(iso)||typeof sceneEv!=="number"||!isFinite(sceneEv))return null;
+  var required=sceneEv+Math.log2(iso/100);
+  return {ev:ev,requiredEv:required,overStops:required-ev};
+}
+var STANDARD_APERTURES=[1,1.4,2,2.8,4,5.6,8,11,16,22,32];
+function equivalents(ev){
+  if(typeof ev!=="number"||!isFinite(ev))return [];
+  return STANDARD_APERTURES.map(function(N){return {aperture:N,shutter:(N*N)/Math.pow(2,ev)};});
+}
+function hyperfocal(f,N,c){ /* mm in, mm out */
+  if(!isPos(f)||!isPos(N)||!isPos(c))return null;
+  return (f*f)/(N*c)+f;
+}
+function dof(f,N,c,focusM){
+  var H=hyperfocal(f,N,c);
+  if(H===null||!isPos(focusM))return null;
+  var s=focusM*1000;
+  var near=s*(H-f)/(H+s-2*f);
+  var far=(s>=H)?Infinity:s*(H-f)/(H-s);
+  return {hyperfocalMm:H,hyperfocalM:H/1000,nearM:near/1000,farM:(far===Infinity?Infinity:far/1000),totalM:(far===Infinity?Infinity:(far-near)/1000)};
+}
+function ndShutter(t,stops){
+  if(!isPos(t)||typeof stops!=="number"||!isFinite(stops)||stops<0)return null;
+  return t*Math.pow(2,stops);
+}
+function rule500(f,crop){if(!isPos(f)||!isPos(crop))return null;return 500/(f*crop);}
+function npf(N,p,f,declDeg){
+  if(!isPos(N)||!isPos(p)||!isPos(f)||typeof declDeg!=="number"||!isFinite(declDeg)||Math.abs(declDeg)>=90)return null;
+  return (35*N+30*p)/(f*Math.cos(declDeg*Math.PI/180));
+}
+function handheld(f,crop,isStops){
+  if(!isPos(f)||!isPos(crop)||typeof isStops!=="number"||!isFinite(isStops)||isStops<0)return null;
+  return (1/(f*crop))*Math.pow(2,isStops);
+}
+function formatShutter(t){
+  if(!isPos(t))return "—";
+  if(t>=1)return (Math.round(t*100)/100).toString().replace(/\.?0+$/,"")+"″";
+  var d=1/t;
+  var std=[8000,4000,2000,1000,500,250,125,60,30,15,8,4,2];
+  for(var i=0;i<std.length;i++){if(Math.abs(d-std[i])/std[i]<0.06)return "1/"+std[i];}
+  return "1/"+Math.round(d);
+}
+function formatDuration(t){
+  if(!isPos(t))return "—";
+  if(t<1)return formatShutter(t)+" 秒（"+t.toFixed(4)+"s）";
+  if(t<60)return t.toFixed(2)+" 秒";
+  var m=Math.floor(t/60),s=t-m*60;
+  return m+" 分 "+s.toFixed(1)+" 秒（共 "+t.toFixed(1)+"s）";
+}
+function fmt(x,d){return (typeof x==="number"&&isFinite(x))?x.toFixed(d==null?2:d):"—";}
+function selfCheck(){
+  var cases=[];
+  function near(name,actual,expected,tol){cases.push({name:name,actual:actual,expected:expected,pass:(typeof actual==="number"&&isFinite(actual)&&Math.abs(actual-expected)<=tol)});}
+  near("f/16, 1/125 → EV100≈14.97",ev100(16,1/125),14.97,0.01);
+  near("f/2.8, 1/60 → EV≈8.88",ev100(2.8,1/60),8.88,0.01);
+  near("f=50,N=8,c=0.029 → H≈10.83m",hyperfocal(50,8,0.029)/1000,10.83,0.01);
+  near("ND10档 1/125 → 8.192s",ndShutter(1/125,10),8.192,0.001);
+  near("阳光十六差≈+0.03档(EV15场景)",exposureDiff(16,1/125,100,15).overStops,0.03,0.01);
+  var eq=equivalents(ev100(16,1/125));
+  var row=eq.filter(function(r){return r.aperture===2.8;})[0];
+  near("等效表 f/2.8 对应快门≈0.000245s",row?row.shutter:null,0.000245,0.00001);
+  var d=dof(50,8,0.029,5);
+  near("景深近界≈3.43m (f50,N8,s5m)",d?d.nearM:null,3.43,0.02);
+  near("景深远界≈9.25m (f50,N8,s5m)",d?d.farM:null,9.25,0.02);
+  near("500法则 24mm全画幅≈20.83s",rule500(24,1),20.83,0.01);
+  near("NPF简化 N2.8 p4 f24 δ0≈9.08s",npf(2.8,4,24,0),9.08,0.01);
+  near("手持 50mm全画幅≈0.02s",handheld(50,1,0),0.02,0.0001);
+  cases.push({name:"坏输入返回 null 不产生 NaN",actual:ev100(0,0),expected:null,pass:ev100(0,0)===null&&ndShutter(-1,10)===null&&dof(50,8,0,5)===null});
+  return cases;
+}
+
+/* ---------- state / UI ---------- */
+var $=function(id){return document.getElementById(id);};
+var FIELDS=["aperture","shutter","iso","sceneEv","focal","focusDist","coc","crop","pixelPitch","declination","stabilization","ndStops"];
+var lastReport=null,lastConclusion="";
+
+function readState(){
+  var s={};
+  FIELDS.forEach(function(id){s[id]=parseFloat($(id).value);});
+  s.sensor=$("sensor").value;
+  return s;
+}
+function validate(s){
+  var errs=[];
+  function pos(id,label){if(!isPos(s[id]))errs.push(label+"必须为大于 0 的数字（当前输入无效）。");}
+  pos("aperture","光圈 N");pos("shutter","快门 t");pos("iso","ISO");
+  if(!isFinite(s.sceneEv))errs.push("场景 EV100 必须是数字。");
+  pos("focal","焦距");pos("focusDist","对焦距离");pos("coc","弥散圆 c");pos("crop","裁切系数");
+  pos("pixelPitch","像元间距 p");
+  if(!isFinite(s.declination)||Math.abs(s.declination)>=90)errs.push("赤纬 δ 必须在 −90° 与 90° 之间（不含端点）。");
+  if(!isFinite(s.stabilization)||s.stabilization<0)errs.push("防抖档数不能为负数。");
+  if(!isFinite(s.ndStops)||s.ndStops<0)errs.push("ND 档数不能为负数。");
+  return errs;
+}
+function logPos(m){ /* 0.2m..200m log scale -> % */
+  var lo=Math.log10(0.2),hi=Math.log10(200);
+  var v=(Math.log10(Math.min(Math.max(m,0.2),200))-lo)/(hi-lo)*100;
+  return Math.min(100,Math.max(0,v));
+}
+function render(){
+  var s=readState(),errs=validate(s);
+  var box=$("errorBox");
+  if(errs.length){box.textContent="输入有误："+errs.join(" ");box.classList.add("show");}
+  else{box.textContent="";box.classList.remove("show");}
+  var ok=errs.length===0;
+  var diff=ok?exposureDiff(s.aperture,s.shutter,s.iso,s.sceneEv):null;
+  var d=ok?dof(s.focal,s.aperture,s.coc,s.focusDist):null;
+  var ndT=ok?ndShutter(s.shutter,s.ndStops):null;
+  var r500=ok?rule500(s.focal,s.crop):null;
+  var npfT=ok?npf(s.aperture,s.pixelPitch,s.focal,s.declination):null;
+  var handT=ok?handheld(s.focal,s.crop,s.stabilization):null;
+
+  if(diff){
+    var verdict=Math.abs(diff.overStops)<0.1?"曝光基本准确":(diff.overStops>0?"过曝约 "+fmt(diff.overStops)+" 档":"欠曝约 "+fmt(-diff.overStops)+" 档");
+    $("evResult").innerHTML="<span class='big'>EV100 = "+fmt(diff.ev)+"</span><br>当前 f/"+s.aperture+" · "+formatShutter(s.shutter)+" · ISO "+s.iso+
+      "<br>场景 EV100 "+fmt(s.sceneEv)+"，该 ISO 下所需 EV = "+fmt(diff.requiredEv)+"<br><strong>结论："+verdict+"</strong>（差值 "+(diff.overStops>=0?"+":"")+fmt(diff.overStops)+" 档）";
+    lastConclusion="曝光诊断：f/"+s.aperture+"、"+formatShutter(s.shutter)+"、ISO "+s.iso+"，EV100="+fmt(diff.ev)+"；场景EV100="+fmt(s.sceneEv)+"，结论："+verdict+"。";
+  }else{$("evResult").textContent="—（修正上方输入后显示）";lastConclusion="";}
+
+  var body=$("equivBody");body.innerHTML="";
+  if(diff){
+    equivalents(diff.ev).forEach(function(r){
+      var tr=document.createElement("tr");
+      var isCur=Math.abs(r.aperture-s.aperture)<0.01;
+      if(isCur)tr.className="current";
+      tr.tabIndex=0;tr.setAttribute("role","button");
+      tr.setAttribute("aria-label","载入 f/"+r.aperture+" "+formatShutter(r.shutter));
+      tr.innerHTML="<td>f/"+r.aperture+(isCur?" <span class='badge'>当前档</span>":"")+"</td><td>"+formatShutter(r.shutter)+"</td><td>"+r.shutter.toPrecision(3)+"s</td>";
+      function load(){ $("aperture").value=r.aperture; $("shutter").value=Number(r.shutter.toPrecision(6)); syncPresets(); render(); }
+      tr.addEventListener("click",load);
+      tr.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();load();}});
+      body.appendChild(tr);
+    });
+  }
+
+  if(d){
+    var farTxt=d.farM===Infinity?"∞（无穷远）":fmt(d.farM)+" m";
+    var totalTxt=d.totalM===Infinity?"∞":fmt(d.totalM)+" m";
+    $("dofResult").innerHTML="<span class='big'>超焦距 H = "+fmt(d.hyperfocalM)+" m</span><br>对焦 "+fmt(s.focusDist)+" m、f/"+s.aperture+"、"+s.focal+"mm、c="+s.coc+"mm<br>景深近界 <strong>"+fmt(d.nearM)+" m</strong> · 远界 <strong>"+farTxt+"</strong> · 总景深 "+totalTxt+
+      "<br><span class='muted'>对焦于超焦距 "+fmt(d.hyperfocalM)+" m 时，约 "+fmt(d.hyperfocalM/2)+" m 至无穷远清晰（同一弥散圆标准）。</span>";
+    var nearP=logPos(d.nearM),farP=d.farM===Infinity?100:logPos(d.farM),focusP=logPos(s.focusDist);
+    $("dofZone").style.left=nearP+"%";$("dofZone").style.width=Math.max(0,farP-nearP)+"%";
+    $("focusMarker").style.left="calc("+focusP+"% - 1px)";
+    $("barNear").textContent="近界 "+fmt(d.nearM)+"m";
+    $("barFocus").textContent="对焦 "+fmt(s.focusDist)+"m";
+    $("barFar").textContent="远界 "+farTxt;
+  }else{$("dofResult").textContent="—（修正上方输入后显示）";$("dofZone").style.width="0";}
+
+  if(ok){
+    $("starResult").innerHTML="500 法则最长快门 ≈ <strong>"+fmt(r500)+" 秒</strong>（"+s.focal+"mm × 裁切 "+s.crop+"）<br>"+
+      "NPF 简化式 ≈ <strong>"+fmt(npfT)+" 秒</strong>（N="+s.aperture+"，p="+s.pixelPitch+"μm，δ="+s.declination+"°）<br>"+
+      "手持安全快门参考 ≈ <strong>"+formatShutter(handT)+"</strong>（"+handT.toPrecision(3)+"s，含防抖 "+s.stabilization+" 档）<br>"+
+      "<span class='muted'>当前快门 "+formatShutter(s.shutter)+"：星轨"+(s.shutter<=Math.min(r500,npfT)?"在两条参考限内":"已超过至少一条参考限，星点可能拉线")+"；手持"+(s.shutter<=handT?"在参考限内":"慢于参考限，建议上三脚架/提高 ISO")+"。</span>";
+    $("ndResult").innerHTML="ND "+s.ndStops+" 档："+formatShutter(s.shutter)+" → <span class='big'>"+formatDuration(ndT)+"</span><br><span class='muted'>精确值 "+ndT.toPrecision(4)+" 秒（t·2^"+s.ndStops+"）。长曝光注意关防抖、遮取景器、预留电池与热噪处理。</span>";
+  }else{$("starResult").textContent="—（修正上方输入后显示）";$("ndResult").textContent="—（修正上方输入后显示）";}
+
+  lastReport=ok?{tool:"曝光三脚诊断台 Exposure Lab",generatedAt:new Date().toISOString(),inputs:s,
+    results:{ev100:diff.ev,requiredEv:diff.requiredEv,overStops:diff.overStops,conclusion:lastConclusion,
+      hyperfocalM:d.hyperfocalM,dofNearM:d.nearM,dofFarM:(d.farM===Infinity?"Infinity":d.farM),
+      rule500s:r500,npfSimplifieds:npfT,handhelds:handT,ndShutterSeconds:ndT},
+    equivalents:equivalents(diff.ev),
+    notes:"场景预设/500法则/NPF简化式/手持公式为近似参考；EV、景深、ND为公式计算。"}:null;
+  return {state:s,errors:errs,report:lastReport};
+}
+
+/* presets */
+var SCENES=[["自定义/手填",""],["雪地/沙滩晴空（参考 EV16）",16],["晴空阳光·阳光十六（参考 EV15）",15],["薄云阳光（参考 EV14）",14],["多云明亮（参考 EV13）",13],["阴天（参考 EV12）",12],["日落前后（参考 EV11）",11],["室内明亮（参考 EV8）",8],["夜晚街道（参考 EV6）",6],["满月夜景（参考 EV-2）",-2]];
+function fillSelect(id,items){var sel=$(id);items.forEach(function(it){var o=document.createElement("option");o.value=it[1];o.textContent=it[0];sel.appendChild(o);});}
+fillSelect("scenePreset",SCENES);
+fillSelect("aperturePreset",[["选择…",""]].concat(STANDARD_APERTURES.map(function(N){return ["f/"+N,N];})));
+fillSelect("shutterPreset",[["选择…",""]].concat([8000,4000,2000,1000,500,250,125,60,30,15,8,4,2].map(function(d){return ["1/"+d,1/d];})).concat([["1″",1],["2″",2],["5″",5],["10″",10],["30″",30]]));
+function syncPresets(){ /* keep selects neutral after manual edits */ }
+$("aperturePreset").addEventListener("change",function(){if(this.value){$("aperture").value=this.value;render();}});
+$("shutterPreset").addEventListener("change",function(){if(this.value){$("shutter").value=this.value;render();}});
+$("scenePreset").addEventListener("change",function(){if(this.value!==""){$("sceneEv").value=this.value;render();}});
+$("ndPreset").addEventListener("change",function(){if(this.value!==""){$("ndStops").value=this.value;render();}});
+var SENSORS={ff:{coc:0.029,crop:1},apsc:{coc:0.019,crop:1.5},m43:{coc:0.015,crop:2}};
+$("sensor").addEventListener("change",function(){var v=SENSORS[this.value];if(v){$("coc").value=v.coc;$("crop").value=v.crop;}render();});
+FIELDS.forEach(function(id){$(id).addEventListener("input",render);$(id).addEventListener("change",render);});
+
+/* ---------- export / share ---------- */
+function download(name,blob){
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
+}
+function needReport(){var r=render();if(!r.report){$("exportNote").textContent="输入有误，先修正上方标红问题再导出。";return null;}return r.report;}
+$("exportCsv").addEventListener("click",function(){
+  var rep=needReport();if(!rep)return;
+  var lines=["aperture_N,shutter_seconds,shutter_display,ev100"];
+  rep.equivalents.forEach(function(r){lines.push(r.aperture+","+r.shutter+","+formatShutter(r.shutter)+","+rep.results.ev100.toFixed(4));});
+  download("exposure-equivalents.csv",new Blob(["\ufeff"+lines.join("\n")],{type:"text/csv;charset=utf-8"}));
+  $("exportNote").textContent="已导出 CSV 等效表（"+rep.equivalents.length+" 行）。";
+});
+$("exportJson").addEventListener("click",function(){
+  var rep=needReport();if(!rep)return;
+  download("exposure-report.json",new Blob([JSON.stringify(rep,null,2)],{type:"application/json"}));
+  $("exportNote").textContent="已导出 JSON 报告。";
+});
+$("exportPng").addEventListener("click",function(){
+  var rep=needReport();if(!rep)return;
+  var c=document.createElement("canvas");c.width=1080;c.height=1350;
+  var x=c.getContext("2d");
+  x.fillStyle="#ffffff";x.fillRect(0,0,1080,1350);
+  x.fillStyle="#0b6bcb";x.fillRect(0,0,1080,170);
+  x.fillStyle="#ffffff";x.font="bold 58px sans-serif";x.fillText("曝光三脚诊断台",60,105);
+  x.fillStyle="#17202a";x.font="40px sans-serif";
+  var s=rep.inputs,r=rep.results;
+  var lines=["f/"+s.aperture+" · "+formatShutter(s.shutter)+" · ISO "+s.iso,
+    "EV100 = "+r.ev100.toFixed(2)+"（场景 EV "+s.sceneEv+"）",
+    "差值 "+(r.overStops>=0?"+":"")+r.overStops.toFixed(2)+" 档",
+    "",s.focal+"mm · 对焦 "+s.focusDist+"m · c="+s.coc+"mm",
+    "超焦距 "+r.hyperfocalM.toFixed(2)+" m",
+    "景深 "+r.dofNearM.toFixed(2)+" m ~ "+(r.dofFarM==="Infinity"?"∞":Number(r.dofFarM).toFixed(2)+" m"),
+    "","500法则 "+r.rule500s.toFixed(2)+"s · NPF简化 "+r.npfSimplifieds.toFixed(2)+"s",
+    "手持参考 "+formatShutter(r.handhelds),
+    "ND "+s.ndStops+" 档 → "+formatDuration(r.ndShutterSeconds),
+    "","公式计算参考，场景预设为近似值。"];
+  lines.forEach(function(ln,i){x.fillText(ln,60,280+i*72);});
+  c.toBlob(function(b){if(b){download("exposure-card.png",b);$("exportNote").textContent="已导出 PNG 卡片。";}},"image/png");
+});
+function copyText(txt,okMsg){
+  function fallback(){
+    var ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";
+    document.body.appendChild(ta);ta.select();
+    try{document.execCommand("copy");$("exportNote").textContent=okMsg;}
+    catch(e){$("exportNote").textContent="复制失败，请手动复制："+txt;}
+    ta.remove();
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){$("exportNote").textContent=okMsg;},fallback);
+  }else fallback();
+}
+$("copyConclusion").addEventListener("click",function(){
+  var rep=needReport();if(!rep)return;copyText(lastConclusion,"结论已复制。");
+});
+function encodeState(s){
+  var json=JSON.stringify(s);
+  var b64=btoa(unescape(encodeURIComponent(json)));
+  return b64.replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function decodeState(str){
+  var b64=str.replace(/-/g,"+").replace(/_/g,"/");
+  while(b64.length%4)b64+="=";
+  return JSON.parse(decodeURIComponent(escape(atob(b64))));
+}
+$("shareLink").addEventListener("click",function(){
+  var s=readState();
+  var url=location.href.split("#")[0]+"#s="+encodeState(s);
+  try{history.replaceState(null,"",url);}catch(e){}
+  copyText(url,"分享链接已复制，打开即可恢复当前输入。");
+});
+function restoreFromHash(){
+  var m=location.hash.match(/#s=([A-Za-z0-9\-_]+)/);
+  if(!m)return false;
+  try{
+    var s=decodeState(m[1]);
+    FIELDS.forEach(function(id){if(s[id]!=null&&isFinite(s[id]))$(id).value=s[id];});
+    if(s.sensor&&$("sensor").querySelector("option[value='"+s.sensor+"']"))$("sensor").value=s.sensor;
+    return true;
+  }catch(e){return false;}
+}
+window.addEventListener("hashchange",function(){if(restoreFromHash())render();});
+
+/* ---------- timer ---------- */
+var timerId=null,timerEnd=0;
+function tick(){
+  var remain=Math.max(0,(timerEnd-Date.now())/1000);
+  var m=Math.floor(remain/60),sec=remain-m*60;
+  $("timerDisplay").textContent=String(m).padStart(2,"0")+":"+sec.toFixed(1).padStart(4,"0");
+  if(remain<=0){clearInterval(timerId);timerId=null;$("timerNote").textContent="计时结束。";if(navigator.vibrate)navigator.vibrate([200,100,200]);}
+}
+$("timerStart").addEventListener("click",function(){
+  var r=render();if(!r.report){$("timerNote").textContent="输入有误，无法计时。";return;}
+  timerEnd=Date.now()+r.report.results.ndShutterSeconds*1000;
+  clearInterval(timerId);timerId=setInterval(tick,100);tick();
+  $("timerNote").textContent="倒计时中（ND 换算时长）…";
+});
+$("timerStop").addEventListener("click",function(){
+  clearInterval(timerId);timerId=null;$("timerDisplay").textContent="00:00.0";$("timerNote").textContent="计时已停止。";
+});
+
+/* ---------- init ---------- */
+restoreFromHash();
+render();
+(function(){
+  var cases=selfCheck();
+  var passed=cases.filter(function(c){return c.pass;}).length;
+  var html="<p class='"+(passed===cases.length?"pass":"fail")+"'>自检 "+passed+"/"+cases.length+" 通过</p><ul class='check'>";
+  cases.forEach(function(c){
+    html+="<li>"+(c.pass?"✅":"❌")+" "+c.name+"（实测 "+(c.actual===null?"null":fmt(c.actual,4))+"）</li>";
+  });
+  html+="</ul>";
+  $("selfCheckResult").innerHTML=html;
+})();
+
+window.__exposureLab={
+  ev100:ev100,exposureDiff:exposureDiff,equivalents:equivalents,hyperfocal:hyperfocal,dof:dof,
+  ndShutter:ndShutter,starTrail:{rule500:rule500,npf:npf},rule500:rule500,npf:npf,handheld:handheld,
+  formatShutter:formatShutter,formatDuration:formatDuration,selfCheck:selfCheck,
+  getState:readState,getReport:function(){return lastReport;},
+  encodeState:encodeState,decodeState:decodeState,render:render
+};
+</script>
+</body>
+</html>
