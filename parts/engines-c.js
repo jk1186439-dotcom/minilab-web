@@ -1141,4 +1141,64 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
  return{update:function(np){if(np&&np.mode!=null){mode=+np.mode>=1?1:0;cues=null;render();}},destroy:function(){}};
 }
 
+,'call-window':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ var PAIRS=[{a:'beijing',an:'北京',atz:'Asia/Shanghai',b:'london',bn:'伦敦',btz:'Europe/London'},
+  {a:'beijing',an:'北京',atz:'Asia/Shanghai',b:'newyork',bn:'纽约',btz:'America/New_York'},
+  {a:'beijing',an:'北京',atz:'Asia/Shanghai',b:'sydney',bn:'悉尼',btz:'Australia/Sydney'}];
+ var pair=Math.max(0,Math.min(2,Math.round(+p.pair)||0)),x=1200,start=0,golden=[];
+ function parts(tz,date){var o={},ps=new Intl.DateTimeFormat('en-US',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date);for(var i=0;i<ps.length;i++)o[ps[i].type]=+ps[i].value;if(o.hour===24)o.hour=0;return o;}
+ function off(tz,date){var q=parts(tz,date);return Math.round((Date.UTC(q.year,q.month-1,q.day,q.hour,q.minute)-date.getTime())/60000);}
+ function lm(tz,date){var m=(Math.floor(date.getTime()/60000)+off(tz,date))%1440;return m<0?m+1440:m;}
+ function fmt(m){m=((m%1440)+1440)%1440;var h=Math.floor(m/60);return (h<10?'0':'')+h+':'+(m%60<10?'0':'')+(m%60);}
+ function color(m){return m<300?'#3730a3':m<480?'#f59e0b':m<1020?'#7dd3fc':m<1200?'#fb923c':m<1320?'#6366f1':'#3730a3';}
+ function awake(m){return m>=480&&m<1320;}
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px">'
+ +'<div data-role="bars" style="position:relative;cursor:ew-resize;touch-action:pan-y;user-select:none" aria-label="24小时时间线预览，拖动选择时刻"></div>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><button type="button" data-role="jump" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;border:0;background:linear-gradient(90deg,#059669,#0d9488);color:#fff;font-weight:900;font-family:inherit;cursor:pointer">跳到黄金档</button>'
+ +'<a data-role="direct" href="works/call-window/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#ecfdf5;color:#065f46;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(5,150,105,.35)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">拖动时间线看对方几点，绿色段是两边都醒着（8–22）。完整版可选 16 座城、三种清醒预设、导出通话卡与分享链接，时区按浏览器 IANA 数据真实计算。</p></div>';
+ function q(r){return el.querySelector('[data-role="'+r+'"]');}
+ function compute(){
+  var P=PAIRS[pair],now=new Date(),q0=parts(P.atz,now);
+  start=Date.UTC(q0.year,q0.month-1,q0.day)-off(P.atz,now)*60000;
+  golden=[];var cur=null;
+  for(var m=0;m<1440;m++){var t=new Date(start+m*60000);
+   var ok=awake(lm(P.atz,t))&&awake(lm(P.btz,t));
+   if(ok&&cur===null)cur=m;if(!ok&&cur!==null){golden.push([cur,m]);cur=null;}}
+  if(cur!==null)golden.push([cur,1440]);
+ }
+ function render(){
+  var P=PAIRS[pair];
+  function row(tz,name){
+   var cells='';
+   for(var i=0;i<48;i++){var t=new Date(start+i*30*60000);
+    cells+='<div style="flex:1;background:'+color(lm(tz,t))+'"></div>';}
+   return '<div style="position:relative;height:38px;border-radius:10px;overflow:hidden;display:flex;margin-bottom:7px">'+cells
+    +'<span style="position:absolute;left:9px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:900;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.5)">'+name+'</span></div>';
+  }
+  var golds=golden.map(function(iv){return '<div style="position:absolute;top:0;bottom:7px;left:'+(iv[0]/1440*100)+'%;width:'+((iv[1]-iv[0])/1440*100)+'%;background:rgba(16,185,129,.25);border-left:2px solid #059669;border-right:2px solid #059669;pointer-events:none"></div>';}).join('');
+  q('bars').innerHTML=row(P.atz,P.an)+row(P.btz,P.bn)+golds
+   +'<div style="position:absolute;top:-4px;bottom:3px;width:3px;margin-left:-1.5px;background:#065f46;left:'+(x/1440*100)+'%;pointer-events:none"></div>';
+  var t=new Date(start+x*60000),ma=lm(P.atz,t),mb=lm(P.btz,t);
+  var both=awake(ma)&&awake(mb);
+  q('status').textContent=P.an+' '+fmt(ma)+' / '+P.bn+' '+fmt(mb)+(both?' — 两边都醒着 ✓':' — 还不在黄金档，拖进绿色段试试');
+  q('direct').href='works/call-window/?a='+P.a+'&b='+P.b+'&t='+Math.floor(t.getTime()/60000)+'&p=std';
+ }
+ var drag=false;
+ function setFromEvent(e){var r=q('bars').getBoundingClientRect();x=Math.max(0,Math.min(1439,Math.round((e.clientX-r.left)/r.width*1440/5)*5));render();}
+ q('bars').addEventListener('pointerdown',function(e){drag=true;q('bars').setPointerCapture(e.pointerId);setFromEvent(e);});
+ q('bars').addEventListener('pointermove',function(e){if(drag)setFromEvent(e);});
+ q('bars').addEventListener('pointerup',function(){drag=false;});
+ q('bars').addEventListener('pointercancel',function(){drag=false;});
+ q('jump').addEventListener('click',function(){
+  if(!golden.length){ctx.toast('当前示例没有黄金档');return;}
+  var next=null;for(var i=0;i<golden.length;i++)if(golden[i][0]>x+1){next=golden[i];break;}
+  x=(next||golden[0])[0];render();
+ });
+ compute();render();
+ return{update:function(np){if(np&&np.pair!=null){pair=Math.max(0,Math.min(2,Math.round(+np.pair)||0));compute();render();}},destroy:function(){}};
+}
+
 };

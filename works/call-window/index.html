@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="跨城通话黄金档：选两座城、拖动时间，立刻看清对方几点、两边都醒着的通话时段，导出通话卡发给对方。时区按浏览器 IANA 数据真实计算，含夏令时。">
+<title>跨城通话黄金档 · MiniLab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23ecfdf5'/%3E%3Ccircle cx='32' cy='38' r='15' fill='%23f59e0b'/%3E%3Cpath d='M70 24a17 17 0 1 0 8 30A19 19 0 0 1 70 24z' fill='%23312e81'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#17251f;background:linear-gradient(180deg,#d1fae5 0,#f2fbf6 340px,#fbfefc 100%);min-height:100dvh}
+.wrap{max-width:920px;margin:0 auto;padding:18px 16px calc(30px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.back{min-height:44px;display:inline-flex;align-items:center;padding:9px 15px;border-radius:999px;background:rgba(255,255,255,.85);border:1px solid rgba(5,150,105,.3);color:#065f46;text-decoration:none;font-weight:700;font-size:14px;backdrop-filter:blur(10px)}
+h1{font-size:clamp(27px,6vw,42px);margin:16px 0 6px;letter-spacing:.5px}
+.promise{color:#3d554b;font-size:15.5px;line-height:1.65;margin:0 0 14px;max-width:660px}
+.promise b{color:#047857}
+.card{background:rgba(255,255,255,.9);border:1px solid rgba(5,150,105,.18);border-radius:20px;padding:16px;margin:0 0 14px;box-shadow:0 10px 28px rgba(6,95,70,.08);backdrop-filter:blur(12px)}
+.share-tag{display:none;align-items:center;gap:8px;background:#ecfdf5;border:1px solid #6ee7b7;color:#065f46;border-radius:14px;padding:10px 13px;font-size:13.5px;font-weight:700;line-height:1.55;margin:0 0 12px}
+.share-tag.show{display:flex}
+.cities{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:stretch}
+.city{background:linear-gradient(180deg,rgba(236,253,245,.9),rgba(255,255,255,.7));border:1px solid rgba(5,150,105,.22);border-radius:16px;padding:12px;text-align:center;min-width:0}
+.city select{width:100%;min-height:48px;font-size:17px;font-weight:900;font-family:inherit;color:#065f46;background:rgba(255,255,255,.9);border:1px solid rgba(5,150,105,.35);border-radius:12px;padding:8px 6px;text-align:center;cursor:pointer}
+.clock{font-size:clamp(34px,9vw,52px);font-weight:900;letter-spacing:1px;line-height:1.15;margin-top:6px;font-variant-numeric:tabular-nums}
+.phase{font-size:13.5px;font-weight:800;color:#3d554b}
+.phase .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.phase .dot.on{background:#10b981}.phase .dot.off{background:#c7d2cc}
+.swap{align-self:center;width:48px;height:48px;border-radius:50%;border:1px solid rgba(5,150,105,.35);background:#fff;color:#047857;font-size:20px;font-weight:900;cursor:pointer;font-family:inherit}
+.swap:active{transform:scale(.94)}
+.verdict{font-size:17px;font-weight:900;line-height:1.6;margin:14px 0 2px;text-align:center}
+.verdict small{display:block;font-weight:600;color:#3d554b;font-size:13px;margin-top:2px}
+.bars{position:relative;margin:30px 2px 2px;padding:4px 0;touch-action:pan-y;cursor:ew-resize;-webkit-user-select:none;user-select:none}
+.row{position:relative;height:44px;margin-bottom:8px;border-radius:12px;overflow:hidden;display:flex;box-shadow:inset 0 0 0 1px rgba(6,95,70,.14)}
+.row .cell{flex:1 1 0}
+.row .rlabel{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:900;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.45);pointer-events:none;z-index:2}
+.gold{position:absolute;top:0;bottom:12px;background:rgba(16,185,129,.22);border-left:2px solid #059669;border-right:2px solid #059669;pointer-events:none;z-index:1}
+.marker{position:absolute;top:-6px;bottom:6px;width:3px;margin-left:-1.5px;background:#065f46;border-radius:2px;z-index:4;pointer-events:none;box-shadow:0 0 0 1px rgba(255,255,255,.7)}
+.marker .handle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;background:#059669;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;box-shadow:0 6px 16px rgba(6,95,70,.35);pointer-events:auto;cursor:ew-resize;touch-action:none;border:3px solid #fff}
+.marker .handle:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.bubble{position:absolute;top:-34px;transform:translateX(-50%);background:#065f46;color:#fff;font-size:12.5px;font-weight:800;padding:5px 10px;border-radius:999px;white-space:nowrap;z-index:5;pointer-events:none;font-variant-numeric:tabular-nums}
+.axis{display:flex;justify-content:space-between;font-size:11px;color:#5b7267;font-weight:700;padding:2px 2px 0}
+.golden-line{font-size:15px;font-weight:800;line-height:1.7;margin:10px 0 0}
+.golden-line .g{color:#047857}
+.hint{font-size:13px;color:#3d554b;line-height:1.65;margin:6px 0 0}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{min-height:44px;padding:10px 16px;border-radius:999px;border:1px solid rgba(5,150,105,.35);background:#fff;color:#065f46;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit}
+.chip[aria-pressed="true"]{background:#059669;color:#fff;border-color:#059669}
+label.range-lab{display:block;font-size:13px;font-weight:800;color:#3d554b;margin:14px 0 2px}
+input[type=range]{width:100%;height:44px;accent-color:#059669;cursor:pointer}
+.actions{display:flex;gap:9px;flex-wrap:wrap}
+.btn{flex:1 1 150px;min-height:52px;padding:13px 18px;border-radius:999px;border:0;background:linear-gradient(90deg,#059669,#0d9488);color:#fff;font-weight:900;font-size:15px;cursor:pointer;font-family:inherit}
+.btn.ghost{background:#ecfdf5;color:#065f46;border:1px solid rgba(5,150,105,.35)}
+.btn:active{transform:scale(.98)}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,80px);background:#065f46;color:#fff;font-weight:800;font-size:14px;padding:12px 20px;border-radius:999px;box-shadow:0 12px 30px rgba(0,0,0,.25);transition:transform .35s cubic-bezier(.2,1.2,.4,1);z-index:50;max-width:92vw;text-align:center}
+.toast.show{transform:translate(-50%,0)}
+.foot{font-size:12.5px;color:#5b7267;line-height:1.7;margin:4px 2px 0}
+.foot a{color:#047857;font-weight:700}
+@media(max-width:430px){.card{padding:13px}.cities{gap:7px}.swap{width:44px;height:44px}.city{padding:10px 7px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="top"><a class="back" href="../../">← MiniLab 作品馆</a></div>
+ <h1>跨城通话黄金档</h1>
+ <p class="promise">选两座城，<b>甩动时间线</b>立刻看清对方几点；绿色段是<b>两边都醒着</b>的时段。导出通话卡发给对方，约时间不用再心算时差。</p>
+ <div class="share-tag" id="shareTag">📩 这是朋友分享的时刻：两座城和选定时间已恢复，你可以继续拖动或换城市。</div>
+
+ <section class="card" aria-label="两座城市与时刻">
+  <div class="cities">
+   <div class="city">
+    <select id="cityA" aria-label="第一座城市"></select>
+    <div class="clock" id="clockA">--:--</div>
+    <div class="phase" id="phaseA"></div>
+   </div>
+   <button class="swap" id="swapBtn" type="button" aria-label="交换两座城市">⇄</button>
+   <div class="city">
+    <select id="cityB" aria-label="第二座城市"></select>
+    <div class="clock" id="clockB">--:--</div>
+    <div class="phase" id="phaseB"></div>
+   </div>
+  </div>
+  <p class="verdict" id="verdict" aria-live="polite"></p>
+  <div class="bars" id="bars" aria-label="24 小时时间线，拖动或甩动选择时刻">
+   <div class="bubble" id="bubble"></div>
+   <div class="row" id="rowA"><span class="rlabel" id="labelA"></span></div>
+   <div class="row" id="rowB"><span class="rlabel" id="labelB"></span></div>
+   <div id="golds"></div>
+   <div class="marker" id="marker"><div class="handle" id="handle" tabindex="0" role="slider" aria-label="选定时刻，可用左右方向键调整" aria-valuemin="0" aria-valuemax="1439" aria-valuenow="0">↔</div></div>
+  </div>
+  <div class="axis"><span>0时</span><span>6时</span><span>12时</span><span>18时</span><span>24时</span></div>
+  <p class="golden-line" id="goldenLine"></p>
+  <p class="hint">横条按<span id="axisCity">第一座城</span>的当地时间排布，颜色是对方那边的昼夜：深蓝深夜、橙黄清晨傍晚、浅蓝白天。绿色段＝两边都醒着。</p>
+  <div class="chips" role="group" aria-label="清醒时段预设">
+   <button class="chip" type="button" data-preset="std" aria-pressed="true">常规清醒 8–22</button>
+   <button class="chip" type="button" data-preset="loose" aria-pressed="false">宽松 7–23</button>
+   <button class="chip" type="button" data-preset="night" aria-pressed="false">夜猫子 10–24</button>
+  </div>
+  <label class="range-lab" for="range">选时刻（也可直接甩动上面的时间线）</label>
+  <input type="range" id="range" min="0" max="1435" step="5" value="0" aria-label="选定时刻">
+  <div class="chips">
+   <button class="chip" type="button" id="nowBtn">回到现在</button>
+   <button class="chip" type="button" id="jumpBtn">跳到下一个黄金档 →</button>
+  </div>
+ </section>
+
+ <section class="card" aria-label="带走结果">
+  <div class="actions">
+   <button class="btn" type="button" id="exportBtn">导出通话卡 PNG</button>
+   <button class="btn ghost" type="button" id="shareBtn">复制分享链接</button>
+   <button class="btn ghost" type="button" id="textBtn">复制文字版</button>
+  </div>
+  <p class="hint">分享链接只编码两座城、选定时刻和清醒预设，对方打开就能恢复这一刻，不含任何个人信息。</p>
+ </section>
+
+ <p class="foot">时区偏移与夏令时按你浏览器内置的 IANA 时区数据库、依当前日期真实计算；若与对方当地时间有偏差，请更新浏览器。清醒时段是生活参考，不是作息规范。<br>
+ 相关作品：<a href="../light-letter/">《给未来寄一束光》</a> · <a href="https://github.com/jk1186439-dotcom/minilab-web" target="_blank" rel="noopener">给作品集点 Star</a></p>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+'use strict';
+var CITIES=[
+ {id:'beijing',name:'北京',tz:'Asia/Shanghai'},
+ {id:'tokyo',name:'东京',tz:'Asia/Tokyo'},
+ {id:'seoul',name:'首尔',tz:'Asia/Seoul'},
+ {id:'singapore',name:'新加坡',tz:'Asia/Singapore'},
+ {id:'bangkok',name:'曼谷',tz:'Asia/Bangkok'},
+ {id:'mumbai',name:'孟买',tz:'Asia/Kolkata'},
+ {id:'dubai',name:'迪拜',tz:'Asia/Dubai'},
+ {id:'moscow',name:'莫斯科',tz:'Europe/Moscow'},
+ {id:'cairo',name:'开罗',tz:'Africa/Cairo'},
+ {id:'paris',name:'巴黎',tz:'Europe/Paris'},
+ {id:'london',name:'伦敦',tz:'Europe/London'},
+ {id:'newyork',name:'纽约',tz:'America/New_York'},
+ {id:'toronto',name:'多伦多',tz:'America/Toronto'},
+ {id:'losangeles',name:'洛杉矶',tz:'America/Los_Angeles'},
+ {id:'saopaulo',name:'圣保罗',tz:'America/Sao_Paulo'},
+ {id:'sydney',name:'悉尼',tz:'Australia/Sydney'}
+];
+var PRESETS={
+ std:{label:'常规清醒 8–22',s:480,e:1320},
+ loose:{label:'宽松 7–23',s:420,e:1380},
+ night:{label:'夜猫子 10–24',s:600,e:1440}
+};
+function cityById(id){for(var i=0;i<CITIES.length;i++)if(CITIES[i].id===id)return CITIES[i];return null;}
+var fmtCache={},offsetCache={};
+function parts(tz,date){
+ var f=fmtCache[tz]||(fmtCache[tz]=new Intl.DateTimeFormat('en-US',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}));
+ var o={},ps=f.formatToParts(date);
+ for(var i=0;i<ps.length;i++)o[ps[i].type]=+ps[i].value;
+ if(o.hour===24)o.hour=0;
+ return o;
+}
+function offsetMin(tz,date){
+ var key=tz+'|'+Math.floor(date.getTime()/3600000);
+ if(offsetCache[key]!=null)return offsetCache[key];
+ var p=parts(tz,date);
+ var asUTC=Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute);
+ var off=Math.round((asUTC-date.getTime())/60000);
+ offsetCache[key]=off;return off;
+}
+function localMin(tz,date){var m=(Math.floor(date.getTime()/60000)+offsetMin(tz,date))%1440;return m<0?m+1440:m;}
+function localDateKey(tz,date){var p=parts(tz,date);return p.year*10000+p.month*100+p.day;}
+function fmtMin(m){m=((m%1440)+1440)%1440;var h=Math.floor(m/60),mm=m%60;return (h<10?'0':'')+h+':'+(mm<10?'0':'')+mm;}
+function phaseOf(m){
+ if(m<300)return{w:'凌晨',icon:'☾'};
+ if(m<480)return{w:'清晨',icon:'☀'};
+ if(m<720)return{w:'上午',icon:'☀'};
+ if(m<840)return{w:'中午',icon:'☀'};
+ if(m<1080)return{w:'下午',icon:'☀'};
+ if(m<1200)return{w:'傍晚',icon:'☀'};
+ return{w:'晚上',icon:'☾'};
+}
+function cellColor(m){
+ if(m<300)return'#3730a3';if(m<480)return'#f59e0b';if(m<1020)return'#7dd3fc';
+ if(m<1200)return'#fb923c';if(m<1320)return'#6366f1';return'#3730a3';
+}
+function awake(m,preset){return m>=preset.s&&m<preset.e;}
+/* window: 24h starting at A-city local midnight of the given instant's A-date */
+function windowStart(aTz,instant){
+ var p=parts(aTz,instant);
+ var guess=Date.UTC(p.year,p.month-1,p.day);
+ for(var i=0;i<3;i++){var off=offsetMin(aTz,new Date(guess));var next=Date.UTC(p.year,p.month-1,p.day)-off*60000;if(next===guess)break;guess=next;}
+ return guess;
+}
+function goldenIntervals(aId,bId,presetId,instant){
+ var A=cityById(aId),B=cityById(bId),preset=PRESETS[presetId]||PRESETS.std;
+ var start=windowStart(A.tz,instant||new Date());
+ var out=[],cur=null;
+ for(var m=0;m<1440;m++){
+  var t=new Date(start+m*60000);
+  var ok=awake(localMin(A.tz,t),preset)&&awake(localMin(B.tz,t),preset);
+  if(ok&&cur===null)cur=m;
+  if(!ok&&cur!==null){out.push([cur,m]);cur=null;}
+ }
+ if(cur!==null)out.push([cur,1440]);
+ return{start:start,intervals:out};
+}
+
+var state={a:'beijing',b:'london',preset:'std',x:0,start:0,fromShare:false};
+var $=function(id){return document.getElementById(id);};
+var els={};
+['cityA','cityB','clockA','clockB','phaseA','phaseB','verdict','bars','rowA','rowB','labelA','labelB','golds','marker','handle','bubble','goldenLine','axisCity','range','shareTag','toast'].forEach(function(id){els[id]=$(id);});
+var toastTimer=null;
+function toast(msg){els.toast.textContent=msg;els.toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){els.toast.classList.remove('show');},2600);}
+
+function fillSelect(sel,val){
+ var localTz='';try{localTz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';}catch(e){}
+ sel.innerHTML=CITIES.map(function(c){return '<option value="'+c.id+'">'+c.name+(c.tz===localTz?'（你在这里）':'')+'</option>';}).join('');
+ sel.value=val;
+}
+function instant(){return new Date(state.start+state.x*60000);}
+function save(){
+ if(state.fromShare)return;
+ try{localStorage.setItem('call-window',JSON.stringify({a:state.a,b:state.b,preset:state.preset}));}catch(e){}
+}
+function renderBars(){
+ var A=cityById(state.a),B=cityById(state.b);
+ [ [els.rowA,A],[els.rowB,B] ].forEach(function(pair){
+  var row=pair[0],city=pair[1],html='';
+  for(var i=0;i<96;i++){
+   var t=new Date(state.start+i*15*60000);
+   html+='<div class="cell" style="background:'+cellColor(localMin(city.tz,t))+'"></div>';
+  }
+  row.querySelectorAll('.cell').forEach(function(c){c.remove();});
+  row.insertAdjacentHTML('afterbegin',html);
+ });
+ els.labelA.textContent=A.name;els.labelB.textContent=B.name;
+ els.axisCity.textContent=A.name;
+ var g=goldenIntervals(state.a,state.b,state.preset,instant());
+ state.golden=g.intervals;
+ els.golds.innerHTML=g.intervals.map(function(iv){
+  return '<div class="gold" style="left:'+(iv[0]/1440*100)+'%;width:'+((iv[1]-iv[0])/1440*100)+'%"></div>';
+ }).join('');
+ var preset=PRESETS[state.preset];
+ if(g.intervals.length){
+  els.goldenLine.innerHTML='🟢 黄金档（'+preset.label+'）：'+g.intervals.map(function(iv){
+   var t0=new Date(state.start+iv[0]*60000),t1=new Date(state.start+iv[1]*60000);
+   var note=localDateKey(B.tz,t0)!==localDateKey(A.tz,t0)?'（'+B.name+(localDateKey(B.tz,t0)<localDateKey(A.tz,t0)?'前一天':'后一天')+'）':'';
+   return '<span class="g">'+A.name+' '+fmtMin(localMin(A.tz,t0))+'–'+fmtMin(localMin(A.tz,t1))+'</span> ＝ '+B.name+' '+fmtMin(localMin(B.tz,t0))+'–'+fmtMin(localMin(B.tz,t1))+note;
+  }).join('；');
+ }else{
+  els.goldenLine.innerHTML='这个清醒时段下，两边没有重叠——试试「宽松 7–23」或「夜猫子」预设，或换一座城看看。';
+ }
+}
+function renderMoment(){
+ var A=cityById(state.a),B=cityById(state.b),preset=PRESETS[state.preset],t=instant();
+ var ma=localMin(A.tz,t),mb=localMin(B.tz,t);
+ els.clockA.textContent=fmtMin(ma);els.clockB.textContent=fmtMin(mb);
+ var dayDiff='';
+ var ka=localDateKey(A.tz,t),kb=localDateKey(B.tz,t);
+ if(kb<ka)dayDiff=' · 比'+A.name+'晚一天（昨天）';
+ else if(kb>ka)dayDiff=' · 比'+A.name+'早一天（明天）';
+ function phaseHTML(m,extra){
+  var on=awake(m,preset);
+  return '<span class="dot '+(on?'on':'off')+'"></span>'+phaseOf(m).icon+' '+phaseOf(m).w+(on?' · 醒着':' · 多半在睡')+(extra||'');
+ }
+ els.phaseA.innerHTML=phaseHTML(ma,'');
+ els.phaseB.innerHTML=phaseHTML(mb,dayDiff);
+ var aOn=awake(ma,preset),bOn=awake(mb,preset);
+ var isNow=Math.abs(t.getTime()-Date.now())<10*60000;
+ var when=isNow?'现在':'所选时刻';
+ if(aOn&&bOn)els.verdict.innerHTML='✓ '+when+'两边都醒着，可以打<small>'+A.name+' '+fmtMin(ma)+'，'+B.name+' '+fmtMin(mb)+'，都在'+preset.label+'内</small>';
+ else if(!bOn&&aOn)els.verdict.innerHTML='☾ '+when+B.name+'是'+phaseOf(mb).w+' '+fmtMin(mb)+'，先别打<small>绿色段里挑个时间，两边都醒着</small>';
+ else if(!aOn&&bOn)els.verdict.innerHTML='☾ '+when+A.name+'这边是'+phaseOf(ma).w+' '+fmtMin(ma)+'<small>'+B.name+'醒着，但你这边太'+(ma<preset.s?'早':'晚')+'了</small>';
+ else els.verdict.innerHTML='☾ '+when+'两边都不在清醒时段<small>拖到绿色段，或换个清醒预设</small>';
+ var pct=state.x/1440*100;
+ els.marker.style.left=pct+'%';
+ els.bubble.style.left='clamp(52px,'+pct+'%,calc(100% - 52px))';
+ els.bubble.textContent=A.name+' '+fmtMin(ma)+' / '+B.name+' '+fmtMin(mb)+(state.x>=1435?' · 当日末尾':'');
+ els.handle.setAttribute('aria-valuenow',state.x);
+ els.handle.setAttribute('aria-valuetext',A.name+' '+fmtMin(ma)+'，'+B.name+' '+fmtMin(mb));
+ if(document.activeElement!==els.range)els.range.value=Math.min(1435,Math.round(state.x/5)*5);
+}
+function setX(x,snap){
+ x=Math.max(0,Math.min(1439,x));
+ if(snap)x=Math.min(1435,Math.round(x/5)*5);
+ state.x=x;renderMoment();
+}
+function setCities(a,b,keepInstant){
+ var t=instant();
+ state.a=a;state.b=b;
+ fillSelect(els.cityA,a);fillSelect(els.cityB,b);
+ state.start=windowStart(cityById(a).tz,keepInstant?t:new Date());
+ if(keepInstant)state.x=Math.max(0,Math.min(1439,Math.round((t.getTime()-state.start)/60000)));
+ renderBars();renderMoment();save();
+}
+function goNow(){
+ var now=new Date();
+ state.start=windowStart(cityById(state.a).tz,now);
+ renderBars();
+ setX(Math.round((now.getTime()-state.start)/60000),false);
+}
+
+/* city selects: picking the other city swaps instead of duplicating */
+els.cityA.addEventListener('change',function(){
+ var v=els.cityA.value;
+ if(v===state.b)setCities(v,state.a,true);else setCities(v,state.b,true);
+});
+els.cityB.addEventListener('change',function(){
+ var v=els.cityB.value;
+ if(v===state.a)setCities(state.b,v,true);else setCities(state.a,v,true);
+});
+$('swapBtn').addEventListener('click',function(){setCities(state.b,state.a,true);toast('已交换：时间线改按'+cityById(state.a).name+'排布');});
+document.querySelectorAll('[data-preset]').forEach(function(btn){
+ btn.addEventListener('click',function(){
+  state.preset=btn.getAttribute('data-preset');
+  document.querySelectorAll('[data-preset]').forEach(function(b){b.setAttribute('aria-pressed',b===btn?'true':'false');});
+  renderBars();renderMoment();save();
+ });
+});
+els.range.addEventListener('input',function(){setX(+els.range.value,false);});
+$('nowBtn').addEventListener('click',function(){goNow();toast('已回到现在');});
+$('jumpBtn').addEventListener('click',function(){
+ var ivs=state.golden||[];
+ if(!ivs.length){toast('当前预设下没有黄金档，试试宽松档');return;}
+ var inside=ivs.some(function(iv){return state.x>=iv[0]&&state.x<iv[1];});
+ var next=null;
+ for(var i=0;i<ivs.length;i++)if(ivs[i][0]>state.x+1){next=ivs[i];break;}
+ if(!next&&inside){toast('已在黄金档内，两边都醒着');return;}
+ if(!next)next=ivs[0];
+ setX(next[0],false);
+ toast('已跳到黄金档开始：'+cityById(state.a).name+' '+fmtMin(localMin(cityById(state.a).tz,instant())));
+});
+els.handle.addEventListener('keydown',function(e){
+ var step=e.shiftKey?60:15;
+ if(e.key==='ArrowLeft'){setX(state.x-step,false);e.preventDefault();}
+ else if(e.key==='ArrowRight'){setX(state.x+step,false);e.preventDefault();}
+ else if(e.key==='Home'){setX(0,false);e.preventDefault();}
+ else if(e.key==='End'){setX(1439,false);e.preventDefault();}
+});
+/* drag + fling on the bars */
+var drag=null,inertia=null;
+function xFromEvent(e){
+ var r=els.bars.getBoundingClientRect();
+ return (e.clientX-r.left)/r.width*1440;
+}
+els.bars.addEventListener('pointerdown',function(e){
+ cancelAnimationFrame(inertia);
+ drag={samples:[{x:e.clientX,t:performance.now()}]};
+ els.bars.setPointerCapture(e.pointerId);
+ setX(xFromEvent(e),false);
+});
+els.bars.addEventListener('pointermove',function(e){
+ if(!drag)return;
+ drag.samples.push({x:e.clientX,t:performance.now()});
+ if(drag.samples.length>6)drag.samples.shift();
+ setX(xFromEvent(e),false);
+});
+function endDrag(e){
+ if(!drag)return;
+ var s=drag.samples;drag=null;
+ var r=els.bars.getBoundingClientRect();
+ var v=0;
+ if(s.length>1){
+  var a=s[0],b=s[s.length-1],dt=b.t-a.t;
+  if(dt>0)v=Math.max(-3,Math.min(3,(b.x-a.x)/dt/r.width*1440)); /* minutes per ms, capped */
+ }
+ if(Math.abs(v)>0.08){
+  var last=performance.now();
+  var step=function(now){
+   var dt=Math.min(50,now-last);last=now;
+   setX(state.x+v*dt,false);
+   v*=Math.pow(0.92,dt/16);
+   if(Math.abs(v)>0.01&&state.x>0&&state.x<1439)inertia=requestAnimationFrame(step);
+   else setX(state.x,true);
+  };
+  inertia=requestAnimationFrame(step);
+ }else setX(state.x,true);
+}
+els.bars.addEventListener('pointerup',endDrag);
+els.bars.addEventListener('pointercancel',function(){drag=null;setX(state.x,true);});
+
+/* take away */
+function shareURL(){
+ var u=new URL(location.href);
+ u.search='';
+ u.searchParams.set('a',state.a);u.searchParams.set('b',state.b);
+ u.searchParams.set('t',String(Math.floor(instant().getTime()/60000)));
+ u.searchParams.set('p',state.preset);
+ return u.toString();
+}
+function summaryText(){
+ var A=cityById(state.a),B=cityById(state.b),t=instant();
+ var now=new Date(),preset=PRESETS[state.preset];
+ var nma=localMin(A.tz,now),nmb=localMin(B.tz,now);
+ var lines=['📞 跨城通话黄金档：'+A.name+' ↔ '+B.name,
+  '现在：'+A.name+' '+fmtMin(nma)+' / '+B.name+' '+fmtMin(nmb)+(awake(nma,preset)&&awake(nmb,preset)?'，两边都醒着，可以打':'，还没到两边都醒着的时候')];
+ (state.golden||[]).forEach(function(iv){
+  var t0=new Date(state.start+iv[0]*60000),t1=new Date(state.start+iv[1]*60000);
+  lines.push('🟢 '+A.name+' '+fmtMin(localMin(A.tz,t0))+'–'+fmtMin(localMin(A.tz,t1))+' ＝ '+B.name+' '+fmtMin(localMin(B.tz,t0))+'–'+fmtMin(localMin(B.tz,t1))+'（两边都醒着）');
+ });
+ if(!(state.golden||[]).length)lines.push('当前清醒预设下两边没有重叠时段。');
+ lines.push('选定时刻：'+A.name+' '+fmtMin(localMin(A.tz,t))+' / '+B.name+' '+fmtMin(localMin(B.tz,t)));
+ var bp=parts(A.tz,now);
+ lines.push('以上按 '+bp.year+'-'+bp.month+'-'+bp.day+' '+fmtMin(nma)+' '+A.name+'时间计算，夏令时变化后请重新打开链接确认。');
+ lines.push(shareURL());
+ return lines.join('\n');
+}
+function copyText(text,okMsg){
+ function fallback(){
+  var ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');toast(okMsg);}catch(e){toast('复制失败，请长按手动复制');}
+  ta.remove();
+ }
+ if(navigator.clipboard&&navigator.clipboard.writeText)
+  navigator.clipboard.writeText(text).then(function(){toast(okMsg);},fallback);
+ else fallback();
+}
+$('shareBtn').addEventListener('click',function(){copyText(shareURL(),'分享链接已复制，发给对方打开即可恢复这一刻');});
+$('textBtn').addEventListener('click',function(){copyText(summaryText(),'文字版已复制');});
+$('exportBtn').addEventListener('click',function(){
+ var A=cityById(state.a),B=cityById(state.b),t=instant(),preset=PRESETS[state.preset];
+ var c=document.createElement('canvas');c.width=1080;c.height=1080;
+ var g=c.getContext('2d');
+ var grad=g.createLinearGradient(0,0,0,1080);grad.addColorStop(0,'#d1fae5');grad.addColorStop(1,'#fbfefc');
+ g.fillStyle=grad;g.fillRect(0,0,1080,1080);
+ g.fillStyle='#17251f';g.textAlign='center';
+ g.font='900 64px sans-serif';g.fillText('跨城通话黄金档',540,120);
+ g.font='800 44px sans-serif';g.fillStyle='#065f46';
+ g.fillText(A.name+' ↔ '+B.name,540,196);
+ /* bars */
+ [[A,280],[B,420]].forEach(function(pair){
+  var city=pair[0],y=pair[1];
+  for(var i=0;i<96;i++){
+   var tt=new Date(state.start+i*15*60000);
+   g.fillStyle=cellColor(localMin(city.tz,tt));
+   g.fillRect(90+i*(900/96),y,900/96+1,86);
+  }
+  g.fillStyle='#fff';g.font='900 34px sans-serif';g.textAlign='left';
+  g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=6;
+  g.fillText(city.name,112,y+56);g.shadowBlur=0;
+ });
+ g.textAlign='center';
+ (state.golden||[]).forEach(function(iv){
+  var x0=90+iv[0]/1440*900,x1=90+iv[1]/1440*900;
+  g.fillStyle='rgba(16,185,129,.28)';g.fillRect(x0,272,x1-x0,242);
+  g.fillStyle='#059669';g.fillRect(x0-2,272,4,242);g.fillRect(x1-2,272,4,242);
+ });
+ var mx=90+state.x/1440*900;
+ g.fillStyle='#065f46';g.fillRect(mx-3,262,6,262);
+ g.font='700 30px sans-serif';g.fillStyle='#3d554b';
+ g.fillText('横条按'+A.name+'时间排布 · 绿色段两边都醒着（'+preset.label+'）',540,566);
+ g.font='900 46px sans-serif';g.fillStyle='#047857';
+ var y=650;
+ if((state.golden||[]).length){
+  state.golden.forEach(function(iv){
+   var t0=new Date(state.start+iv[0]*60000),t1=new Date(state.start+iv[1]*60000);
+   var line='🟢 '+A.name+' '+fmtMin(localMin(A.tz,t0))+'–'+fmtMin(localMin(A.tz,t1))+' ＝ '+B.name+' '+fmtMin(localMin(B.tz,t0))+'–'+fmtMin(localMin(B.tz,t1));
+   var fs=46;g.font='900 '+fs+'px sans-serif';
+   while(g.measureText(line).width>940&&fs>26){fs-=2;g.font='900 '+fs+'px sans-serif';}
+   g.fillText(line,540,y);g.font='900 46px sans-serif';
+   y+=72;
+  });
+ }else{g.fillText('当前预设下两边没有重叠时段',540,y);y+=72;}
+ g.font='800 40px sans-serif';g.fillStyle='#17251f';
+ g.fillText('选定时刻：'+A.name+' '+fmtMin(localMin(A.tz,t))+' / '+B.name+' '+fmtMin(localMin(B.tz,t)),540,y+26);
+ g.font='600 28px sans-serif';g.fillStyle='#5b7267';
+ g.fillText('MiniLab · jk1186439-dotcom.github.io/minilab-web/works/call-window/',540,1010);
+ c.toBlob(function(blob){
+  if(!blob){toast('导出失败，请重试');return;}
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='call-window.png';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+  toast('通话卡已导出，发给对方约时间吧');
+ },'image/png');
+});
+
+/* init: share link > saved > example */
+(function init(){
+ var q=new URLSearchParams(location.search);
+ var qa=q.get('a'),qb=q.get('b'),qt=q.get('t'),qp=q.get('p');
+ var shared=qa&&qb&&cityById(qa)&&cityById(qb)&&qa!==qb&&qt&&/^\d+$/.test(qt);
+ if(qp&&PRESETS[qp])state.preset=qp;
+ if(shared){
+  state.a=qa;state.b=qb;state.fromShare=true;
+  var t=new Date(+qt*60000);
+  state.start=windowStart(cityById(qa).tz,t);
+  state.x=Math.max(0,Math.min(1439,Math.round((t.getTime()-state.start)/60000)));
+  els.shareTag.classList.add('show');
+ }else{
+  if(qa||qb||qt)toast('分享链接参数不完整，已回到示例');
+  try{
+   var saved=JSON.parse(localStorage.getItem('call-window')||'null');
+   if(saved&&cityById(saved.a)&&cityById(saved.b)&&saved.a!==saved.b){
+    state.a=saved.a;state.b=saved.b;
+    if(PRESETS[saved.preset])state.preset=saved.preset;
+   }
+  }catch(e){}
+  var now=new Date();
+  state.start=windowStart(cityById(state.a).tz,now);
+  state.x=Math.max(0,Math.min(1439,Math.round((now.getTime()-state.start)/60000)));
+ }
+ document.querySelectorAll('[data-preset]').forEach(function(b){
+  b.setAttribute('aria-pressed',b.getAttribute('data-preset')===state.preset?'true':'false');
+ });
+ fillSelect(els.cityA,state.a);fillSelect(els.cityB,state.b);
+ renderBars();renderMoment();
+})();
+
+window.__callWindow={
+ state:function(){return{a:state.a,b:state.b,preset:state.preset,x:state.x,start:state.start,golden:state.golden,fromShare:state.fromShare};},
+ golden:goldenIntervals,offsetMin:offsetMin,localMin:localMin,fmtMin:fmtMin,
+ setX:setX,setCities:setCities,cities:CITIES,presets:PRESETS
+};
+</script>
+</body>
+</html>
