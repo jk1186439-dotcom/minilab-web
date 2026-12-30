@@ -1350,4 +1350,26 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
  return{update:function(np){if(np&&np.iso!=null){iso=Math.max(100,Math.min(6400,+np.iso||100));render();}},destroy:function(){}};
 }
 
+
+,'titration-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ var vol=Math.max(0,Math.min(50,+p.vol!=null?+p.vol:12.5));
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px">'
+ +'<div data-role="big" style="font-size:40px;font-weight:900;color:#0f766e;line-height:1.1"></div>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><button type="button" data-role="swap" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;border:0;background:linear-gradient(90deg,#0d9488,#0f766e);color:#fff;font-weight:900;font-family:inherit;cursor:pointer">跳到等当点 25 mL</button>'
+ +'<a data-role="direct" href="works/titration-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#f0fdfa;color:#115e59;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(13,148,136,.35)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">0.100 mol/L 醋酸 25.0 mL + 0.100 mol/L NaOH，pKa=4.76。拖右侧体积滑杆看 pH；半等当点 12.5 mL 时 pH≈pKa，等当点 25 mL 时 pH≈8.72。完整版含五体系、物种分布、指示剂推荐与导出。</p></div>';
+ function q(r){return el.querySelector('[data-role="'+r+'"]');}
+ function phAt(v){var Ka=Math.pow(10,-4.76),Kw=1e-14,V0=25,Ca=0.1*V0/(V0+v),Cb=0.1*v/(V0+v);
+  function f(lh){var h=Math.pow(10,lh);return h-Kw/h+Cb-Ca*Ka/(Ka+h);}
+  var lo=-16,hi=2;for(var i=0;i<120;i++){var mid=(lo+hi)/2;if(f(mid)>0)hi=mid;else lo=mid;}return -(lo+hi)/2;}
+ function render(){var ph=phAt(vol);q('big').textContent='pH ≈ '+ph.toFixed(2);
+  var note=Math.abs(vol-12.5)<0.26?'半等当点：pH≈pKa=4.76':Math.abs(vol-25)<0.26?'等当点：醋酸钠水解，pH≈8.72，选酚酞':vol<25?'等当点前：HA/A⁻ 缓冲区':'等当点后：过量 OH⁻ 主导';
+  q('status').textContent='已滴加 NaOH '+vol.toFixed(1)+' mL · '+note;q('direct').href='works/titration-lab/';}
+ q('swap').addEventListener('click',function(){vol=25;render();ctx.toast('已跳到等当点 25 mL');});
+ render();
+ return{update:function(np){if(np&&np.vol!=null){vol=Math.max(0,Math.min(50,+np.vol||0));render();}},destroy:function(){}};
+}
+
 };

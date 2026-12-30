@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>滴定曲线诊断台 · Titration Lab</title>
+<meta name="description" content="酸碱滴定曲线真实计算：电荷平衡方程对数域二分求解 pH(V)，等当点数值求导定位、物种分布、指示剂匹配与终点误差分析。">
+<style>
+:root{
+  --bg:#f4f7fb; --card:#ffffff; --ink:#17233b; --muted:#5b6b84; --line:#dbe4f0;
+  --accent:#2563eb; --accent2:#0e9f6e; --warn:#b45309; --bad:#dc2626; --good:#15803d;
+  --chip:#eef3fb; --radius:16px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.55;-webkit-text-size-adjust:100%}
+.wrap{max-width:1120px;margin:0 auto;padding:16px 14px calc(28px + env(safe-area-inset-bottom))}
+header.hero{background:linear-gradient(135deg,#dbeafe,#e0f2fe 55%,#dcfce7);border:1px solid var(--line);border-radius:20px;padding:20px 18px;margin-bottom:14px}
+header.hero h1{margin:0 0 6px;font-size:26px;letter-spacing:.02em}
+header.hero p{margin:0;color:#334155;font-size:14.5px;max-width:760px}
+.badge{display:inline-block;background:rgba(255,255,255,.75);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:12.5px;margin:8px 6px 0 0;color:#1e3a5f}
+.grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:900px){.grid{grid-template-columns:380px 1fr}.span2{grid-column:1/-1}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:0 1px 3px rgba(23,35,59,.05)}
+.card h2{margin:0 0 10px;font-size:17px}
+.card h3{margin:14px 0 6px;font-size:14.5px}
+label.f{display:block;font-size:13.5px;color:var(--muted);margin:10px 0 4px}
+input[type=number],input[type=text],select{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff;color:var(--ink)}
+input[aria-invalid=true]{border-color:var(--bad);outline:2px solid rgba(220,38,38,.18)}
+input[type=range]{width:100%;height:44px;accent-color:var(--accent);margin:0}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{min-height:44px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--chip);color:var(--ink);font-size:14.5px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button:active{transform:translateY(1px)}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btnrow button{flex:1 1 auto}
+.checkrow{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14.5px;cursor:pointer}
+.checkrow input{appearance:none;-webkit-appearance:none;width:44px;height:44px;flex:0 0 44px;margin:0;cursor:pointer;border-radius:10px;background:transparent;position:relative}
+.checkrow input::before{content:"";position:absolute;inset:11px;border:2px solid #94a3b8;border-radius:6px;background:#fff}
+.checkrow input:checked::before{background:var(--accent);border-color:var(--accent)}
+.checkrow input:checked::after{content:"";position:absolute;left:17px;top:13px;width:7px;height:13px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(42deg)}
+#errorBox{display:none;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:12px}
+#errorBox.show{display:block}
+#noticeBox{display:none;background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:12px}
+#noticeBox.show{display:block}
+canvas#curve{width:100%;height:320px;display:block;touch-action:none;border:1px solid var(--line);border-radius:12px;background:#fbfdff}
+@media(max-width:480px){canvas#curve{height:280px}header.hero h1{font-size:22px}}
+.readout{font-size:15px;background:var(--chip);border-radius:12px;padding:12px;margin-top:12px;word-break:break-word}
+.readout b{color:#1d4ed8}
+.result{font-size:14.5px;white-space:pre-wrap;word-break:break-word}
+.result .k{color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
+th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.tag{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12.5px;border:1px solid var(--line)}
+.tag.good{background:#dcfce7;color:var(--good);border-color:#bbf7d0}
+.tag.ok{background:#fef9c3;color:#854d0e;border-color:#fde68a}
+.tag.bad{background:#fee2e2;color:var(--bad);border-color:#fecaca}
+.speciesbar{display:flex;height:26px;border-radius:8px;overflow:hidden;border:1px solid var(--line);margin:8px 0}
+.speciesbar div{min-width:0;transition:width .15s}
+.legend{font-size:13.5px;color:var(--muted)}
+.legend span{display:inline-block;margin-right:12px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.small{font-size:13px;color:var(--muted)}
+footer{margin-top:16px;font-size:13px;color:var(--muted)}
+#shareLink{margin-top:8px}
+.pass{color:var(--good);font-weight:700}.fail{color:var(--bad);font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <h1>滴定曲线诊断台</h1>
+  <p>不是预置曲线：每个体积点的 pH 都由电荷平衡方程在对数域二分求解 [H⁺] 实时算出。改浓度、体积、温度、体系，曲线、等当点、物种分布、指示剂推荐与终点误差全部重算。</p>
+  <span class="badge">电荷平衡 · 对数域二分</span><span class="badge">等当点 = 最大斜率数值定位</span><span class="badge">单文件 · 零外部依赖</span>
+</header>
+
+<div class="grid">
+<section class="card" aria-label="输入">
+  <h2>① 滴定体系与输入</h2>
+  <label class="f" for="system">被滴定液体系</label>
+  <select id="system">
+    <option value="hcl">强酸 HCl（盐酸）</option>
+    <option value="acetic" selected>弱酸 醋酸 CH₃COOH（pKa 4.76）</option>
+    <option value="ammonia">弱碱 氨 NH₃（pKb 4.75）</option>
+    <option value="carbonic">多元酸 碳酸 H₂CO₃（pKa1 6.35 / pKa2 10.33）</option>
+    <option value="carbonate">碳酸盐 Na₂CO₃ · 碳酸体系（pKa1 6.35 / pKa2 10.33）</option>
+  </select>
+  <p class="small" id="titrantLabel" style="margin:8px 0 0"></p>
+  <div class="row2">
+    <div><label class="f" for="ca">被滴定液浓度 (mol/L)</label><input id="ca" type="number" step="0.001" min="0.001" max="2" value="0.1" inputmode="decimal"></div>
+    <div><label class="f" for="v0">初始体积 (mL)</label><input id="v0" type="number" step="1" min="10" max="100" value="25" inputmode="decimal"></div>
+    <div><label class="f" for="ct">滴定剂浓度 (mol/L)</label><input id="ct" type="number" step="0.001" min="0.001" max="2" value="0.1" inputmode="decimal"></div>
+    <div><label class="f" for="temp">温度 (°C，影响 Kw)</label><input id="temp" type="number" step="1" min="5" max="60" value="25" inputmode="decimal"></div>
+  </div>
+  <p class="small" id="kwLabel" style="margin:8px 0 0"></p>
+  <div id="errorBox" role="alert"></div>
+  <div id="noticeBox" role="status"></div>
+
+  <h3>探针体积（拖动曲线 / 滑杆 / 输入）</h3>
+  <input id="probeRange" type="range" min="0" max="55" step="0.01" value="25" aria-label="探针滴加体积">
+  <div class="row2">
+    <div><label class="f" for="probeNum">滴加体积 V (mL)</label><input id="probeNum" type="number" step="0.05" min="0" value="25" inputmode="decimal"></div>
+    <div><label class="f" for="deltaV">终点偏差 ΔV (mL)</label><input id="deltaV" type="number" step="0.05" value="0.10" inputmode="decimal"></div>
+  </div>
+  <label class="checkrow" for="derivToggle"><input id="derivToggle" type="checkbox" checked> 显示一阶导数 dpH/dV（归一化虚线，峰值即等当点）</label>
+  <div class="btnrow">
+    <button id="jumpEq" type="button">探针跳到等当点</button>
+    <button id="resetBtn" type="button">恢复默认</button>
+  </div>
+</section>
+
+<section class="card" aria-label="曲线">
+  <h2>② 滴定曲线 pH(V)</h2>
+  <canvas id="curve" aria-label="滴定曲线，可拖动选择体积"></canvas>
+  <div class="readout" id="probeReadout">计算中…</div>
+  <h3>探针处物种分布</h3>
+  <div class="speciesbar" id="speciesBar"></div>
+  <div class="legend" id="speciesResult"></div>
+</section>
+
+<section class="card" aria-label="等当点">
+  <h2>③ 等当点 · 半等当点 · 突跃</h2>
+  <div class="result" id="eqResult"></div>
+  <h3>半等当点验证</h3>
+  <div class="result" id="halfResult"></div>
+  <h3>突跃范围</h3>
+  <div class="result" id="jumpResult"></div>
+</section>
+
+<section class="card" aria-label="指示剂与误差">
+  <h2>④ 指示剂推荐与终点误差</h2>
+  <div class="result" id="indicatorResult"></div>
+  <div style="overflow-x:auto"><table id="indicatorTable" aria-label="指示剂匹配表"></table></div>
+  <h3>误差分析</h3>
+  <div class="result" id="errorResult"></div>
+</section>
+
+<section class="card span2" aria-label="自检与导出">
+  <h2>⑤ 已知样例自检 · 导出 · 分享</h2>
+  <p class="small" style="margin-top:0">自检用固定样例（25 °C）独立核算：① 0.1 M HCl 25 mL + 0.1 M NaOH，等当点 25.00 mL、pH 7.00；② 0.1 M 醋酸半等当点 pH ≈ pKa = 4.76；③ 0.1 M 醋酸等当点（A⁻ 0.050 M 水解）pH ≈ 8.72；④ 0.1 M HCl 初始 pH = 1.00。</p>
+  <div class="btnrow" style="margin-top:0">
+    <button id="selfCheckBtn" class="primary" type="button">运行自检</button>
+    <button id="exportCsv" type="button">导出 CSV (V,pH,dpH/dV)</button>
+    <button id="exportPng" type="button">导出 PNG 曲线图</button>
+    <button id="exportJson" type="button">导出 JSON 报告</button>
+    <button id="shareBtn" type="button">生成分享链接</button>
+  </div>
+  <input id="shareLink" type="text" readonly placeholder="分享链接将显示在这里（含全部输入参数）" aria-label="分享链接">
+  <div class="result" id="selfCheckResult" style="margin-top:12px"></div>
+</section>
+</div>
+
+<footer>
+  模型边界（明示）：忽略活度系数（以浓度代替活度），pKa/pKb 取 25 °C 常用值且不随温度修正；Kw 随温度用经验式 pKw(T)=4470.99/T−6.0875+0.01706·T（T 为开尔文，25 °C 时 pKw≈14.00）；指示剂变色范围为常用参考值（甲基橙 3.1–4.4、甲基红 4.4–6.2、溴百里酚蓝 6.0–7.6、酚酞 8.2–10.0）。体积可加、滴定剂为强酸/强碱完全电离。输入保存在本机 localStorage，分享链接参数优先于本地保存。
+</footer>
+</div>
+
+<script>
+"use strict";
+/* ============ 化学模型：电荷平衡方程 f(h)=0，对数域二分求解 ============
+   h=[H+]。f(h) 关于 h 单调递增，在 log10(h)∈[-16,2] 上二分 120 次。
+   各体系只差“总浓度 + 强离子差 + 弱物种电荷”三项，统一写成 chargeBalance。 */
+const SYSTEMS = {
+  hcl:      { name:"强酸 HCl", analyte:"HCl", titrant:"NaOH", titrantKind:"强碱", eqCount:1, info:"滴定剂：NaOH（强碱，自动匹配）" },
+  acetic:   { name:"弱酸 醋酸", analyte:"CH₃COOH", titrant:"NaOH", titrantKind:"强碱", eqCount:1, pKa:4.76, info:"滴定剂：NaOH（强碱，自动匹配）· 醋酸 pKa=4.76" },
+  ammonia:  { name:"弱碱 氨", analyte:"NH₃", titrant:"HCl", titrantKind:"强酸", eqCount:1, pKb:4.75, info:"滴定剂：HCl（强酸，自动匹配）· 氨 pKb=4.75（共轭酸 NH₄⁺ pKa≈9.25）" },
+  carbonic: { name:"多元酸 碳酸 H₂CO₃", analyte:"H₂CO₃", titrant:"NaOH", titrantKind:"强碱", eqCount:2, pKa1:6.35, pKa2:10.33, info:"滴定剂：NaOH（强碱，自动匹配）· 碳酸 pKa1=6.35、pKa2=10.33，双等当点" },
+  carbonate:{ name:"碳酸盐 Na₂CO₃（碳酸体系）", analyte:"Na₂CO₃", titrant:"HCl", titrantKind:"强酸", eqCount:2, pKa1:6.35, pKa2:10.33, info:"滴定剂：HCl（强酸，自动匹配）· 碳酸体系 pKa1=6.35、pKa2=10.33，双等当点（经典双指示剂法）" },
+};
+const INDICATORS = [
+  { name:"甲基橙", lo:3.1, hi:4.4 },
+  { name:"甲基红", lo:4.4, hi:6.2 },
+  { name:"溴百里酚蓝", lo:6.0, hi:7.6 },
+  { name:"酚酞", lo:8.2, hi:10.0 },
+];
+const LIMITS = { ca:[0.001,2], ct:[0.001,2], v0:[10,100], temp:[5,60] };
+
+function pKwAt(tempC){ const T = tempC + 273.15; return 4470.99/T - 6.0875 + 0.01706*T; }
+
+/* 返回给定状态、滴加体积 V(mL) 处的电荷平衡残差函数 f(h)（正电荷−负电荷，mol/L） */
+function chargeBalanceFn(st, V){
+  const Kw = Math.pow(10, -pKwAt(st.temp));
+  const Vt = st.v0 + V;
+  const analyteTot = st.ca * st.v0 / Vt;   // 被滴定物总分析浓度
+  const titrantTot = st.ct * V / Vt;       // 滴定剂总分析浓度
+  let strongNet = 0;                        // 强阳离子 − 强阴离子（旁观离子净电荷）
+  let weakCharge = h => 0;                  // 弱物种净电荷（带符号）
+  if (st.system === "hcl"){
+    strongNet = titrantTot - analyteTot;    // Na⁺ − Cl⁻
+  } else if (st.system === "acetic"){
+    const Ka = Math.pow(10, -SYSTEMS.acetic.pKa);
+    strongNet = titrantTot;                 // Na⁺
+    weakCharge = h => -analyteTot * Ka / (Ka + h);          // −[A⁻]
+  } else if (st.system === "ammonia"){
+    const KaConj = Kw / Math.pow(10, -SYSTEMS.ammonia.pKb); // NH₄⁺ 的 Ka = Kw/Kb
+    strongNet = -titrantTot;                // −Cl⁻
+    weakCharge = h => analyteTot * h / (h + KaConj);        // +[NH₄⁺]
+  } else { // carbonic / carbonate：同一碳酸物种分布，强离子差不同
+    const Ka1 = Math.pow(10, -6.35), Ka2 = Math.pow(10, -10.33);
+    strongNet = st.system === "carbonic" ? titrantTot : 2*analyteTot - titrantTot; // Na⁺(−Cl⁻)
+    weakCharge = h => {
+      const D = h*h + Ka1*h + Ka1*Ka2;
+      return -analyteTot * (Ka1*h + 2*Ka1*Ka2) / D;         // −[HCO₃⁻]−2[CO₃²⁻]
+    };
+  }
+  return h => h - Kw/h + strongNet + weakCharge(h);
+}
+
+function pHAt(st, V){
+  const f = chargeBalanceFn(st, V);
+  let lo = -16, hi = 2; // log10(h) 区间，f(10^lo)<0<f(10^hi)
+  for (let i=0;i<120;i++){
+    const mid = (lo+hi)/2;
+    if (f(Math.pow(10,mid)) > 0) hi = mid; else lo = mid;
+  }
+  return -(lo+hi)/2;
+}
+function slopeAt(st, V){ // dpH/dV，中心差分
+  const d = 0.01;
+  const a = Math.max(0, V-d), b = V+d;
+  return (pHAt(st,b) - pHAt(st,a)) / (b-a);
+}
+function eqVolumes(st){
+  const v1 = st.ca * st.v0 / st.ct;
+  return SYSTEMS[st.system].eqCount === 2 ? [v1, 2*v1] : [v1];
+}
+function vMaxOf(st){
+  const eqs = eqVolumes(st);
+  return Math.max(eqs[eqs.length-1] * 1.6, eqs[eqs.length-1] + 10);
+}
+/* 黄金分割最大化 |dpH/dV|，在计量等当点 ±30% 窗口内定位等当点 */
+function locateEqByDerivative(st, vStoich){
+  let a = vStoich*0.7, b = vStoich*1.3;
+  const g = v => Math.abs(slopeAt(st, v));
+  const gr = (Math.sqrt(5)-1)/2;
+  let c = b - gr*(b-a), d = a + gr*(b-a), gc = g(c), gd = g(d);
+  for (let i=0;i<70;i++){
+    if (gc < gd){ a=c; c=d; gc=gd; d=a+gr*(b-a); gd=g(d); }
+    else { b=d; d=c; gd=gc; c=b-gr*(b-a); gc=g(c); }
+  }
+  const v = (a+b)/2;
+  return { v, slope: slopeAt(st, v) };
+}
+/* 物种分布分数（探针处） */
+function speciesAt(st, V){
+  const pH = pHAt(st, V), h = Math.pow(10,-pH), Kw = Math.pow(10,-pKwAt(st.temp));
+  const Vt = st.v0 + V, tot = st.ca*st.v0/Vt;
+  if (st.system === "acetic"){
+    const Ka = Math.pow(10,-4.76);
+    return [{name:"HA 醋酸分子", frac:h/(h+Ka), color:"#f59e0b"},
+            {name:"A⁻ 醋酸根", frac:Ka/(h+Ka), color:"#2563eb"}];
+  }
+  if (st.system === "ammonia"){
+    const KaConj = Kw/Math.pow(10,-4.75);
+    return [{name:"NH₃ 氨分子", frac:KaConj/(h+KaConj), color:"#0e9f6e"},
+            {name:"NH₄⁺ 铵离子", frac:h/(h+KaConj), color:"#7c3aed"}];
+  }
+  if (st.system === "carbonic" || st.system === "carbonate"){
+    const Ka1 = Math.pow(10,-6.35), Ka2 = Math.pow(10,-10.33);
+    const D = h*h + Ka1*h + Ka1*Ka2;
+    return [{name:"H₂CO₃ 碳酸", frac:h*h/D, color:"#f59e0b"},
+            {name:"HCO₃⁻ 碳酸氢根", frac:Ka1*h/D, color:"#0e9f6e"},
+            {name:"CO₃²⁻ 碳酸根", frac:Ka1*Ka2/D, color:"#2563eb"}];
+  }
+  // 强酸体系：中和进度 + 主要离子浓度
+  const vEq = eqVolumes(st)[0];
+  const prog = Math.min(V/vEq, 1);
+  return [{name:"已中和（生成 NaCl）", frac:prog, color:"#2563eb"},
+          {name:"未中和 HCl", frac:1-prog, color:"#f59e0b"}];
+}
+/* 指示剂终点体积：pH(V)=变色中点，二分求 V（pH 对 V 单调） */
+function volumeAtPH(st, targetPH, vMax){
+  const p0 = pHAt(st,0), p1 = pHAt(st,vMax);
+  if ((targetPH-p0)*(targetPH-p1) > 0) return null;
+  let lo=0, hi=vMax;
+  for (let i=0;i<80;i++){
+    const mid=(lo+hi)/2, pm=pHAt(st,mid);
+    if ((pm-targetPH)*(p0-targetPH) > 0) lo=mid; else hi=mid;
+  }
+  return (lo+hi)/2;
+}
+
+function analyze(st){
+  const eqs = eqVolumes(st).map((vStoich,i)=>{
+    const loc = locateEqByDerivative(st, vStoich);
+    const pH = pHAt(st, vStoich);
+    const drop = 0.05, pct = vStoich*0.001;
+    return {
+      index:i+1, vStoich, vDeriv:loc.v, slopeMax:loc.slope,
+      pH, pHDeriv:pHAt(st,loc.v),
+      jumpDrop:{ lo:pHAt(st,Math.max(0,vStoich-drop)), hi:pHAt(st,vStoich+drop) },
+      jumpPct:{ lo:pHAt(st,vStoich-pct), hi:pHAt(st,vStoich+pct) },
+    };
+  });
+  const vMax = vMaxOf(st);
+  // 半等当点：单等当点体系取 Veq/2；双等当点取 Veq1/2 与 (Veq1+Veq2)/2
+  const halves = eqs.length===1
+    ? [{ v:eqs[0].vStoich/2, label:"半等当点 Veq/2" }]
+    : [{ v:eqs[0].vStoich/2, label:"第一半等当点 Veq1/2" },
+       { v:(eqs[0].vStoich+eqs[1].vStoich)/2, label:"两等当点中点 (Veq1+Veq2)/2" }];
+  halves.forEach(hf=>{ hf.pH = pHAt(st,hf.v); });
+  const indicators = INDICATORS.map(ind=>{
+    const mid=(ind.lo+ind.hi)/2;
+    const vEnd = volumeAtPH(st, mid, vMax);
+    const perEq = eqs.map(eq=>{
+      const inRange = eq.pH>=ind.lo && eq.pH<=ind.hi;
+      const jumpLo=Math.min(eq.jumpDrop.lo,eq.jumpDrop.hi), jumpHi=Math.max(eq.jumpDrop.lo,eq.jumpDrop.hi);
+      const overlapsJump = ind.hi>=jumpLo && ind.lo<=jumpHi;
+      const verdict = inRange ? "适合" : (overlapsJump ? "可用" : "不适合");
+      return { eqIndex:eq.index, verdict, inRange, overlapsJump,
+               errPct: vEnd===null ? null : (vEnd-eq.vStoich)/eq.vStoich*100 };
+    });
+    return { ...ind, mid, vEnd, perEq };
+  });
+  // 每个等当点的推荐：优先“适合”，其次“可用”中终点误差最小者
+  const recommendations = eqs.map(eq=>{
+    const cands = indicators.map(ind=>({ind, pe:ind.perEq[eq.index-1]}))
+      .filter(x=>x.pe.verdict!=="不适合");
+    cands.sort((a,b)=>{
+      const rank=v=>v==="适合"?0:1;
+      return rank(a.pe.verdict)-rank(b.pe.verdict) ||
+             Math.abs(a.pe.errPct??1e9)-Math.abs(b.pe.errPct??1e9);
+    });
+    return { eqIndex:eq.index, best: cands.length?cands[0].ind.name:null,
+             verdict: cands.length?cands[0].pe.verdict:null };
+  });
+  return { eqs, halves, indicators, recommendations, vMax,
+           initialPH:pHAt(st,0), pKw:pKwAt(st.temp) };
+}
+
+function selfCheck(){
+  const base = { ca:0.1, v0:25, ct:0.1, temp:25 };
+  const hcl = { ...base, system:"hcl" }, ace = { ...base, system:"acetic" };
+  const hclEq = analyze(hcl).eqs[0];
+  const rows = [
+    { name:"① 0.1M HCl 等当点体积（导数定位）", expected:"25.00 mL", actual:hclEq.vDeriv, unit:"mL", tol:0.05, target:25 },
+    { name:"① 0.1M HCl 等当点 pH", expected:"7.00", actual:hclEq.pH, unit:"", tol:0.02, target:7 },
+    { name:"② 0.1M 醋酸半等当点 pH≈pKa", expected:"4.76", actual:pHAt(ace,12.5), unit:"", tol:0.03, target:4.76 },
+    { name:"③ 0.1M 醋酸等当点 pH（A⁻ 水解）", expected:"8.72", actual:pHAt(ace,25), unit:"", tol:0.03, target:8.72 },
+    { name:"④ 0.1M HCl 初始 pH", expected:"1.00", actual:pHAt(hcl,0), unit:"", tol:0.02, target:1 },
+  ];
+  rows.forEach(r=>{ r.pass = Math.abs(r.actual-r.target) <= r.tol; });
+  return rows;
+}
+
+/* ============ UI ============ */
+const $ = id => document.getElementById(id);
+const els = { system:$("system"), ca:$("ca"), v0:$("v0"), ct:$("ct"), temp:$("temp"),
+  probeRange:$("probeRange"), probeNum:$("probeNum"), deltaV:$("deltaV"),
+  derivToggle:$("derivToggle"), curve:$("curve"), errorBox:$("errorBox"), noticeBox:$("noticeBox") };
+const DEFAULTS = { system:"acetic", ca:0.1, v0:25, ct:0.1, temp:25, probe:25, deltaV:0.1 };
+let state = { ...DEFAULTS };
+let lastAnalysis = null, curvePoints = [];
+
+const fmt = (x,d=2)=> (x===null||x===undefined||!isFinite(x)) ? "—" : x.toFixed(d);
+const fmtSigned = (x,d=2)=> (x>=0?"+":"") + fmt(x,d);
+
+function readInputs(){
+  const notices = [], errors = [];
+  const st = { system: els.system.value };
+  for (const key of ["ca","v0","ct","temp"]){
+    const raw = els[key].value.trim();
+    const val = Number(raw);
+    els[key].removeAttribute("aria-invalid");
+    if (raw==="" || !isFinite(val)){ errors.push(`${keyLabel(key)}为空或不是数字`); els[key].setAttribute("aria-invalid","true"); continue; }
+    if (val <= 0){ errors.push(`${keyLabel(key)}必须大于 0（当前 ${raw}）`); els[key].setAttribute("aria-invalid","true"); continue; }
+    const [lo,hi] = LIMITS[key];
+    if (val < lo){ st[key]=lo; els[key].value=lo; notices.push(`${keyLabel(key)} ${val} 低于下限，已钳制为 ${lo}`); }
+    else if (val > hi){ st[key]=hi; els[key].value=hi; notices.push(`${keyLabel(key)} ${val} 超过上限，已钳制为 ${hi}`); }
+    else st[key]=val;
+  }
+  const dv = Number(els.deltaV.value);
+  st.deltaV = isFinite(dv) ? Math.max(-5, Math.min(5, dv)) : 0.1;
+  let probe = Number(els.probeNum.value);
+  if (!isFinite(probe) || probe < 0){ probe = 0; notices.push("探针体积无效，已重置为 0 mL"); }
+  st.probe = probe;
+  return { st, errors, notices };
+}
+function keyLabel(k){ return {ca:"被滴定液浓度",v0:"初始体积",ct:"滴定剂浓度",temp:"温度"}[k]; }
+
+function render(){
+  const { st, errors, notices } = readInputs();
+  if (errors.length){
+    els.errorBox.textContent = "输入有误，未重算（保留上次有效结果）：" + errors.join("；");
+    els.errorBox.classList.add("show");
+  } else els.errorBox.classList.remove("show");
+  if (notices.length){ els.noticeBox.textContent = notices.join("；"); els.noticeBox.classList.add("show"); }
+  else els.noticeBox.classList.remove("show");
+  if (errors.length) return;
+  state = st;
+  const an = analyze(st);
+  lastAnalysis = an;
+  // 探针钳制到曲线范围
+  if (state.probe > an.vMax) state.probe = an.vMax;
+  els.probeRange.max = an.vMax.toFixed(2);
+  els.probeRange.value = state.probe;
+  els.probeNum.value = fmt(state.probe,2);
+  $("titrantLabel").textContent = SYSTEMS[st.system].info;
+  $("kwLabel").textContent = `当前温度 ${fmt(st.temp,0)} °C → pKw≈${fmt(an.pKw,2)}，中性 pH≈${fmt(an.pKw/2,2)}（pKa/pKb 不随温度修正）`;
+
+  // 曲线数据
+  curvePoints = [];
+  const N = 400;
+  for (let i=0;i<=N;i++){
+    const V = an.vMax*i/N;
+    curvePoints.push({ V, pH:pHAt(st,V), slope:slopeAt(st,V) });
+  }
+  drawCurve();
+
+  // 探针读数
+  const pH = pHAt(st,state.probe), slope = slopeAt(st,state.probe);
+  const nearest = an.eqs.reduce((a,b)=>Math.abs(b.vStoich-state.probe)<Math.abs(a.vStoich-state.probe)?b:a);
+  const region = Math.abs(state.probe-nearest.vStoich) <= 0.05 ? "等当点突跃区（±1 滴内）"
+    : state.probe < an.eqs[0].vStoich ? "等当点前（缓冲/中和进行中）"
+    : state.probe > an.eqs[an.eqs.length-1].vStoich ? "等当点后（滴定剂过量）" : "两等当点之间";
+  $("probeReadout").innerHTML =
+    `探针 V = <b>${fmt(state.probe,2)} mL</b>　pH = <b>${fmt(pH,2)}</b>　dpH/dV = <b>${fmt(slope,3)} pH/mL</b><br>` +
+    `<span class="small">区域：${region}；距最近等当点（第 ${nearest.index} 个，${fmt(nearest.vStoich,2)} mL）${fmt(Math.abs(state.probe-nearest.vStoich),2)} mL；初始 pH=${fmt(an.initialPH,2)}</span>`;
+
+  // 物种分布
+  const sp = speciesAt(st,state.probe);
+  $("speciesBar").innerHTML = sp.map(s=>`<div style="width:${(s.frac*100).toFixed(2)}%;background:${s.color}"></div>`).join("");
+  $("speciesResult").innerHTML = sp.map(s=>
+    `<span><span class="dot" style="background:${s.color}"></span>${s.name} <b>${fmt(s.frac*100,1)}%</b></span>`).join("");
+
+  // 等当点
+  $("eqResult").innerHTML = an.eqs.map(eq=>
+    `第 ${eq.index} 等当点：计量体积 <b>${fmt(eq.vStoich,2)} mL</b>，pH=<b>${fmt(eq.pH,2)}</b>；` +
+    `导数最大斜率定位 ${fmt(eq.vDeriv,3)} mL（pH=${fmt(eq.pHDeriv,2)}，最大斜率 ${fmt(eq.slopeMax,2)} pH/mL）`
+  ).join("\n");
+  const halfNote = st.system==="acetic" ? "（应≈pKa 4.76）"
+    : st.system==="ammonia" ? "（应≈共轭酸 pKa 9.25，即 pOH≈pKb）"
+    : (st.system==="carbonic"||st.system==="carbonate") ? "（应分别≈pKa1 6.35、pKa2 10.33）"
+    : "（强酸强碱无缓冲半等当点特征，仅供对照）";
+  $("halfResult").innerHTML = an.halves.map(hf=>
+    `${hf.label}：V=${fmt(hf.v,2)} mL，pH=<b>${fmt(hf.pH,2)}</b>`).join("\n") + `\n<span class="k">${halfNote}</span>`;
+  $("jumpResult").innerHTML = an.eqs.map(eq=>{
+    const dLo=Math.min(eq.jumpDrop.lo,eq.jumpDrop.hi), dHi=Math.max(eq.jumpDrop.lo,eq.jumpDrop.hi);
+    const pLo=Math.min(eq.jumpPct.lo,eq.jumpPct.hi), pHi=Math.max(eq.jumpPct.lo,eq.jumpPct.hi);
+    return `第 ${eq.index} 等当点：±1 滴（0.05 mL）pH ${fmt(dLo,2)} → ${fmt(dHi,2)}（ΔpH=${fmt(dHi-dLo,2)}）；` +
+           `±0.1% 体积 pH ${fmt(pLo,2)} → ${fmt(pHi,2)}（ΔpH=${fmt(pHi-pLo,2)}）`;
+  }).join("\n");
+
+  // 指示剂
+  $("indicatorResult").innerHTML = an.recommendations.map(r=>
+    r.best ? `第 ${r.eqIndex} 等当点推荐：<b>${r.best}</b>（${r.verdict}）` : `第 ${r.eqIndex} 等当点：四种常用指示剂均不适合（突跃太小或 pH 超出范围）`
+  ).join("\n");
+  const head = `<tr><th>指示剂</th><th>变色范围</th>${an.eqs.map(eq=>`<th>对第 ${eq.index} 等当点 (pH ${fmt(eq.pH,2)})</th>`).join("")}<th>变色中点终点体积</th></tr>`;
+  const rows = an.indicators.map(ind=>{
+    const cells = ind.perEq.map(pe=>{
+      const cls = pe.verdict==="适合"?"good":pe.verdict==="可用"?"ok":"bad";
+      const err = pe.errPct===null ? "终点误差 —" : `终点误差 ${fmtSigned(pe.errPct,2)}%`;
+      return `<td><span class="tag ${cls}">${pe.verdict}</span><br><span class="small">${err}</span></td>`;
+    }).join("");
+    return `<tr><td>${ind.name}</td><td>${fmt(ind.lo,1)}–${fmt(ind.hi,1)}</td>${cells}<td>${ind.vEnd===null?"曲线内未达中点":fmt(ind.vEnd,2)+" mL"}</td></tr>`;
+  }).join("");
+  $("indicatorTable").innerHTML = head + rows;
+
+  // 误差分析
+  $("errorResult").innerHTML = an.eqs.map(eq=>{
+    const rel = state.deltaV/eq.vStoich*100;
+    const pHOff = pHAt(st, Math.max(0, eq.vStoich+state.deltaV));
+    return `第 ${eq.index} 等当点：终点偏差 ΔV=${fmtSigned(state.deltaV,2)} mL → 相对误差 <b>${fmtSigned(rel,3)}%</b>，该体积处 pH=${fmt(pHOff,2)}（等当点 pH=${fmt(eq.pH,2)}）`;
+  }).join("\n") + `\n<span class="k">提示：一滴约 0.05 mL；突跃越陡，同样 ΔV 引起的 pH 读数变化越大，但体积相对误差只取决于 ΔV/Veq。</span>`;
+
+  try{ localStorage.setItem("titration-lab-state", JSON.stringify(state)); }catch(e){}
+}
+
+function drawCurve(targetCanvas, W, H){
+  const canvas = targetCanvas || els.curve;
+  const dpr = targetCanvas ? 1 : (window.devicePixelRatio||1);
+  const cssW = W || canvas.clientWidth, cssH = H || canvas.clientHeight;
+  canvas.width = Math.round(cssW*dpr); canvas.height = Math.round(cssH*dpr);
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,cssW,cssH);
+  const padL=42, padR=14, padT=targetCanvas?52:16, padB=34;
+  const plotW=cssW-padL-padR, plotH=cssH-padT-padB;
+  const vMax=lastAnalysis.vMax, pHMax=14;
+  const x=V=>padL+plotW*V/vMax, y=p=>padT+plotH*(1-p/pHMax);
+  ctx.font="11px sans-serif";
+  // 网格
+  for (let p=0;p<=14;p+=2){
+    ctx.strokeStyle = p===7 ? "#c7d7f5" : "#e6edf7";
+    ctx.beginPath(); ctx.moveTo(padL,y(p)); ctx.lineTo(padL+plotW,y(p)); ctx.stroke();
+    ctx.fillStyle="#5b6b84"; ctx.textAlign="right"; ctx.fillText(String(p),padL-6,y(p)+4);
+  }
+  const vStep = vMax>80?20:vMax>40?10:5;
+  ctx.textAlign="center";
+  for (let V=0;V<=vMax+0.001;V+=vStep){
+    ctx.strokeStyle="#eef2f9"; ctx.beginPath(); ctx.moveTo(x(V),padT); ctx.lineTo(x(V),padT+plotH); ctx.stroke();
+    ctx.fillStyle="#5b6b84"; ctx.fillText(String(Math.round(V)),x(V),padT+plotH+16);
+  }
+  ctx.fillStyle="#334155"; ctx.textAlign="left"; ctx.fillText("pH",6,padT-4);
+  ctx.textAlign="right"; ctx.fillText(`滴加体积 V (mL) →  ${SYSTEMS[state.system].analyte} + ${SYSTEMS[state.system].titrant}`,padL+plotW,cssH-4);
+  // 导数虚线（归一化）
+  if (els.derivToggle.checked){
+    const maxSlope = Math.max(...curvePoints.map(p=>Math.abs(p.slope)), 1e-9);
+    ctx.strokeStyle="#f59e0b"; ctx.setLineDash([5,4]); ctx.lineWidth=1.6; ctx.beginPath();
+    curvePoints.forEach((p,i)=>{
+      const yy = padT+plotH*(1-Math.abs(p.slope)/maxSlope*0.92);
+      i===0?ctx.moveTo(x(p.V),yy):ctx.lineTo(x(p.V),yy);
+    });
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle="#b45309"; ctx.textAlign="left"; ctx.fillText("|dpH/dV| 归一化",padL+6,padT+12);
+  }
+  // 等当点竖线
+  lastAnalysis.eqs.forEach(eq=>{
+    ctx.strokeStyle="rgba(14,159,110,.55)"; ctx.setLineDash([3,4]); ctx.beginPath();
+    ctx.moveTo(x(eq.vStoich),padT); ctx.lineTo(x(eq.vStoich),padT+plotH); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle="#0e7a55"; ctx.textAlign="center";
+    ctx.fillText(`等当点${eq.index} ${fmt(eq.vStoich,1)}mL`,x(eq.vStoich),padT+plotH-6);
+  });
+  // 主曲线
+  ctx.strokeStyle="#2563eb"; ctx.lineWidth=2.4; ctx.beginPath();
+  curvePoints.forEach((p,i)=>{ i===0?ctx.moveTo(x(p.V),y(p.pH)):ctx.lineTo(x(p.V),y(p.pH)); });
+  ctx.stroke();
+  // 探针
+  const pHp = pHAt(state,state.probe);
+  ctx.strokeStyle="rgba(220,38,38,.5)"; ctx.lineWidth=1.2; ctx.beginPath();
+  ctx.moveTo(x(state.probe),padT); ctx.lineTo(x(state.probe),padT+plotH); ctx.stroke();
+  ctx.fillStyle="#dc2626"; ctx.beginPath(); ctx.arc(x(state.probe),y(pHp),5,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle="#991b1b"; ctx.textAlign = state.probe>vMax*0.75?"right":"left";
+  ctx.fillText(`V=${fmt(state.probe,2)}mL pH=${fmt(pHp,2)}`, x(state.probe)+(state.probe>vMax*0.75?-8:8), Math.max(padT+12,y(pHp)-10));
+  if (targetCanvas){
+    ctx.fillStyle="#17233b"; ctx.font="bold 17px sans-serif"; ctx.textAlign="left";
+    ctx.fillText(`滴定曲线 · ${SYSTEMS[state.system].name} ${state.ca} mol/L ${state.v0} mL + ${SYSTEMS[state.system].titrant} ${state.ct} mol/L · ${state.temp}°C`,padL,30);
+  }
+}
+
+/* 拖动曲线选探针 */
+let dragging=false;
+function probeFromEvent(e){
+  const rect=els.curve.getBoundingClientRect();
+  const padL=42,padR=14, plotW=rect.width-padL-padR;
+  const ratio=(e.clientX-rect.left-padL)/plotW;
+  const V=Math.max(0,Math.min(lastAnalysis.vMax, ratio*lastAnalysis.vMax));
+  els.probeNum.value=fmt(V,2); render();
+}
+els.curve.addEventListener("pointerdown",e=>{dragging=true;els.curve.setPointerCapture(e.pointerId);probeFromEvent(e);});
+els.curve.addEventListener("pointermove",e=>{if(dragging)probeFromEvent(e);});
+els.curve.addEventListener("pointerup",()=>{dragging=false;});
+els.curve.addEventListener("pointercancel",()=>{dragging=false;});
+
+els.probeRange.addEventListener("input",()=>{ els.probeNum.value=els.probeRange.value; render(); });
+["system","ca","v0","ct","temp","probeNum","deltaV"].forEach(id=>{
+  els[id].addEventListener("input",render);
+  els[id].addEventListener("change",render);
+});
+els.derivToggle.addEventListener("change",render);
+window.addEventListener("resize",()=>{ if(lastAnalysis) drawCurve(); });
+
+$("jumpEq").addEventListener("click",()=>{
+  if(!lastAnalysis) return;
+  els.probeNum.value=fmt(lastAnalysis.eqs[lastAnalysis.eqs.length-1].vStoich,2); render();
+});
+$("resetBtn").addEventListener("click",()=>{ applyState({...DEFAULTS}); render(); });
+
+function runSelfCheck(){
+  const rows=selfCheck();
+  const passed=rows.filter(r=>r.pass).length;
+  $("selfCheckResult").innerHTML =
+    `<b>自检 ${passed}/${rows.length} 通过</b>（4 个样例，样例①含体积与 pH 两项）\n` +
+    rows.map(r=>`${r.name}：预期 ${r.expected}，实测 <b>${fmt(r.actual, r.unit==="mL"?3:2)}${r.unit?" "+r.unit:""}</b>（容差 ±${r.tol}） <span class="${r.pass?"pass":"fail"}">${r.pass?"通过":"未通过"}</span>`).join("\n");
+  return rows;
+}
+$("selfCheckBtn").addEventListener("click",runSelfCheck);
+
+function download(name, blob){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+$("exportCsv").addEventListener("click",()=>{
+  const lines=["V_mL,pH,dpH_dV_per_mL"];
+  const N=500;
+  for (let i=0;i<=N;i++){
+    const V=lastAnalysis.vMax*i/N;
+    lines.push(`${V.toFixed(3)},${pHAt(state,V).toFixed(4)},${slopeAt(state,V).toFixed(5)}`);
+  }
+  download("titration-curve.csv", new Blob([lines.join("\n")+"\n"],{type:"text/csv;charset=utf-8"}));
+});
+$("exportJson").addEventListener("click",()=>{
+  const report={
+    tool:"滴定曲线诊断台 Titration Lab",
+    generatedAt:new Date().toISOString(),
+    inputs:{...state, systemName:SYSTEMS[state.system].name, titrant:SYSTEMS[state.system].titrant},
+    model:{ method:"charge balance, bisection on log10[H+]", pKw:lastAnalysis.pKw,
+            assumptions:["activity coefficients ignored","pKa/pKb at 25C, not temperature-corrected","volumes additive"] },
+    results:{
+      initialPH:lastAnalysis.initialPH,
+      equivalencePoints:lastAnalysis.eqs,
+      halfEquivalence:lastAnalysis.halves,
+      recommendations:lastAnalysis.recommendations,
+      indicators:lastAnalysis.indicators,
+      probe:{ V:state.probe, pH:pHAt(state,state.probe), slope:slopeAt(state,state.probe),
+              species:speciesAt(state,state.probe) },
+    },
+    selfCheck:selfCheck(),
+  };
+  download("titration-report.json", new Blob([JSON.stringify(report,null,2)],{type:"application/json"}));
+});
+$("exportPng").addEventListener("click",()=>{
+  const c=document.createElement("canvas");
+  drawCurve(c,1200,760);
+  c.toBlob(b=>download("titration-curve.png",b),"image/png");
+});
+function shareUrl(){
+  const p=new URLSearchParams({sys:state.system,ca:state.ca,v0:state.v0,ct:state.ct,
+    temp:state.temp,probe:fmt(state.probe,2),dv:state.deltaV});
+  return location.origin+location.pathname+"?"+p.toString();
+}
+$("shareBtn").addEventListener("click",async ()=>{
+  const url=shareUrl();
+  $("shareLink").value=url;
+  try{ await navigator.clipboard.writeText(url); $("shareLink").select(); }catch(e){ $("shareLink").select(); }
+});
+
+function applyState(s){
+  els.system.value = SYSTEMS[s.system] ? s.system : DEFAULTS.system;
+  els.ca.value=s.ca; els.v0.value=s.v0; els.ct.value=s.ct; els.temp.value=s.temp;
+  els.probeNum.value=s.probe; els.deltaV.value=s.deltaV;
+}
+(function init(){
+  const q=new URLSearchParams(location.search);
+  if (q.has("sys")||q.has("ca")){
+    applyState({ system:q.get("sys")||DEFAULTS.system,
+      ca:Number(q.get("ca"))||DEFAULTS.ca, v0:Number(q.get("v0"))||DEFAULTS.v0,
+      ct:Number(q.get("ct"))||DEFAULTS.ct, temp:Number(q.get("temp"))||DEFAULTS.temp,
+      probe:Number(q.get("probe"))||0, deltaV:Number(q.get("dv"))||DEFAULTS.deltaV });
+  } else {
+    try{
+      const saved=JSON.parse(localStorage.getItem("titration-lab-state")||"null");
+      if (saved && SYSTEMS[saved.system]) applyState({...DEFAULTS,...saved});
+    }catch(e){}
+  }
+  render();
+  runSelfCheck();
+})();
+
+window.__titrationLab = { pHAt, slopeAt, analyze, selfCheck, speciesAt, eqVolumes,
+  pKwAt, volumeAtPH, SYSTEMS, INDICATORS, getState:()=>({...state}),
+  getAnalysis:()=>lastAnalysis, render, shareUrl };
+</script>
+</body>
+</html>

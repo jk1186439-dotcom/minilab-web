@@ -148,7 +148,7 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<pre class="code" id="code-pre"></pre><div class="btn-row"><button class="btn primary" id="copy-code">复制代码</button><button class="btn" id="copy-prompt">复制 AI 开发提示词</button></div></div>'
 +'<h2 class="sec-title">相关推荐</h2><div class="grid">'+related.map(cardHTML).join('')+'</div></div>'
 +'<aside><div class="panel"><h3>参数调整</h3><div id="params">'
-+(p.params.length?p.params.map(x=>'<div class="param-row"><label>'+x.label+'</label><input type="range" data-k="'+x.key+'" min="'+x.min+'" max="'+x.max+'" value="'+x.val+'"><output data-o="'+x.key+'">'+x.val+'</output></div>').join(''):'<p style="color:var(--sub)">本作品通过预览区内控件操作，无外部参数。</p>')
++(p.params.length?p.params.map(x=>'<div class="param-row"><label>'+x.label+'</label><input type="range" data-k="'+x.key+'" min="'+x.min+'" max="'+x.max+'"'+((x.min%1||x.max%1||x.val%1)?' step="0.1"':'')+' value="'+x.val+'"><output data-o="'+x.key+'">'+x.val+'</output></div>').join(''):'<p style="color:var(--sub)">本作品通过预览区内控件操作，无外部参数。</p>')
 +'</div><div class="btn-row"><button class="btn" id="d-reset">一键重置</button></div>'
 +'<h3 style="margin-top:22px">预设效果</h3><div class="btn-row">'+['默认','夸张','克制'].map((n,i)=>'<button class="btn" data-preset="'+i+'">'+n+'</button>').join('')+'</div></div>'
 +'<div class="panel" id="scheme-panel"><h3>我的方案</h3>'
@@ -234,6 +234,32 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="ix-rate-save">保存评分</button><button class="btn gx-btn" id="ix-rate-clear">清除本作评分</button><button class="btn gx-btn" id="ix-rate-export">导出评分 JSON</button></div>'
 +'<div id="ix-rate-stats" class="gx-out"></div>'
 +'<div id="ix-rate-msg" class="gx-note"></div>'
++'</div>'
++'<div class="panel" id="jx-panel"><h3>迁移与协作</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">记录参数变更、用键盘调参、打印报告、把本作全部本机数据打包迁移，并把多件作品放进对比篮横向比较。数据都保存在本机浏览器。</p>'
++'<h3 style="margin-top:6px">参数变更日志</h3>'
++'<p class="gx-note" style="margin-top:0">自动记录本作参数与预览区控件的每次变化（时间、名称、旧值 → 新值），连续拖动会合并为一条。日志按作品保存在本机，可导出 CSV 留档。</p>'
++'<div id="jx-log-count" class="gx-note"></div>'
++'<div id="jx-log-list" style="margin-top:10px;display:flex;flex-direction:column;gap:8px"></div>'
++'<div class="btn-row" style="margin-top:12px"><button class="btn gx-btn" id="jx-log-csv">导出日志 CSV</button><button class="btn gx-btn" id="jx-log-clear">清空日志</button></div>'
++'<h3 style="margin-top:22px">键盘调参</h3>'
++'<p class="gx-note" style="margin-top:0">开启后：<b>[</b> / <b>]</b> 切换当前参数，<b>-</b> / <b>=</b> 或 <b>←</b> / <b>→</b> 按步进增减，<b>0</b> 复位当前参数到默认值。正在输入框里打字时不会触发。</p>'
++'<div class="btn-row"><button class="btn primary gx-btn" id="jx-kbd-toggle" aria-pressed="false">开启键盘调参</button></div>'
++'<div id="jx-kbd-status" class="gx-out" aria-live="polite"></div>'
++'<h3 style="margin-top:22px">打印报告</h3>'
++'<p class="gx-note" style="margin-top:0">报告随当前状态自动更新；点「打印 / 存 PDF」只打印下方报告区（浏览器打印对话框里可选「另存为 PDF」）。</p>'
++'<div id="jx-report" class="jx-report"></div>'
++'<div class="btn-row" style="margin-top:12px"><button class="btn primary gx-btn" id="jx-print-btn">打印 / 存 PDF</button><button class="btn gx-btn" id="jx-report-refresh">刷新报告</button></div>'
++'<div id="jx-print-msg" class="gx-note"></div>'
++'<h3 style="margin-top:22px">全量数据迁移包</h3>'
++'<p class="gx-note" style="margin-top:0">与上方「我的方案」导入导出的区别：方案文件只含<b>单个方案的状态</b>；迁移包是<b>本作全部本机数据</b>——方案库、自动草稿、快照、验收清单、基线、批注笔记、标签、个人评分、变更日志、收藏与对比篮条目，换设备或换浏览器时一次搬走。</p>'
++'<div class="btn-row"><button class="btn primary gx-btn" id="jx-mig-export">导出全量迁移包</button><button class="btn gx-btn" id="jx-mig-import-btn">导入迁移包</button><input type="file" id="jx-mig-import" accept="application/json,.json" hidden></div>'
++'<div id="jx-mig-msg" class="gx-note"></div>'
++'<h3 style="margin-top:22px">对比篮</h3>'
++'<p class="gx-note" style="margin-top:0">把本作连同当前参数摘要加入对比篮（跨作品保存在本机，最多 8 件；重复加入会更新摘要）。去别的作品详情页也能继续往篮子里加，回到任意作品都能看到整篮对比。</p>'
++'<div class="btn-row"><button class="btn primary gx-btn" id="jx-basket-add">把本作加入对比篮</button><button class="btn gx-btn" id="jx-basket-md">导出对比 Markdown</button><button class="btn gx-btn" id="jx-basket-clear">清空对比篮</button></div>'
++'<div id="jx-basket-msg" class="gx-note"></div>'
++'<div id="jx-basket-out" style="margin-top:12px"></div>'
 +'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
@@ -872,6 +898,287 @@ $('#ix-rate-export').onclick=()=>{const all=ixLoadRatings();
 (function ixInitRate(){const mine=ixLoadRatings()[p.id];
  if(mine){ixPendingStars=mine.stars;$('#ix-rate-review').value=mine.review||'';}
  ixPaintStars();ixRenderRateStats();})();
+/* ===== 迁移与协作：变更日志/键盘调参/打印报告/全量迁移包/对比篮（2026-12-31 04点轮新增） ===== */
+if(!document.getElementById('jx-style')){const jxCss=document.createElement('style');jxCss.id='jx-style';
+ jxCss.textContent='.jx-log-row{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.6;overflow-wrap:anywhere}'
+ +'.jx-log-row time{color:var(--sub);font-variant-numeric:tabular-nums;flex:none}'
+ +'.jx-log-row .jx-from{color:var(--sub);text-decoration:line-through}'
+ +'.jx-report{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--card);color:var(--ink);line-height:1.7;overflow-wrap:anywhere}'
+ +'.jx-report h4{margin:0 0 6px;font-size:18px}.jx-report h5{margin:14px 0 6px;font-size:14px}'
+ +'.jx-report p{margin:4px 0;color:var(--sub);font-size:14px}'
+ +'.jx-table-wrap{overflow-x:auto;max-width:100%}'
+ +'.jx-table{border-collapse:collapse;width:100%;font-size:13px}'
+ +'.jx-table th,.jx-table td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top;overflow-wrap:anywhere}'
+ +'.jx-basket-summary{min-width:150px;color:var(--sub)}'
+ +'@media print{body.jx-printing *{visibility:hidden!important}'
+ +'body.jx-printing #jx-report,body.jx-printing #jx-report *{visibility:visible!important}'
+ +'body.jx-printing #jx-report{position:absolute!important;left:0;top:0;width:100%;box-sizing:border-box;'
+ +'background:#fff!important;color:#111!important;border:0;border-radius:0;padding:24px}'
+ +'body.jx-printing #jx-report p{color:#333!important}'
+ +'body.jx-printing #jx-report th,body.jx-printing #jx-report td{border-color:#bbb!important;color:#111!important}}';
+ document.head.appendChild(jxCss);}
+const jxPanelEl=$('#jx-panel');
+const jxTrunc=(s,n)=>{s=String(s);return s.length>n?s.slice(0,n)+'…':s;};
+/* J1 参数变更日志 */
+const jxLogKey='jx-changelog-'+p.id;
+let jxLog=(()=>{const v=store.get(jxLogKey,[]);
+ return Array.isArray(v)?v.filter(e=>e&&typeof e.name==='string'):[];})();
+function jxSnapshotMap(){const map={};
+ p.params.forEach(x=>{const inp=document.querySelector('[data-k="'+x.key+'"]');
+  map['参数|'+x.label]=String(inp?inp.value:params[x.key]);});
+ stageFields().forEach((f,i)=>{map['预览区控件|'+ixFieldLabel(f,i)]
+  =f.type==='password'?'•••':jxTrunc(ixFieldVal(f),60);});
+ map['预览区|预览区操作步骤（步）']=String(recordedClicks.length);
+ const fx=frame.dataset.gxFx;map['预览区|色相变体']=fx==null?'无':'+'+fx+'°';
+ return map;}
+let jxBaseline=jxSnapshotMap(),jxLogRenderAt=0;
+function jxRenderLog(){const box=$('#jx-log-list'),cnt=$('#jx-log-count');if(!box)return;
+ const noCtrl=!p.params.length&&!stageFields().length;
+ cnt.textContent=jxLog.length?('共 '+jxLog.length+' 条变更记录（最新在上'+(jxLog.length>30?'，只显示最近 30 条，导出 CSV 含全部':'')+'），按作品保存在本机。')
+  :(noCtrl?'本作无外部参数、预览区也无可记录控件；操作预览区或用「种子随机」生成变体后，这里会记录操作步骤与变体变化。暂无记录时也可导出空日志 CSV 说明。'
+   :'暂无变更记录。拖动参数滑杆或操作预览区控件后，每次变化会自动记在这里。');
+ box.innerHTML=jxLog.length?jxLog.slice(-30).reverse().map(e=>'<div class="jx-log-row"><time>'
+  +esc(hxTime(e.ts))+'</time><span>'+esc(e.src||'')+' · <b>'+esc(e.name)+'</b></span>'
+  +'<span><span class="jx-from">'+esc(String(e.from))+'</span> → <b>'+esc(String(e.to))+'</b></span></div>').join('')
+  :'<p style="color:var(--sub);margin:0">（空日志）</p>';
+ jxLogRenderAt=Date.now();}
+function jxScan(){if(!document.contains(jxPanelEl))return;
+ const cur=jxSnapshotMap();let changed=false,appended=false;
+ Object.entries(cur).forEach(([k,v])=>{
+  if(!(k in jxBaseline)){jxBaseline[k]=v;return;}
+  if(jxBaseline[k]===v)return;
+  const sep=k.indexOf('|'),src=k.slice(0,sep),name=k.slice(sep+1),from=jxBaseline[k];
+  jxBaseline[k]=v;changed=true;
+  const last=jxLog[jxLog.length-1],now=Date.now();
+  if(last&&last.name===name&&last.src===src&&now-last.ts<1500){
+   last.to=v;last.ts=now;
+   if(last.to===last.from)jxLog.pop();
+  }else{jxLog.push({ts:now,src,name,from,to:v});appended=true;
+   if(jxLog.length>200)jxLog.splice(0,jxLog.length-200);}});
+ Object.keys(jxBaseline).forEach(k=>{if(!(k in cur))delete jxBaseline[k];});
+ if(changed){store.set(jxLogKey,jxLog);
+  if(appended||Date.now()-jxLogRenderAt>600)jxRenderLog();
+  jxKbdPaint();}
+ jxRenderReport(false);}
+let jxScanTimer=null;
+const jxScanSoon=()=>{clearTimeout(jxScanTimer);jxScanTimer=setTimeout(jxScan,150);};
+frame.addEventListener('input',jxScanSoon,true);
+frame.addEventListener('change',jxScanSoon,true);
+frame.addEventListener('click',jxScanSoon,true);
+document.querySelectorAll('#params input').forEach(inp=>inp.addEventListener('input',jxScanSoon));
+const jxInterval=setInterval(()=>{if(!document.contains(jxPanelEl)){clearInterval(jxInterval);return;}jxScan();},700);
+$('#jx-log-csv').onclick=()=>{const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+ const rows=jxLog.length?jxLog.map(e=>[hxTime(e.ts),e.src||'',e.name,e.from,e.to].map(q).join(','))
+  :[['（空日志）','本作暂无参数变更记录：'+p.name+'（'+p.id+'）','','',''].map(q).join(',')];
+ hxDownload(p.id+'-changelog.csv','\ufeff时间,来源,参数,旧值,新值\n'+rows.join('\n'),'text/csv;charset=utf-8');
+ toast(jxLog.length?'变更日志 CSV 已导出（'+jxLog.length+' 条）':'已导出空日志 CSV（含说明行）');};
+$('#jx-log-clear').onclick=()=>{jxLog=[];store.set(jxLogKey,jxLog);jxBaseline=jxSnapshotMap();
+ jxRenderLog();toast('变更日志已清空');};
+jxRenderLog();
+/* J2 键盘调参 */
+let jxKbdOn=false,jxKbdIdx=0;
+const jxStep=x=>{const span=x.max-x.min,raw=span/20;
+ /* 参数滑杆为整数步进，小范围（如列数 2–3）步进至少 1，否则按键会被滑杆吸附吞掉 */
+ return span>=1?Math.max(1,Math.round(raw)):(Math.round(raw*100)/100||0.01);};
+function jxKbdPaint(){const out=$('#jx-kbd-status'),btn=$('#jx-kbd-toggle');if(!out||!btn)return;
+ btn.textContent=jxKbdOn?'关闭键盘调参':'开启键盘调参';
+ btn.setAttribute('aria-pressed',jxKbdOn?'true':'false');
+ if(!p.params.length){btn.disabled=true;
+  out.textContent='本作无外部参数（通过预览区内控件操作），键盘调参不可用。变更日志、打印报告、迁移包与对比篮仍可正常使用。';return;}
+ const x=p.params[jxKbdIdx],inp=document.querySelector('[data-k="'+x.key+'"]');
+ out.textContent=(jxKbdOn?'键盘调参已开启。':'键盘调参未开启，点上方按钮开启。')
+  +' 当前参数（'+(jxKbdIdx+1)+'/'+p.params.length+'）：'+x.label+' = '+(inp?inp.value:params[x.key])
+  +'（范围 '+x.min+'–'+x.max+'，步进 '+jxStep(x)+'，默认值 '+x.val+'）。'
+  +'快捷键：[ ] 切换参数 · - = 或 ← → 增减 · 0 复位当前参数。';}
+function jxKbdApply(v){const x=p.params[jxKbdIdx];
+ const inp=document.querySelector('[data-k="'+x.key+'"]');if(!inp)return;
+ const nv=Math.min(x.max,Math.max(x.min,Math.round(v*100)/100));
+ inp.value=nv;inp.dispatchEvent(new Event('input',{bubbles:true}));
+ inp.dispatchEvent(new Event('change',{bubbles:true}));
+ jxKbdPaint();jxScanSoon();}
+$('#jx-kbd-toggle').onclick=()=>{if(!p.params.length)return;
+ jxKbdOn=!jxKbdOn;jxKbdPaint();
+ toast(jxKbdOn?'键盘调参已开启：[ ] 切换，- = 增减，0 复位':'键盘调参已关闭');};
+document.addEventListener('keydown',e=>{
+ if(!jxKbdOn||!p.params.length||!document.contains(jxPanelEl))return;
+ if(e.metaKey||e.ctrlKey||e.altKey)return;
+ const t=e.target;
+ if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable))return;
+ const x=p.params[jxKbdIdx],inp=document.querySelector('[data-k="'+x.key+'"]');
+ const cur=inp?+inp.value:params[x.key];
+ if(e.key==='['||e.key===']'){e.preventDefault();
+  jxKbdIdx=(jxKbdIdx+(e.key===']'?1:-1)+p.params.length)%p.params.length;jxKbdPaint();}
+ else if(e.key==='-'||e.key==='_'||e.key==='ArrowLeft'){e.preventDefault();jxKbdApply(cur-jxStep(x));}
+ else if(e.key==='='||e.key==='+'||e.key==='ArrowRight'){e.preventDefault();jxKbdApply(cur+jxStep(x));}
+ else if(e.key==='0'){e.preventDefault();jxKbdApply(x.val);}});
+jxKbdPaint();
+/* J3 打印报告 */
+let jxReportSig='';
+function jxRenderReport(force){const box=$('#jx-report');if(!box)return;
+ const st=captureState(),schemes=loadSchemes(),tags=loadAllTags()[p.id]||[];
+ const rating=ixLoadRatings()[p.id],snaps=loadSnaps();
+ const sig=JSON.stringify([st.params,st.stage.length,st.clicks.length,st.fx,
+  schemes.map(s=>s.name),tags,rating||null,snaps.length,jxLog.length,favs.has(p.id)]);
+ if(!force&&sig===jxReportSig)return;
+ jxReportSig=sig;
+ box.innerHTML='<h4>'+esc(p.name)+' · 作品报告</h4>'
+  +'<p>'+esc(p.desc)+'</p>'
+  +'<p>分类：'+esc(catById(p.cat).name)+' / '+esc(p.sub)+'　质量评分：'+p.score+' / 100'
+  +'　难度：'+esc(p.difficulty)+'　平台：'+esc(p.platform.join('、'))+'</p>'
+  +'<p>适用场景：'+esc(p.scene)+'</p><p>技术实现：'+esc(p.tech)+'</p>'
+  +'<h5>当前参数</h5>'
+  +(p.params.length?'<div class="jx-table-wrap"><table class="jx-table"><thead><tr><th>参数</th><th>当前值</th><th>范围</th><th>默认值</th></tr></thead><tbody>'
+    +p.params.map(x=>'<tr><td>'+esc(x.label)+'</td><td>'+esc(String(st.params[x.key]))+'</td><td>'+x.min+'–'+x.max+'</td><td>'+x.val+'</td></tr>').join('')
+    +'</tbody></table></div>'
+   :'<p>无外部参数（通过预览区内控件操作）；当前预览区控件 '+st.stage.length+' 项，已记录操作步骤 '+st.clicks.length+' 步'
+    +(st.fx!=null?'，色相变体 +'+st.fx+'°':'')+'。</p>')
+  +'<h5>我的标记摘要</h5>'
+  +'<p>命名方案：'+schemes.length+' 个'+(schemes.length?'（'+esc(schemes.map(s=>s.name).join('、'))+'）':'')
+  +'　自定义标签：'+(tags.length?esc(tags.join('、')):'（无）')
+  +'　快照：'+snaps.length+' 个　变更日志：'+jxLog.length+' 条　收藏：'+(favs.has(p.id)?'已收藏':'未收藏')+'</p>'
+  +'<p>个人评分：'+(rating?rating.stars+' 星'+(rating.review?'，复盘：「'+esc(rating.review)+'」':''):'尚未评分')+'</p>'
+  +'<p>直达链接：'+esc(hxDirectUrl())+'</p>'
+  +'<p>报告生成于 '+esc(hxTime(Date.now()))+'（MiniLab 微效工坊 · 迁移与协作）</p>';}
+$('#jx-report-refresh').onclick=()=>{jxRenderReport(true);toast('报告已按当前状态刷新');};
+$('#jx-print-btn').onclick=()=>{jxRenderReport(true);
+ document.body.classList.add('jx-printing');
+ $('#jx-print-msg').textContent='已生成打印版报告（只印报告区），在打印对话框中可直接打印或另存为 PDF。';
+ const done=()=>document.body.classList.remove('jx-printing');
+ window.addEventListener('afterprint',done,{once:true});
+ setTimeout(done,1500);
+ try{window.print();}catch(e){done();
+  $('#jx-print-msg').textContent='浏览器拒绝了打印调用：'+e.message+'。可改用浏览器菜单「打印」并只选报告区，或用「作品说明书」下载 Markdown。';}};
+jxRenderReport(true);
+/* J4 全量数据迁移包 */
+const jxSharedKeys=['ml2_tags','ml2_ix_ratings','ml2_favs','jx-compare-basket'];
+const jxOwnKey=k=>k.endsWith('_'+p.id)||k.endsWith('-'+p.id);
+function jxRefreshDraftBox(){const d=store.get(draftKey,null);
+ const box=$('#gx-draft-box'),rb=$('#gx-draft-restore'),cb=$('#gx-draft-clear');
+ if(!box)return;
+ if(d&&d.state){const when=hxTime(d.ts);
+  box.textContent='发现上次自动保存的草稿（保存于 '+when+'）。';
+  rb.hidden=false;cb.hidden=false;rb.textContent='恢复上次草稿（'+when+'）';
+  rb.onclick=()=>{applyState(d.state,true,true);box.textContent='已恢复草稿（'+when+'）。继续改动会自动更新草稿。';rb.hidden=true;toast('草稿已恢复');};
+  cb.onclick=()=>{localStorage.removeItem(draftKey);box.textContent='草稿已清除。改动参数或预览区控件后会重新自动存草稿。';rb.hidden=true;cb.hidden=true;toast('草稿已清除');};
+ }else{box.textContent='改动参数或预览区控件后会自动存为本机草稿，下次打开可恢复。';
+  rb.hidden=true;cb.hidden=true;}}
+function jxRefreshAllPanels(){
+ renderSchemes();renderSnaps();renderTags();ixRenderBase();ixRenderNotes();
+ gxChecked=store.get(checkKey,[]);renderChecklist();
+ const mine=ixLoadRatings()[p.id];
+ ixPendingStars=mine?mine.stars:0;$('#ix-rate-review').value=mine?(mine.review||''):'';
+ ixPaintStars();ixRenderRateStats();
+ jxLog=(()=>{const v=store.get(jxLogKey,[]);
+  return Array.isArray(v)?v.filter(e=>e&&typeof e.name==='string'):[];})();
+ jxBaseline=jxSnapshotMap();jxRenderLog();jxRenderBasket();jxRenderReport(true);
+ jxRefreshDraftBox();
+ const favBtn=$('#d-fav');if(favBtn)favBtn.innerHTML=heart(favs.has(p.id))+(favs.has(p.id)?'已收藏':'收藏');}
+$('#jx-mig-export').onclick=()=>{
+ store.set(jxLogKey,jxLog);
+ store.set('jx-migration-meta-'+p.id,{project:p.id,lastExportAt:Date.now()});
+ const entries={};
+ for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);
+  if(k&&jxOwnKey(k))entries[k]=localStorage.getItem(k);}
+ const basket=jxLoadBasket().find(b=>b.id===p.id)||null;
+ const payload={app:'minilab-migration',version:1,project:p.id,projectName:p.name,
+  exportedAt:new Date().toISOString(),entries,
+  shared:{'ml2_tags':(loadAllTags()[p.id]||null),
+   'ml2_ix_ratings':(ixLoadRatings()[p.id]||null),
+   'ml2_favs':favs.has(p.id),'jx-compare-basket':basket},
+  currentState:captureState()};
+ hxDownload(p.id+'-migration.json',JSON.stringify(payload,null,2),'application/json;charset=utf-8');
+ $('#jx-mig-msg').textContent='全量迁移包已导出：含本作 '+Object.keys(entries).length
+  +' 项本机数据（方案/草稿/快照/清单/基线/笔记/日志等）+ 标签、评分、收藏与对比篮条目。';
+ toast('全量迁移包已导出');};
+$('#jx-mig-import-btn').onclick=()=>$('#jx-mig-import').click();
+$('#jx-mig-import').onchange=e=>{const f=e.target.files&&e.target.files[0];
+ e.target.value='';if(!f)return;
+ const msg=$('#jx-mig-msg');
+ if(f.size>5*1024*1024){msg.textContent='导入失败：文件超过 5MB，已拒绝。';toast('文件过大，已拒绝导入');return;}
+ f.text().then(t=>{let data;
+  try{data=JSON.parse(t);}catch(err){msg.textContent='导入失败：文件不是合法 JSON，未写入任何数据。';toast('不是合法 JSON');return;}
+  if(!data||data.app!=='minilab-migration'||!ixValidObj(data.entries)){
+   msg.textContent='导入失败：这不是 MiniLab 全量迁移包（单个方案文件请在「我的方案」里导入），未写入任何数据。';
+   toast('不是全量迁移包');return;}
+  if(data.project!==p.id){
+   msg.textContent='导入失败：这是「'+(data.projectName||data.project||'其他作品')+'」的迁移包，不能导入本作品，未写入任何数据。';
+   toast('迁移包作品不匹配');return;}
+  const keys=Object.keys(data.entries);
+  if(keys.some(k=>!jxOwnKey(k)||typeof data.entries[k]!=='string')){
+   msg.textContent='导入失败：迁移包内含不属于本作的数据项，已整体拒绝，未写入任何数据。';
+   toast('迁移包数据项异常');return;}
+  keys.forEach(k=>{try{localStorage.setItem(k,data.entries[k]);}catch(err){}});
+  const sh=ixValidObj(data.shared)?data.shared:{};
+  if('ml2_tags' in sh){const all=loadAllTags();
+   if(Array.isArray(sh['ml2_tags']))all[p.id]=sh['ml2_tags'].filter(x=>typeof x==='string').slice(0,20);
+   else delete all[p.id];
+   store.set('ml2_tags',all);}
+  if('ml2_ix_ratings' in sh){const all=ixLoadRatings(),r=sh['ml2_ix_ratings'];
+   if(ixValidObj(r)&&r.stars>=1&&r.stars<=5)
+    all[p.id]={stars:Math.round(r.stars),review:String(r.review||''),ts:r.ts||0};
+   else delete all[p.id];
+   store.set(ixRateKey,all);}
+  if('ml2_favs' in sh){if(sh['ml2_favs'])favs.add(p.id);else favs.delete(p.id);saveFavs();}
+  if('jx-compare-basket' in sh){let basket=jxLoadBasket().filter(b=>b.id!==p.id);
+   const item=sh['jx-compare-basket'];
+   if(ixValidObj(item)&&item.id===p.id&&basket.length<8)basket.push(item);
+   store.set('jx-compare-basket',basket);}
+  jxRefreshAllPanels();
+  msg.textContent='已导入全量迁移包：恢复本作 '+keys.length+' 项本机数据，方案/快照/标签/笔记/评分/日志/对比篮等面板已刷新'
+   +(store.get(draftKey,null)?'；含自动草稿，可在「交付与体检」里点恢复。':'。');
+  toast('迁移包已导入，面板已刷新');
+ }).catch(()=>{msg.textContent='导入失败：读取文件出错，未写入任何数据。';toast('读取文件失败');});};
+/* J5 对比篮 */
+function jxLoadBasket(){const v=store.get('jx-compare-basket',[]);
+ return Array.isArray(v)?v.filter(b=>b&&typeof b.id==='string'&&byId(b.id)).slice(0,8):[];}
+function jxRenderBasket(){const out=$('#jx-basket-out');if(!out)return;
+ const basket=jxLoadBasket();
+ out.innerHTML=basket.length?'<div class="jx-table-wrap"><table class="jx-table"><thead><tr>'
+  +'<th>作品</th><th>分类</th><th>评分</th><th>参数摘要（加入时）</th><th>操作</th></tr></thead><tbody>'
+  +basket.map(b=>'<tr><td>'+(b.id===p.id?'<b>'+esc(b.name)+'</b>（本作）'
+    :'<a href="#/p/'+esc(b.id)+'" style="color:var(--acc)">'+esc(b.name)+'</a>')
+   +'</td><td>'+esc(b.catName||'')+(b.sub?' / '+esc(b.sub):'')+'</td><td>'+esc(String(b.score))+' / 100</td>'
+   +'<td class="jx-basket-summary">'+esc(b.summary||'')+'</td>'
+   +'<td><button class="btn gx-btn" data-jx-basket-del="'+esc(b.id)+'">移除</button></td></tr>').join('')
+  +'</tbody></table></div>'
+  +'<div class="gx-note">对比篮 '+basket.length+' / 8 件，跨作品保存在本机。</div>'
+  :'<p style="color:var(--sub);margin:0">对比篮是空的。点「把本作加入对比篮」，再去别的作品详情页继续加，即可横向比较。</p>';
+ out.querySelectorAll('[data-jx-basket-del]').forEach(btn=>btn.onclick=()=>{
+  const id=btn.dataset.jxBasketDel;
+  store.set('jx-compare-basket',jxLoadBasket().filter(b=>b.id!==id));
+  jxRenderBasket();
+  $('#jx-basket-msg').textContent='已从对比篮移除「'+(byId(id)?byId(id).name:id)+'」。';
+  toast('已移除');});}
+$('#jx-basket-add').onclick=()=>{const basket=jxLoadBasket();
+ const summary=jxTrunc(hxParamLines(captureState()).join('；'),160);
+ const item={id:p.id,name:p.name,cat:p.cat,catName:catById(p.cat).name,sub:p.sub,
+  score:p.score,summary,ts:Date.now()};
+ const idx=basket.findIndex(b=>b.id===p.id);
+ if(idx>=0){basket[idx]=item;store.set('jx-compare-basket',basket);jxRenderBasket();
+  $('#jx-basket-msg').textContent='本作已在对比篮中，已用当前参数摘要更新（共 '+basket.length+' / 8 件）。';
+  toast('对比篮已更新');return;}
+ if(basket.length>=8){$('#jx-basket-msg').textContent='对比篮已满（8 / 8 件），先移除一件再加入本作。';
+  toast('对比篮已满');return;}
+ basket.push(item);store.set('jx-compare-basket',basket);jxRenderBasket();
+ $('#jx-basket-msg').textContent='已把「'+p.name+'」加入对比篮（共 '+basket.length+' / 8 件），参数摘要已记录。';
+ toast('已加入对比篮');};
+$('#jx-basket-clear').onclick=()=>{if(!jxLoadBasket().length){
+  $('#jx-basket-msg').textContent='对比篮已经是空的，无需清空。';return;}
+ store.set('jx-compare-basket',[]);jxRenderBasket();
+ $('#jx-basket-msg').textContent='对比篮已清空。';toast('对比篮已清空');};
+$('#jx-basket-md').onclick=()=>{const basket=jxLoadBasket();
+ if(!basket.length){$('#jx-basket-msg').textContent='对比篮是空的，先加入至少一件再导出。';
+  toast('对比篮为空');return;}
+ const cell=s=>String(s==null?'':s).replace(/\|/g,'｜').replace(/\n/g,' ');
+ const md='# MiniLab 对比篮（'+basket.length+' 件）\n\n导出于 '+hxTime(Date.now())+'\n\n'
+  +'| 作品 | 分类 | 评分 | 参数摘要（加入时） | 加入时间 |\n|---|---|---|---|---|\n'
+  +basket.map(b=>'| '+cell(b.name)+' | '+cell((b.catName||'')+(b.sub?' / '+b.sub:''))+' | '+b.score+' / 100 | '
+   +cell(b.summary)+' | '+(b.ts?hxTime(b.ts):'')+' |').join('\n')
+  +'\n\n> 参数摘要为加入对比篮时刻的当前参数；作品直达链接形如 https://jk1186439-dotcom.github.io/minilab-web/#/p/<作品id>。\n';
+ hxDownload('minilab-compare-basket.md',md,'text/markdown;charset=utf-8');
+ $('#jx-basket-msg').textContent='对比 Markdown 已导出（'+basket.length+' 件）。';
+ toast('对比 Markdown 已导出');};
+jxRenderBasket();
 $$('#params input').forEach(inp=>{inp.oninput=()=>{params[inp.dataset.k]=+inp.value;
 document.querySelector('[data-o="'+inp.dataset.k+'"]').textContent=inp.value;
 if(inst&&inst.update)inst.update({...params});paintCodeSoon();renderAB();saveDraftSoon();};
