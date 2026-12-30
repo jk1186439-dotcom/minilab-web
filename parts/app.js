@@ -151,6 +151,16 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +(p.params.length?p.params.map(x=>'<div class="param-row"><label>'+x.label+'</label><input type="range" data-k="'+x.key+'" min="'+x.min+'" max="'+x.max+'" value="'+x.val+'"><output data-o="'+x.key+'">'+x.val+'</output></div>').join(''):'<p style="color:var(--sub)">本作品通过预览区内控件操作，无外部参数。</p>')
 +'</div><div class="btn-row"><button class="btn" id="d-reset">一键重置</button></div>'
 +'<h3 style="margin-top:22px">预设效果</h3><div class="btn-row">'+['默认','夸张','克制'].map((n,i)=>'<button class="btn" data-preset="'+i+'">'+n+'</button>').join('')+'</div></div>'
++'<div class="panel" id="scheme-panel"><h3>我的方案</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">保存当前参数与预览区控件状态，下次回来一键恢复；也可导出成文件换设备用。</p>'
++'<div class="btn-row"><input id="scheme-name" placeholder="方案名，如：我的版本" aria-label="方案名" style="flex:1;min-width:140px;min-height:48px;border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:16px;background:var(--card);color:var(--ink)"><button class="btn primary" id="scheme-save">保存方案</button></div>'
++'<div id="scheme-list" style="margin-top:12px;display:flex;flex-direction:column;gap:8px"></div>'
++'<div class="btn-row" style="margin-top:14px"><button class="btn" id="scheme-export">导出方案文件</button><button class="btn" id="scheme-import-btn">导入方案文件</button><input type="file" id="scheme-import" accept="application/json,.json" hidden></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn" id="scheme-undo">撤销</button><button class="btn" id="scheme-redo">重做</button></div>'
++'<h3 style="margin-top:22px">A/B 对比</h3><div class="btn-row"><button class="btn" id="ab-save">把当前存为 A</button><button class="btn" id="ab-swap">与 A 互换</button></div><div id="ab-diff" style="margin-top:10px;color:var(--sub);line-height:1.7">尚未存 A。调好一个版本存为 A，再改参数，这里会列出差异。</div>'
++'<h3 style="margin-top:22px">种子随机探索</h3><p style="color:var(--sub);line-height:1.65;margin:0 0 12px">输入任意种子生成一组可复现的随机参数：同一种子永远得到同一组。</p>'
++'<div class="btn-row"><input id="seed-input" placeholder="种子，如 42 或 lucky" aria-label="随机种子" style="flex:1;min-width:140px;min-height:48px;border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:16px;background:var(--card);color:var(--ink)"><button class="btn" id="seed-apply">按种子随机</button></div>'
++'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
 +'<div class="kv"><span>适用平台</span><b>'+p.platform.join('、')+'</b></div>'
@@ -164,14 +174,115 @@ const frame=$('#stage-frame');let inst=mountEngine(frame,p,params);
 let lang='html';const pre=$('#code-pre');
 function paintCode(){pre.textContent=codeSnippet(p,params,lang);}
 paintCode();
-$$('#params input').forEach(inp=>inp.oninput=()=>{params[inp.dataset.k]=+inp.value;
+/* ===== 我的方案：命名保存/导入导出/撤销重做/A-B对比/种子随机（2026-12-30 新增） ===== */
+let paintTimer=null;const paintCodeSoon=()=>{clearTimeout(paintTimer);paintTimer=setTimeout(paintCode,140);};
+const stageFields=()=>[...frame.querySelectorAll('input,select,textarea')];
+let recordedClicks=[];
+const SAFE_CLICK=t=>!/删除|清空|导出|下载|购买|支付|提交|重置|清除/.test(t||'');
+function captureState(){return{params:{...params},stage:stageFields().map(f=>({v:f.value,c:!!f.checked})),clicks:recordedClicks.slice()};}
+frame.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');
+ if(!b||!frame.contains(b)||b._replay)return;
+ const btns=[...frame.querySelectorAll('button')];const idx=btns.indexOf(b);
+ const txt=(b.textContent||'').trim().slice(0,24);
+ if(idx>=0&&SAFE_CLICK(txt)){recordedClicks.push({i:idx,t:txt});if(recordedClicks.length>40)recordedClicks.shift();pushHist();}},true);
+function applyState(st,record=true){
+ if(!st)return;
+ if(Array.isArray(st.clicks)&&JSON.stringify(st.clicks)!==JSON.stringify(recordedClicks)){
+   try{inst&&inst.destroy&&inst.destroy();}catch(e){}
+   frame.innerHTML='';inst=mountEngine(frame,p,params);
+   recordedClicks=[];
+   st.clicks.forEach(cl=>{const btns=[...frame.querySelectorAll('button')];const b=btns[cl.i];
+     if(b&&(b.textContent||'').trim().slice(0,24)===cl.t){b._replay=true;b.click();b._replay=false;recordedClicks.push(cl);}});
+ }
+ if(st.params)p.params.forEach(x=>{if(st.params[x.key]!=null)params[x.key]=Math.min(x.max,Math.max(x.min,+st.params[x.key]));});
+ p.params.forEach(x=>{const inp=document.querySelector('[data-k="'+x.key+'"]');if(inp){inp.value=params[x.key];document.querySelector('[data-o="'+x.key+'"]').textContent=params[x.key];}});
+ if(inst&&inst.update)inst.update({...params});
+ if(Array.isArray(st.stage)){const fs=stageFields();st.stage.forEach((sv,i)=>{const f=fs[i];if(!f||!sv)return;
+   if(f.type==='checkbox'||f.type==='radio')f.checked=!!sv.c;else if(sv.v!=null)f.value=sv.v;
+   f.dispatchEvent(new Event('input',{bubbles:true}));f.dispatchEvent(new Event('change',{bubbles:true}));});}
+ paintCodeSoon();if(record)pushHist();renderAB();}
+const initialState=captureState();
+let hist=[JSON.stringify(initialState)],hi=0,histTimer=null;
+function pushHist(){clearTimeout(histTimer);histTimer=setTimeout(()=>{const cur=JSON.stringify(captureState());
+ if(cur===hist[hi])return;hist=hist.slice(0,hi+1);hist.push(cur);if(hist.length>60)hist.shift();hi=hist.length-1;syncUndo();},250);}
+function syncUndo(){const u=$('#scheme-undo'),r=$('#scheme-redo');if(u)u.disabled=hi<=0;if(r)r.disabled=hi>=hist.length-1;}
+$('#scheme-undo').onclick=()=>{if(hi>0){hi--;applyState(JSON.parse(hist[hi]),false);syncUndo();toast('已撤销');}};
+$('#scheme-redo').onclick=()=>{if(hi<hist.length-1){hi++;applyState(JSON.parse(hist[hi]),false);syncUndo();toast('已重做');}};
+syncUndo();
+frame.addEventListener('change',()=>pushHist(),true);
+const schemeKey='ml2_schemes_'+p.id;
+const loadSchemes=()=>store.get(schemeKey,[]);
+function renderSchemes(){const list=loadSchemes(),box=$('#scheme-list');
+ box.innerHTML=list.length?list.map((sc,i)=>'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="flex:1;min-width:100px">'+esc(sc.name)+'</b><button class="btn" data-scheme-load="'+i+'">载入</button><button class="btn" data-scheme-del="'+i+'">删除</button></div>').join('')
+ :'<p style="color:var(--sub);margin:0">还没有保存的方案。</p>';
+ box.querySelectorAll('[data-scheme-load]').forEach(b=>b.onclick=()=>{const sc=loadSchemes()[+b.dataset.schemeLoad];if(sc){applyState(sc.state);toast('已载入方案「'+sc.name+'」');}});
+ box.querySelectorAll('[data-scheme-del]').forEach(b=>b.onclick=()=>{const l=loadSchemes();l.splice(+b.dataset.schemeDel,1);store.set(schemeKey,l);renderSchemes();toast('方案已删除');});}
+renderSchemes();
+$('#scheme-save').onclick=()=>{const name=($('#scheme-name').value||'').trim()||('方案 '+(loadSchemes().length+1));
+ const l=loadSchemes();l.push({name,ts:Date.now(),state:captureState()});store.set(schemeKey,l);$('#scheme-name').value='';renderSchemes();toast('方案「'+name+'」已保存到本机');};
+$('#scheme-export').onclick=()=>{const payload={app:'minilab-scheme',version:1,project:p.id,projectName:p.name,exportedAt:new Date().toISOString(),state:captureState()};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download=p.id+'-scheme.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('方案文件已导出');};
+$('#scheme-import-btn').onclick=()=>$('#scheme-import').click();
+$('#scheme-import').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
+ if(f.size>1024*1024){toast('文件过大，已拒绝导入');return;}
+ f.text().then(t=>{let data;try{data=JSON.parse(t);}catch(err){toast('文件不是合法 JSON');return;}
+  if(!data||data.app!=='minilab-scheme'||!data.state){toast('不是 MiniLab 方案文件');return;}
+  if(data.project&&data.project!==p.id){toast('这是「'+(data.projectName||data.project)+'」的方案，不能导入本作品');return;}
+  applyState(data.state);toast('方案已导入并应用');}).catch(()=>toast('读取文件失败'));
+ e.target.value='';};
+let slotA=null;
+function diffLines(a,b){const lines=[];
+ p.params.forEach(x=>{const av=a.params?a.params[x.key]:undefined,bv=b.params?b.params[x.key]:undefined;
+  if(av!==bv)lines.push(x.label+'：A='+av+' → 当前='+bv);});
+ const as=a.stage||[],bs=b.stage||[];let n=0;
+ for(let i=0;i<Math.max(as.length,bs.length);i++){const x=as[i],y=bs[i];
+  if(JSON.stringify(x)!==JSON.stringify(y))n++;}
+ if(n)lines.push('预览区控件有 '+n+' 项与 A 不同');
+ if(JSON.stringify(a.clicks||[])!==JSON.stringify(b.clicks||[]))lines.push('预览区操作步骤：A='+(a.clicks||[]).length+' 步 → 当前='+(b.clicks||[]).length+' 步');
+ return lines;}
+function renderAB(){const box=$('#ab-diff');if(!box)return;
+ if(!slotA){box.textContent='尚未存 A。调好一个版本存为 A，再改参数，这里会列出差异。';return;}
+ const lines=diffLines(slotA,captureState());
+ box.innerHTML=lines.length?lines.map(esc).join('<br>'):'当前与 A 完全一致。';}
+$('#ab-save').onclick=()=>{slotA=captureState();renderAB();toast('已把当前存为 A');};
+$('#ab-swap').onclick=()=>{if(!slotA){toast('先存一个 A');return;}const cur=captureState();applyState(slotA);slotA=cur;renderAB();toast('已与 A 互换');};
+function seedRand(seed){let h=2166136261;const str=String(seed);
+ for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}
+ let a=h>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+$('#seed-apply').onclick=()=>{const seed=($('#seed-input').value||'').trim()||'42';const rnd=seedRand(p.id+':'+seed);
+ const np={};p.params.forEach(x=>{let v=Math.round(x.min+rnd()*(x.max-x.min));
+   if(v===x.val&&x.max>x.min)v=v<x.max?v+1:v-1;np[x.key]=v;});
+ const samples=['示例文本','Hello MiniLab','测试数据 123','春风十里','Sample '+seed];
+ const stage=stageFields().map((f,i)=>{const init=initialState.stage[i]||{};
+   if(f.tagName==='SELECT'&&f.options.length>1){let idx=Math.floor(rnd()*f.options.length);
+     if(f.options[idx].value===init.v)idx=(idx+1)%f.options.length;
+     return{v:f.options[idx].value,c:false};}
+   if(f.type==='checkbox'||f.type==='radio')return{v:f.value,c:rnd()<0.5};
+   if((f.type==='range'||f.type==='number')&&f.min!==''&&f.max!==''){const mn=+f.min,mx=+f.max;
+     let v=Math.round((mn+rnd()*(mx-mn))*100)/100;if(String(v)===String(init.v)&&mx>mn)v=v<mx?v+ (mx-mn)/10 : v-(mx-mn)/10;
+     return{v:String(Math.round(v*100)/100),c:false};}
+   if(f.type==='number'){const base=parseFloat(init.v)||10;
+     return{v:String(Math.round(base*(0.4+rnd()*1.6)*100)/100),c:false};}
+   if(f.tagName==='TEXTAREA'||f.type==='text'||f.type==='email'||f.type==='url'||f.type==='tel'){
+     if(/搜索|筛选|查找/.test(f.placeholder||''))return{v:f.value,c:false};
+     return{v:samples[Math.floor(rnd()*samples.length)],c:false};}
+   return{v:f.value,c:!!f.checked};});
+ let clicks=recordedClicks;
+ if(!p.params.length&&!stageFields().length){
+   const btns=[...frame.querySelectorAll('button')].filter(b=>SAFE_CLICK((b.textContent||'').trim()));
+   if(btns.length){const all=[...frame.querySelectorAll('button')];
+     const pick=btns[Math.floor(rnd()*btns.length)];
+     clicks=[{i:all.indexOf(pick),t:(pick.textContent||'').trim().slice(0,24)}];}}
+ applyState({params:np,stage,clicks});toast('已按种子「'+seed+'」生成（同种子可复现）');};
+$$('#params input').forEach(inp=>{inp.oninput=()=>{params[inp.dataset.k]=+inp.value;
 document.querySelector('[data-o="'+inp.dataset.k+'"]').textContent=inp.value;
-if(inst&&inst.update)inst.update({...params});paintCode();});
+if(inst&&inst.update)inst.update({...params});paintCodeSoon();renderAB();};
+inp.onchange=()=>pushHist();});
 $$('[data-preset]').forEach(b=>b.onclick=()=>{const f=[1,1.6,.55][+b.dataset.preset];
-p.params.forEach(x=>{params[x.key]=Math.round(Math.min(x.max,Math.max(x.min,x.val*f)));
-const inp=document.querySelector('[data-k="'+x.key+'"]');if(inp){inp.value=params[x.key];document.querySelector('[data-o="'+x.key+'"]').textContent=params[x.key];}});
-if(inst&&inst.update)inst.update({...params});paintCode();toast('已应用预设');});
-$('#d-reset').onclick=()=>{p.params.forEach(x=>params[x.key]=x.val);renderDetail(id);};
+const np={};p.params.forEach(x=>{np[x.key]=Math.round(Math.min(x.max,Math.max(x.min,x.val*f)));});
+applyState({params:np});toast('已应用预设');});
+$('#d-reset').onclick=()=>{const np={};p.params.forEach(x=>np[x.key]=x.val);applyState({params:np});toast('参数已重置（可撤销）');};
 $$('#device-seg button').forEach(b=>b.onclick=()=>{$$('#device-seg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
 $('#stage-view').className='stage-view'+(b.dataset.d==='desktop'?'':' '+b.dataset.d);});
 $$('#code-seg button').forEach(b=>b.onclick=()=>{$$('#code-seg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');lang=b.dataset.l;paintCode();});

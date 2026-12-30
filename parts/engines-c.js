@@ -1201,4 +1201,27 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
  return{update:function(np){if(np&&np.pair!=null){pair=Math.max(0,Math.min(2,Math.round(+np.pair)||0));compute();render();}},destroy:function(){}};
 }
 
+
+,'rt60-room':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ var panel=Math.max(0,Math.min(80,+p.panel||0));
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px">'
+ +'<div data-role="big" style="font-size:40px;font-weight:900;color:#075985;line-height:1.1"></div>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><button type="button" data-role="fix" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;border:0;background:linear-gradient(90deg,#0284c7,#0369a1);color:#fff;font-weight:900;font-family:inherit;cursor:pointer">一键补够吸声板</button>'
+ +'<a data-role="direct" href="works/rt60-room/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#e0f2fe;color:#075985;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(3,105,161,.35)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">示例：8×6×3.2 m 教室、30 人、木地板+抹灰墙面。拖右侧「吸声板面积」看 RT60 怎么降；完整版可改尺寸、材料与用途，导出诊断卡。</p></div>';
+ function q(r){return el.querySelector('[data-role="'+r+'"]');}
+ function calc(pn){var V=8*6*3.2,A=48*0.10+48*0.05+2*3.2*14*0.05+30*0.45+pn*0.85;return{rt:0.161*V/A,A:A,V:V};}
+ function render(){
+  var r=calc(panel),need=Math.max(0,Math.ceil((0.161*r.V/0.7-r.A)/0.85));
+  q('big').textContent='RT60 ≈ '+r.rt.toFixed(2)+' s';
+  q('status').textContent=r.rt>0.8?'偏混响（教室目标 0.6–0.8 s），还需约 '+need+' m² 吸声板':(r.rt<0.6?'偏干（低于 0.6 s），吸声板加多了':'在教室目标区间内 ✓');
+  q('direct').href='works/rt60-room/?panel='+panel;
+ }
+ q('fix').addEventListener('click',function(){var r=calc(panel);panel=Math.min(80,panel+Math.max(0,Math.ceil((0.161*r.V/0.7-r.A)/0.85)));render();ctx.toast('已补到目标中点附近');});
+ render();
+ return{update:function(np){if(np&&np.panel!=null){panel=Math.max(0,Math.min(80,+np.panel||0));render();}},destroy:function(){}};
+}
+
 };

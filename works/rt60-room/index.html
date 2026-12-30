@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="房间混响诊断台：输入房间尺寸与各面材料，用 Sabine 与 Eyring 公式估算混响时间 RT60，对照用途目标区间，算出还差多少吸声量、要加多少平方米吸声板。">
+<title>房间混响诊断台 RT60 · MiniLab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23e0f2fe'/%3E%3Cpath d='M18 50h8l6-18 10 36 8-24 6 6h26' fill='none' stroke='%230369a1' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#14232e;background:linear-gradient(180deg,#bae6fd 0,#eef7fd 340px,#fbfdff 100%);min-height:100dvh}
+.wrap{max-width:920px;margin:0 auto;padding:18px 16px calc(30px + env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.back{min-height:44px;display:inline-flex;align-items:center;padding:9px 15px;border-radius:999px;background:rgba(255,255,255,.85);border:1px solid rgba(3,105,161,.3);color:#075985;text-decoration:none;font-weight:700;font-size:14px}
+h1{font-size:clamp(27px,6vw,42px);margin:14px 0 6px;letter-spacing:-.02em}
+.sub{color:#3d5a6b;line-height:1.7;margin:0 0 16px;max-width:44em}
+.card{background:rgba(255,255,255,.82);border:1px solid rgba(3,105,161,.18);border-radius:22px;padding:18px;margin:14px 0;backdrop-filter:blur(12px);box-shadow:0 10px 30px rgba(3,105,161,.08)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+label.f{display:block;font-size:14px;font-weight:700;margin:12px 0 6px}
+.row{display:flex;align-items:center;gap:10px}
+.row input[type=range]{flex:1;min-height:44px;accent-color:#0284c7}
+.row input[type=number]{width:86px;min-height:44px;border:1px solid #b8d4e6;border-radius:12px;padding:8px 10px;font-size:16px;background:#fff;color:#14232e}
+select{width:100%;min-height:48px;border:1px solid #b8d4e6;border-radius:12px;padding:10px;font-size:16px;background:#fff;color:#14232e}
+.big{font-size:clamp(34px,9vw,54px);font-weight:900;letter-spacing:-.03em;color:#075985;line-height:1.05}
+.verdict{display:inline-block;padding:6px 14px;border-radius:999px;font-weight:800;font-size:14px;margin-top:8px}
+.v-ok{background:#dcfce7;color:#166534}.v-wet{background:#fee2e2;color:#991b1b}.v-dry{background:#fef3c7;color:#92400e}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed #d7e7f2;font-size:15px}
+.kv b{text-align:right}
+canvas#decay{width:100%;height:190px;display:block}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+button{min-height:48px;padding:11px 18px;border-radius:999px;border:1px solid rgba(3,105,161,.35);background:#fff;color:#075985;font-weight:800;font-size:15px;cursor:pointer}
+button.primary{background:#0284c7;color:#fff;border-color:#0284c7}
+button:active{transform:scale(.98)}
+.note{font-size:13px;color:#5b7686;line-height:1.75}
+.err{color:#b91c1c;font-weight:700;min-height:1.4em}
+details{margin-top:10px}summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer;color:#075985}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#0c2d40;color:#fff;padding:12px 20px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;font-weight:700;z-index:9;max-width:92vw;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top"><a class="back" href="../../">← MiniLab 作品馆</a></div>
+<h1>房间混响诊断台</h1>
+<p class="sub">教室说话听不清、录音发空、办公室吵——多半是混响时间 RT60 太长。填房间尺寸和各面材料，立刻估算 RT60、对照用途目标，并算出要加多少吸声板才够。估算基于 Sabine / Eyring 公式与材料吸声系数参考值（500 Hz 附近），不是实测。</p>
+
+<div class="card" aria-live="polite">
+<div style="font-size:14px;font-weight:800;color:#3d5a6b">混响时间 RT60（Sabine 估算）</div>
+<div class="big" id="rt-big">—</div>
+<span class="verdict v-ok" id="verdict">计算中</span>
+<canvas id="decay" width="860" height="380" aria-label="声压级衰减曲线示意"></canvas>
+<div class="note">曲线为按 RT60 线性衰减的示意（0 → −60 dB），横轴为秒；真实衰减受频率与扩散程度影响。</div>
+<div id="kvs"></div>
+<p class="err" id="err"></p>
+</div>
+
+<div class="grid">
+<div class="card">
+<h2 style="margin:0 0 4px;font-size:19px">房间</h2>
+<label class="f" for="use">用途（决定目标区间，参考值）</label>
+<select id="use">
+<option value="class">教室 / 培训室（目标 0.6–0.8 s）</option>
+<option value="office">开放办公室（目标 0.6–0.9 s）</option>
+<option value="record">录音 / 直播间（目标 0.3–0.5 s）</option>
+<option value="living">客厅 / 影音室（目标 0.4–0.6 s）</option>
+<option value="lecture">讲堂 / 会议厅（目标 0.8–1.2 s）</option>
+</select>
+<label class="f">长（米）</label>
+<div class="row"><input type="range" id="L-r" min="2" max="30" step="0.1" value="8" aria-label="长滑杆"><input type="number" id="L" min="0.5" max="100" step="0.1" value="8" aria-label="长"></div>
+<label class="f">宽（米）</label>
+<div class="row"><input type="range" id="W-r" min="2" max="30" step="0.1" value="6" aria-label="宽滑杆"><input type="number" id="W" min="0.5" max="100" step="0.1" value="6" aria-label="宽"></div>
+<label class="f">层高（米）</label>
+<div class="row"><input type="range" id="H-r" min="2" max="10" step="0.1" value="3.2" aria-label="层高滑杆"><input type="number" id="H" min="0.5" max="30" step="0.1" value="3.2" aria-label="层高"></div>
+<label class="f">在场人数（每人约 0.45 m² 吸声量，参考值）</label>
+<div class="row"><input type="range" id="people-r" min="0" max="200" step="1" value="30" aria-label="人数滑杆"><input type="number" id="people" min="0" max="5000" step="1" value="30" aria-label="人数"></div>
+</div>
+
+<div class="card">
+<h2 style="margin:0 0 4px;font-size:19px">各面材料</h2>
+<label class="f" for="floor">地面</label><select id="floor"></select>
+<label class="f" for="ceil">天花</label><select id="ceil"></select>
+<label class="f" for="wall">墙面（四面按同一材料估算）</label><select id="wall"></select>
+<label class="f">拟加吸声板面积（平方米，α≈0.85）</label>
+<div class="row"><input type="range" id="panel-r" min="0" max="200" step="1" value="0" aria-label="吸声板面积滑杆"><input type="number" id="panel" min="0" max="10000" step="1" value="0" aria-label="吸声板面积"></div>
+<div class="btns">
+<button class="primary" id="apply-panel" type="button">按建议面积填入</button>
+<button id="preset-class" type="button">示例：普通教室</button>
+<button id="preset-bare" type="button">示例：毛坯空房</button>
+</div>
+</div>
+</div>
+
+<div class="card">
+<h2 style="margin:0 0 6px;font-size:19px">带走结果</h2>
+<div class="btns" style="margin-top:0">
+<button class="primary" id="export-png" type="button">导出诊断卡 PNG</button>
+<button id="copy-text" type="button">复制文字结论</button>
+<button id="share" type="button">复制分享链接</button>
+<button id="save" type="button">保存到本机</button>
+</div>
+<details>
+<summary>原理、误差与适用边界</summary>
+<p class="note">Sabine 公式 RT60 = 0.161·V / A，其中 V 为房间体积（m³），A = Σ(各面面积 × 吸声系数 α) + 人数 × 0.45 + 吸声板面积 × 0.85，单位为平方米吸声量（sabins）。Eyring 公式 RT60 = 0.161·V / (−S·ln(1−ᾱ))，在平均吸声系数较高时更准；本页同时给出两者，差值大说明房间已偏「死」或吸声分布不均，Sabine 会高估。</p>
+<p class="note">材料 α 为 500 Hz 附近的典型参考值（公开声学资料的常见量级），实际值随频率、厚度、安装方式变化可达 ±50%。目标区间为常见用途的经验参考，不是建筑规范条文。Sabine 假设声场充分扩散、吸声均匀分布；狭长空间、耦合空间、低频驻波主导的小房间误差明显。验收样例：5×4×3 m、四面 α=0.10、无人时，A=9.40 sabins，Sabine RT60≈1.03 s，Eyring≈0.98 s，可用「示例」外手动填入核对。</p>
+</details>
+</div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+'use strict';
+/* 材料吸声系数参考值（500Hz 附近典型量级） */
+var MATS=[
+ ['concrete','混凝土 / 瓷砖（光面）',0.02],
+ ['plaster','抹灰墙面 / 石膏板',0.05],
+ ['glass','玻璃',0.03],
+ ['wood','木地板 / 木饰面',0.10],
+ ['brick','清水砖墙',0.04],
+ ['carpet','地毯（薄）',0.25],
+ ['carpet-thick','地毯（厚 + 衬垫）',0.45],
+ ['curtain','厚窗帘（褶皱）',0.55],
+ ['ceiling-tile','矿棉吸声天花板',0.70],
+ ['panel','聚酯纤维吸声板',0.85],
+ ['foam','吸声海绵（5cm）',0.80],
+ ['bookshelf','满墙书架（书）',0.35]
+];
+var TARGETS={class:[0.6,0.8],office:[0.6,0.9],record:[0.3,0.5],living:[0.4,0.6],lecture:[0.8,1.2]};
+var PEOPLE_A=0.45,PANEL_A=0.85,K=0.161;
+
+function compute(s){
+  var L=+s.L,W=+s.W,H=+s.H,people=+s.people,panel=+s.panel;
+  if(!(L>0&&W>0&&H>0))return{error:'长、宽、层高必须大于 0'};
+  if(L>200||W>200||H>60)return{error:'尺寸超出估算范围（长宽 ≤200 m、层高 ≤60 m）'};
+  if(!(people>=0&&people<=100000))return{error:'人数不合法'};
+  if(!(panel>=0&&panel<=100000))return{error:'吸声板面积不合法'};
+  var V=L*W*H,floorA=L*W,ceilA=L*W,wallA=2*H*(L+W),S=floorA+ceilA+wallA;
+  var aF=alphaOf(s.floor),aC=alphaOf(s.ceil),aW=alphaOf(s.wall);
+  if(aF==null||aC==null||aW==null)return{error:'材料选择不合法'};
+  var A=floorA*aF+ceilA*aC+wallA*aW+people*PEOPLE_A+panel*PANEL_A;
+  var avg=A/S;
+  var sabine=A>0?K*V/A:Infinity;
+  var eyring;
+  if(avg>=1)eyring=0;else if(avg<=0)eyring=Infinity;else eyring=K*V/(-S*Math.log(1-avg));
+  var t=TARGETS[s.use]||TARGETS.class,mid=(t[0]+t[1])/2;
+  var needA=K*V/mid,shortfall=Math.max(0,needA-A);
+  var panelNeeded=shortfall>0?Math.ceil(shortfall/PANEL_A):0;
+  var verdict=sabine<t[0]?'dry':(sabine>t[1]?'wet':'ok');
+  return{V:V,S:S,A:A,avg:avg,sabine:sabine,eyring:eyring,target:t,mid:mid,
+    shortfall:shortfall,panelNeeded:panelNeeded,verdict:verdict,
+    floorA:floorA,ceilA:ceilA,wallA:wallA};
+}
+function alphaOf(id){for(var i=0;i<MATS.length;i++)if(MATS[i][0]===id)return MATS[i][2];return null;}
+function fmt(x,d){if(!isFinite(x))return'>10';return x.toFixed(d==null?2:d);}
+
+var $=function(id){return document.getElementById(id);};
+['floor','ceil','wall'].forEach(function(id){
+  var sel=$(id);MATS.forEach(function(m){var o=document.createElement('option');o.value=m[0];o.textContent=m[1]+'（α≈'+m[2].toFixed(2)+'）';sel.appendChild(o);});
+});
+function state(){return{use:$('use').value,L:$('L').value,W:$('W').value,H:$('H').value,
+  people:$('people').value,panel:$('panel').value,floor:$('floor').value,ceil:$('ceil').value,wall:$('wall').value};}
+function setState(s){if(!s)return;
+  ['use','floor','ceil','wall'].forEach(function(k){if(s[k]!=null)$(k).value=s[k];});
+  ['L','W','H','people','panel'].forEach(function(k){if(s[k]!=null){$(k).value=s[k];var r=$(k+'-r');if(r)r.value=s[k];}});
+  render();}
+var last=null;
+function render(){
+  var s=state(),r=compute(s);last={s:s,r:r};
+  if(r.error){$('err').textContent=r.error;$('rt-big').textContent='—';$('verdict').textContent='输入有误';$('verdict').className='verdict v-wet';$('kvs').innerHTML='';drawDecay(null);return;}
+  $('err').textContent='';
+  $('rt-big').textContent=fmt(r.sabine)+' s';
+  var v=$('verdict');
+  if(r.verdict==='ok'){v.className='verdict v-ok';v.textContent='在目标区间内（'+r.target[0]+'–'+r.target[1]+' s）';}
+  else if(r.verdict==='wet'){v.className='verdict v-wet';v.textContent='偏混响：高于目标上限 '+r.target[1]+' s，说话易发空、听不清';}
+  else{v.className='verdict v-dry';v.textContent='偏干：低于目标下限 '+r.target[0]+' s，声音发闷、无空间感';}
+  var rows=[
+   ['体积 V',fmt(r.V,1)+' m³'],['总表面积 S',fmt(r.S,1)+' m²（地 '+fmt(r.floorA,0)+' / 天花 '+fmt(r.ceilA,0)+' / 墙 '+fmt(r.wallA,0)+'）'],
+   ['总吸声量 A',fmt(r.A,2)+' sabins（平均 α≈'+fmt(r.avg,3)+'）'],
+   ['Eyring 估算',fmt(r.eyring)+' s'+(r.avg>0.3?'（平均 α 较高，建议以 Eyring 为准）':'')],
+   ['目标中点',fmt(r.mid)+' s'],
+   r.shortfall>0?['还差吸声量',fmt(r.shortfall,1)+' sabins ≈ 再加 '+r.panelNeeded+' m² 吸声板（α≈0.85）']:['吸声量','已达到目标中点所需，无需再加']
+  ];
+  $('kvs').innerHTML=rows.map(function(x){return '<div class="kv"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>';}).join('');
+  drawDecay(r);
+}
+function drawDecay(r){
+  var c=$('decay'),ctx=c.getContext('2d'),w=c.width,h=c.height;
+  ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle='#c7ddeC';ctx.lineWidth=1;ctx.fillStyle='#5b7686';ctx.font='24px sans-serif';
+  for(var db=0;db>=-60;db-=20){var y=30+( -db/60)*(h-90);ctx.beginPath();ctx.moveTo(70,y);ctx.lineTo(w-30,y);ctx.stroke();ctx.fillText(db+'dB',4,y+8);}
+  if(!r||!isFinite(r.sabine)){ctx.fillStyle='#b91c1c';ctx.font='bold 30px sans-serif';ctx.fillText('吸声量接近 0，混响极长',90,h/2);return;}
+  var tMax=Math.max(1.2,r.sabine*1.25);
+  ctx.strokeStyle='#0284c7';ctx.lineWidth=5;ctx.beginPath();
+  for(var i=0;i<=60;i++){var t=tMax*i/60,dbv=-60*t/r.sabine;if(dbv<-62)dbv=-62;
+    var x=70+(w-110)*i/60,y=30+(-dbv/60)*(h-90);i?ctx.lineTo(x,y):ctx.moveTo(x,y);}
+  ctx.stroke();
+  var x60=70+(w-110)*(r.sabine/tMax);
+  ctx.strokeStyle='#dc2626';ctx.lineWidth=3;ctx.setLineDash([8,7]);
+  ctx.beginPath();ctx.moveTo(x60,20);ctx.lineTo(x60,h-55);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#dc2626';ctx.font='bold 26px sans-serif';ctx.fillText('RT60='+fmt(r.sabine)+'s',Math.min(x60+12,w-220),52);
+  ctx.fillStyle='#5b7686';ctx.font='24px sans-serif';ctx.fillText('0s',66,h-18);ctx.fillText(fmt(tMax,1)+'s',w-110,h-18);
+}
+function toast(msg){var t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on');},2400);}
+function summaryText(){
+  if(!last||last.r.error)return '输入有误，无法生成结论';
+  var s=last.s,r=last.r;
+  return '【房间混响诊断】'+s.L+'×'+s.W+'×'+s.H+' m，'+s.people+' 人，拟加吸声板 '+s.panel+' m²\n'
+   +'RT60 估算：Sabine '+fmt(r.sabine)+' s / Eyring '+fmt(r.eyring)+' s（目标 '+r.target[0]+'–'+r.target[1]+' s）\n'
+   +(r.shortfall>0?'还差吸声量 '+fmt(r.shortfall,1)+' sabins，建议再加约 '+r.panelNeeded+' m² 吸声板（α≈0.85）。':'吸声量已达目标中点所需。')
+   +'\n注：公式与材料参考值估算，非实测。';
+}
+['L','W','H','people','panel'].forEach(function(k){
+  $(k).addEventListener('input',function(){var r=$(k+'-r');if(r)r.value=$(k).value;render();});
+  var r=$(k+'-r');if(r)r.addEventListener('input',function(){$(k).value=r.value;render();});
+});
+['use','floor','ceil','wall'].forEach(function(k){$(k).addEventListener('change',render);});
+$('apply-panel').onclick=function(){if(last&&!last.r.error){var cur=+$('panel').value;$('panel').value=cur+last.r.panelNeeded;$('panel-r').value=$('panel').value;render();toast('已填入建议面积');}};
+$('preset-class').onclick=function(){setState({use:'class',L:8,W:6,H:3.2,people:30,panel:0,floor:'wood',ceil:'plaster',wall:'plaster'});toast('已载入普通教室示例');};
+$('preset-bare').onclick=function(){setState({use:'living',L:5,W:4,H:2.8,people:0,panel:0,floor:'concrete',ceil:'concrete',wall:'concrete'});toast('已载入毛坯空房示例');};
+$('copy-text').onclick=function(){var t=summaryText();
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){toast('文字结论已复制');},function(){toast(t);});
+  else toast(t);};
+$('share').onclick=function(){var s=state(),q=new URLSearchParams(s).toString();
+  var url=location.origin+location.pathname+'?'+q;
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(function(){toast('分享链接已复制');});
+  history.replaceState(null,'','?'+q);};
+$('save').onclick=function(){try{localStorage.setItem('rt60-room-state',JSON.stringify(state()));toast('已保存到本机，下次打开自动恢复');}catch(e){toast('本机保存不可用');}};
+$('export-png').onclick=function(){
+  var c=document.createElement('canvas');c.width=1080;c.height=1350;var x=c.getContext('2d');
+  x.fillStyle='#eef7fd';x.fillRect(0,0,1080,1350);
+  x.fillStyle='#075985';x.font='bold 58px sans-serif';x.fillText('房间混响诊断卡',70,120);
+  x.fillStyle='#14232e';x.font='34px sans-serif';
+  var lines=summaryText().split('\n'),y=230;
+  lines.forEach(function(l){/* 简单折行 */
+    while(l.length>26){x.fillText(l.slice(0,26),70,y);l=l.slice(26);y+=52;}
+    x.fillText(l,70,y);y+=64;});
+  x.drawImage($('decay'),70,y+10,940,415);
+  x.fillStyle='#5b7686';x.font='28px sans-serif';
+  x.fillText('MiniLab · 房间混响诊断台 RT60（估算，非实测）',70,1290);
+  var a=document.createElement('a');a.download='rt60-diagnosis.png';a.href=c.toDataURL('image/png');a.click();toast('诊断卡已导出');};
+/* 初始化：URL 参数 > 本机保存 > 默认教室 */
+(function init(){
+  var q=new URLSearchParams(location.search),fromUrl={};
+  ['use','L','W','H','people','panel','floor','ceil','wall'].forEach(function(k){if(q.get(k)!=null)fromUrl[k]=q.get(k);});
+  if(Object.keys(fromUrl).length){setState(Object.assign({use:'class',L:8,W:6,H:3.2,people:30,panel:0,floor:'wood',ceil:'plaster',wall:'plaster'},fromUrl));return;}
+  try{var saved=JSON.parse(localStorage.getItem('rt60-room-state')||'null');if(saved){setState(saved);return;}}catch(e){}
+  setState({use:'class',L:8,W:6,H:3.2,people:30,panel:0,floor:'wood',ceil:'plaster',wall:'plaster'});
+})();
+window.__rt60={compute:compute,MATS:MATS,TARGETS:TARGETS};
+</script>
+</body>
+</html>
