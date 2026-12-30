@@ -128,3 +128,9 @@ body.reduce-motion *{animation-duration:.01ms!important;transition-duration:.01m
 .gx-check:last-child{border-bottom:0}
 .gx-check input{width:24px;height:24px;flex:none;accent-color:var(--acc)}
 .gx-check span{flex:1;min-width:0;overflow-wrap:anywhere}
+.hx-snap{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.hx-table-wrap{overflow-x:auto;max-width:100%}
+.hx-table{border-collapse:collapse;width:100%;font-size:13px}
+.hx-table th,.hx-table td{border:1px solid var(--line);padding:8px 10px;text-align:left;white-space:nowrap}
+.hx-chip{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:4px 6px 4px 14px;margin:0 8px 8px 0;border:1px solid var(--line);border-radius:999px;background:var(--card2);font-size:14px}
+.hx-chip button{min-width:44px;min-height:44px;border:0;background:transparent;color:var(--sub);font-size:18px;cursor:pointer;border-radius:999px}

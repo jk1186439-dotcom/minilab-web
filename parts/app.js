@@ -181,6 +181,26 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<div id="gx-check-list"></div>'
 +'<div class="btn-row" style="margin-top:12px"><button class="btn gx-btn" id="gx-check-export">复制清单文本</button></div>'
 +'</div>'
++'<div class="panel" id="hx-panel"><h3>复现与对照</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">给当前状态打时间点快照、扫描每个参数的影响、打自己的标签，并把本作品打包成离线文件与说明书带走。</p>'
++'<h3 style="margin-top:6px">快照时间线</h3>'
++'<div class="btn-row"><input id="hx-snap-note" placeholder="备注（可选），如：调参前" aria-label="快照备注" class="gx-input" style="flex:1;min-width:140px;width:auto"><button class="btn primary gx-btn" id="hx-snap-add">打点保存快照</button></div>'
++'<div id="hx-snap-list" style="margin-top:12px;display:flex;flex-direction:column;gap:8px"></div>'
++'<h3 style="margin-top:22px">参数灵敏度扫描</h3>'
++'<p class="gx-note" style="margin-top:0">逐个参数以当前值 ± 一步进试探，记录预览区变化量，试探后自动恢复原参数。</p>'
++'<div class="btn-row"><button class="btn gx-btn" id="hx-scan-run">开始扫描</button><button class="btn gx-btn" id="hx-scan-csv" disabled>导出扫描表 CSV</button></div>'
++'<div id="hx-scan-out" class="gx-out">尚未扫描。</div>'
++'<h3 style="margin-top:22px">本作标签</h3>'
++'<div class="btn-row"><input id="hx-tag-input" placeholder="新标签，如：毕设可用" aria-label="新标签" class="gx-input" style="flex:1;min-width:140px;width:auto"><button class="btn gx-btn" id="hx-tag-add">添加标签</button></div>'
++'<div id="hx-tag-list" style="margin-top:12px"></div>'
++'<div id="hx-tag-same" class="gx-note"></div>'
++'<h3 style="margin-top:22px">离线单文件包</h3>'
++'<div class="btn-row"><button class="btn gx-btn" id="hx-offline-dl">下载离线 HTML 包</button></div>'
++'<div class="gx-note">自包含单个 HTML 文件：含名称、说明、当前参数与直达链接，断网打开可读。</div>'
++'<h3 style="margin-top:22px">作品说明书</h3>'
++'<div class="btn-row"><button class="btn gx-btn" id="hx-manual-dl">下载 Markdown 说明书</button><button class="btn gx-btn" id="hx-manual-copy">复制说明书</button></div>'
++'<div id="hx-manual-msg" class="gx-note"></div>'
++'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
 +'<div class="kv"><span>适用平台</span><b>'+p.platform.join('、')+'</b></div>'
@@ -433,6 +453,169 @@ if(shareCode){try{const st=gxDecode(shareCode);
   if(st&&(st.params||st.stage||st.clicks)){applyState(st,true,true);toast('已从分享链接恢复状态');}
   else toast('分享链接状态无效，已显示默认状态');
  }catch(e){toast('分享链接解析失败，已显示默认状态');}}
+/* ===== 复现与对照：快照时间线/灵敏度扫描/本作标签/离线包/说明书（2026-12-31 00点轮新增） ===== */
+const hxDownload=(name,text,type)=>{const blob=new Blob([text],{type:type||'text/plain;charset=utf-8'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
+const hxTime=ts=>new Date(ts).toLocaleString('zh-CN',{hour12:false});
+const hxDirectUrl=()=>location.origin+location.pathname+'#/p/'+p.id;
+function hxParamLines(st){if(p.params.length)return p.params.map(x=>x.label+' = '+((st&&st.params)?st.params[x.key]:params[x.key]));
+ const n=st&&st.stage?st.stage.length:stageFields().length;
+ return ['无外部参数（通过预览区内控件操作）','预览区控件 '+n+' 项，操作步骤 '+((st&&st.clicks)?st.clicks.length:recordedClicks.length)+' 步'];}
+/* H1 快照时间线 */
+const snapKey='ml2_snap_'+p.id;
+const loadSnaps=()=>store.get(snapKey,[]);
+function renderSnaps(){const list=loadSnaps(),box=$('#hx-snap-list');if(!box)return;
+ box.innerHTML=list.length?list.map((sn,i)=>'<div class="hx-snap"><div style="flex:1;min-width:150px"><b>'+esc(hxTime(sn.ts))+'</b>'
+  +(sn.note?' <span style="color:var(--sub)">'+esc(sn.note)+'</span>':'')
+  +'<div style="color:var(--sub);font-size:13px;line-height:1.6;overflow-wrap:anywhere">'+esc(hxParamLines(sn.state).join('；'))+'</div></div>'
+  +'<button class="btn gx-btn" data-hx-snap-jump="'+i+'">回跳</button><button class="btn gx-btn" data-hx-snap-del="'+i+'">删除</button></div>').join('')
+ :'<p style="color:var(--sub);margin:0">还没有快照。调到一个想留住的状态，点「打点保存快照」。</p>';
+ box.querySelectorAll('[data-hx-snap-jump]').forEach(b=>b.onclick=()=>{const sn=loadSnaps()[+b.dataset.hxSnapJump];
+  if(sn){applyState(sn.state,true,true);toast('已回跳到 '+hxTime(sn.ts)+' 的快照');}});
+ box.querySelectorAll('[data-hx-snap-del]').forEach(b=>b.onclick=()=>{const l=loadSnaps();l.splice(+b.dataset.hxSnapDel,1);
+  store.set(snapKey,l);renderSnaps();toast('快照已删除');});}
+renderSnaps();
+$('#hx-snap-add').onclick=()=>{const note=($('#hx-snap-note').value||'').trim().slice(0,60);
+ const l=loadSnaps();l.unshift({ts:Date.now(),note,state:captureState()});
+ store.set(snapKey,l.slice(0,50));$('#hx-snap-note').value='';renderSnaps();toast('快照已打点保存到本机');};
+/* H2 参数灵敏度扫描 */
+let hxScanRows=[];
+const hxWait=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r,40)));
+const hxHash=s=>{let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h;};
+const hxMeasure=()=>{const t=frame.innerText||'',html=frame.innerHTML||'';
+ return{textLen:t.length,textHash:hxHash(t),htmlHash:hxHash(html),nodes:frame.querySelectorAll('*').length,h:frame.scrollHeight,w:frame.clientWidth};};
+const hxDelta=(a,b)=>{const parts=[];
+ if(a.textLen!==b.textLen)parts.push('文本 '+(b.textLen>a.textLen?'+':'')+(b.textLen-a.textLen)+' 字');
+ else if(a.textHash!==b.textHash)parts.push('文本内容变化');
+ if(a.nodes!==b.nodes)parts.push('节点 '+(b.nodes>a.nodes?'+':'')+(b.nodes-a.nodes));
+ if(a.h!==b.h)parts.push('高度 '+(b.h>a.h?'+':'')+(b.h-a.h)+'px');
+ if(!parts.length&&a.htmlHash!==b.htmlHash)parts.push('DOM 结构/样式变化');
+ return parts.length?parts.join('，'):'无可见变化';};
+$('#hx-scan-run').onclick=async()=>{const out=$('#hx-scan-out'),btn=$('#hx-scan-run'),csvBtn=$('#hx-scan-csv');
+ btn.disabled=true;csvBtn.disabled=true;out.textContent='扫描中：逐个试探并恢复原参数…';
+ const rows=[];let modeNote='';const preState=captureState();let needRestore=false;
+ try{
+  if(p.params.length){needRestore=true;modeNote='外部参数 '+p.params.length+' 个，每项 ± 一步进试探，试探后已恢复原值。';
+   for(const x of p.params){const inp=document.querySelector('[data-k="'+x.key+'"]');
+    const orig=+inp.value,step=Math.max(1,Math.round((x.max-x.min)/10));
+    for(const dir of[1,-1]){const v=Math.min(x.max,Math.max(x.min,orig+dir*step));
+     if(v===orig){rows.push([x.label,(dir>0?'+':'−')+step+' → '+v,'已在边界，未试探','','','']);continue;}
+     const before=hxMeasure();inp.value=v;inp.dispatchEvent(new Event('input',{bubbles:true}));
+     await hxWait();const after=hxMeasure();
+     inp.value=orig;inp.dispatchEvent(new Event('input',{bubbles:true}));await hxWait();
+     rows.push([x.label,orig+' → '+v,hxDelta(before,after),after.textLen,after.nodes,after.h]);}}
+  }else{const fields=stageFields().filter(f=>f.tagName==='SELECT'||f.type==='range'||f.type==='number'||f.type==='checkbox');
+   if(fields.length){needRestore=true;modeNote='本作无外部参数，改为扫描预览区可调控件 '+Math.min(fields.length,12)+' 项（共 '+fields.length+' 项），试探后已恢复。';
+    for(const f of fields.slice(0,12)){
+     const label=(f.getAttribute('aria-label')||f.placeholder||f.name||(f.tagName==='SELECT'?'下拉框':f.type==='checkbox'?'开关':f.type==='range'?'滑杆':'数字框')).slice(0,24);
+     const before=hxMeasure();let desc='';
+     const origVal=f.value,origChecked=f.checked,origIdx=f.selectedIndex;
+     if(f.type==='checkbox'){f.checked=!f.checked;desc='开关 → '+(f.checked?'开':'关');}
+     else if(f.tagName==='SELECT'){if(f.options.length<2){rows.push([label,'只有一个选项，未试探','','','','']);continue;}
+      f.selectedIndex=(f.selectedIndex+1)%f.options.length;desc='选项 → '+f.value;}
+     else{const mn=f.min!==''?+f.min:null,mx=f.max!==''?+f.max:null,cur=parseFloat(f.value)||0;
+      let step=(mn!=null&&mx!=null)?Math.max((mx-mn)/10,0.01):Math.max(Math.abs(cur)*0.1,1);
+      let v=cur+step;if(mx!=null&&v>mx)v=cur-step;if(mn!=null&&v<mn)v=mn;
+      f.value=String(Math.round(v*100)/100);desc=cur+' → '+f.value;}
+     f.dispatchEvent(new Event('input',{bubbles:true}));f.dispatchEvent(new Event('change',{bubbles:true}));
+     await hxWait();const after=hxMeasure();
+     rows.push([label,desc,hxDelta(before,after),after.textLen,after.nodes,after.h]);
+     if(f.type==='checkbox')f.checked=origChecked;
+     else if(f.tagName==='SELECT')f.selectedIndex=origIdx;
+     else f.value=origVal;
+     f.dispatchEvent(new Event('input',{bubbles:true}));f.dispatchEvent(new Event('change',{bubbles:true}));
+     await hxWait();}
+   }else{modeNote='本作无外部参数、预览区也无可调控件，已做预览尺寸扫描（试探后恢复原尺寸）。';
+    const origW=frame.style.width,origMW=frame.style.maxWidth;
+    for(const w of[320,360,390,430]){const before=hxMeasure();
+     frame.style.width=w+'px';frame.style.maxWidth='100%';await hxWait();const after=hxMeasure();
+     rows.push(['预览宽度',w+'px（实际 '+after.w+'px）',hxDelta(before,after),after.textLen,after.nodes,after.h]);}
+    frame.style.width=origW;frame.style.maxWidth=origMW;await hxWait();}}
+ if(needRestore)applyState(preState,false);
+ }catch(e){modeNote+=' 扫描中断：'+e.message+'（已试探项见下，参数已尝试恢复）';
+  p.params.forEach(x=>{const inp=document.querySelector('[data-k="'+x.key+'"]');
+   if(inp&&+inp.value!==params[x.key]){inp.value=params[x.key];inp.dispatchEvent(new Event('input',{bubbles:true}));}});}
+ hxScanRows=rows;
+ out.innerHTML='<div style="margin-bottom:10px">'+esc(modeNote)+'</div>'
+  +'<div class="hx-table-wrap"><table class="hx-table"><thead><tr><th>对象</th><th>试探</th><th>预览区变化量</th><th>文本字数</th><th>节点</th><th>高度px</th></tr></thead><tbody>'
+  +rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(String(c))+'</td>').join('')+'</tr>').join('')
+  +'</tbody></table></div>';
+ csvBtn.disabled=!rows.length;btn.disabled=false;};
+$('#hx-scan-csv').onclick=()=>{if(!hxScanRows.length)return;
+ const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+ const csv='\ufeff对象,试探,预览区变化量,文本字数,节点数,高度px\n'+hxScanRows.map(r=>r.map(q).join(',')).join('\n');
+ hxDownload(p.id+'-sensitivity.csv',csv,'text/csv;charset=utf-8');toast('扫描表 CSV 已导出');};
+/* H3 本作标签 */
+const loadAllTags=()=>store.get('ml2_tags',{});
+function renderTags(){const all=loadAllTags(),mine=all[p.id]||[];
+ const list=$('#hx-tag-list'),same=$('#hx-tag-same');if(!list)return;
+ list.innerHTML=mine.length?mine.map(t=>'<span class="hx-chip">'+esc(t)
+  +'<button data-hx-tag-del="'+esc(t)+'" aria-label="删除标签 '+esc(t)+'">×</button></span>').join('')
+  :'<span style="color:var(--sub)">还没有自定义标签。</span>';
+ list.querySelectorAll('[data-hx-tag-del]').forEach(b=>b.onclick=()=>{const a=loadAllTags();
+  a[p.id]=(a[p.id]||[]).filter(t=>t!==b.dataset.hxTagDel);store.set('ml2_tags',a);renderTags();toast('标签已删除');});
+ const groups=mine.map(t=>({t,others:PROJECTS.filter(q=>q.id!==p.id&&(all[q.id]||[]).includes(t))})).filter(g=>g.others.length);
+ same.innerHTML=!mine.length?'给本作打标签后，给别的作品打相同标签，这里会出现同标签作品跳转。'
+  :groups.length?'同标签作品：'+groups.map(g=>'「'+esc(g.t)+'」'+g.others.map(q=>'<a href="#/p/'+q.id+'" style="color:var(--acc)">'+esc(q.name)+'</a>').join('、')).join('；')
+  :'已打 '+mine.length+' 个标签，暂无同标签作品（给别的作品打相同标签后会出现在这里）。';}
+renderTags();
+$('#hx-tag-add').onclick=()=>{const inp=$('#hx-tag-input'),t=(inp.value||'').trim().slice(0,20);
+ if(!t){toast('先输入标签名');return;}
+ const a=loadAllTags(),mine=a[p.id]||[];
+ if(mine.includes(t)){toast('这个标签已经有了');return;}
+ if(mine.length>=20){toast('标签已达 20 个上限');return;}
+ a[p.id]=[...mine,t];store.set('ml2_tags',a);inp.value='';renderTags();toast('标签「'+t+'」已添加');};
+/* H4 离线单文件包 */
+$('#hx-offline-dl').onclick=()=>{const st=captureState(),when=hxTime(Date.now());
+ const previewText=(frame.innerText||'').trim().slice(0,800);
+ const html='<!doctype html>\n<html lang="zh-CN"><head><meta charset="utf-8">'
+  +'<meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(p.name)+' · MiniLab 离线包</title>'
+  +'<style>body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f6f7fb;color:#1c1e26;margin:0;padding:24px 16px;line-height:1.7}'
+  +'main{max-width:680px;margin:0 auto;background:#fff;border:1px solid #e4e6f0;border-radius:18px;padding:28px 24px}'
+  +'h1{font-size:26px;margin:0 0 8px}h2{font-size:17px;margin:26px 0 8px}.sub{color:#5b6070}'
+  +'table{border-collapse:collapse;width:100%}td,th{border:1px solid #e4e6f0;padding:8px 12px;text-align:left}'
+  +'pre{white-space:pre-wrap;background:#f6f7fb;border-radius:12px;padding:14px;overflow-wrap:anywhere}'
+  +'a{color:#5b5bd6;overflow-wrap:anywhere}</style></head><body><main>'
+  +'<h1>'+esc(p.name)+'</h1><p class="sub">'+esc(p.desc)+'</p>'
+  +'<p>分类：'+esc(catById(p.cat).name)+' / '+esc(p.sub)+'　适用场景：'+esc(p.scene)+'</p>'
+  +'<p>技术实现：'+esc(p.tech)+'　难度：'+esc(p.difficulty)+'　平台：'+esc(p.platform.join('、'))+'</p>'
+  +'<h2>保存时的当前参数</h2><table><tr><th>参数</th><th>值</th></tr>'
+  +(p.params.length?p.params.map(x=>'<tr><td>'+esc(x.label)+'</td><td>'+esc(String(st.params[x.key]))+'（范围 '+x.min+'–'+x.max+'）</td></tr>').join('')
+   :'<tr><td colspan="2">无外部参数，通过预览区内控件操作；保存时预览区控件 '+st.stage.length+' 项、操作步骤 '+st.clicks.length+' 步</td></tr>')
+  +'</table>'
+  +(previewText?'<h2>保存时预览区文字摘录</h2><pre>'+esc(previewText)+'</pre>':'')
+  +'<h2>在线直达链接</h2><p><a href="'+esc(hxDirectUrl())+'">'+esc(hxDirectUrl())+'</a></p>'
+  +'<p class="sub">本文件由 MiniLab 微效工坊生成于 '+esc(when)+'，为自包含离线包，断网可读；交互体验请打开上方在线链接。</p>'
+  +'</main></body></html>';
+ hxDownload(p.id+'-offline.html',html,'text/html;charset=utf-8');toast('离线单文件包已下载');};
+/* H5 作品说明书 */
+function hxManual(){const st=captureState(),done=gxItems.filter((_,i)=>gxChecked[i]).length;
+ const mine=loadAllTags()[p.id]||[],snaps=loadSnaps();
+ return '# '+p.name+' · 作品说明书\n\n> '+p.desc+'\n\n'
+  +'- 分类：'+catById(p.cat).name+' / '+p.sub+'\n- 适用场景：'+p.scene+'\n- 技术实现：'+p.tech
+  +'\n- 实现难度：'+p.difficulty+'\n- 适用平台：'+p.platform.join('、')+'\n- 质量评分：'+p.score+' / 100\n- 许可证：'+p.license
+  +'\n- 直达链接：'+hxDirectUrl()+'\n\n## 当前参数\n\n'
+  +(p.params.length?'| 参数 | 当前值 | 范围 |\n|---|---|---|\n'+p.params.map(x=>'| '+x.label+' | '+st.params[x.key]+' | '+x.min+'–'+x.max+' |').join('\n')
+   :'无外部参数，通过预览区内控件操作；当前预览区控件 '+st.stage.length+' 项，已记录操作步骤 '+st.clicks.length+' 步。')
+  +'\n\n## 操作路径\n\n1. 打开直达链接进入本作品详情页。\n2. 在预览区直接点击、拖动、输入，效果实时生效。\n'
+  +'3. '+(p.params.length?'在「参数调整」面板拖动滑杆调参，下方代码同步更新。':'操作预览区内控件完成核心流程。')
+  +'\n4. 「我的方案」可命名保存/导入导出当前状态；「交付与体检」可生成状态分享链接、做性能与触控体检。\n'
+  +'5. 「复现与对照」可打快照时间点、扫描参数灵敏度、打标签、下载离线包与本说明书。\n'
+  +'\n## 验收清单状态\n\n进度 '+done+'/'+gxItems.length+'（'+Math.round(done/gxItems.length*100)+'%）\n\n'
+  +gxItems.map((t,i)=>(gxChecked[i]?'- [x] ':'- [ ] ')+t).join('\n')
+  +'\n\n## 我的标记\n\n- 自定义标签：'+(mine.length?mine.join('、'):'（无）')
+  +'\n- 快照时间点：'+snaps.length+' 个'+(snaps.length?'，最近一次 '+hxTime(snaps[0].ts):'')
+  +'\n\n---\n说明书由 MiniLab 微效工坊生成于 '+hxTime(Date.now())+'，参数为生成时刻的当前值。\n';}
+$('#hx-manual-dl').onclick=()=>{hxDownload(p.id+'-manual.md',hxManual(),'text/markdown;charset=utf-8');
+ $('#hx-manual-msg').textContent='说明书已下载（'+p.id+'-manual.md），含当前参数与验收清单状态。';toast('说明书已下载');};
+$('#hx-manual-copy').onclick=async()=>{const text=hxManual(),msg=$('#hx-manual-msg');
+ try{await navigator.clipboard.writeText(text);msg.textContent='说明书已复制到剪贴板，可直接粘贴。';toast('已复制到剪贴板');}
+ catch(e){try{const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+   document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();
+   msg.textContent=ok?'说明书已复制到剪贴板（降级复制）。':'复制失败：浏览器拒绝了剪贴板访问，请改用「下载 Markdown 说明书」。';
+   toast(ok?'已复制':'复制失败，请下载说明书');}
+  catch(e2){msg.textContent='复制失败：'+e2.message+'，请改用「下载 Markdown 说明书」。';toast('复制失败，请下载说明书');}}};
 $$('#params input').forEach(inp=>{inp.oninput=()=>{params[inp.dataset.k]=+inp.value;
 document.querySelector('[data-o="'+inp.dataset.k+'"]').textContent=inp.value;
 if(inst&&inst.update)inst.update({...params});paintCodeSoon();renderAB();saveDraftSoon();};

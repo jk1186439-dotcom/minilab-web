@@ -1274,4 +1274,55 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
  return{update:function(np){if(np&&np.kerf!=null){kerf=Math.max(0,Math.min(10,+np.kerf||0));render();}},destroy:function(){}};
 }
 
+
+,'filter-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ var tol=Math.max(0.2,Math.min(3,+p.tol!=null&&!isNaN(+p.tol)?+p.tol:1));
+ var noisy=false;
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px">'
+ +'<div data-role="big" style="font-size:40px;font-weight:900;color:#155e75;line-height:1.1"></div>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<svg data-role="curve" viewBox="0 0 320 110" style="width:100%;height:auto;background:#f8fafc;border:1px solid rgba(21,94,117,.18);border-radius:14px" role="img" aria-label="一阶低通幅频曲线示意"></svg>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><button type="button" data-role="swap" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;border:0;background:linear-gradient(90deg,#0891b2,#0e7490);color:#fff;font-weight:900;font-family:inherit;cursor:pointer">注入噪声+异常点</button>'
+ +'<a data-role="direct" href="works/filter-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#ecfeff;color:#155e75;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(14,116,144,.35)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">示例：R=1kΩ、C=1μF 一阶低通，理论 fc≈159.15 Hz。拖右侧「异常阈值」看异常点判定；完整版可粘贴/导入自己的扫频 CSV 拟合 fc、看残差与相频，导出 PNG/CSV/JSON。</p></div>';
+ function q(r){return el.querySelector('[data-role="'+r+'"]');}
+ function gain(f,fc){var x=f/fc;return -10*Math.log10(1+x*x);}
+ function analyze(){
+  var fcTh=1/(2*Math.PI*1000*1e-6),freqs=[10,15,22,33,47,68,100,150,220,330,470,680,1000,1500,2200,3300,4700,6800,10000];
+  var seed=42,pts=freqs.map(function(f,i){var g=gain(f,fcTh);
+   if(noisy){seed=(seed*1103515245+12345)%2147483648;g+=(seed/2147483648-0.5)*0.5;if(f===100)g+=3.2;if(f===1000)g-=2.6;}
+   return{f:f,g:g};});
+  function sse(fc){var offs=pts.map(function(pt){return pt.g-gain(pt.f,fc);});
+   var g0=offs.reduce(function(a,b){return a+b;},0)/offs.length;
+   return{s:offs.reduce(function(a,o){return a+(o-g0)*(o-g0);},0),g0:g0};}
+  var best=null;
+  for(var i=0;i<=400;i++){var lf=0.3+4*i/400,fc=Math.pow(10,lf),r=sse(fc);
+   if(!best||r.s<best.s)best={fc:fc,s:r.s,g0:r.g0};}
+  var c0=Math.log10(best.fc);
+  for(var j=0;j<=400;j++){var lf2=c0-0.02+0.04*j/400,fc2=Math.pow(10,lf2),r2=sse(fc2);
+   if(r2.s<best.s)best={fc:fc2,s:r2.s,g0:r2.g0};}
+  var outliers=pts.filter(function(pt){return Math.abs(pt.g-(best.g0+gain(pt.f,best.fc)))>tol;}).length;
+  return{fc:best.fc,fcTh:fcTh,outliers:outliers,pts:pts};
+ }
+ function render(){
+  var r=analyze();
+  q('big').textContent='fc ≈ '+r.fc.toFixed(1)+' Hz';
+  q('status').textContent=(noisy?'含噪+2 个注入异常点':'理论样例')+' · 理论 159.15 Hz · 偏差 '+((r.fc-r.fcTh)/r.fcTh*100).toFixed(2)+'% · 阈值 '+tol+' dB 下异常点 '+r.outliers+' 个';
+  q('direct').href='works/filter-lab/?tol='+tol;
+  var X=function(f){return 26+(Math.log10(f)-1)/3*282;},Y=function(g){return 12+(-g)/42*84;};
+  var d='',i,f;
+  for(i=0;i<=80;i++){f=Math.pow(10,1+3*i/80);d+=(i?'L':'M')+X(f).toFixed(1)+' '+Y(gain(f,r.fc)).toFixed(1);}
+  var dots=r.pts.map(function(pt){var out=Math.abs(pt.g-gain(pt.f,r.fc))>tol;
+   return '<circle cx="'+X(pt.f).toFixed(1)+'" cy="'+Y(pt.g).toFixed(1)+'" r="'+(out?4.5:3)+'" fill="'+(out?'#dc2626':'#0891b2')+'" stroke="#fff"/>';}).join('');
+  q('curve').innerHTML='<path d="'+d+'" fill="none" stroke="#0e7490" stroke-width="2.4"/>'
+   +'<line x1="'+X(r.fc)+'" y1="8" x2="'+X(r.fc)+'" y2="98" stroke="#f59e0b" stroke-dasharray="4 3"/>'+dots
+   +'<text x="'+(X(r.fc)+5)+'" y="20" font-size="11" fill="#92400e" font-weight="bold">fc</text>'
+   +'<text x="26" y="106" font-size="10" fill="#64748b">10Hz</text><text x="282" y="106" font-size="10" fill="#64748b">10kHz</text>';
+ }
+ q('swap').addEventListener('click',function(){noisy=!noisy;q('swap').textContent=noisy?'回到理论样例':'注入噪声+异常点';render();ctx.toast(noisy?'已注入噪声与 2 个异常点':'已回到理论样例');});
+ render();
+ return{update:function(np){if(np&&np.tol!=null){tol=Math.max(0.2,Math.min(3,+np.tol||1));render();}},destroy:function(){}};
+}
+
 };
