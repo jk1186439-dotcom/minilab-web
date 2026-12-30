@@ -68,7 +68,7 @@ let savedScroll={};
 function render(){destroyLive();const hash=location.hash||'#/';const[route,qs]=hash.slice(2).split('?');
 const params=new URLSearchParams(qs||'');const parts=route.split('/').filter(Boolean);
 $$('.bottom-nav a').forEach(a=>a.classList.toggle('on',a.dataset.route===(parts[0]||'home')));
-if(parts[0]==='p'&&parts[1])return renderDetail(parts[1]);
+if(parts[0]==='p'&&parts[1])return renderDetail(parts[1],params.get('s'));
 if(parts[0]==='cat')return renderCategory(parts[1]||'animation',params);
 if(parts[0]==='search')return renderSearch(params.get('q')||'');
 if(parts[0]==='composer')return renderComposer();
@@ -132,7 +132,7 @@ if(lang==='vue')return '<template><div ref="stage" class="stage"></div></templat
 if(lang==='react')return 'import {useEffect,useRef} from "react";\nconst engine='+fn.toString()+';\nexport default function Demo(){const ref=useRef(null);\nuseEffect(()=>{const inst=engine(ref.current,'+JSON.stringify(params)+',{toast:alert,copy:t=>navigator.clipboard.writeText(t)});return ()=>inst&&inst.destroy&&inst.destroy();},[]);\nreturn <div ref={ref} style={{position:"relative",height:460,overflow:"hidden",borderRadius:18}}/>;}';
 return '微信小程序 / uni-app：尚未适配。\n本项目当前为浏览器实现，不能直接当作 WXML/WXSS 代码使用。\n迁移要点：Canvas 逻辑可移植到小程序 Canvas 2D，DOM 结构需改写为 WXML，样式改 WXSS（rpx），手势用 touch 事件重绑。';}
 function aiPrompt(p,params){return '请实现「'+p.name+'」：'+p.desc+'。\n分类：'+catById(p.cat).name+' / '+p.sub+'；适用场景：'+p.scene+'。\n参数：'+JSON.stringify(params)+'，参数变化需实时更新演示。\n要求：原生 HTML/CSS/JavaScript，移动端触控目标≥44px，动画用 transform/opacity，尊重 prefers-reduced-motion；核心流程完整闭环、按钮真实生效；完成后实际运行测试并报告未验证项。';}
-function renderDetail(id){const p=byId(id);if(!p){$('#app').innerHTML='<div class="empty">作品不存在或已归档，<a href="#/" style="color:var(--acc)">回首页</a></div>';return;}
+function renderDetail(id,shareCode){const p=byId(id);if(!p){$('#app').innerHTML='<div class="empty">作品不存在或已归档，<a href="#/" style="color:var(--acc)">回首页</a></div>';return;}
 recent=[id,...recent.filter(x=>x!==id)].slice(0,12);store.set('ml2_recent',recent);
 const params=Object.fromEntries(p.params.map(x=>[x.key,x.val]));
 const related=PROJECTS.filter(x=>x.cat===p.cat&&x.id!==p.id).slice(0,4);
@@ -159,7 +159,27 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<div class="btn-row" style="margin-top:10px"><button class="btn" id="scheme-undo">撤销</button><button class="btn" id="scheme-redo">重做</button></div>'
 +'<h3 style="margin-top:22px">A/B 对比</h3><div class="btn-row"><button class="btn" id="ab-save">把当前存为 A</button><button class="btn" id="ab-swap">与 A 互换</button></div><div id="ab-diff" style="margin-top:10px;color:var(--sub);line-height:1.7">尚未存 A。调好一个版本存为 A，再改参数，这里会列出差异。</div>'
 +'<h3 style="margin-top:22px">种子随机探索</h3><p style="color:var(--sub);line-height:1.65;margin:0 0 12px">输入任意种子生成一组可复现的随机参数：同一种子永远得到同一组。</p>'
-+'<div class="btn-row"><input id="seed-input" placeholder="种子，如 42 或 lucky" aria-label="随机种子" style="flex:1;min-width:140px;min-height:48px;border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:16px;background:var(--card);color:var(--ink)"><button class="btn" id="seed-apply">按种子随机</button></div>'
++'<div class="btn-row"><input id="seed-input" placeholder="种子，如 42 或 lucky" aria-label="随机种子" style="flex:1;min-width:140px;min-height:48px;border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:16px;background:var(--card);color:var(--ink)"><button class="btn" id="seed-apply">按种子随机</button></div><div id="seed-note" style="color:var(--sub);line-height:1.65;margin-top:8px;font-size:14px"></div>'
++'</div>'
++'<div class="panel" id="gx-panel"><h3>交付与体检</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">把当前状态发给别人、自动存草稿、实测性能、体检触控与无障碍，再按清单逐条验收。</p>'
++'<h3 style="margin-top:6px">状态分享链接</h3>'
++'<div class="btn-row"><button class="btn primary gx-btn" id="gx-share-gen">生成状态分享链接</button><button class="btn gx-btn" id="gx-share-copy">复制链接</button></div>'
++'<input id="gx-share-url" readonly placeholder="点上方按钮生成带当前状态的链接" aria-label="状态分享链接" class="gx-input" style="margin-top:10px">'
++'<div id="gx-share-msg" class="gx-note"></div>'
++'<h3 style="margin-top:22px">自动草稿</h3>'
++'<div id="gx-draft-box" class="gx-note">改动参数或预览区控件后会自动存为本机草稿，下次打开可恢复。</div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn gx-btn" id="gx-draft-restore" hidden>恢复上次草稿</button><button class="btn gx-btn" id="gx-draft-clear" hidden>清除草稿</button></div>'
++'<h3 style="margin-top:22px">性能自测</h3>'
++'<div class="btn-row"><button class="btn gx-btn" id="gx-perf-run">一键实测本作品</button><button class="btn gx-btn" id="gx-perf-copy" disabled>复制报告</button></div>'
++'<div id="gx-perf-out" class="gx-out">尚未实测。点击后在本机真实测量参数更新耗时、帧率与预览区节点数。</div>'
++'<h3 style="margin-top:22px">触控与无障碍体检</h3>'
++'<div class="btn-row"><button class="btn gx-btn" id="gx-audit-run">扫描预览区控件</button></div>'
++'<div id="gx-audit-out" class="gx-out">尚未扫描。点击后检查预览区控件的触控高度、可见文字与输入框标签。</div>'
++'<h3 style="margin-top:22px">验收清单</h3>'
++'<div id="gx-check-progress" class="gx-note" style="margin-bottom:8px"></div>'
++'<div id="gx-check-list"></div>'
++'<div class="btn-row" style="margin-top:12px"><button class="btn gx-btn" id="gx-check-export">复制清单文本</button></div>'
 +'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
@@ -179,32 +199,45 @@ let paintTimer=null;const paintCodeSoon=()=>{clearTimeout(paintTimer);paintTimer
 const stageFields=()=>[...frame.querySelectorAll('input,select,textarea')];
 let recordedClicks=[];
 const SAFE_CLICK=t=>!/删除|清空|导出|下载|购买|支付|提交|重置|清除/.test(t||'');
-function captureState(){return{params:{...params},stage:stageFields().map(f=>({v:f.value,c:!!f.checked})),clicks:recordedClicks.slice()};}
+function captureState(){return{params:Object.fromEntries(p.params.map(x=>{const inp=document.querySelector('[data-k="'+x.key+'"]');return[x.key,inp?+inp.value:params[x.key]];})),stage:stageFields().map(f=>({v:f.value,c:!!f.checked})),clicks:recordedClicks.slice(),fx:frame.dataset.gxFx!=null?+frame.dataset.gxFx:null};}
 frame.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');
  if(!b||!frame.contains(b)||b._replay)return;
  const btns=[...frame.querySelectorAll('button')];const idx=btns.indexOf(b);
  const txt=(b.textContent||'').trim().slice(0,24);
  if(idx>=0&&SAFE_CLICK(txt)){recordedClicks.push({i:idx,t:txt});if(recordedClicks.length>40)recordedClicks.shift();pushHist();}},true);
-function applyState(st,record=true){
+function applyState(st,record=true,force=false){
  if(!st)return;
- if(Array.isArray(st.clicks)&&JSON.stringify(st.clicks)!==JSON.stringify(recordedClicks)){
+ if(st.params)p.params.forEach(x=>{if(st.params[x.key]!=null)params[x.key]=Math.min(x.max,Math.max(x.min,+st.params[x.key]));});
+ p.params.forEach(x=>{const inp=document.querySelector('[data-k="'+x.key+'"]');if(inp){inp.value=params[x.key];document.querySelector('[data-o="'+x.key+'"]').textContent=params[x.key];}});
+ if(Array.isArray(st.clicks)&&(force||JSON.stringify(st.clicks)!==JSON.stringify(recordedClicks))){
    try{inst&&inst.destroy&&inst.destroy();}catch(e){}
    frame.innerHTML='';inst=mountEngine(frame,p,params);
    recordedClicks=[];
-   st.clicks.forEach(cl=>{const btns=[...frame.querySelectorAll('button')];const b=btns[cl.i];
+   st.clicks.forEach(cl=>{
+     if(cl.x!=null){const r=frame.getBoundingClientRect();const cx=r.left+cl.x*r.width,cy=r.top+cl.y*r.height;
+       const el=document.elementFromPoint(cx,cy)||frame;
+       ['pointerdown','mousedown','pointerup','mouseup','click'].forEach(ty=>{try{el.dispatchEvent(new MouseEvent(ty,{bubbles:true,clientX:cx,clientY:cy}));}catch(e){}});
+       recordedClicks.push(cl);return;}
+     const btns=[...frame.querySelectorAll('button')];const b=btns[cl.i];
      if(b&&(b.textContent||'').trim().slice(0,24)===cl.t){b._replay=true;b.click();b._replay=false;recordedClicks.push(cl);}});
  }
- if(st.params)p.params.forEach(x=>{if(st.params[x.key]!=null)params[x.key]=Math.min(x.max,Math.max(x.min,+st.params[x.key]));});
- p.params.forEach(x=>{const inp=document.querySelector('[data-k="'+x.key+'"]');if(inp){inp.value=params[x.key];document.querySelector('[data-o="'+x.key+'"]').textContent=params[x.key];}});
  if(inst&&inst.update)inst.update({...params});
- if(Array.isArray(st.stage)){const fs=stageFields();st.stage.forEach((sv,i)=>{const f=fs[i];if(!f||!sv)return;
-   if(f.type==='checkbox'||f.type==='radio')f.checked=!!sv.c;else if(sv.v!=null)f.value=sv.v;
-   f.dispatchEvent(new Event('input',{bubbles:true}));f.dispatchEvent(new Event('change',{bubbles:true}));});}
+ if(Array.isArray(st.stage)){
+   const setF=(f,sv)=>{if(f.type==='checkbox'||f.type==='radio')f.checked=!!sv.c;
+     else if(sv.v!=null){if(f.tagName==='SELECT'&&![...f.options].some(o=>o.value===sv.v))return;f.value=sv.v;}};
+   st.stage.forEach((sv,i)=>{const f=stageFields()[i];if(!f||!sv)return;setF(f,sv);
+     f.dispatchEvent(new Event('input',{bubbles:true}));f.dispatchEvent(new Event('change',{bubbles:true}));});
+   if(st.params){p.params.forEach(x=>{if(st.params[x.key]!=null)params[x.key]=Math.min(x.max,Math.max(x.min,+st.params[x.key]));});
+     p.params.forEach(x=>{const inp=document.querySelector('[data-k="'+x.key+'"]');if(inp){inp.value=params[x.key];document.querySelector('[data-o="'+x.key+'"]').textContent=params[x.key];}});}
+   const fs2=stageFields();st.stage.forEach((sv,i)=>{const f=fs2[i];if(f&&sv)setF(f,sv);});}
+ if(st.fx!==undefined){if(st.fx==null){frame.style.filter='';delete frame.dataset.gxFx;}
+   else{frame.style.filter='hue-rotate('+st.fx+'deg)';frame.dataset.gxFx=st.fx;}}
  paintCodeSoon();if(record)pushHist();renderAB();}
 const initialState=captureState();
+const initialButtons=[...frame.querySelectorAll('button')].map((btn,i)=>({i,t:(btn.textContent||'').trim().slice(0,24),cls:String(btn.className||'')}));
 let hist=[JSON.stringify(initialState)],hi=0,histTimer=null;
 function pushHist(){clearTimeout(histTimer);histTimer=setTimeout(()=>{const cur=JSON.stringify(captureState());
- if(cur===hist[hi])return;hist=hist.slice(0,hi+1);hist.push(cur);if(hist.length>60)hist.shift();hi=hist.length-1;syncUndo();},250);}
+ if(cur===hist[hi])return;hist=hist.slice(0,hi+1);hist.push(cur);if(hist.length>60)hist.shift();hi=hist.length-1;syncUndo();saveDraftSoon();},250);}
 function syncUndo(){const u=$('#scheme-undo'),r=$('#scheme-redo');if(u)u.disabled=hi<=0;if(r)r.disabled=hi>=hist.length-1;}
 $('#scheme-undo').onclick=()=>{if(hi>0){hi--;applyState(JSON.parse(hist[hi]),false);syncUndo();toast('已撤销');}};
 $('#scheme-redo').onclick=()=>{if(hi<hist.length-1){hi++;applyState(JSON.parse(hist[hi]),false);syncUndo();toast('已重做');}};
@@ -215,7 +248,7 @@ const loadSchemes=()=>store.get(schemeKey,[]);
 function renderSchemes(){const list=loadSchemes(),box=$('#scheme-list');
  box.innerHTML=list.length?list.map((sc,i)=>'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="flex:1;min-width:100px">'+esc(sc.name)+'</b><button class="btn" data-scheme-load="'+i+'">载入</button><button class="btn" data-scheme-del="'+i+'">删除</button></div>').join('')
  :'<p style="color:var(--sub);margin:0">还没有保存的方案。</p>';
- box.querySelectorAll('[data-scheme-load]').forEach(b=>b.onclick=()=>{const sc=loadSchemes()[+b.dataset.schemeLoad];if(sc){applyState(sc.state);toast('已载入方案「'+sc.name+'」');}});
+ box.querySelectorAll('[data-scheme-load]').forEach(b=>b.onclick=()=>{const sc=loadSchemes()[+b.dataset.schemeLoad];if(sc){applyState(sc.state,true,true);toast('已载入方案「'+sc.name+'」');}});
  box.querySelectorAll('[data-scheme-del]').forEach(b=>b.onclick=()=>{const l=loadSchemes();l.splice(+b.dataset.schemeDel,1);store.set(schemeKey,l);renderSchemes();toast('方案已删除');});}
 renderSchemes();
 $('#scheme-save').onclick=()=>{const name=($('#scheme-name').value||'').trim()||('方案 '+(loadSchemes().length+1));
@@ -229,7 +262,7 @@ $('#scheme-import').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f
  f.text().then(t=>{let data;try{data=JSON.parse(t);}catch(err){toast('文件不是合法 JSON');return;}
   if(!data||data.app!=='minilab-scheme'||!data.state){toast('不是 MiniLab 方案文件');return;}
   if(data.project&&data.project!==p.id){toast('这是「'+(data.projectName||data.project)+'」的方案，不能导入本作品');return;}
-  applyState(data.state);toast('方案已导入并应用');}).catch(()=>toast('读取文件失败'));
+  applyState(data.state,true,true);toast('方案已导入并应用');}).catch(()=>toast('读取文件失败'));
  e.target.value='';};
 let slotA=null;
 function diffLines(a,b){const lines=[];
@@ -240,13 +273,14 @@ function diffLines(a,b){const lines=[];
   if(JSON.stringify(x)!==JSON.stringify(y))n++;}
  if(n)lines.push('预览区控件有 '+n+' 项与 A 不同');
  if(JSON.stringify(a.clicks||[])!==JSON.stringify(b.clicks||[]))lines.push('预览区操作步骤：A='+(a.clicks||[]).length+' 步 → 当前='+(b.clicks||[]).length+' 步');
+ if((a.fx??null)!==(b.fx??null))lines.push('色相变体：A='+(a.fx==null?'无':'+'+a.fx+'°')+' → 当前='+(b.fx==null?'无':'+'+b.fx+'°'));
  return lines;}
 function renderAB(){const box=$('#ab-diff');if(!box)return;
  if(!slotA){box.textContent='尚未存 A。调好一个版本存为 A，再改参数，这里会列出差异。';return;}
  const lines=diffLines(slotA,captureState());
  box.innerHTML=lines.length?lines.map(esc).join('<br>'):'当前与 A 完全一致。';}
 $('#ab-save').onclick=()=>{slotA=captureState();renderAB();toast('已把当前存为 A');};
-$('#ab-swap').onclick=()=>{if(!slotA){toast('先存一个 A');return;}const cur=captureState();applyState(slotA);slotA=cur;renderAB();toast('已与 A 互换');};
+$('#ab-swap').onclick=()=>{if(!slotA){toast('先存一个 A');return;}const cur=captureState();applyState(slotA,true,true);slotA=cur;renderAB();toast('已与 A 互换');};
 function seedRand(seed){let h=2166136261;const str=String(seed);
  for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}
  let a=h>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -254,7 +288,8 @@ $('#seed-apply').onclick=()=>{const seed=($('#seed-input').value||'').trim()||'4
  const np={};p.params.forEach(x=>{let v=Math.round(x.min+rnd()*(x.max-x.min));
    if(v===x.val&&x.max>x.min)v=v<x.max?v+1:v-1;np[x.key]=v;});
  const samples=['示例文本','Hello MiniLab','测试数据 123','春风十里','Sample '+seed];
- const stage=stageFields().map((f,i)=>{const init=initialState.stage[i]||{};
+ const curFields=stageFields();
+ let stage=curFields.slice(0,initialState.stage.length).map((f,i)=>{const init=initialState.stage[i]||{};
    if(f.tagName==='SELECT'&&f.options.length>1){let idx=Math.floor(rnd()*f.options.length);
      if(f.options[idx].value===init.v)idx=(idx+1)%f.options.length;
      return{v:f.options[idx].value,c:false};}
@@ -265,19 +300,142 @@ $('#seed-apply').onclick=()=>{const seed=($('#seed-input').value||'').trim()||'4
    if(f.type==='number'){const base=parseFloat(init.v)||10;
      return{v:String(Math.round(base*(0.4+rnd()*1.6)*100)/100),c:false};}
    if(f.tagName==='TEXTAREA'||f.type==='text'||f.type==='email'||f.type==='url'||f.type==='tel'){
-     if(/搜索|筛选|查找/.test(f.placeholder||''))return{v:f.value,c:false};
+     if(/^\s*(搜索|筛选|查找)/.test(f.placeholder||''))return{v:f.value,c:false};
      return{v:samples[Math.floor(rnd()*samples.length)],c:false};}
    return{v:f.value,c:!!f.checked};});
- let clicks=recordedClicks;
- if(!p.params.length&&!stageFields().length){
-   const btns=[...frame.querySelectorAll('button')].filter(b=>SAFE_CLICK((b.textContent||'').trim()));
-   if(btns.length){const all=[...frame.querySelectorAll('button')];
-     const pick=btns[Math.floor(rnd()*btns.length)];
-     clicks=[{i:all.indexOf(pick),t:(pick.textContent||'').trim().slice(0,24)}];}}
- applyState({params:np,stage,clicks});toast('已按种子「'+seed+'」生成（同种子可复现）');};
+ const stageChanged=stage.some((sv,i)=>{const f=curFields[i];if(!f)return false;
+   return (f.type==='checkbox'||f.type==='radio')?!!sv.c!==!!f.checked:String(sv.v)!==String(f.value);});
+ let clicks=recordedClicks,clickMode=false,seedFx=null;
+ if(!p.params.length&&(!initialState.stage.length||!stageChanged)){
+   clickMode=true;stage=[];
+   const pool=(initialButtons.length?initialButtons:[...frame.querySelectorAll('button')].map((b,i)=>({i,t:(b.textContent||'').trim().slice(0,24),cls:String(b.className||'')})))
+     .filter(b=>SAFE_CLICK(b.t)&&!/保存|恢复|全部|复制|分享/.test(b.t)&&!/^(关闭|取消)$/.test(b.t)
+       &&!/(^|[\s-])(on|active|selected|current)([\s-]|$)/.test(b.cls));
+   const named=pool.filter(b=>b.t.length>1);
+   const chips=named.filter(b=>/chip|tab/.test(b.cls));
+   const actions=named.filter(b=>/添加|新建|创建|生成|开始|打开|加入|加购/.test(b.t));
+   const cands=chips.length?chips:(actions.length?actions:(named.length?named:pool));
+   if(cands.length){const pick=cands[Math.floor(rnd()*cands.length)];
+     const times=/添加|新建|创建/.test(pick.t)?1+Math.floor(rnd()*3):1;
+     clicks=Array.from({length:times},()=>({i:pick.i,t:pick.t}));}
+   else{clicks=[];seedFx=Math.floor(rnd()*360);}}
+ applyState({params:np,stage,clicks,fx:clickMode?seedFx:null},true,clickMode);
+ const note=$('#seed-note');if(note)note.textContent='种子「'+seed+'」已生成：'+(clickMode
+   ?(seedFx!=null?'本作品无可调控件，生成色相变体 +'+seedFx+'°（可保存/分享恢复）':'在预览区点了「'+clicks[0].t+'」'+(clicks.length>1?' ×'+clicks.length:''))
+   :(p.params.length?'随机了 '+p.params.length+' 个参数':'')+(stage.length?'，随机了 '+stage.length+' 个预览区控件':''))+'。同一种子永远得到同一组。';
+ toast('已按种子「'+seed+'」生成（同种子可复现）');};
+/* ===== 交付与体检：分享链接/自动草稿/性能自测/触控无障碍体检/验收清单（2026-12-30 22点轮新增） ===== */
+const gxEncode=st=>btoa(unescape(encodeURIComponent(JSON.stringify(st)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const gxDecode=code=>JSON.parse(decodeURIComponent(escape(atob(code.replace(/-/g,'+').replace(/_/g,'/')))));
+/* G1 状态分享链接 */
+let gxShareUrl='';
+$('#gx-share-gen').onclick=()=>{try{const code=gxEncode(captureState());
+ gxShareUrl=location.origin+location.pathname+'#/p/'+p.id+'?s='+code;
+ $('#gx-share-url').value=gxShareUrl;
+ $('#gx-share-msg').textContent=gxShareUrl.length>6000
+  ?'链接较长（'+gxShareUrl.length+' 字符），部分聊天软件可能截断；建议改用「我的方案」导出文件。'
+  :'链接已生成（'+gxShareUrl.length+' 字符），打开即可恢复当前参数、控件与操作步骤。';
+ copyText(gxShareUrl);}catch(e){$('#gx-share-msg').textContent='状态编码失败：'+e.message+'，请改用「我的方案」导出文件。';toast('编码失败');}};
+$('#gx-share-copy').onclick=()=>{if(!gxShareUrl)$('#gx-share-gen').click();else copyText(gxShareUrl);};
+/* G2 自动草稿 */
+const draftKey='ml2_draft_'+p.id;
+const initialJSON=JSON.stringify(initialState);
+let draftTimer=null;
+function saveDraftSoon(){clearTimeout(draftTimer);draftTimer=setTimeout(()=>{try{
+ store.set(draftKey,{ts:Date.now(),state:captureState()});}catch(e){}},400);}
+frame.addEventListener('input',saveDraftSoon,true);
+frame.addEventListener('change',saveDraftSoon,true);
+frame.addEventListener('click',saveDraftSoon,true);
+(function initDraft(){const d=store.get(draftKey,null);
+ const box=$('#gx-draft-box'),rb=$('#gx-draft-restore'),cb=$('#gx-draft-clear');
+ if(d&&d.state){
+  const when=new Date(d.ts).toLocaleString('zh-CN',{hour12:false});
+  box.textContent='发现上次自动保存的草稿（保存于 '+when+'）。';
+  rb.hidden=false;cb.hidden=false;rb.textContent='恢复上次草稿（'+when+'）';
+  rb.onclick=()=>{applyState(d.state,true,true);box.textContent='已恢复草稿（'+when+'）。继续改动会自动更新草稿。';rb.hidden=true;toast('草稿已恢复');};
+  cb.onclick=()=>{localStorage.removeItem(draftKey);box.textContent='草稿已清除。改动参数或预览区控件后会重新自动存草稿。';rb.hidden=true;cb.hidden=true;toast('草稿已清除');};
+ }})();
+/* G3 性能自测 */
+let gxPerfReport='';
+$('#gx-perf-run').onclick=async()=>{const out=$('#gx-perf-out'),btn=$('#gx-perf-run');
+ btn.disabled=true;out.textContent='实测中：正在采样帧率（约 1 秒）…';
+ const lines=['【'+p.name+' 性能自测】'+new Date().toLocaleString('zh-CN',{hour12:false})+' · 本机实测'];
+ try{
+  if(p.params.length){const x=p.params[0],inp=document.querySelector('[data-k="'+x.key+'"]');
+   const orig=params[x.key],times=[];
+   for(let i=0;i<5;i++){const v=Math.round(x.min+(x.max-x.min)*(0.15+0.175*i));
+    const t0=performance.now();inp.value=v;inp.dispatchEvent(new Event('input',{bubbles:true}));
+    times.push(performance.now()-t0);}
+   inp.value=orig;inp.dispatchEvent(new Event('input',{bubbles:true}));
+   times.sort((a,b)=>a-b);
+   lines.push('参数更新耗时（「'+x.label+'」连改 5 次取中位）：'+times[2].toFixed(2)+' ms（样本 '+times.map(t=>t.toFixed(2)).join('/')+' ms）');
+  }else{const tmp=document.createElement('div');
+   tmp.style.cssText='position:absolute;visibility:hidden;left:0;top:0;width:'+Math.max(frame.clientWidth,320)+'px;height:240px;overflow:hidden';
+   frame.appendChild(tmp);const t0=performance.now();
+   const ti=mountEngine(tmp,p,{...params});const ms=performance.now()-t0;
+   try{ti&&ti.destroy&&ti.destroy();}catch(e){}tmp.remove();
+   lines.push('预览挂载耗时（无外部参数，实测重新挂载一次）：'+ms.toFixed(2)+' ms');}
+  const fps=await new Promise(res=>{let n=0;const start=performance.now();
+   const loop=t=>{n++;if(t-start<1000)requestAnimationFrame(loop);else res(n/((t-start)/1000));};
+   requestAnimationFrame(loop);});
+  lines.push('帧率采样（1 秒 rAF）：'+fps.toFixed(1)+' fps');
+  lines.push('预览区 DOM 节点数：'+frame.querySelectorAll('*').length+' 个');
+  lines.push('预览区控件数（button/input/select/textarea/a）：'+frame.querySelectorAll('button,input,select,textarea,a').length+' 个');
+  if(performance.memory&&performance.memory.usedJSHeapSize)
+   lines.push('JS 堆内存（Chrome 提供）：'+(performance.memory.usedJSHeapSize/1048576).toFixed(1)+' MB');
+ }catch(e){lines.push('实测中断：'+e.message+'（已测部分见上，未测项不编造）');}
+ gxPerfReport=lines.join('\n');out.textContent=gxPerfReport;
+ $('#gx-perf-copy').disabled=false;btn.disabled=false;};
+$('#gx-perf-copy').onclick=()=>{if(gxPerfReport)copyText(gxPerfReport);};
+/* G4 触控与无障碍体检 */
+$('#gx-audit-run').onclick=()=>{const out=$('#gx-audit-out');
+ const ctrls=[...frame.querySelectorAll('button,input,select,textarea,a[href]')];
+ const nameOf=el=>((el.textContent||'').trim()||el.getAttribute('aria-label')||el.placeholder||el.value||el.tagName.toLowerCase()).slice(0,18);
+ const small=[],noName=[],noLabel=[];let hidden=0;
+ ctrls.forEach(el=>{const r=el.getBoundingClientRect();
+  if(r.height===0&&r.width===0){hidden++;return;}
+  if(r.height<44)small.push(nameOf(el)+'（高 '+Math.round(r.height)+'px）');
+  const hasText=(el.textContent||'').trim()||(el.type==='button'||el.type==='submit'?el.value:'');
+  if(!hasText&&!el.getAttribute('aria-label')&&!el.title)noName.push(nameOf(el));
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)&&el.type!=='hidden'){
+   const labelled=el.placeholder||el.getAttribute('aria-label')||el.closest('label')||(el.id&&frame.querySelector('label[for="'+el.id+'"]'));
+   if(!labelled)noLabel.push(nameOf(el));}});
+ const mark=n=>n===0?'✓ 通过':'⚠ 需改进';
+ const lines=['体检结论（基于当前预览区状态，共扫描 '+ctrls.length+' 个控件'+(hidden?'，其中 '+hidden+' 个当前未显示不计触控高度':'')+'）：',
+  mark(small.length)+' 触控高度 <44px：'+small.length+' 个'+(small.length?'，如 '+small.slice(0,5).join('、'):''),
+  mark(noName.length)+' 无可见文字且无 aria-label：'+noName.length+' 个'+(noName.length?'，如 '+noName.slice(0,5).join('、'):''),
+  mark(noLabel.length)+' 输入框无 label/placeholder：'+noLabel.length+' 个'+(noLabel.length?'，如 '+noLabel.slice(0,5).join('、'):'')];
+ out.textContent=lines.join('\n');};
+/* G5 验收清单 */
+const gxStageCtrls=frame.querySelectorAll('button,input,select,textarea,a').length;
+const gxItems=['打开预览区，确认首屏内容完整显示、无横向溢出'];
+if(p.params.length<=2)p.params.forEach(x=>gxItems.push('调整参数「'+x.label+'」，确认预览实时变化、代码同步更新'));
+else gxItems.push('逐个调整全部 '+p.params.length+' 个参数（如「'+p.params[0].label+'」），确认预览实时变化');
+gxItems.push(gxStageCtrls?'操作预览区控件（共 '+gxStageCtrls+' 个按钮/输入框等），确认每个都有真实反馈':'点击、拖动预览区主体，确认有真实反馈');
+gxItems.push('点「复制代码」粘贴出来，确认参数与当前设置一致');
+gxItems.push('在「我的方案」保存一个命名方案，改动后再载入，确认能恢复');
+gxItems.push('生成状态分享链接并新开页面打开，确认状态恢复一致');
+gxItems.push('手机宽度（约 390px）下滚动全页，确认无溢出、按钮可点');
+const checkKey='ml2_checklist_'+p.id;
+let gxChecked=store.get(checkKey,[]);
+function renderChecklist(){const box=$('#gx-check-list');
+ box.innerHTML=gxItems.map((t,i)=>'<label class="gx-check"><input type="checkbox" data-gx-check="'+i+'"'+(gxChecked[i]?' checked':'')+'><span>'+esc(t)+'</span></label>').join('');
+ box.querySelectorAll('[data-gx-check]').forEach(c=>c.onchange=()=>{gxChecked[+c.dataset.gxCheck]=c.checked;store.set(checkKey,gxChecked);paintCheckProgress();});
+ paintCheckProgress();}
+function paintCheckProgress(){const done=gxItems.filter((_,i)=>gxChecked[i]).length;
+ $('#gx-check-progress').textContent='验收进度 '+done+'/'+gxItems.length+'（'+Math.round(done/gxItems.length*100)+'%），勾选按项目保存在本机。';}
+renderChecklist();
+$('#gx-check-export').onclick=()=>{const done=gxItems.filter((_,i)=>gxChecked[i]).length;
+ copyText('【'+p.name+' 验收清单】进度 '+done+'/'+gxItems.length+'（'+Math.round(done/gxItems.length*100)+'%）\n'
+  +gxItems.map((t,i)=>(gxChecked[i]?'☑ ':'☐ ')+t).join('\n'));};
+/* G1 恢复：打开带 s 的分享链接自动恢复状态 */
+if(shareCode){try{const st=gxDecode(shareCode);
+  if(st&&(st.params||st.stage||st.clicks)){applyState(st,true,true);toast('已从分享链接恢复状态');}
+  else toast('分享链接状态无效，已显示默认状态');
+ }catch(e){toast('分享链接解析失败，已显示默认状态');}}
 $$('#params input').forEach(inp=>{inp.oninput=()=>{params[inp.dataset.k]=+inp.value;
 document.querySelector('[data-o="'+inp.dataset.k+'"]').textContent=inp.value;
-if(inst&&inst.update)inst.update({...params});paintCodeSoon();renderAB();};
+if(inst&&inst.update)inst.update({...params});paintCodeSoon();renderAB();saveDraftSoon();};
 inp.onchange=()=>pushHist();});
 $$('[data-preset]').forEach(b=>b.onclick=()=>{const f=[1,1.6,.55][+b.dataset.preset];
 const np={};p.params.forEach(x=>{np[x.key]=Math.round(Math.min(x.max,Math.max(x.min,x.val*f)));});

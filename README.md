@@ -1,5 +1,5 @@
 # MiniLab 微效工坊 · MiniLab
-76 个质量收录作品（八大分类：动画特效/UI组件/3D交互/数据图表/实用工具/趣味互动/产品案例/AI工具），含 44 个旗舰，全部可实际体验、调参、复制代码（HTML/Vue/React）、复制 AI 提示词，并可加入效果组合器拼页面原型。
+77 个质量收录作品（八大分类：动画特效/UI组件/3D交互/数据图表/实用工具/趣味互动/产品案例/AI工具），含 45 个旗舰，全部可实际体验、调参、复制代码（HTML/Vue/React）、复制 AI 提示词，并可加入效果组合器拼页面原型。
 
 在线体验 Online: https://jk1186439-dotcom.github.io/minilab-web/  最新作品 New: 《房间混响诊断台》RT60 Room — 填房间尺寸与材料估算混响时间，算出要加多少吸声板。直达 Direct: https://jk1186439-dotcom.github.io/minilab-web/works/rt60-room/ ；上一作《跨城通话黄金档》https://jk1186439-dotcom.github.io/minilab-web/works/call-window/ ；上一作《字幕重叠一键修》https://jk1186439-dotcom.github.io/minilab-web/works/subtitle-fix/ ；《阳台花历》https://jk1186439-dotcom.github.io/minilab-web/works/balcony-bloom/ ；《弯道起跑线》https://jk1186439-dotcom.github.io/minilab-web/works/stagger-start/ ；《柜门打开还剩多宽》https://jk1186439-dotcom.github.io/minilab-web/works/clear-passage/ ；《给未来寄一束光》https://jk1186439-dotcom.github.io/minilab-web/works/light-letter/ ；《三面镜子送光》https://jk1186439-dotcom.github.io/minilab-web/works/mirror-flower/ ；《齿轮转速挑战》https://jk1186439-dotcom.github.io/minilab-web/works/gear-speed/ ；《拖着阳光下潜》https://jk1186439-dotcom.github.io/minilab-web/works/sunlight-dive/ ；《几道菜同时上桌》https://jk1186439-dotcom.github.io/minilab-web/works/serve-together/ ；《把晚霞织成围巾》https://jk1186439-dotcom.github.io/minilab-web/works/sunset-scarf/
 本地运行：直接打开 index.html，或 `python3 -m http.server 8125` 后访问 http://127.0.0.1:8125/
@@ -7,4 +7,5 @@
 
 
 ## 变更日志 Changelog
+- 2026-12-30 22:00 轮：新增《板材下料优化器》（77 作/45 旗舰，直达 works/board-cut/）；全部 76 件旧作详情页新增「交付与体检」：状态分享链接、自动草稿恢复、性能自测报告、触控与无障碍体检、验收清单；修复上轮方案状态恢复多项问题（data-table 等 9 件补齐）。
 - 2026-12-30 20:00 轮：新增《房间混响诊断台》（76 作/44 旗舰）；全部作品详情页新增「我的方案」：命名方案库、方案文件导入导出、撤销/重做、A/B 对比、种子随机探索（含无控件作品操作回放）；参数拖动时代码预览改为防抖刷新。

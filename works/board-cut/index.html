@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="板材下料优化器：输入板材尺寸、锯缝与零件清单，用条带排样与 Guillotine 自由矩形两种启发式算法自动排版，比较用板数与利用率，导出切割图 PNG、零件 CSV 与方案 JSON。">
+<title>板材下料优化器 · MiniLab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23fef3c7'/%3E%3Crect x='14' y='14' width='72' height='72' fill='none' stroke='%23b45309' stroke-width='6'/%3E%3Cpath d='M50 14v44M14 58h72M50 58v28' stroke='%23b45309' stroke-width='6'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#2b2118;background:linear-gradient(180deg,#fde9c8 0,#faf3e7 340px,#fffdf8 100%);min-height:100dvh}
+.wrap{max-width:920px;margin:0 auto;padding:18px 16px calc(34px + env(safe-area-inset-bottom))}
+.back{min-height:44px;display:inline-flex;align-items:center;padding:9px 15px;border-radius:999px;background:rgba(255,255,255,.88);border:1px solid rgba(180,83,9,.35);color:#92400e;text-decoration:none;font-weight:700;font-size:14px}
+h1{font-size:clamp(27px,6vw,42px);margin:14px 0 6px;letter-spacing:-.02em}
+.sub{color:#6b5636;line-height:1.7;margin:0 0 6px;max-width:46em}
+.card{background:rgba(255,255,255,.88);border:1px solid rgba(180,83,9,.2);border-radius:22px;padding:18px;margin:14px 0;backdrop-filter:blur(12px);box-shadow:0 10px 30px rgba(146,64,14,.08)}
+.card h2{margin:0 0 4px;font-size:19px}
+.hint{color:#7a6748;font-size:13px;line-height:1.7;margin:4px 0 10px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(max-width:640px){.grid4{grid-template-columns:1fr 1fr}}
+.field label{display:block;font-size:13px;font-weight:700;color:#6b5636;margin:0 0 5px}
+.field input{width:100%;min-height:48px;border:1px solid #e3cfa8;border-radius:12px;padding:9px 11px;font-size:16px;background:#fff;color:#2b2118}
+.field input:focus{outline:2px solid #d97706;outline-offset:1px}
+.part{border:1px solid #ecd9b4;background:#fffaf0;border-radius:16px;padding:12px;margin:10px 0;display:grid;gap:10px;grid-template-columns:1.7fr .85fr .85fr .6fr auto auto;align-items:end}
+@media(max-width:720px){.part{grid-template-columns:1fr 1fr 1fr}
+.part .f-name{grid-column:1/3}.part .f-del{grid-column:3}.part .f-rot{grid-column:1/4}}
+button{min-height:48px;padding:11px 18px;border-radius:999px;border:1px solid rgba(180,83,9,.4);background:#fff;color:#92400e;font-weight:800;font-size:15px;cursor:pointer;font-family:inherit}
+button.primary{background:#b45309;color:#fff;border-color:#b45309}
+button:active{transform:scale(.98)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.del-part{min-width:48px;padding:11px 12px;color:#b91c1c;border-color:rgba(185,28,28,.4)}
+.rot-toggle[aria-pressed="true"]{background:#fef3c7;border-color:#d97706;color:#92400e}
+.rot-toggle[aria-pressed="false"]{background:#fff;color:#8a7a5f;border-color:#ddd0b8}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:6px 0}
+@media(max-width:640px){.stats{grid-template-columns:1fr 1fr}}
+.stat{background:#fff7e8;border:1px solid #ecd9b4;border-radius:16px;padding:13px}
+.stat .k{font-size:13px;font-weight:700;color:#7a6748}
+.stat .v{font-size:clamp(24px,6vw,34px);font-weight:900;color:#92400e;line-height:1.15;word-break:break-all}
+table{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
+th,td{padding:9px 8px;border-bottom:1px dashed #ecd9b4;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+th:nth-child(1){width:33%}th:nth-child(2){width:15%}th:nth-child(3){width:19%}th:nth-child(4){width:16%}th:nth-child(5){width:17%}
+.badge{white-space:nowrap}
+.field,.part>*{min-width:0}
+tr.chosen td{background:#fef3c7;font-weight:700}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;background:#b45309;color:#fff;font-size:12px;font-weight:800}
+.errbox{display:none;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:14px;padding:12px 14px;line-height:1.7;font-size:14px;margin:12px 0}
+.errbox.on{display:block}
+.warnbox{display:none;background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:14px;padding:12px 14px;line-height:1.7;font-size:14px;margin:12px 0}
+.warnbox.on{display:block}
+.checks{list-style:none;margin:6px 0;padding:0;line-height:1.9;font-size:14px}
+.board-card{margin:16px 0}
+.board-card h3{margin:0 0 6px;font-size:16px}
+.board-card svg{width:100%;height:auto;display:block;background:#fffdf8;border:1px solid #ecd9b4;border-radius:14px}
+details{margin-top:10px}summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer;color:#92400e}
+textarea{width:100%;min-height:96px;border:1px solid #e3cfa8;border-radius:12px;padding:10px;font-size:14px;font-family:ui-monospace,Menlo,monospace;background:#fff;color:#2b2118}
+.share-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.share-row input{flex:1;min-width:180px;min-height:48px;border:1px solid #e3cfa8;border-radius:12px;padding:9px 11px;font-size:14px;background:#fff;color:#2b2118}
+.file-label{min-height:48px;display:inline-flex;align-items:center;padding:11px 18px;border-radius:999px;border:1px solid rgba(180,83,9,.4);background:#fff;color:#92400e;font-weight:800;font-size:15px;cursor:pointer}
+.note{font-size:13px;color:#7a6748;line-height:1.8}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#3b2a16;color:#fff;padding:12px 20px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;font-weight:700;z-index:9;max-width:92vw;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<a class="back" href="../../">← MiniLab 作品馆</a>
+<h1>板材下料优化器</h1>
+<p class="sub">做衣柜、书桌、橱柜前，先把零件在一张标准板上排一遍：输入板材、锯缝和零件清单，两种排样算法自动比较，告诉你最少用几张板、利用率多少、每张板怎么切。排样是启发式近似（不是全局最优证明），实际下料请再核对木纹方向与封边余量。</p>
+
+<div class="card">
+<h2>① 板材与锯缝</h2>
+<p class="hint">单位毫米 mm。锯缝 kerf 是锯片切掉的宽度（常见 3mm）；边距 trim 是四边各裁掉的毛边。零件之间自动留锯缝，贴边不额外扣。</p>
+<div class="grid4">
+<div class="field"><label for="board-w">板材长 mm</label><input id="board-w" type="text" inputmode="decimal" value="2440"></div>
+<div class="field"><label for="board-h">板材宽 mm</label><input id="board-h" type="text" inputmode="decimal" value="1220"></div>
+<div class="field"><label for="kerf">锯缝 kerf mm</label><input id="kerf" type="text" inputmode="decimal" value="3"></div>
+<div class="field"><label for="trim">四边边距 trim mm</label><input id="trim" type="text" inputmode="decimal" value="0"></div>
+</div>
+</div>
+
+<div class="card">
+<h2>② 零件清单</h2>
+<p class="hint">预置了一套衣柜零件示例，改成你自己的即可即时重算。「可旋转」指零件可以转 90° 排（木纹方向无要求时打开）；门板、侧板这类看纹路的建议关掉。</p>
+<div id="parts"></div>
+<div class="btns">
+<button type="button" id="add-part" class="primary">＋ 添加零件</button>
+<button type="button" id="preset">恢复衣柜示例</button>
+<button type="button" id="clear-parts">清空清单</button>
+</div>
+<div class="errbox" id="errors" role="alert"></div>
+</div>
+
+<div class="card" aria-live="polite">
+<h2>③ 排样结果</h2>
+<div class="stats">
+<div class="stat"><div class="k">用板数</div><div class="v" id="summary-boards">—</div></div>
+<div class="stat"><div class="k">综合利用率</div><div class="v" id="summary-util">—</div></div>
+<div class="stat"><div class="k">废料面积</div><div class="v" id="summary-waste">—</div></div>
+<div class="stat"><div class="k">已排零件</div><div class="v" id="summary-placed">—</div></div>
+</div>
+<p class="hint" id="chosen-note"></p>
+<table aria-label="两种算法对比">
+<thead><tr><th>算法</th><th>用板</th><th>利用率</th><th>已排</th><th></th></tr></thead>
+<tbody id="compare-body"></tbody>
+</table>
+<div class="warnbox" id="unplaced-box"><b>未排下的零件：</b><ul id="unplaced-list" style="margin:6px 0 0;padding-left:20px"></ul></div>
+<h3 style="margin:16px 0 4px;font-size:16px">自检（每次重算自动校验）</h3>
+<ul class="checks" id="selfcheck-list"></ul>
+<div id="boards-svg"></div>
+</div>
+
+<div class="card">
+<h2>④ 导出与分享</h2>
+<div class="btns" style="margin-top:4px">
+<button type="button" id="export-png" class="primary">导出切割图 PNG</button>
+<button type="button" id="export-csv">导出零件 CSV</button>
+<button type="button" id="export-json">导出方案 JSON</button>
+<label class="file-label" for="import-file">导入方案 JSON</label>
+<input id="import-file" type="file" accept=".json,application/json" hidden>
+</div>
+<div class="share-row">
+<button type="button" id="share-btn">生成分享链接</button>
+<input id="share-url" type="text" readonly placeholder="点左侧按钮生成带参数的链接，打开即可恢复本方案" aria-label="分享链接">
+</div>
+<details>
+<summary>粘贴 JSON 导入方案</summary>
+<textarea id="import-text" placeholder='{"board":{"w":2440,"h":1220},"kerf":3,"trim":0,"parts":[{"name":"侧板","w":1980,"h":560,"qty":2,"rotatable":false}]}'></textarea>
+<div class="btns"><button type="button" id="import-apply">应用粘贴的 JSON</button></div>
+</details>
+<details>
+<summary>算法原理与限制</summary>
+<p class="note">两种启发式各跑多种排序后取各自最好结果，再互相比较（先比未排数，再比用板数，再比利用率）：<br>
+· <b>条带排样 Shelf / FFDH</b>：零件按尺寸降序，逐个塞进已有横条（shelf），塞不下开新条、再塞不下开新板；切法简单、横切优先。<br>
+· <b>Guillotine 自由矩形</b>：每张板维护一组互不重叠的空闲矩形，每次选「剩余面积最小」的空位（best-area-fit）放入，再沿一刀切（guillotine）把剩余 L 形拆成两个矩形；通常利用率更高。<br>
+锯缝处理：每个零件按 (长+kerf)×(宽+kerf) 占位、装进 (可用长+kerf)×(可用宽+kerf) 的区域，等价于任意相邻零件间隔 ≥ kerf、贴边不扣锯缝。<br>
+限制：二维矩形排样是 NP-hard，本页是启发式近似，不保证全局最优；不考虑木纹连续、封边、异形件与余料再利用。单次最多排 1200 件，超出部分会列入未排清单并说明。</p>
+</details>
+</div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+'use strict';
+/* ============ 纯函数核心：pack / validate（供页面与验收脚本共用） ============ */
+var MAX_PIECES=1200, EPS=1e-6;
+function num(v){var n=typeof v==='number'?v:parseFloat(String(v).trim());return n;}
+function normalizeInput(input){
+  input=input||{};
+  var board=input.board||{};
+  var W=num(input.boardW!=null?input.boardW:board.w), H=num(input.boardH!=null?input.boardH:board.h);
+  var kerf=input.kerf==null?0:num(input.kerf), trim=input.trim==null?0:num(input.trim);
+  var errors=[], fatal=false;
+  if(!isFinite(W)||W<=0){errors.push('板材长必须是大于 0 的数字');fatal=true;}
+  if(!isFinite(H)||H<=0){errors.push('板材宽必须是大于 0 的数字');fatal=true;}
+  if(!isFinite(kerf)||kerf<0){errors.push('锯缝 kerf 必须是大于等于 0 的数字');fatal=true;}
+  if(!isFinite(trim)||trim<0){errors.push('边距 trim 必须是大于等于 0 的数字');fatal=true;}
+  if(!fatal&&2*trim>=Math.min(W,H)){errors.push('边距 trim 太大：四边各裁 '+trim+'mm 后板材没有可用面积');fatal=true;}
+  var rawParts=Array.isArray(input.parts)?input.parts:[];
+  if(!rawParts.length)errors.push('零件清单为空，请先添加零件');
+  var parts=[];
+  rawParts.forEach(function(p,i){
+    p=p||{};
+    var name=String(p.name==null||String(p.name).trim()===''?'零件'+(i+1):p.name).trim();
+    var w=num(p.w),h=num(p.h),qty=num(p.qty==null?1:p.qty);
+    var bad=null;
+    if(!isFinite(w)||w<=0)bad='长必须是大于 0 的数字';
+    else if(!isFinite(h)||h<=0)bad='宽必须是大于 0 的数字';
+    else if(!isFinite(qty))bad='数量必须是数字';
+    else if(qty<=0)bad='数量为 '+qty+'，已忽略该行（数量至少为 1）';
+    if(bad){errors.push('零件「'+name+'」：'+bad);return;}
+    if(Math.floor(qty)!==qty){errors.push('零件「'+name+'」：数量 '+qty+' 不是整数，已按 '+Math.floor(qty)+' 件计算');qty=Math.floor(qty);}
+    parts.push({name:name,w:w,h:h,qty:qty,rotatable:!!p.rotatable,index:i});
+  });
+  return {boardW:W,boardH:H,kerf:kerf,trim:trim,parts:parts,errors:errors,fatal:fatal};
+}
+function orientations(piece){ // 返回 [{w,h,rotated}]
+  var o=[{w:piece.w,h:piece.h,rotated:false}];
+  if(piece.rotatable&&piece.w!==piece.h)o.push({w:piece.h,h:piece.w,rotated:true});
+  return o;
+}
+function expandPieces(norm){
+  var pieces=[],unplaced=[],total=0;
+  norm.parts.forEach(function(p){
+    total+=p.qty;
+    var fits=orientations(p).some(function(o){return o.w<=norm.boardW-2*norm.trim+EPS&&o.h<=norm.boardH-2*norm.trim+EPS;});
+    if(!fits){unplaced.push({name:p.name,w:p.w,h:p.h,qty:p.qty,reason:'尺寸超过板材可用面积（'+(norm.boardW-2*norm.trim)+'×'+(norm.boardH-2*norm.trim)+'mm）'+(p.rotatable?'，旋转后仍放不下':'，且不可旋转')});return;}
+    for(var i=0;i<p.qty;i++){
+      if(pieces.length>=MAX_PIECES){
+        var rest=p.qty-i;
+        unplaced.push({name:p.name,w:p.w,h:p.h,qty:rest,reason:'数量过多：单次计算上限 '+MAX_PIECES+' 件，超出部分未排'});
+        break;
+      }
+      pieces.push({name:p.name,w:p.w,h:p.h,rotatable:p.rotatable,partIndex:p.index,seq:i});
+    }
+  });
+  return {pieces:pieces,unplaced:unplaced,totalQty:total};
+}
+var SORTS=[
+  {key:'area',label:'按面积降序',fn:function(a,b){return b.w*b.h-a.w*a.h||Math.max(b.w,b.h)-Math.max(a.w,a.h);}},
+  {key:'maxside',label:'按最长边降序',fn:function(a,b){return Math.max(b.w,b.h)-Math.max(a.w,a.h)||b.w*b.h-a.w*a.h;}},
+  {key:'height',label:'按宽降序',fn:function(a,b){return b.h-a.h||b.w-a.w;}},
+  {key:'width',label:'按长降序',fn:function(a,b){return b.w-a.w||b.h-a.h;}}
+];
+function finishBoards(boards,norm){
+  var placedArea=0,placed=0;
+  boards.forEach(function(b,i){
+    b.index=i;b.usedArea=0;
+    b.placements.forEach(function(pl){b.usedArea+=pl.w*pl.h;});
+    b.utilization=b.usedArea/(norm.boardW*norm.boardH);
+    placedArea+=b.usedArea;placed+=b.placements.length;
+  });
+  var totalArea=boards.length*norm.boardW*norm.boardH;
+  return {boards:boards,boardCount:boards.length,placedCount:placed,placedArea:placedArea,
+    utilization:totalArea?placedArea/totalArea:0,wasteArea:totalArea-placedArea};
+}
+function shelfRun(pieces,norm,sort,flatFirst){
+  var UW=norm.boardW-2*norm.trim+norm.kerf, UH=norm.boardH-2*norm.trim+norm.kerf, kerf=norm.kerf;
+  var sorted=pieces.slice().sort(sort.fn), boards=[];
+  function oris(p){
+    var o=orientations(p);
+    if(flatFirst)o.sort(function(a,b){return a.h-b.h;});
+    return o;
+  }
+  function place(board,shelf,p,o){
+    board.placements.push({name:p.name,partIndex:p.partIndex,x:norm.trim+shelf.x,y:norm.trim+shelf.y,w:o.w,h:o.h,rotated:o.rotated});
+    shelf.x+=o.w+kerf;
+  }
+  sorted.forEach(function(p){
+    var os=oris(p),done=false,bi,si,oi;
+    for(bi=0;bi<boards.length&&!done;bi++)for(si=0;si<boards[bi].shelves.length&&!done;si++){
+      var sh=boards[bi].shelves[si];
+      for(oi=0;oi<os.length;oi++){
+        if(os[oi].h+kerf<=sh.height+EPS&&sh.x+os[oi].w+kerf<=UW+EPS){place(boards[bi],sh,p,os[oi]);done=true;break;}
+      }
+    }
+    if(done)return;
+    for(bi=0;bi<boards.length&&!done;bi++){
+      var usedY=boards[bi].shelves.reduce(function(s,x){return s+x.height;},0);
+      for(oi=0;oi<os.length;oi++){
+        if(os[oi].w+kerf<=UW+EPS&&usedY+os[oi].h+kerf<=UH+EPS){
+          var nsh={y:usedY,height:os[oi].h+kerf,x:0};boards[bi].shelves.push(nsh);
+          place(boards[bi],nsh,p,os[oi]);done=true;break;
+        }
+      }
+    }
+    if(done)return;
+    var nb={shelves:[],placements:[]};
+    for(oi=0;oi<os.length;oi++){
+      if(os[oi].w+kerf<=UW+EPS&&os[oi].h+kerf<=UH+EPS){
+        var fsh={y:0,height:os[oi].h+kerf,x:0};nb.shelves.push(fsh);place(nb,fsh,p,os[oi]);break;
+      }
+    }
+    boards.push(nb);
+  });
+  boards.forEach(function(b){delete b.shelves;});
+  var r=finishBoards(boards,norm);
+  r.variant=sort.label+(flatFirst?' · 优先横放':' · 优先原方向');
+  return r;
+}
+function guillotineRun(pieces,norm,sort,splitLonger){
+  var UW=norm.boardW-2*norm.trim+norm.kerf, UH=norm.boardH-2*norm.trim+norm.kerf, kerf=norm.kerf;
+  var sorted=pieces.slice().sort(sort.fn), boards=[];
+  function newBoard(){var b={free:[{x:0,y:0,w:UW,h:UH}],placements:[]};boards.push(b);return b;}
+  sorted.forEach(function(p){
+    var os=orientations(p),best=null;
+    boards.forEach(function(b,bi){
+      b.free.forEach(function(fr,fi){
+        os.forEach(function(o){
+          var pw=o.w+kerf,ph=o.h+kerf;
+          if(pw<=fr.w+EPS&&ph<=fr.h+EPS){
+            var leftover=fr.w*fr.h-pw*ph;
+            var shortLeft=Math.min(fr.w-pw,fr.h-ph);
+            if(!best||leftover<best.leftover-EPS||(Math.abs(leftover-best.leftover)<=EPS&&shortLeft<best.shortLeft))
+              best={bi:bi,fi:fi,o:o,leftover:leftover,shortLeft:shortLeft};
+          }
+        });
+      });
+    });
+    var board,fr,o;
+    if(best){board=boards[best.bi];fr=board.free[best.fi];o=best.o;board.free.splice(best.fi,1);}
+    else{
+      board=newBoard();fr=board.free[0];board.free.splice(0,1);
+      o=os.filter(function(x){return x.w+kerf<=UW+EPS&&x.h+kerf<=UH+EPS;})[0];
+    }
+    var pw=o.w+kerf,ph=o.h+kerf;
+    board.placements.push({name:p.name,partIndex:p.partIndex,x:norm.trim+fr.x,y:norm.trim+fr.y,w:o.w,h:o.h,rotated:o.rotated});
+    var rightW=fr.w-pw,bottomH=fr.h-ph,verticalFirst=splitLonger?(fr.w>=fr.h):(fr.w<fr.h);
+    if(verticalFirst){
+      if(rightW>EPS)board.free.push({x:fr.x+pw,y:fr.y,w:rightW,h:fr.h});
+      if(bottomH>EPS)board.free.push({x:fr.x,y:fr.y+ph,w:pw,h:bottomH});
+    }else{
+      if(bottomH>EPS)board.free.push({x:fr.x,y:fr.y+ph,w:fr.w,h:bottomH});
+      if(rightW>EPS)board.free.push({x:fr.x+pw,y:fr.y,w:rightW,h:ph});
+    }
+  });
+  boards.forEach(function(b){delete b.free;});
+  var r=finishBoards(boards,norm);
+  r.variant=sort.label+' · '+(splitLonger?'长边优先切分':'短边优先切分');
+  return r;
+}
+function better(a,b){ // a 是否优于 b（同为单算法结果）
+  if(a.boardCount!==b.boardCount)return a.boardCount<b.boardCount;
+  if(Math.abs(a.utilization-b.utilization)>1e-9)return a.utilization>b.utilization;
+  return false;
+}
+function pack(input){
+  var norm=normalizeInput(input);
+  var base={input:{boardW:norm.boardW,boardH:norm.boardH,kerf:norm.kerf,trim:norm.trim,parts:norm.parts},
+    errors:norm.errors,fatal:norm.fatal,boards:[],boardCount:0,placedCount:0,totalQty:0,
+    utilization:0,wasteArea:0,placedArea:0,unplaced:[],algorithm:null,algorithmLabel:'',variant:'',comparison:[]};
+  if(norm.fatal)return base;
+  var ex=expandPieces(norm);
+  base.totalQty=ex.totalQty;base.unplaced=ex.unplaced;
+  if(!ex.pieces.length)return base;
+  var sorts=ex.pieces.length>400?SORTS.slice(0,2):SORTS;
+  var shelfBest=null,guilBest=null;
+  sorts.forEach(function(s){
+    [true,false].forEach(function(flat){
+      var r=shelfRun(ex.pieces,norm,s,flat);
+      if(!shelfBest||better(r,shelfBest))shelfBest=r;
+    });
+    [true,false].forEach(function(longer){
+      var r2=guillotineRun(ex.pieces,norm,s,longer);
+      if(!guilBest||better(r2,guilBest))guilBest=r2;
+    });
+  });
+  var unplacedQty=ex.unplaced.reduce(function(s,u){return s+u.qty;},0);
+  base.comparison=[
+    {algorithm:'shelf',label:'条带排样 Shelf/FFDH',boardCount:shelfBest.boardCount,utilization:shelfBest.utilization,placedCount:shelfBest.placedCount,unplacedCount:unplacedQty,variant:shelfBest.variant},
+    {algorithm:'guillotine',label:'Guillotine 自由矩形',boardCount:guilBest.boardCount,utilization:guilBest.utilization,placedCount:guilBest.placedCount,unplacedCount:unplacedQty,variant:guilBest.variant}
+  ];
+  var chosen=better(guilBest,shelfBest)?{key:'guillotine',label:'Guillotine 自由矩形',r:guilBest}:{key:'shelf',label:'条带排样 Shelf/FFDH',r:shelfBest};
+  base.algorithm=chosen.key;base.algorithmLabel=chosen.label;base.variant=chosen.r.variant;
+  base.boards=chosen.r.boards;base.boardCount=chosen.r.boardCount;
+  base.placedCount=chosen.r.placedCount;base.placedArea=chosen.r.placedArea;
+  base.utilization=chosen.r.utilization;base.wasteArea=chosen.r.wasteArea;
+  return base;
+}
+function validate(input,result){
+  var norm=normalizeInput(input),checks=[];
+  if(norm.fatal||!result){
+    return {ok:false,checks:[{name:'输入有效',ok:false,detail:norm.errors.join('；')||'无结果'}]};
+  }
+  var unplacedQty=(result.unplaced||[]).reduce(function(s,u){return s+u.qty;},0);
+  var totalQty=norm.parts.reduce(function(s,p){return s+p.qty;},0);
+  checks.push({name:'数量守恒',ok:result.placedCount+unplacedQty===totalQty,
+    detail:'已排 '+result.placedCount+' + 未排 '+unplacedQty+' = '+(result.placedCount+unplacedQty)+'，清单共 '+totalQty+' 件'});
+  var inBounds=true,dimOk=true,sepOk=true;
+  var byIndex={};norm.parts.forEach(function(p){byIndex[p.index]=p;});
+  result.boards.forEach(function(b){
+    b.placements.forEach(function(pl){
+      if(pl.x<norm.trim-EPS||pl.y<norm.trim-EPS||pl.x+pl.w>norm.boardW-norm.trim+EPS||pl.y+pl.h>norm.boardH-norm.trim+EPS)inBounds=false;
+      var p=byIndex[pl.partIndex];
+      if(!p)dimOk=false;
+      else if(pl.rotated){if(!p.rotatable||pl.w!==p.h||pl.h!==p.w)dimOk=false;}
+      else if(pl.w!==p.w||pl.h!==p.h)dimOk=false;
+    });
+    for(var i=0;i<b.placements.length;i++)for(var j=i+1;j<b.placements.length;j++){
+      var a=b.placements[i],c=b.placements[j],k=norm.kerf;
+      var separated=a.x+a.w+k<=c.x+EPS||c.x+c.w+k<=a.x+EPS||a.y+a.h+k<=c.y+EPS||c.y+c.h+k<=a.y+EPS;
+      if(!separated)sepOk=false;
+    }
+  });
+  checks.push({name:'不越界',ok:inBounds,detail:'全部零件在板材可用区（扣除四边边距 '+norm.trim+'mm）内'});
+  checks.push({name:'无重叠且锯缝足够',ok:sepOk,detail:'任意相邻零件间隔 ≥ 锯缝 '+norm.kerf+'mm'});
+  checks.push({name:'尺寸与旋转合法',ok:dimOk,detail:'每件尺寸与清单一致，旋转件均允许旋转'});
+  return {ok:checks.every(function(c){return c.ok;}),checks:checks};
+}
+window.__boardCut={pack:pack,validate:validate,version:1};
+
+/* ============ 页面层 ============ */
+var PRESET=[
+  {name:'侧板',w:1980,h:560,qty:2,rotatable:false},
+  {name:'顶板/底板',w:1160,h:560,qty:2,rotatable:true},
+  {name:'层板',w:1120,h:520,qty:3,rotatable:true},
+  {name:'门板',w:980,h:448,qty:2,rotatable:false},
+  {name:'抽屉面板',w:560,h:180,qty:3,rotatable:true},
+  {name:'踢脚板',w:1160,h:100,qty:1,rotatable:true}
+];
+var PALETTE=[['#fde68a','#b45309'],['#a7f3d0','#047857'],['#bfdbfe','#1d4ed8'],['#fbcfe8','#be185d'],
+  ['#ddd6fe','#6d28d9'],['#fed7aa','#c2410c'],['#99f6e4','#0f766e'],['#fecaca','#b91c1c'],
+  ['#d9f99d','#4d7c0f'],['#e0e7ff','#4338ca']];
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+var toastTimer=null;
+function toast(msg){var t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('on');},2400);}
+function partRow(p){
+  var div=document.createElement('div');div.className='part';
+  div.innerHTML=
+   '<div class="field f-name"><label>零件名称</label><input data-field="name" type="text" value="'+esc(p.name)+'" aria-label="零件名称"></div>'
+  +'<div class="field"><label>长 mm</label><input data-field="w" type="text" inputmode="decimal" value="'+esc(p.w)+'" aria-label="零件长 mm"></div>'
+  +'<div class="field"><label>宽 mm</label><input data-field="h" type="text" inputmode="decimal" value="'+esc(p.h)+'" aria-label="零件宽 mm"></div>'
+  +'<div class="field"><label>数量</label><input data-field="qty" type="text" inputmode="numeric" value="'+esc(p.qty)+'" aria-label="零件数量"></div>'
+  +'<div class="field f-rot"><label>旋转</label><button type="button" class="rot-toggle" aria-pressed="'+(!!p.rotatable)+'">'+(p.rotatable?'可旋转 ↻':'不可旋转')+'</button></div>'
+  +'<div class="field f-del"><label>删除</label><button type="button" class="del-part" aria-label="删除该零件">✕</button></div>';
+  div.querySelector('.rot-toggle').addEventListener('click',function(){
+    var on=this.getAttribute('aria-pressed')!=='true';
+    this.setAttribute('aria-pressed',String(on));
+    this.textContent=on?'可旋转 ↻':'不可旋转';
+    compute();
+  });
+  div.querySelector('.del-part').addEventListener('click',function(){div.remove();compute();});
+  div.addEventListener('input',compute);
+  return div;
+}
+function readState(){
+  var parts=[];
+  document.querySelectorAll('#parts .part').forEach(function(row){
+    function v(f){return row.querySelector('[data-field="'+f+'"]').value;}
+    parts.push({name:v('name'),w:v('w'),h:v('h'),qty:v('qty'),
+      rotatable:row.querySelector('.rot-toggle').getAttribute('aria-pressed')==='true'});
+  });
+  return {board:{w:$('board-w').value,h:$('board-h').value},kerf:$('kerf').value,trim:$('trim').value,parts:parts};
+}
+function applyState(s){
+  if(!s||typeof s!=='object')throw new Error('方案格式不对：需要包含 board 与 parts 的 JSON');
+  var b=s.board||{};
+  $('board-w').value=b.w!=null?b.w:(s.boardW!=null?s.boardW:2440);
+  $('board-h').value=b.h!=null?b.h:(s.boardH!=null?s.boardH:1220);
+  $('kerf').value=s.kerf!=null?s.kerf:3;
+  $('trim').value=s.trim!=null?s.trim:0;
+  var box=$('parts');box.innerHTML='';
+  (Array.isArray(s.parts)?s.parts:[]).forEach(function(p){
+    box.appendChild(partRow({name:p.name||'',w:p.w,h:p.h,qty:p.qty==null?1:p.qty,rotatable:!!p.rotatable}));
+  });
+  compute();
+}
+function fmtPct(u){return (u*100).toFixed(1)+'%';}
+function boardSVG(board,norm){
+  var W=norm.boardW,H=norm.boardH,pad=Math.max(W,H)*0.06,fs=pad*0.6;
+  var s='<svg viewBox="'+(-pad)+' '+(-pad*1.25)+' '+(W+2*pad)+' '+(H+2.1*pad)+'" role="img" aria-label="第 '+(board.index+1)+' 张板切割图">';
+  s+='<text x="'+(W/2)+'" y="'+(-pad*0.45)+'" text-anchor="middle" font-size="'+fs+'" fill="#92400e" font-weight="700">'+W+' mm</text>';
+  s+='<text x="'+(-pad*0.45)+'" y="'+(H/2)+'" text-anchor="middle" font-size="'+fs+'" fill="#92400e" font-weight="700" transform="rotate(-90 '+(-pad*0.45)+' '+(H/2)+')">'+H+' mm</text>';
+  s+='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#f5ead2" stroke="#b45309" stroke-width="'+(pad*0.045)+'"/>';
+  if(norm.trim>0)s+='<rect x="'+norm.trim+'" y="'+norm.trim+'" width="'+(W-2*norm.trim)+'" height="'+(H-2*norm.trim)+'" fill="none" stroke="#d97706" stroke-width="'+(pad*0.03)+'" stroke-dasharray="'+(pad*0.16)+' '+(pad*0.11)+'"/>';
+  board.placements.forEach(function(pl){
+    var col=PALETTE[Math.abs(pl.partIndex)%PALETTE.length];
+    s+='<g><title>'+esc(pl.name)+' '+pl.w+'×'+pl.h+(pl.rotated?'（已旋转）':'')+'</title>';
+    s+='<rect x="'+pl.x+'" y="'+pl.y+'" width="'+pl.w+'" height="'+pl.h+'" fill="'+col[0]+'" stroke="'+col[1]+'" stroke-width="'+(pad*0.035)+'"/>';
+    var label=pl.name+(pl.rotated?' ↻':'');
+    var font=Math.max(15,Math.min(64,Math.min(pl.w,pl.h)*0.17));
+    var estW=0;for(var i=0;i<label.length;i++)estW+=label.charCodeAt(i)>255?font:font*0.58;
+    if(estW>pl.w*0.94)font=font*pl.w*0.94/estW;
+    if(font>=14&&pl.h>=font*1.15){
+      var two=pl.h>=font*2.6;
+      s+='<text x="'+(pl.x+pl.w/2)+'" y="'+(pl.y+pl.h/2-(two?font*0.18:-font*0.35))+'" text-anchor="middle" font-size="'+font+'" font-weight="700" fill="#3b2a16">'+esc(label)+'</text>';
+      if(two)s+='<text x="'+(pl.x+pl.w/2)+'" y="'+(pl.y+pl.h/2+font*1.05)+'" text-anchor="middle" font-size="'+(font*0.82)+'" fill="#6b5636">'+pl.w+'×'+pl.h+'</text>';
+    }
+    s+='</g>';
+  });
+  return s+'</svg>';
+}
+var lastResult=null,lastState=null;
+function compute(){
+  var state=readState();lastState=state;
+  var r=pack(state);lastResult=r;
+  var norm={boardW:r.input.boardW,boardH:r.input.boardH,kerf:r.input.kerf,trim:r.input.trim};
+  var errBox=$('errors');
+  if(r.errors.length){errBox.innerHTML=r.errors.map(esc).join('<br>');errBox.classList.add('on');}
+  else{errBox.innerHTML='';errBox.classList.remove('on');}
+  $('summary-boards').textContent=r.boardCount?r.boardCount+' 张':'—';
+  $('summary-util').textContent=r.boardCount?fmtPct(r.utilization):'—';
+  $('summary-waste').textContent=r.boardCount?(r.wasteArea/1e6).toFixed(3)+' m²':'—';
+  $('summary-placed').textContent=r.totalQty?(r.placedCount+' / '+r.totalQty+' 件'):'—';
+  $('chosen-note').textContent=r.algorithm?
+    '选用算法：'+r.algorithmLabel+'（'+r.variant+'）。启发式近似，非全局最优证明。':'';
+  $('compare-body').innerHTML=r.comparison.map(function(c){
+    var chosen=c.algorithm===r.algorithm;
+    return '<tr'+(chosen?' class="chosen"':'')+'><td>'+esc(c.label)+'<br><span style="color:#7a6748;font-size:12px">'+esc(c.variant)+'</span></td>'
+      +'<td>'+c.boardCount+' 张</td><td>'+fmtPct(c.utilization)+'</td><td>'+c.placedCount+' 件</td>'
+      +'<td>'+(chosen?'<span class="badge">选用</span>':'')+'</td></tr>';
+  }).join('')||'<tr><td colspan="5">暂无可排零件</td></tr>';
+  var ub=$('unplaced-box');
+  if(r.unplaced.length){
+    ub.classList.add('on');
+    $('unplaced-list').innerHTML=r.unplaced.map(function(u){
+      return '<li>'+esc(u.name)+' '+u.w+'×'+u.h+' × '+u.qty+' 件 — '+esc(u.reason)+'</li>';}).join('');
+  }else{ub.classList.remove('on');$('unplaced-list').innerHTML='';}
+  var v=validate(state,r);
+  $('selfcheck-list').innerHTML=(r.fatal||!r.boardCount&&!r.totalQty)
+    ?'<li>— 输入修正后自动校验</li>'
+    :v.checks.map(function(c){return '<li>'+(c.ok?'✅':'❌')+' '+esc(c.name)+'：'+esc(c.detail)+'</li>';}).join('');
+  $('boards-svg').innerHTML=r.boards.map(function(b){
+    return '<div class="board-card"><h3>第 '+(b.index+1)+' 张板 · 本板利用率 '+fmtPct(b.utilization)+' · '+b.placements.length+' 件</h3>'
+      +boardSVG(b,norm)+'</div>';
+  }).join('');
+}
+function download(blob,name){
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},400);
+}
+function exportPNG(){
+  var r=lastResult;
+  if(!r||!r.boardCount){toast('暂无排样结果，先修正输入');return;}
+  var W=r.input.boardW,H=r.input.boardH;
+  var cw=1600,scale=(cw-120)/W,boardHpx=H*scale,headH=120,perBoard=boardHpx+92;
+  var canvas=document.createElement('canvas');
+  canvas.width=cw;canvas.height=Math.ceil(headH+perBoard*r.boardCount+30);
+  var ctx=canvas.getContext('2d');
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#2b2118';ctx.font='bold 44px sans-serif';
+  ctx.fillText('板材下料切割图 · '+W+'×'+H+'mm · 锯缝 '+r.input.kerf+'mm',60,62);
+  ctx.font='30px sans-serif';ctx.fillStyle='#6b5636';
+  ctx.fillText('共 '+r.boardCount+' 张板 · 综合利用率 '+fmtPct(r.utilization)+' · '+r.algorithmLabel+'（启发式近似）',60,104);
+  r.boards.forEach(function(b,bi){
+    var oy=headH+bi*perBoard;
+    ctx.fillStyle='#92400e';ctx.font='bold 32px sans-serif';
+    ctx.fillText('第 '+(bi+1)+' 张板 · 利用率 '+fmtPct(b.utilization),60,oy+40);
+    var ox=60,oyy=oy+56;
+    ctx.fillStyle='#f5ead2';ctx.fillRect(ox,oyy,W*scale,H*scale);
+    ctx.strokeStyle='#b45309';ctx.lineWidth=3;ctx.strokeRect(ox,oyy,W*scale,H*scale);
+    b.placements.forEach(function(pl){
+      var col=PALETTE[Math.abs(pl.partIndex)%PALETTE.length];
+      var x=ox+pl.x*scale,y=oyy+pl.y*scale,w=pl.w*scale,h=pl.h*scale;
+      ctx.fillStyle=col[0];ctx.fillRect(x,y,w,h);
+      ctx.strokeStyle=col[1];ctx.lineWidth=2;ctx.strokeRect(x,y,w,h);
+      ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+      var font=Math.max(13,Math.min(34,Math.min(w,h)*0.17));
+      ctx.fillStyle='#3b2a16';ctx.textAlign='center';ctx.font='bold '+font+'px sans-serif';
+      var label=pl.name+(pl.rotated?' ↻':'');
+      if(h>=font*2.6){
+        ctx.fillText(label,x+w/2,y+h/2-font*0.15,w*0.94);
+        ctx.font=(font*0.85)+'px sans-serif';ctx.fillStyle='#6b5636';
+        ctx.fillText(pl.w+'×'+pl.h,x+w/2,y+h/2+font*1.05,w*0.94);
+      }else if(h>=font*1.2){
+        ctx.fillText(label,x+w/2,y+h/2+font*0.35,w*0.94);
+      }
+      ctx.restore();ctx.textAlign='left';
+    });
+  });
+  canvas.toBlob(function(blob){
+    if(blob){download(blob,'board-cut.png');toast('切割图 PNG 已导出');}
+    else toast('PNG 生成失败，请重试');
+  },'image/png');
+}
+function csvCell(v){v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function exportCSV(){
+  var s=lastState||readState();
+  var lines=['\ufeff名称,长mm,宽mm,数量,可旋转'];
+  s.parts.forEach(function(p){
+    lines.push([p.name,p.w,p.h,p.qty,p.rotatable?'是':'否'].map(csvCell).join(','));
+  });
+  download(new Blob([lines.join('\r\n')],{type:'text/csv;charset=utf-8'}),'board-cut-parts.csv');
+  toast('零件 CSV 已导出');
+}
+function schemeJSON(){
+  var s=lastState||readState();
+  return {app:'board-cut',version:1,
+    board:{w:Number(s.board.w),h:Number(s.board.h)},kerf:Number(s.kerf),trim:Number(s.trim),
+    parts:s.parts.map(function(p){return{name:p.name,w:Number(p.w),h:Number(p.h),qty:Number(p.qty),rotatable:!!p.rotatable};})};
+}
+function exportJSON(){
+  download(new Blob([JSON.stringify(schemeJSON(),null,2)],{type:'application/json'}),'board-cut-scheme.json');
+  toast('方案 JSON 已导出');
+}
+function importJSONText(text){
+  try{
+    var s=JSON.parse(text);
+    if(!s||typeof s!=='object'||!Array.isArray(s.parts))throw new Error('缺少 parts 零件数组');
+    applyState(s);toast('方案已导入，共 '+s.parts.length+' 种零件');
+  }catch(e){toast('导入失败：'+e.message);}
+}
+function b64urlEncode(str){
+  return btoa(unescape(encodeURIComponent(str))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function b64urlDecode(str){
+  str=str.replace(/-/g,'+').replace(/_/g,'/');
+  while(str.length%4)str+='=';
+  return decodeURIComponent(escape(atob(str)));
+}
+function shareLink(){
+  var url=location.origin+location.pathname+'?s='+b64urlEncode(JSON.stringify(schemeJSON()));
+  $('share-url').value=url;
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url).then(function(){toast('分享链接已复制');},
+      function(){toast('链接已生成，请手动复制');});
+  }else toast('链接已生成，请手动复制');
+}
+/* 初始化：分享参数 > kerf 参数 > 衣柜示例 */
+(function init(){
+  ['board-w','board-h','kerf','trim'].forEach(function(id){$(id).addEventListener('input',compute);});
+  $('add-part').addEventListener('click',function(){
+    var row=partRow({name:'新零件',w:600,h:400,qty:1,rotatable:true});
+    $('parts').appendChild(row);compute();
+    row.querySelector('[data-field="name"]').focus();
+  });
+  $('preset').addEventListener('click',function(){
+    applyState({board:{w:2440,h:1220},kerf:3,trim:0,parts:PRESET});toast('已恢复衣柜示例');
+  });
+  $('clear-parts').addEventListener('click',function(){$('parts').innerHTML='';compute();});
+  $('export-png').addEventListener('click',exportPNG);
+  $('export-csv').addEventListener('click',exportCSV);
+  $('export-json').addEventListener('click',exportJSON);
+  $('share-btn').addEventListener('click',shareLink);
+  $('import-apply').addEventListener('click',function(){importJSONText($('import-text').value);});
+  $('import-file').addEventListener('change',function(){
+    var f=this.files&&this.files[0];if(!f)return;
+    var reader=new FileReader();
+    reader.onload=function(){importJSONText(String(reader.result||''));};
+    reader.onerror=function(){toast('文件读取失败');};
+    reader.readAsText(f);this.value='';
+  });
+  var q=new URLSearchParams(location.search);
+  if(q.get('s')){
+    try{applyState(JSON.parse(b64urlDecode(q.get('s'))));return;}
+    catch(e){/* 分享参数损坏时回退示例并在下方提示 */}
+    applyState({board:{w:2440,h:1220},kerf:3,trim:0,parts:PRESET});
+    toast('分享链接参数损坏，已载入示例');
+    return;
+  }
+  var kerfParam=q.get('kerf');
+  applyState({board:{w:2440,h:1220},kerf:kerfParam!=null?kerfParam:3,trim:0,parts:PRESET});
+})();
+</script>
+</body>
+</html>

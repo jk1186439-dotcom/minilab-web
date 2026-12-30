@@ -1224,4 +1224,54 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
  return{update:function(np){if(np&&np.panel!=null){panel=Math.max(0,Math.min(80,+np.panel||0));render();}},destroy:function(){}};
 }
 
+,'board-cut':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ var kerf=Math.max(0,Math.min(10,+p.kerf!=null&&!isNaN(+p.kerf)?+p.kerf:3));
+ var samples=[
+  {label:'衣柜 13 件',parts:[[1980,560,2,0],[1160,560,2,1],[1120,520,3,1],[980,448,2,0],[560,180,3,1],[1160,100,1,1]]},
+  {label:'书桌 8 件',parts:[[1600,700,1,0],[720,650,2,1],[1400,300,1,1],[650,420,2,1],[500,120,2,1]]}
+ ];
+ var si=0;
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px">'
+ +'<div data-role="big" style="font-size:40px;font-weight:900;color:#92400e;line-height:1.1"></div>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><button type="button" data-role="swap" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;border:0;background:linear-gradient(90deg,#d97706,#b45309);color:#fff;font-weight:900;font-family:inherit;cursor:pointer">换一组零件</button>'
+ +'<a data-role="direct" href="works/board-cut/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#fef3c7;color:#92400e;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(180,83,9,.35)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">示例：2440×1220 标准板排家具零件。拖右侧「锯缝 kerf」看用板数变化；完整版可改板材与零件清单，两种排样算法对比，导出切割图 PNG / CSV / JSON。</p></div>';
+ function q(r){return el.querySelector('[data-role="'+r+'"]');}
+ function estimate(parts,k){
+  var W=2440,H=1220,pieces=[],area=0;
+  parts.forEach(function(pt){for(var i=0;i<pt[2];i++){pieces.push(pt);area+=pt[0]*pt[1];}});
+  pieces.sort(function(a,b){return b[0]*b[1]-a[0]*a[1];});
+  var boards=[];
+  pieces.forEach(function(pt){
+   var oris=[[pt[0],pt[1]]];if(pt[3]&&pt[0]!==pt[1])oris.push([pt[1],pt[0]]);
+   oris.sort(function(a,b){return a[1]-b[1];});
+   var done=false,bi,si2,oi;
+   for(bi=0;bi<boards.length&&!done;bi++)for(si2=0;si2<boards[bi].length&&!done;si2++){
+    var sh=boards[bi][si2];
+    for(oi=0;oi<oris.length;oi++)if(oris[oi][1]+k<=sh.h&&sh.x+oris[oi][0]+k<=W+k){sh.x+=oris[oi][0]+k;done=true;break;}
+   }
+   if(done)return;
+   for(bi=0;bi<boards.length&&!done;bi++){
+    var usedY=boards[bi].reduce(function(s,x){return s+x.h;},0);
+    for(oi=0;oi<oris.length;oi++)if(oris[oi][0]<=W&&usedY+oris[oi][1]+k<=H+k){boards[bi].push({h:oris[oi][1]+k,x:oris[oi][0]+k});done=true;break;}
+   }
+   if(done)return;
+   var o=oris.filter(function(x){return x[0]<=W&&x[1]<=H;})[0]||oris[0];
+   boards.push([{h:o[1]+k,x:o[0]+k}]);
+  });
+  return {boards:boards.length,util:area/(boards.length*W*H),count:pieces.length};
+ }
+ function render(){
+  var s=samples[si],r=estimate(s.parts,kerf);
+  q('big').textContent='约 '+r.boards+' 张板';
+  q('status').textContent=s.label+' · 锯缝 '+kerf+'mm · 利用率约 '+(r.util*100).toFixed(1)+'%（条带排样估算，完整版双算法对比）';
+  q('direct').href='works/board-cut/?kerf='+kerf;
+ }
+ q('swap').addEventListener('click',function(){si=(si+1)%samples.length;render();ctx.toast('已切换到'+samples[si].label);});
+ render();
+ return{update:function(np){if(np&&np.kerf!=null){kerf=Math.max(0,Math.min(10,+np.kerf||0));render();}},destroy:function(){}};
+}
+
 };

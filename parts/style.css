@@ -119,3 +119,12 @@ pre.code{background:#0d1226;color:#dbe4ff;border-radius:14px;padding:16px;overfl
 @media(max-width:430px){.cat-grid{grid-template-columns:repeat(4,1fr)}.wrap{padding:0 13px 110px}.topbar-in{gap:8px;padding:10px 12px}.logo{font-size:17px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}html{scroll-behavior:auto}}
 body.reduce-motion *{animation-duration:.01ms!important;transition-duration:.01ms!important}
+/* 交付与体检面板（2026-12-30 22点轮） */
+.gx-btn{min-height:48px}
+.gx-input{width:100%;min-height:48px;border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:14px;background:var(--card);color:var(--ink)}
+.gx-note{color:var(--sub);line-height:1.65;font-size:14px;margin-top:8px;overflow-wrap:anywhere}
+.gx-out{margin-top:12px;color:var(--sub);line-height:1.75;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card2);border-radius:14px;padding:12px 14px}
+.gx-check{display:flex;gap:12px;align-items:center;min-height:48px;padding:8px 4px;cursor:pointer;line-height:1.55;border-bottom:1px solid var(--line)}
+.gx-check:last-child{border-bottom:0}
+.gx-check input{width:24px;height:24px;flex:none;accent-color:var(--acc)}
+.gx-check span{flex:1;min-width:0;overflow-wrap:anywhere}
