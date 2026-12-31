@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>心电节律诊断台 · ECG Rhythm Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23c81e3a'/%3E%3Cpolyline points='8,55 32,55 42,30 54,78 63,55 92,55' fill='none' stroke='white' stroke-width='8' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta name="description" content="合成心电信号（P/QRS/T 高斯模型）、Pan-Tompkins QRS 检测与心率变异指标（SDNN/RMSSD/pNN50）分析台，可导入 CSV。非医疗诊断。">
+<style>
+  :root{
+    --bg:#f3f5f8; --card:rgba(255,255,255,.82); --ink:#18202b; --muted:#5b6b7c;
+    --line:#dbe3ec; --accent:#c81e3a; --accent-ink:#ffffff; --teal:#0e7c86;
+    --ok:#0c7a43; --bad:#b42318; --warn:#9a6200; --radius:16px;
+    --glass-shadow:0 8px 28px rgba(24,40,64,.08), inset 0 1px 0 rgba(255,255,255,.7);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-text-size-adjust:100%}
+  body{padding:14px 12px calc(22px + env(safe-area-inset-bottom));
+    background:
+      radial-gradient(560px 320px at 12% -60px, rgba(200,30,58,.10), transparent 65%),
+      radial-gradient(640px 360px at 95% 0, rgba(14,124,134,.12), transparent 65%),
+      var(--bg)}
+  main{max-width:980px;margin:0 auto;display:grid;gap:12px;min-width:0}
+  header h1{font-size:23px;margin:2px 0 4px;letter-spacing:.01em}
+  header p{margin:0;color:var(--muted);font-size:14px;line-height:1.6}
+  section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px;min-width:0;box-shadow:var(--glass-shadow);
+    backdrop-filter:blur(14px) saturate(1.25);-webkit-backdrop-filter:blur(14px) saturate(1.25)}
+  section h2{font-size:16px;margin:0 0 10px}
+  .hint{color:var(--muted);font-size:13px;line-height:1.6;margin:8px 0 0}
+  .disclaimer{border:1px solid #f0c9a8;background:rgba(255,247,237,.9);color:#7a4a12;
+    border-radius:var(--radius);padding:11px 14px;font-size:13.5px;line-height:1.6}
+  .disclaimer strong{color:#9a4a00}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+  label{display:grid;gap:5px;font-size:13px;color:var(--muted);min-width:0}
+  label .val{color:var(--ink);font-weight:600}
+  input,textarea,select{width:100%;min-width:0;font:inherit;font-size:16px;color:var(--ink);
+    background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:11px;
+    padding:10px 11px;min-height:44px}
+  input[type="range"]{padding:0;accent-color:var(--accent);min-height:44px}
+  input[type="file"]{max-width:100%}
+  textarea{min-height:104px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.5}
+  .check{display:flex;flex-wrap:wrap;min-width:0;align-items:center;gap:9px;font-size:14px;color:var(--ink);
+    min-height:44px;cursor:pointer}
+  .check input{width:22px;height:22px;min-height:22px;accent-color:var(--accent);flex:0 0 auto}
+  .row{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
+  button{font:inherit;font-size:15px;font-weight:600;border-radius:12px;min-height:44px;
+    padding:10px 16px;border:1px solid var(--line);background:rgba(255,255,255,.92);
+    color:var(--ink);cursor:pointer;touch-action:manipulation}
+  button:active{transform:translateY(1px)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);
+    box-shadow:0 6px 18px rgba(200,30,58,.28)}
+  button.teal{background:var(--teal);border-color:var(--teal);color:#fff}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  :focus-visible{outline:3px solid rgba(14,124,134,.45);outline-offset:2px}
+  .canvas-wrap{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+  canvas{display:block;width:100%;height:300px}
+  @media (max-width:560px){canvas{height:240px}}
+  .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:9px;margin-top:4px}
+  .metric{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.75);min-width:0}
+  .metric .k{font-size:12.5px;color:var(--muted)}
+  .metric .v{font-size:21px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .metric .u{font-size:12.5px;color:var(--muted);font-weight:400}
+  .rhythm{margin-top:11px;font-size:14.5px;line-height:1.65}
+  .rr-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;max-height:132px;overflow:auto;padding:2px}
+  .rr-list span{font-size:12.5px;font-variant-numeric:tabular-nums;border:1px solid var(--line);
+    border-radius:999px;padding:4px 9px;background:rgba(255,255,255,.8);color:var(--muted)}
+  .rr-list span b{color:var(--ink);font-weight:600}
+  .err{display:none;margin-top:11px;border:1px solid #f3b8b0;background:#fdf1f0;color:var(--bad);
+    border-radius:12px;padding:10px 13px;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+  .err.show{display:block}
+  .selftest-out{margin-top:11px;font-size:14px;line-height:1.75;font-variant-numeric:tabular-nums}
+  .selftest-out .pass{color:var(--ok);font-weight:700}
+  .selftest-out .fail{color:var(--bad);font-weight:700}
+  footer{color:var(--muted);font-size:12.5px;line-height:1.65;text-align:center;padding:2px 8px}
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#10151d;--card:rgba(26,34,46,.86);--ink:#e8eef6;--muted:#9db0c3;
+      --line:#2c3a4d;--glass-shadow:0 8px 28px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.06)}
+    input,textarea,select,button,.metric,.rr-list span{background:rgba(20,28,40,.92)}
+    .canvas-wrap{background:#141b26}
+    .disclaimer{background:rgba(58,40,16,.85);border-color:#6b4a1e;color:#f2cf9e}
+    .disclaimer strong{color:#ffc978}
+    .err{background:rgba(64,24,20,.85);border-color:#7a352c}
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>心电节律诊断台</h1>
+    <p>合成心电信号（P / QRS / T 高斯波形模型）→ Pan-Tompkins 思路 QRS 检测 → RR 间期与心率变异指标（SDNN / RMSSD / pNN50）。也可以粘贴你自己的 CSV 数据进来分析。所有计算都在本机浏览器完成，不上传任何数据。</p>
+  </header>
+
+  <div class="disclaimer" role="note"><strong>非医疗诊断：</strong>本页是信号处理教学与算法验证工具。合成信号由数学模型生成，不代表任何真实人体；节律提示只是对 RR 间期的统计描述，不能用于疾病判断。身体不适请就医并做正规心电图检查。</div>
+
+  <section aria-labelledby="h-synth">
+    <h2 id="h-synth">① 合成信号并分析</h2>
+    <div class="grid">
+      <label><span>心率 <span class="val" id="ecg-hr-val">72</span> bpm（40–160）</span>
+        <input id="ecg-hr" type="number" min="40" max="160" step="1" value="72" inputmode="numeric">
+        <input id="ecg-hr-range" type="range" min="40" max="160" step="1" value="72" aria-label="心率滑杆">
+      </label>
+      <label><span>心率变异幅度 <span class="val" id="ecg-hrv-val">3</span>%</span>
+        <input id="ecg-hrv" type="range" min="0" max="15" step="0.5" value="3">
+      </label>
+      <label><span>噪声幅度 <span class="val" id="ecg-noise-val">0.02</span></span>
+        <input id="ecg-noise" type="range" min="0" max="0.3" step="0.01" value="0.02">
+      </label>
+      <label><span>基线漂移幅度 <span class="val" id="ecg-wander-val">0.05</span></span>
+        <input id="ecg-wander" type="range" min="0" max="0.5" step="0.01" value="0.05">
+      </label>
+      <label><span>时长（秒，5–30）</span>
+        <input id="ecg-dur" type="number" min="5" max="30" step="1" value="10" inputmode="numeric">
+      </label>
+      <label><span>采样率</span>
+        <select id="ecg-fs">
+          <option value="125">125 Hz</option>
+          <option value="250" selected>250 Hz</option>
+          <option value="500">500 Hz</option>
+        </select>
+      </label>
+      <label><span>随机种子（同种子可复现）</span>
+        <input id="ecg-seed" type="number" step="1" value="42" inputmode="numeric">
+      </label>
+      <label class="check"><input id="ecg-ectopic" type="checkbox">插入异位搏动（提前的宽 QRS）</label>
+    </div>
+    <div class="row">
+      <button id="ecg-run" class="primary" type="button">生成并分析</button>
+      <button id="ecg-selftest" type="button">运行内置自检</button>
+    </div>
+    <div id="ecg-selftest-out" class="selftest-out" aria-live="polite"></div>
+    <p class="hint">模型说明：每个心搏由 P 波、QRS 波群、T 波三个高斯峰叠加；心率变异让每个 RR 间期按幅度随机抖动；异位搏动提前出现、QRS 更宽且无 P 波、T 波倒置，后面跟一个代偿间歇。随机数用 mulberry32，相同种子得到完全相同的信号。</p>
+  </section>
+
+  <section aria-labelledby="h-wave">
+    <h2 id="h-wave">② 波形与 R 峰标记</h2>
+    <div class="canvas-wrap"><canvas id="ecg-canvas" aria-label="心电波形图，红点为检出的 R 峰"></canvas></div>
+    <p class="hint" id="ecg-wave-note">横轴为时间（秒），纵轴为相对幅度（合成信号无量纲；CSV 数据为原始数值）。红点是检测算法标出的 R 峰位置。</p>
+  </section>
+
+  <section aria-labelledby="h-result">
+    <h2 id="h-result">③ 分析结果</h2>
+    <div id="ecg-result" aria-live="polite">尚未分析。点「生成并分析」，或在下方粘贴 CSV 后点「分析 CSV」。</div>
+    <div class="row">
+      <button id="ecg-export-json" type="button">导出结果 JSON</button>
+      <button id="ecg-export-csv" type="button">导出 RR 间期 CSV</button>
+      <button id="ecg-export-png" type="button">导出波形 PNG</button>
+    </div>
+    <p class="hint">指标口径：平均心率 = 60000 ÷ 平均 RR（ms）；SDNN 为全部 RR 的标准差；RMSSD 为相邻 RR 差值的均方根；pNN50 为相邻 RR 差超过 50 ms 的比例；变异系数 = SDNN ÷ 平均 RR。</p>
+  </section>
+
+  <section aria-labelledby="h-csv">
+    <h2 id="h-csv">④ 导入自己的 CSV</h2>
+    <label><span>CSV 内容：单列数值，或「时间,数值」两列（逗号 / 分号 / 制表符分隔，可带表头）</span>
+      <textarea id="ecg-csv" placeholder="例如：&#10;0.000,0.012&#10;0.004,0.015&#10;0.008,0.011&#10;…或每行只写一个数值"></textarea>
+    </label>
+    <div class="grid" style="margin-top:10px">
+      <label><span>采样率 Hz（单列数据时使用；两列带时间时自动由时间列推算）</span>
+        <input id="ecg-csv-fs" type="number" min="20" max="5000" step="1" value="250" inputmode="numeric">
+      </label>
+    </div>
+    <div class="row">
+      <button id="ecg-csv-run" class="teal" type="button">分析 CSV</button>
+      <button id="ecg-example" type="button">下载示例 CSV</button>
+      <label class="check" style="align-self:center"><input id="ecg-csv-file" type="file" accept=".csv,.txt,text/csv,text/plain" style="width:auto;min-height:44px;border:0;padding:6px 0">或选择文件</label>
+    </div>
+    <div id="ecg-csv-err" class="err" role="alert"></div>
+    <p class="hint">数据只在本机解析，不上传。信号至少需要约 2 秒、且能检出至少 2 个搏动；恒定不变或非数字内容会给出明确报错，不会崩溃。</p>
+  </section>
+
+  <footer>心电节律诊断台 · ECG Rhythm Lab — 合成模型 + Pan-Tompkins 检测的教学演示，非医疗诊断工具。</footer>
+</main>
+<script>
+'use strict';
+/* ===== 纯算法层（无 DOM 依赖，可在 Node 中直接验证） ===== */
+
+// mulberry32：确定性伪随机数，相同种子得到相同序列
+function mulberry32(seed){
+  let a = seed >>> 0;
+  return function(){
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Box-Muller 高斯噪声（用传入的确定性 rng）
+function gauss(rng){
+  let u = 0, v = 0;
+  while (u === 0) u = rng();
+  while (v === 0) v = rng();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+function clamp(v, lo, hi){ return Math.min(hi, Math.max(lo, v)); }
+
+/**
+ * 合成心电信号：每搏 = P/Q/R/S/T 高斯峰叠加。
+ * opts: {hr bpm, hrv 0~0.15 相对抖动幅度, noise 噪声标准差, wander 基线漂移幅度,
+ *        dur 秒, fs Hz, seed, ectopic 是否插入异位搏动}
+ * 返回 {x:Float64Array, fs, beatTimes:[秒], ectopicIdx:Set}
+ */
+function synthECG(opts){
+  const hr = clamp(+opts.hr || 72, 40, 160);
+  const hrv = clamp(+opts.hrv || 0, 0, 0.3);
+  const noise = clamp(+opts.noise || 0, 0, 1);
+  const wander = clamp(+opts.wander || 0, 0, 1);
+  const dur = clamp(+opts.dur || 10, 2, 60);
+  const fs = +opts.fs || 250;
+  const rng = mulberry32((+opts.seed || 0) | 0);
+  const n = Math.round(dur * fs);
+  const x = new Float64Array(n);
+
+  // 1) 生成搏动时刻：RR 按 hrv 抖动；异位搏动提前 + 代偿间歇
+  const beatTimes = [], ectopicIdx = new Set();
+  let t = 0.5, idx = 0, pendingPause = 1;
+  while (t < dur - 0.35){
+    beatTimes.push(t);
+    const isEctopic = !!opts.ectopic && idx > 0 && idx % 7 === 4;
+    if (isEctopic) ectopicIdx.add(idx);
+    let rr = (60 / hr) * (1 + hrv * (rng() * 2 - 1)) * pendingPause;
+    pendingPause = 1;
+    if (opts.ectopic && (idx + 1) % 7 === 4 && idx + 1 > 0){
+      rr *= 0.62;            // 下一搏是异位搏动：提前出现
+      pendingPause = 1.38;   // 异位搏动之后代偿间歇
+    }
+    t += rr; idx++;
+  }
+
+  // 2) 每搏叠加高斯波形（只计算 ±0.55s 窗口，避免 O(n×搏数) 全量扫描）
+  const wavesNormal = [ // [中心偏移s, 幅度, sigma s]
+    [-0.160, 0.12, 0.018],  // P
+    [-0.022, -0.12, 0.006], // Q
+    [ 0.000, 1.00, 0.008],  // R
+    [ 0.024, -0.22, 0.007], // S
+    [ 0.300, 0.28, 0.035]   // T
+  ];
+  const wavesEctopic = [ // 宽 QRS、无 P、T 倒置
+    [ 0.000, 0.85, 0.022],
+    [ 0.055, -0.35, 0.020],
+    [ 0.320, -0.25, 0.040]
+  ];
+  for (let b = 0; b < beatTimes.length; b++){
+    const bt = beatTimes[b];
+    const waves = ectopicIdx.has(b) ? wavesEctopic : wavesNormal;
+    const i0 = Math.max(0, Math.floor((bt - 0.55) * fs));
+    const i1 = Math.min(n - 1, Math.ceil((bt + 0.55) * fs));
+    for (let i = i0; i <= i1; i++){
+      const dt = i / fs - bt;
+      let s = 0;
+      for (let w = 0; w < waves.length; w++){
+        const d = (dt - waves[w][0]) / waves[w][2];
+        if (d > -4 && d < 4) s += waves[w][1] * Math.exp(-0.5 * d * d);
+      }
+      x[i] += s;
+    }
+  }
+
+  // 3) 基线漂移（0.25Hz 正弦）+ 高斯噪声
+  const phase = rng() * Math.PI * 2;
+  for (let i = 0; i < n; i++){
+    x[i] += wander * Math.sin(2 * Math.PI * 0.25 * (i / fs) + phase);
+    if (noise > 0) x[i] += noise * gauss(rng);
+  }
+  return { x, fs, beatTimes, ectopicIdx };
+}
+
+// 居中滑动平均（前缀和 O(n)），用于去基线与平滑
+function movingAvg(x, win){
+  const n = x.length, out = new Float64Array(n);
+  if (win <= 1){ out.set(x); return out; }
+  const half = Math.floor(win / 2);
+  const pre = new Float64Array(n + 1);
+  for (let i = 0; i < n; i++) pre[i + 1] = pre[i] + x[i];
+  for (let i = 0; i < n; i++){
+    const a = Math.max(0, i - half), b = Math.min(n, i + half + 1);
+    out[i] = (pre[b] - pre[a]) / (b - a);
+  }
+  return out;
+}
+
+// RBJ 双二阶滤波器系数（Butterworth Q=0.707）
+function biquadCoeffs(type, fs, f0){
+  const w = 2 * Math.PI * f0 / fs, cw = Math.cos(w), alpha = Math.sin(w) / (2 * 0.7071);
+  let b0, b1, b2;
+  if (type === 'low'){ b0 = (1 - cw) / 2; b1 = 1 - cw; b2 = (1 - cw) / 2; }
+  else { b0 = (1 + cw) / 2; b1 = -(1 + cw); b2 = (1 + cw) / 2; }
+  const a0 = 1 + alpha;
+  return { b0: b0 / a0, b1: b1 / a0, b2: b2 / a0, a1: -2 * cw / a0, a2: (1 - alpha) / a0 };
+}
+function applyBiquad(x, c){
+  const y = new Float64Array(x.length);
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < x.length; i++){
+    const v = c.b0 * x[i] + c.b1 * x1 + c.b2 * x2 - c.a1 * y1 - c.a2 * y2;
+    y[i] = v; x2 = x1; x1 = x[i]; y2 = y1; y1 = v;
+  }
+  return y;
+}
+
+/**
+ * Pan-Tompkins 思路 QRS 检测：
+ * 去基线 → 5–15Hz 带通（压制 P/T 慢波、基线漂移与高频噪声）→ 微分 → 平方
+ * → 150ms 滑动窗积分 → 自适应阈值（信号峰/噪声峰双估计）+ 200ms 不应期
+ * → 在原信号邻域精确定位 R 峰 → 幅度校验剔除误检。返回 R 峰采样点下标数组。
+ */
+function panTompkins(x, fs){
+  const n = x.length;
+  if (n < Math.round(0.5 * fs)) return [];
+  // 去基线：减去 0.6s 滑动平均
+  const base = movingAvg(x, Math.max(3, Math.round(0.6 * fs)));
+  const clean = new Float64Array(n);
+  for (let i = 0; i < n; i++) clean[i] = x[i] - base[i];
+  // 带通 5–15Hz：高通、低通各两级双二阶（QRS 能量集中于此频段）
+  let bp = applyBiquad(clean, biquadCoeffs('high', fs, 5));
+  bp = applyBiquad(bp, biquadCoeffs('high', fs, 5));
+  bp = applyBiquad(bp, biquadCoeffs('low', fs, 15));
+  bp = applyBiquad(bp, biquadCoeffs('low', fs, 15));
+  // 微分后平方：强调 QRS 的陡峭斜率
+  const sq = new Float64Array(n);
+  for (let i = 1; i < n; i++){ const d = bp[i] - bp[i - 1]; sq[i] = d * d; }
+  // 150ms 滑动窗积分（尾随窗，前缀和）
+  const W = Math.max(2, Math.round(0.15 * fs));
+  const pre = new Float64Array(n + 1);
+  for (let i = 0; i < n; i++) pre[i + 1] = pre[i] + sq[i];
+  const mwi = new Float64Array(n);
+  for (let i = 0; i < n; i++){
+    const a = Math.max(0, i - W + 1);
+    mwi[i] = (pre[i + 1] - pre[a]) / W;
+  }
+  // 自适应阈值初始化：学习期取前 2s；离线分析再与全局峰值兜底（防 CSV 开头平坦）
+  const learn = Math.min(n, Math.round(2 * fs));
+  let learnMax = 0, learnSum = 0, globalMax = 0;
+  for (let i = 0; i < n; i++) if (mwi[i] > globalMax) globalMax = mwi[i];
+  for (let i = 0; i < learn; i++){ if (mwi[i] > learnMax) learnMax = mwi[i]; learnSum += mwi[i]; }
+  if (globalMax <= 0) return [];
+  let spki = Math.max(learnMax, 0.3 * globalMax);
+  let npki = learnSum / Math.max(1, learn);
+  const refractory = Math.round(0.2 * fs);
+  const cand = []; // 积分信号上的候选峰下标
+  let lastCand = -Infinity;
+  for (let i = 1; i < n - 1; i++){
+    if (mwi[i] < mwi[i - 1] || mwi[i] <= mwi[i + 1]) continue; // 只看局部极大
+    const thr = npki + 0.25 * (spki - npki);
+    if (mwi[i] > thr){
+      if (i - lastCand > refractory){
+        cand.push(i); lastCand = i;
+        spki = 0.125 * mwi[i] + 0.875 * spki;
+      } else if (cand.length && mwi[i] > mwi[cand[cand.length - 1]]){
+        cand[cand.length - 1] = i; lastCand = i; // 不应期内保留更强者
+      }
+    } else {
+      npki = 0.125 * mwi[i] + 0.875 * npki;
+    }
+  }
+  // 精确定位：在候选点前 200ms ~ 后 50ms 内找去基线信号的最大值（即 R 峰）
+  const rPeaks = [];
+  for (const c of cand){
+    const a = Math.max(0, c - Math.round(0.2 * fs));
+    const b = Math.min(n - 1, c + Math.round(0.05 * fs));
+    let best = a;
+    for (let i = a + 1; i <= b; i++) if (clean[i] > clean[best]) best = i;
+    if (rPeaks.length && best - rPeaks[rPeaks.length - 1] <= refractory){
+      // 与上一 R 太近：保留幅度更大者
+      if (clean[best] > clean[rPeaks[rPeaks.length - 1]]) rPeaks[rPeaks.length - 1] = best;
+      continue;
+    }
+    rPeaks.push(best);
+  }
+  // 幅度校验：剔除幅度远低于典型 R 峰的误检（强噪声尖峰、T 波误触发）。
+  // 参考值取 R 幅度的第 75 百分位，保留 ≥35% 者；异位搏动（约 85%）与呼吸调制不受影响。
+  if (rPeaks.length >= 4){
+    const amps = rPeaks.map(p => clean[p]).sort((a, b) => a - b);
+    const ref = amps[Math.floor(amps.length * 0.75)];
+    if (ref > 0) return rPeaks.filter(p => clean[p] >= 0.35 * ref);
+  }
+  return rPeaks;
+}
+
+/** 由 R 峰下标计算指标；搏动不足 2 个时返回 null */
+function computeMetrics(rPeaks, fs){
+  if (!rPeaks || rPeaks.length < 2) return null;
+  const rr = []; // ms
+  for (let i = 1; i < rPeaks.length; i++) rr.push((rPeaks[i] - rPeaks[i - 1]) / fs * 1000);
+  const mean = rr.reduce((s, v) => s + v, 0) / rr.length;
+  const sdnn = Math.sqrt(rr.reduce((s, v) => s + (v - mean) * (v - mean), 0) / rr.length);
+  let rmssd = 0, nn50 = 0;
+  if (rr.length >= 2){
+    let acc = 0;
+    for (let i = 1; i < rr.length; i++){
+      const d = rr[i] - rr[i - 1];
+      acc += d * d;
+      if (Math.abs(d) > 50) nn50++;
+    }
+    rmssd = Math.sqrt(acc / (rr.length - 1));
+  }
+  return {
+    beats: rPeaks.length,
+    rrMs: rr,
+    meanRR: mean,
+    meanHR: 60000 / mean,
+    sdnn, rmssd,
+    pnn50: rr.length >= 2 ? nn50 / (rr.length - 1) * 100 : 0,
+    cv: mean > 0 ? sdnn / mean * 100 : 0,
+    minRR: Math.min.apply(null, rr),
+    maxRR: Math.max.apply(null, rr)
+  };
+}
+
+// 节律的统计描述（只描述 RR 分布，不做任何疾病判断）
+function rhythmText(m){
+  if (!m) return '';
+  const parts = [];
+  if (m.cv < 3) parts.push('RR 间期较规整（变异系数 ' + m.cv.toFixed(1) + '%）');
+  else if (m.cv < 8) parts.push('RR 间期有轻度变异（变异系数 ' + m.cv.toFixed(1) + '%）');
+  else parts.push('RR 间期变异较大（变异系数 ' + m.cv.toFixed(1) + '%）');
+  if (m.maxRR > 1.4 * m.meanRR) parts.push('存在明显长间期（最长 RR ' + Math.round(m.maxRR) + ' ms）');
+  if (m.minRR < 0.7 * m.meanRR) parts.push('存在明显短间期（最短 RR ' + Math.round(m.minRR) + ' ms）');
+  return parts.join('；') + '。以上仅为统计描述，非医疗诊断。';
+}
+
+/**
+ * 解析 CSV 文本。支持单列数值 / 两列「时间,数值」，逗号、分号、制表符或空格分隔，
+ * 可带一行表头。成功返回 {values:Float64Array, fsFromTime:number|null}；
+ * 失败抛 Error，message 为可直接展示的中文原因。
+ */
+function parseCSV(text){
+  if (!text || !String(text).trim()) throw new Error('CSV 为空：请先粘贴数据，或点「下载示例 CSV」看看格式。');
+  const lines = String(text).split(/\r?\n/);
+  const values = [], times = [];
+  let badLines = [], sawTwoCol = false, sawOneCol = false, firstDataLine = true;
+  for (let li = 0; li < lines.length; li++){
+    const line = lines[li].trim();
+    if (!line) continue;
+    const parts = line.split(/[,;\t ]+/).filter(s => s !== '');
+    const nums = parts.map(Number);
+    if (parts.length === 0 || nums.some(v => !isFinite(v))){
+      if (firstDataLine && /[A-Za-z\u4e00-\u9fff]/.test(line)){ firstDataLine = false; continue; } // 表头
+      badLines.push(li + 1);
+      firstDataLine = false;
+      continue;
+    }
+    firstDataLine = false;
+    if (nums.length >= 2){ sawTwoCol = true; times.push(nums[0]); values.push(nums[1]); }
+    else { sawOneCol = true; values.push(nums[0]); }
+  }
+  if (badLines.length)
+    throw new Error('第 ' + badLines.slice(0, 5).join('、') + ' 行不是数字' +
+      (badLines.length > 5 ? '（共 ' + badLines.length + ' 行有问题）' : '') +
+      '，请检查后重试。只支持单列数值或「时间,数值」两列。');
+  if (sawOneCol && sawTwoCol)
+    throw new Error('数据列数不一致：一部分行是单列、一部分行是两列，请统一格式后重试。');
+  if (values.length < 50)
+    throw new Error('数据太短：只有 ' + values.length + ' 个采样点，至少需要约 2 秒信号（建议 500 个点以上）才能可靠检测。');
+  if (values.length > 300000)
+    throw new Error('数据过长：' + values.length + ' 个采样点超过上限 300000，请截取一段（例如 60 秒以内）再分析。');
+  let mn = Infinity, mx = -Infinity;
+  for (const v of values){ if (v < mn) mn = v; if (v > mx) mx = v; }
+  if (mx - mn < 1e-12)
+    throw new Error('信号恒定不变（所有数值相同），没有可检测的搏动，请检查数据来源。');
+  // 两列且时间单调递增时，由时间列中位差推算采样率
+  let fsFromTime = null;
+  if (sawTwoCol && times.length === values.length){
+    const dts = [];
+    let mono = true;
+    for (let i = 1; i < times.length; i++){
+      const dt = times[i] - times[i - 1];
+      if (!(dt > 0)){ mono = false; break; }
+      dts.push(dt);
+    }
+    if (mono && dts.length){
+      dts.sort((a, b) => a - b);
+      const med = dts[Math.floor(dts.length / 2)];
+      if (med > 0) fsFromTime = 1 / med;
+    }
+  }
+  return { values: Float64Array.from(values), fsFromTime };
+}
+
+// 内置自检：已知真值的合成信号 → 检测结果应在容差内
+function runSelfTest(){
+  const cases = [
+    { name: '60 bpm 规整信号（无噪声、种子 1）', hr: 60, hrv: 0, noise: 0, wander: 0, seed: 1,
+      check: m => m && m.meanHR >= 59 && m.meanHR <= 61 && m.rmssd < 5,
+      expect: '心率 59–61 bpm 且 RMSSD < 5 ms' },
+    { name: '75 bpm 规整信号（无噪声、种子 2）', hr: 75, hrv: 0, noise: 0, wander: 0, seed: 2,
+      check: m => m && m.meanHR >= 74 && m.meanHR <= 76 && m.rmssd < 5,
+      expect: '心率 74–76 bpm 且 RMSSD < 5 ms' },
+    { name: '100 bpm + 噪声/漂移（种子 7）', hr: 100, hrv: 0.02, noise: 0.05, wander: 0.1, seed: 7,
+      check: m => m && m.meanHR >= 96 && m.meanHR <= 104,
+      expect: '心率 96–104 bpm' }
+  ];
+  return cases.map(c => {
+    const s = synthECG({ hr: c.hr, hrv: c.hrv, noise: c.noise, wander: c.wander,
+                         dur: 10, fs: 250, seed: c.seed, ectopic: false });
+    const peaks = panTompkins(s.x, s.fs);
+    const m = computeMetrics(peaks, s.fs);
+    return { name: c.name, expect: c.expect, pass: !!c.check(m),
+             beats: m ? m.beats : 0, trueBeats: s.beatTimes.length,
+             meanHR: m ? m.meanHR : NaN, rmssd: m ? m.rmssd : NaN, sdnn: m ? m.sdnn : NaN };
+  });
+}
+
+if (typeof module !== 'undefined' && module.exports){
+  module.exports = { mulberry32, synthECG, panTompkins, computeMetrics, parseCSV, runSelfTest, rhythmText };
+}
+</script>
+<script>
+'use strict';
+/* ===== UI 层 ===== */
+const $ = id => document.getElementById(id);
+const state = { x: null, fs: 250, rPeaks: [], metrics: null, source: '', params: null };
+
+function fmt(v, digits){
+  if (v === null || v === undefined || !isFinite(v)) return '—';
+  return Number(v).toFixed(digits === undefined ? 1 : digits);
+}
+
+function download(name, blob){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+/* ---- Canvas 绘图：心电图纸网格 + 波形（长信号按像素列 min-max 抽稀保峰）+ R 峰标记 ---- */
+function drawECG(){
+  const canvas = $('ecg-canvas');
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (!w || !h) return;
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const padL = 34, padR = 10, padT = 16, padB = 24;
+  const plotW = w - padL - padR, plotH = h - padT - padB;
+  ctx.fillStyle = dark ? '#141b26' : '#fffafa';
+  ctx.fillRect(0, 0, w, h);
+
+  const x = state.x, fs = state.fs;
+  if (!x || !x.length){
+    ctx.fillStyle = dark ? '#9db0c3' : '#5b6b7c';
+    ctx.font = '14px sans-serif';
+    ctx.fillText('暂无波形', padL, padT + 20);
+    return;
+  }
+  const dur = x.length / fs;
+  let mn = Infinity, mx = -Infinity;
+  for (let i = 0; i < x.length; i++){ if (x[i] < mn) mn = x[i]; if (x[i] > mx) mx = x[i]; }
+  const span = Math.max(1e-9, mx - mn);
+  mn -= span * 0.12; mx += span * 0.18;
+  const X = t => padL + (t / dur) * plotW;
+  const Y = v => padT + (1 - (v - mn) / (mx - mn)) * plotH;
+
+  // 网格：小格 0.2s， 大格 1s（仿心电图纸）
+  ctx.lineWidth = 1;
+  for (let t = 0; t <= dur + 1e-9; t += 0.2){
+    const major = Math.abs(t - Math.round(t)) < 1e-6;
+    ctx.strokeStyle = dark
+      ? (major ? 'rgba(232,110,130,.34)' : 'rgba(232,110,130,.13)')
+      : (major ? 'rgba(200,30,58,.30)' : 'rgba(200,30,58,.11)');
+    ctx.beginPath(); ctx.moveTo(X(t), padT); ctx.lineTo(X(t), padT + plotH); ctx.stroke();
+  }
+  const yStep = span > 4 ? 1 : 0.5;
+  for (let v = Math.ceil(mn / yStep) * yStep; v <= mx; v += yStep){
+    ctx.strokeStyle = dark ? 'rgba(157,176,195,.16)' : 'rgba(91,107,124,.14)';
+    ctx.beginPath(); ctx.moveTo(padL, Y(v)); ctx.lineTo(padL + plotW, Y(v)); ctx.stroke();
+  }
+  // 零线
+  if (mn < 0 && mx > 0){
+    ctx.strokeStyle = dark ? 'rgba(157,176,195,.45)' : 'rgba(91,107,124,.4)';
+    ctx.beginPath(); ctx.moveTo(padL, Y(0)); ctx.lineTo(padL + plotW, Y(0)); ctx.stroke();
+  }
+  // 轴标签
+  ctx.fillStyle = dark ? '#9db0c3' : '#5b6b7c';
+  ctx.font = '11px sans-serif';
+  ctx.textAlign = 'center';
+  const labelEvery = dur > 20 ? 5 : dur > 12 ? 2 : 1;
+  for (let t = 0; t <= dur + 1e-9; t += labelEvery)
+    ctx.fillText(t.toFixed(0) + 's', X(t), h - 7);
+  ctx.textAlign = 'right';
+  ctx.fillText(fmt(mx - span * 0.18, span > 4 ? 0 : 1), padL - 5, padT + 10);
+  ctx.fillText(fmt(mn + span * 0.12, span > 4 ? 0 : 1), padL - 5, padT + plotH);
+  ctx.textAlign = 'left';
+
+  // 波形
+  ctx.strokeStyle = dark ? '#f2f6fb' : '#1d2735';
+  ctx.lineWidth = 1.6;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  if (x.length <= plotW * 2){
+    for (let i = 0; i < x.length; i++){
+      const px = X(i / fs), py = Y(x[i]);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+  } else {
+    // 每像素列画 min-max 竖线，避免抽稀丢掉 R 峰
+    const per = x.length / plotW;
+    for (let col = 0; col < plotW; col++){
+      const a = Math.floor(col * per), b = Math.min(x.length, Math.floor((col + 1) * per) + 1);
+      let lo = Infinity, hi = -Infinity;
+      for (let i = a; i < b; i++){ if (x[i] < lo) lo = x[i]; if (x[i] > hi) hi = x[i]; }
+      const px = padL + col;
+      ctx.moveTo(px, Y(lo)); ctx.lineTo(px, Y(hi));
+    }
+  }
+  ctx.stroke();
+
+  // R 峰标记
+  ctx.fillStyle = '#c81e3a';
+  ctx.strokeStyle = '#c81e3a';
+  ctx.font = 'bold 10px sans-serif';
+  ctx.textAlign = 'center';
+  for (const p of state.rPeaks){
+    const px = X(p / fs), py = Y(x[p]);
+    ctx.beginPath(); ctx.arc(px, py, 3.4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(px, py - 6); ctx.lineTo(px, Math.max(padT, py - 15)); ctx.stroke();
+    if (state.rPeaks.length <= 40) ctx.fillText('R', px, Math.max(padT + 2, py - 18));
+  }
+  ctx.textAlign = 'left';
+}
+
+/* ---- 结果渲染 ---- */
+function renderResult(){
+  const box = $('ecg-result');
+  const m = state.metrics;
+  if (!m){
+    box.textContent = '未检出足够搏动（少于 2 个），无法计算指标。请检查信号幅度、采样率是否填对，或换一段数据。';
+    return;
+  }
+  const rrChips = m.rrMs.map((v, i) =>
+    '<span>RR' + (i + 1) + ' <b>' + Math.round(v) + ' ms</b></span>').join('');
+  box.innerHTML =
+    '<div class="metrics">' +
+      metric('平均心率', fmt(m.meanHR, 1), 'bpm') +
+      metric('检出搏动', String(m.beats), '个') +
+      metric('平均 RR', fmt(m.meanRR, 0), 'ms') +
+      metric('SDNN', fmt(m.sdnn, 1), 'ms') +
+      metric('RMSSD', fmt(m.rmssd, 1), 'ms') +
+      metric('pNN50', fmt(m.pnn50, 1), '%') +
+      metric('RR 变异系数', fmt(m.cv, 1), '%') +
+      metric('RR 范围', Math.round(m.minRR) + '–' + Math.round(m.maxRR), 'ms') +
+    '</div>' +
+    '<p class="rhythm"><strong>节律统计描述：</strong>' + rhythmText(m) + '</p>' +
+    '<p class="hint">数据来源：' + state.source + '；采样率 ' + fmt(state.fs, state.fs % 1 ? 1 : 0) +
+      ' Hz；信号时长 ' + fmt(state.x.length / state.fs, 1) + ' 秒。RR 间期列表（共 ' + m.rrMs.length + ' 个）：</p>' +
+    '<div class="rr-list">' + rrChips + '</div>';
+  function metric(k, v, u){
+    return '<div class="metric"><div class="k">' + k + '</div><div class="v">' + v +
+           ' <span class="u">' + u + '</span></div></div>';
+  }
+}
+
+function analyze(x, fs, source, params){
+  state.x = x; state.fs = fs; state.source = source; state.params = params || null;
+  state.rPeaks = panTompkins(x, fs);
+  state.metrics = computeMetrics(state.rPeaks, fs);
+  drawECG();
+  renderResult();
+}
+
+/* ---- 合成并分析 ---- */
+function readSynthParams(){
+  return {
+    hr: clamp(parseFloat($('ecg-hr').value) || 72, 40, 160),
+    hrv: (parseFloat($('ecg-hrv').value) || 0) / 100,
+    noise: parseFloat($('ecg-noise').value) || 0,
+    wander: parseFloat($('ecg-wander').value) || 0,
+    dur: clamp(parseFloat($('ecg-dur').value) || 10, 5, 30),
+    fs: parseInt($('ecg-fs').value, 10) || 250,
+    seed: parseInt($('ecg-seed').value, 10) || 0,
+    ectopic: $('ecg-ectopic').checked
+  };
+}
+function runSynth(){
+  const p = readSynthParams();
+  $('ecg-hr').value = p.hr; $('ecg-hr-range').value = p.hr; $('ecg-hr-val').textContent = p.hr;
+  $('ecg-dur').value = p.dur;
+  const s = synthECG(p);
+  analyze(s.x, s.fs,
+    '合成信号（设定心率 ' + p.hr + ' bpm，变异 ' + fmt(p.hrv * 100, 1) + '%，噪声 ' + p.noise +
+    '，漂移 ' + p.wander + '，种子 ' + p.seed + (p.ectopic ? '，含异位搏动' : '') +
+    '；模型真值搏动 ' + s.beatTimes.length + ' 个）',
+    p);
+}
+
+/* ---- CSV 分析 ---- */
+function showCsvError(msg){
+  const el = $('ecg-csv-err');
+  el.textContent = msg;
+  el.classList.add('show');
+}
+function runCSV(){
+  $('ecg-csv-err').classList.remove('show');
+  let parsed;
+  try {
+    parsed = parseCSV($('ecg-csv').value);
+  } catch (e){
+    showCsvError(e.message);
+    return;
+  }
+  let fs, fsNote;
+  if (parsed.fsFromTime){
+    fs = parsed.fsFromTime;
+    fsNote = '采样率由时间列推算为 ' + fmt(fs, 1) + ' Hz';
+    $('ecg-csv-fs').value = Math.round(fs);
+  } else {
+    fs = parseFloat($('ecg-csv-fs').value);
+    if (!isFinite(fs) || fs < 20 || fs > 5000){
+      showCsvError('采样率不合理：请填写 20–5000 之间的 Hz 数值（单列数据必须填对采样率，心率才准）。');
+      return;
+    }
+    fsNote = '采样率按填写值 ' + fs + ' Hz';
+  }
+  if (parsed.values.length / fs < 2){
+    showCsvError('信号太短：按 ' + fmt(fs, 0) + ' Hz 计算只有 ' +
+      fmt(parsed.values.length / fs, 2) + ' 秒，至少需要约 2 秒。请确认采样率填写正确，或提供更长数据。');
+    return;
+  }
+  analyze(parsed.values, fs, '用户导入 CSV（' + fsNote + '）', null);
+  if (!state.metrics)
+    showCsvError('已解析 ' + parsed.values.length + ' 个采样点，但检出搏动少于 2 个。常见原因：采样率填错、信号幅度太小或数据不是心电波形。');
+}
+
+/* ---- 导出 ---- */
+function needResult(){
+  if (!state.metrics){
+    $('ecg-result').textContent = '还没有可导出的结果：先生成并分析，或导入 CSV 分析后再导出。';
+    return false;
+  }
+  return true;
+}
+function exportJSON(){
+  if (!needResult()) return;
+  const m = state.metrics;
+  const payload = {
+    tool: '心电节律诊断台 ECG Rhythm Lab',
+    disclaimer: '非医疗诊断：合成模型/算法演示，节律提示仅为统计描述。',
+    source: state.source,
+    synthParams: state.params,
+    sampleRateHz: state.fs,
+    durationSec: +(state.x.length / state.fs).toFixed(3),
+    rPeakTimesSec: state.rPeaks.map(p => +(p / state.fs).toFixed(4)),
+    metrics: {
+      beats: m.beats, meanHRbpm: +m.meanHR.toFixed(2), meanRRms: +m.meanRR.toFixed(2),
+      sdnnMs: +m.sdnn.toFixed(2), rmssdMs: +m.rmssd.toFixed(2),
+      pnn50Pct: +m.pnn50.toFixed(2), rrCvPct: +m.cv.toFixed(2),
+      minRRms: +m.minRR.toFixed(2), maxRRms: +m.maxRR.toFixed(2)
+    },
+    rrMs: m.rrMs.map(v => +v.toFixed(2)),
+    rhythmDescription: rhythmText(m)
+  };
+  download('ecg-result.json', new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+}
+function exportRRCSV(){
+  if (!needResult()) return;
+  const lines = ['index,rr_ms,instant_hr_bpm'];
+  state.metrics.rrMs.forEach((v, i) =>
+    lines.push((i + 1) + ',' + v.toFixed(2) + ',' + (60000 / v).toFixed(2)));
+  download('ecg-rr.csv', new Blob([lines.join('\n') + '\n'], { type: 'text/csv' }));
+}
+function exportPNG(){
+  if (!state.x){ needResult(); return; }
+  drawECG();
+  $('ecg-canvas').toBlob(blob => { if (blob) download('ecg-waveform.png', blob); }, 'image/png');
+}
+function downloadExample(){
+  const s = synthECG({ hr: 72, hrv: 0.03, noise: 0.02, wander: 0.05, dur: 10, fs: 250, seed: 42, ectopic: false });
+  const lines = ['time_s,value'];
+  for (let i = 0; i < s.x.length; i++)
+    lines.push((i / s.fs).toFixed(3) + ',' + s.x[i].toFixed(4));
+  download('ecg-example.csv', new Blob([lines.join('\n') + '\n'], { type: 'text/csv' }));
+}
+
+/* ---- 自检 ---- */
+function runSelfTestUI(){
+  const results = runSelfTest();
+  const allPass = results.every(r => r.pass);
+  $('ecg-selftest-out').innerHTML =
+    '<strong>内置自检' + (allPass ? '全部通过' : '有失败项') + '：</strong><br>' +
+    results.map(r =>
+      '<span class="' + (r.pass ? 'pass' : 'fail') + '">' + (r.pass ? '通过' : '失败') + '</span> ' +
+      r.name + ' → 检出 ' + r.beats + '/' + r.trueBeats + ' 搏，平均心率 ' + fmt(r.meanHR, 2) +
+      ' bpm，RMSSD ' + fmt(r.rmssd, 2) + ' ms，SDNN ' + fmt(r.sdnn, 2) + ' ms（期望：' + r.expect + '）'
+    ).join('<br>');
+}
+
+/* ---- 控件联动与初始化 ---- */
+function bindRange(inputId, valId, digits){
+  $(inputId).addEventListener('input', e => { $(valId).textContent = fmt(parseFloat(e.target.value), digits); });
+}
+$('ecg-hr').addEventListener('input', e => {
+  $('ecg-hr-range').value = e.target.value;
+  $('ecg-hr-val').textContent = e.target.value;
+});
+$('ecg-hr-range').addEventListener('input', e => {
+  $('ecg-hr').value = e.target.value;
+  $('ecg-hr-val').textContent = e.target.value;
+});
+bindRange('ecg-hrv', 'ecg-hrv-val', 1);
+bindRange('ecg-noise', 'ecg-noise-val', 2);
+bindRange('ecg-wander', 'ecg-wander-val', 2);
+$('ecg-run').addEventListener('click', runSynth);
+$('ecg-selftest').addEventListener('click', runSelfTestUI);
+$('ecg-csv-run').addEventListener('click', runCSV);
+$('ecg-example').addEventListener('click', downloadExample);
+$('ecg-export-json').addEventListener('click', exportJSON);
+$('ecg-export-csv').addEventListener('click', exportRRCSV);
+$('ecg-export-png').addEventListener('click', exportPNG);
+$('ecg-csv-file').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => { $('ecg-csv').value = String(reader.result || ''); runCSV(); };
+  reader.onerror = () => showCsvError('文件读取失败，请改用粘贴文本的方式导入。');
+  reader.readAsText(f);
+});
+let resizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(drawECG, 120);
+});
+runSynth(); // 首屏直接给出一个可看的结果
+</script>
+</body>
+</html>

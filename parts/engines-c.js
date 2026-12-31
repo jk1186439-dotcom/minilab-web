@@ -1511,4 +1511,45 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
   render();},destroy:function(){}};
 }
 
+
+,'ecg-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ var hr=Math.max(40,Math.min(160,+p.hr!=null?+p.hr:72));
+ var noise=Math.max(0,Math.min(50,+p.noise!=null?+p.noise:5))/100;
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px">'
+ +'<div data-role="big" style="font-size:34px;font-weight:900;color:#be123c;line-height:1.15"></div>'
+ +'<canvas data-role="cv" width="640" height="180" style="width:100%;height:auto;border-radius:14px;border:1px solid rgba(190,18,60,.25);background:#fff7f8" role="img" aria-label="合成心电波形预览"></canvas>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><a data-role="direct" href="works/ecg-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#fff1f2;color:#9f1239;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(190,18,60,.35)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">合成信号预览（非医疗诊断）。拖右侧心率/噪声看波形变化；完整版含 Pan-Tompkins R 峰检测、RR/HRV 指标、导入自己的 CSV 与导出。</p></div>';
+ function q(r){return el.querySelector('[data-role="'+r+'"]');}
+ function render(){
+  var rr=60/hr,fs=250,dur=6,n=fs*dur,seed=42;
+  function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
+  var cv=q('cv'),g=cv.getContext('2d');
+  g.clearRect(0,0,640,180);
+  g.strokeStyle='rgba(190,18,60,.14)';g.lineWidth=1;
+  for(var x=0;x<=640;x+=16){g.beginPath();g.moveTo(x,0);g.lineTo(x,180);g.stroke();}
+  for(var y=0;y<=180;y+=16){g.beginPath();g.moveTo(0,y);g.lineTo(640,y);g.stroke();}
+  function gauss(t,mu,sig,amp){var d=(t-mu)/sig;return amp*Math.exp(-0.5*d*d);}
+  g.strokeStyle='#be123c';g.lineWidth=2.4;g.beginPath();
+  for(var i=0;i<n;i++){
+   var t=i/fs,ph=t%rr,v=0;
+   v+=gauss(ph,0.16*rr,0.018,0.14)+gauss(ph,0.30*rr,0.008,-0.12)
+     +gauss(ph,0.32*rr,0.009,1.0)+gauss(ph,0.34*rr,0.009,-0.22)
+     +gauss(ph,0.55*rr,0.032,0.30);
+   v+=(rnd()-0.5)*2*noise;
+   var px=i/(n-1)*640,py=140-v*105;
+   if(i===0)g.moveTo(px,py);else g.lineTo(px,py);}
+  g.stroke();
+  q('big').textContent='心率 '+hr+' bpm';
+  q('status').textContent='RR 间期约 '+rr.toFixed(2)+' 秒 · 噪声 '+(noise*100).toFixed(0)+'% · 6 秒预览约 '+Math.round(dur/rr)+' 次搏动';
+  q('direct').href='works/ecg-lab/';}
+ render();
+ return{update:function(np){if(!np)return;
+  if(np.hr!=null)hr=Math.max(40,Math.min(160,+np.hr||72));
+  if(np.noise!=null)noise=Math.max(0,Math.min(50,+np.noise||0))/100;
+  render();},destroy:function(){}};
+}
+
 };

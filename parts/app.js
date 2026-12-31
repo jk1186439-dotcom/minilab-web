@@ -441,6 +441,41 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<input id="ox-pwd-out" readonly aria-label="生成的密码" class="gx-input" style="margin-top:10px;font-family:ui-monospace,Menlo,Consolas,monospace" placeholder="生成的密码会出现在这里（不保存）">'
 +'<div id="ox-pwd-status" class="gx-note" aria-live="polite">尚未生成。选好长度与字符集后点「生成密码」。</div>'
 +'</div>'
++'<div class="panel" id="px-panel"><h3>数据与专注</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">把表格算出统计、把日期算清工作日、把文本算清阅读时长，用番茄钟专注一会儿，再把 JSON 格式化校验。五项都不依赖外部参数，无参数作品同样可用；数据只保存在本机浏览器。</p>'
++'<h3 style="margin-top:6px">表格数据透视</h3>'
++'<p class="gx-note" style="margin-top:0">与「结构化提取」（从预览区抓数字）不同：这里对整张 CSV 表格逐列算个数、均值、中位数、最小、最大与标准差；也能一键把上方预览区的数字导入成单列再算。</p>'
++'<textarea id="px-csv-input" class="gx-input" style="min-height:96px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace" placeholder="粘贴 CSV，首行可为表头，如：&#10;姓名,分数&#10;甲,80&#10;乙,90" aria-label="CSV 表格输入"></textarea>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="px-csv-run">逐列统计</button><button class="btn gx-btn" id="px-csv-from-preview">导入预览区数字</button><button class="btn gx-btn" id="px-csv-export" disabled>导出统计 CSV</button></div>'
++'<div id="px-csv-status" class="gx-note" aria-live="polite">尚未统计。粘贴 CSV 后点「逐列统计」，或点「导入预览区数字」。</div>'
++'<div id="px-csv-out" style="margin-top:12px"></div>'
++'<h3 style="margin-top:22px">日期与工作日计算</h3>'
++'<p class="gx-note" style="margin-top:0">与「复盘日历提醒」（生成 .ics 提醒）不同：这里算的是天数本身——距目标日还有几天、含起止共有几个工作日（周一至周五，扣除你填的节假日）。</p>'
++'<div class="btn-row" style="align-items:center"><label style="color:var(--sub);font-size:14px">目标日期 <input id="px-date-target" type="date" aria-label="目标日期" class="gx-input" style="width:170px;display:inline-block"></label></div>'
++'<textarea id="px-date-holidays" class="gx-input" style="margin-top:10px;min-height:64px;resize:vertical" placeholder="节假日（可选），每行一个，如 2027-01-01" aria-label="节假日列表，每行一个日期"></textarea>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="px-date-run">计算天数</button><button class="btn gx-btn" id="px-date-export" disabled>导出结果 txt</button></div>'
++'<div id="px-date-status" class="gx-note" aria-live="polite">尚未计算。选好目标日期后点「计算天数」。</div>'
++'<div id="px-date-out" class="gx-out" style="margin-top:12px">结果会出现在这里</div>'
++'<h3 style="margin-top:22px">文本统计与阅读时长</h3>'
++'<p class="gx-note" style="margin-top:0">与「文本差异对比」（比两段文本）和「页内查找」（找关键词）不同：这里统计一段文本本身——字符、中文、英文单词、段落、句子与预计阅读时长，并列出高频词字；文本按作品保存在本机。</p>'
++'<textarea id="px-text-input" class="gx-input" style="min-height:96px;resize:vertical" placeholder="粘贴要统计的文本" aria-label="要统计的文本"></textarea>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="px-text-run">统计文本</button><button class="btn gx-btn" id="px-text-export" disabled>导出统计 txt</button></div>'
++'<div id="px-text-status" class="gx-note" aria-live="polite">尚未统计。粘贴文本后点「统计文本」。</div>'
++'<div id="px-text-out" class="gx-out" style="margin-top:12px">结果会出现在这里</div>'
++'<h3 style="margin-top:22px">番茄专注计时</h3>'
++'<p class="gx-note" style="margin-top:0">与「目标达成挑战」（判定预览区是否达标）不同：这是一个真正的专注计时器——设好分钟数开始，到时自动记录一次专注，按作品保存在本机可导出复盘。</p>'
++'<div class="btn-row" style="align-items:center"><label style="color:var(--sub);font-size:14px">专注分钟 <input id="px-pomo-minutes" type="number" value="25" min="0.01" step="0.01" aria-label="专注分钟数，可小数" class="gx-input" style="width:112px;display:inline-block"></label>'
++'<button class="btn primary gx-btn" id="px-pomo-start">开始专注</button><button class="btn gx-btn" id="px-pomo-reset">重置</button><button class="btn gx-btn" id="px-pomo-export">导出记录 CSV</button></div>'
++'<div id="px-pomo-display" class="gx-out" style="margin-top:12px;font-size:28px;font-weight:900;text-align:center">25:00</div>'
++'<div id="px-pomo-status" class="gx-note" aria-live="polite">尚未开始。设好分钟数后点「开始专注」。</div>'
++'<div id="px-pomo-log" style="margin-top:12px;display:flex;flex-direction:column;gap:8px"></div>'
++'<h3 style="margin-top:22px">JSON 格式化校验</h3>'
++'<p class="gx-note" style="margin-top:0">与「结构化提取」（从页面抓数据）不同：这里校验你贴入的 JSON 本身——格式化或压缩、报键总数与最大嵌套深度，非法时给出解析错误；输入按作品保存在本机。</p>'
++'<textarea id="px-json-input" class="gx-input" style="min-height:96px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace" placeholder="粘贴 JSON，如 {&quot;a&quot;:[1,2,3]}" aria-label="JSON 输入"></textarea>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="px-json-format">格式化</button><button class="btn gx-btn" id="px-json-minify">压缩</button><button class="btn gx-btn" id="px-json-copy">复制输出</button><button class="btn gx-btn" id="px-json-export">下载 .json</button></div>'
++'<textarea id="px-json-out" readonly aria-label="JSON 输出" class="gx-input" style="margin-top:10px;min-height:110px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace" placeholder="格式化结果会出现在这里"></textarea>'
++'<div id="px-json-status" class="gx-note" aria-live="polite">尚未校验。粘贴 JSON 后点「格式化」或「压缩」。</div>'
++'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
 +'<div class="kv"><span>适用平台</span><b>'+p.platform.join('、')+'</b></div>'
@@ -3193,6 +3228,198 @@ $('#ox-pwd-copy').onclick=()=>{
  const out=$('#ox-pwd-out');
  if(!out.value){$('#ox-pwd-status').textContent='还没有可复制的密码，先点「生成密码」。';return;}
  copyText(out.value);};
+
+/* ===== 数据与专注：表格透视/日期工作日/文本统计/番茄计时/JSON校验（2026-12-31 16点轮新增） =====
+   五项均不依赖 p.params，无参数作品同样可用；数据只保存在本机。 */
+const pxDownload=(name,text,type)=>{const blob=new Blob([text],{type:type||'text/plain;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
+const pxFmt=n=>{if(!isFinite(n))return '—';const r=Math.round(n*10000)/10000;return String(r);};
+/* P1 表格数据透视：逐列统计，表头自动识别，非数值列跳过 */
+let pxCsvStats=null;
+function pxParseCsv(text){
+ const rows=text.split(/\r?\n/).filter(r=>r.trim().length).map(r=>r.split(/[,\t;]/).map(c=>c.trim()));
+ if(!rows.length)return null;
+ const isNum=v=>v!==''&&isFinite(Number(v));
+ const header=rows[0].some(c=>!isNum(c));
+ const names=header?rows[0]:rows[0].map((_,i)=>'第'+(i+1)+'列');
+ const data=header?rows.slice(1):rows;
+ if(!data.length)return{names,cols:names.map(()=>[]),rowCount:0};
+ const cols=names.map((_,ci)=>data.map(r=>r[ci]).filter(isNum).map(Number));
+ return{names,cols,rowCount:data.length};}
+$('#px-csv-run').onclick=()=>{
+ const st=$('#px-csv-status'),out=$('#px-csv-out');
+ const parsed=pxParseCsv($('#px-csv-input').value);
+ if(!parsed){st.textContent='还没有可统计的表格：先粘贴 CSV（每行一条、逗号分隔），再点「逐列统计」。';out.innerHTML='';pxCsvStats=null;$('#px-csv-export').disabled=true;return;}
+ if(!parsed.rowCount){st.textContent='只有表头、没有数据行：补上至少一行数据再统计。';out.innerHTML='';pxCsvStats=null;$('#px-csv-export').disabled=true;return;}
+ pxCsvStats=parsed.names.map((name,ci)=>{
+  const vals=parsed.cols[ci].slice().sort((a,b)=>a-b);
+  if(!vals.length)return{name,count:0};
+  const mean=vals.reduce((a,b)=>a+b,0)/vals.length;
+  const median=vals.length%2?vals[(vals.length-1)/2]:(vals[vals.length/2-1]+vals[vals.length/2])/2;
+  const sd=Math.sqrt(vals.reduce((a,b)=>a+(b-mean)*(b-mean),0)/vals.length);
+  return{name,count:vals.length,mean,median,min:vals[0],max:vals[vals.length-1],sd};});
+ const numeric=pxCsvStats.filter(c=>c.count>0);
+ if(!numeric.length){st.textContent='这张表里没有数值列：'+parsed.names.join('、')+' 都不是数字，无法统计。检查分隔符（逗号/制表符/分号）与内容后重试。';out.innerHTML='';pxCsvStats=null;$('#px-csv-export').disabled=true;return;}
+ out.innerHTML=pxCsvStats.map(c=>c.count
+  ?'<div class="gx-out" style="margin-bottom:8px"><b>'+esc(c.name)+'</b>：个数 '+c.count+'，均值 '+pxFmt(c.mean)+'，中位数 '+pxFmt(c.median)+'，最小 '+pxFmt(c.min)+'，最大 '+pxFmt(c.max)+'，标准差 '+pxFmt(c.sd)+'</div>'
+  :'<div class="gx-out" style="margin-bottom:8px"><b>'+esc(c.name)+'</b>：非数值列，已跳过</div>').join('');
+ $('#px-csv-export').disabled=false;
+ st.textContent='已统计 '+parsed.rowCount+' 行数据、'+numeric.length+' 个数值列（共 '+parsed.names.length+' 列）。均值/中位数/标准差均为总体口径。';
+ toast('表格统计完成');};
+$('#px-csv-from-preview').onclick=()=>{
+ const frameEl=$('#stage-frame');
+ const text=frameEl?(frameEl.innerText||frameEl.textContent||''):'';
+ const nums=(text.match(/-?\d+(?:\.\d+)?/g)||[]).slice(0,500);
+ if(!nums.length){$('#px-csv-status').textContent='上方预览区里没有找到数字：先操作预览区让它显示数值，或直接粘贴 CSV。';return;}
+ $('#px-csv-input').value='预览区数字\n'+nums.join('\n');
+ $('#px-csv-status').textContent='已从预览区导入 '+nums.length+' 个数字到输入框，点「逐列统计」即可。';};
+$('#px-csv-export').onclick=()=>{
+ if(!pxCsvStats){$('#px-csv-status').textContent='还没有统计结果：先点「逐列统计」。';return;}
+ const lines=['列名,个数,均值,中位数,最小,最大,标准差'];
+ pxCsvStats.forEach(c=>lines.push(c.count?[c.name,c.count,pxFmt(c.mean),pxFmt(c.median),pxFmt(c.min),pxFmt(c.max),pxFmt(c.sd)].join(','):c.name+',0,,,,,'));
+ pxDownload('minilab-'+p.id+'-table-stats.csv','\ufeff'+lines.join('\n'),'text/csv;charset=utf-8');
+ toast('统计 CSV 已导出');};
+/* P2 日期与工作日：本地日期解析，含起止工作日，扣除节假日 */
+let pxDateResult='';
+$('#px-date-run').onclick=()=>{
+ const st=$('#px-date-status'),out=$('#px-date-out');
+ const v=$('#px-date-target').value;
+ if(!v){st.textContent='还没有选目标日期：先在上方选一个日期，再点「计算天数」。';return;}
+ const parts=v.split('-').map(Number);
+ const target=new Date(parts[0],parts[1]-1,parts[2]);
+ if(isNaN(target.getTime())){st.textContent='目标日期无效：请重新选择。';return;}
+ const now=new Date();const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+ const diffDays=Math.round((target-today)/86400000);
+ const holidays=new Set(($('#px-date-holidays').value||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean));
+ const fmtD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+ let workdays=0;const step=diffDays>=0?1:-1;const cur=new Date(today);
+ for(let i=0;i<=Math.abs(diffDays);i++){
+  const dow=cur.getDay();
+  if(dow>=1&&dow<=5&&!holidays.has(fmtD(cur)))workdays++;
+  cur.setDate(cur.getDate()+step);}
+ const weekNames=['日','一','二','三','四','五','六'];
+ pxDateResult='目标日期 '+fmtD(target)+'（星期'+weekNames[target.getDay()]+'）\n'
+  +(diffDays>0?'距今还有 '+diffDays+' 天':diffDays<0?'已过去 '+(-diffDays)+' 天':'就是今天')
+  +'\n含起止工作日（周一至周五'+(holidays.size?'，扣除 '+holidays.size+' 个节假日':'')+'）：'+workdays+' 天';
+ out.textContent=pxDateResult;
+ $('#px-date-export').disabled=false;
+ st.textContent='已计算：'+(diffDays>0?'还有 '+diffDays+' 天':diffDays<0?'已过去 '+(-diffDays)+' 天':'就是今天')+'，含起止工作日 '+workdays+' 天。';
+ toast('日期计算完成');};
+$('#px-date-export').onclick=()=>{
+ if(!pxDateResult){$('#px-date-status').textContent='还没有计算结果：先点「计算天数」。';return;}
+ pxDownload('minilab-'+p.id+'-date.txt',pxDateResult);toast('日期结果已导出');};
+/* P3 文本统计：字符/中文/英文词/段落/句子/阅读时长/高频词字，按作品保存 */
+let pxTextResult='';
+$('#px-text-input').value=store.get('ml2_px_text_'+p.id,'');
+$('#px-text-run').onclick=()=>{
+ const st=$('#px-text-status'),out=$('#px-text-out');
+ const text=$('#px-text-input').value;
+ if(!text.trim()){st.textContent='还没有可统计的文本：先粘贴一段文本，再点「统计文本」。';return;}
+ store.set('ml2_px_text_'+p.id,text);
+ const chars=text.length;
+ const nonSpace=text.replace(/\s/g,'').length;
+ const cjk=(text.match(/[\u4e00-\u9fff\u3400-\u4dbf]/g)||[]).length;
+ const words=(text.match(/[A-Za-z]+(?:'[A-Za-z]+)?/g)||[]);
+ const paras=text.split(/\n\s*\n/).filter(x=>x.trim()).length;
+ const sentences=(text.match(/[^。！？.!?]+[。！？.!?]/g)||[]).length;
+ const minutes=cjk/400+words.length/200;
+ const freq={};
+ words.forEach(w=>{const k=w.toLowerCase();freq[k]=(freq[k]||0)+1;});
+ (text.match(/[\u4e00-\u9fff]/g)||[]).forEach(ch=>{freq[ch]=(freq[ch]||0)+1;});
+ const top=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,5)
+  .map(([k,v])=>k+'×'+v).join('、')||'无';
+ pxTextResult='总字符 '+chars+'，非空白字符 '+nonSpace+'，中文字符 '+cjk+'，英文单词 '+words.length
+  +'，段落 '+paras+'，句子 '+sentences+'\n预计阅读约 '+pxFmt(Math.max(minutes,0.01))+' 分钟（中文按 400 字/分、英文按 200 词/分估算）'
+  +'\n高频词/字：'+top;
+ out.textContent=pxTextResult;
+ $('#px-text-export').disabled=false;
+ st.textContent='已统计：'+chars+' 字符，预计阅读约 '+pxFmt(Math.max(minutes,0.01))+' 分钟。文本已按本作保存在本机。';
+ toast('文本统计完成');};
+$('#px-text-export').onclick=()=>{
+ if(!pxTextResult){$('#px-text-status').textContent='还没有统计结果：先点「统计文本」。';return;}
+ pxDownload('minilab-'+p.id+'-text-stats.txt',pxTextResult);toast('文本统计已导出');};
+/* P4 番茄专注计时：可小数分钟，到时记账按作品保存 */
+const pxPomoKey='ml2_px_pomo_'+p.id;
+let pxPomoTimer=null,pxPomoEnd=0,pxPomoLeftMs=0,pxPomoRunning=false;
+function pxPomoRenderLog(){
+ const log=store.get(pxPomoKey,[]);
+ $('#px-pomo-log').innerHTML=log.length
+  ?log.slice(-5).reverse().map(r=>'<div class="gx-out">🍅 '+esc(r.at)+' · 专注 '+pxFmt(r.minutes)+' 分钟</div>').join('')
+  :'<div class="gx-note" style="margin-top:0">本作还没有专注记录，完成一次计时后会出现在这里。</div>';}
+function pxPomoPaint(ms){
+ const sec=Math.max(0,Math.ceil(ms/1000));
+ $('#px-pomo-display').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');}
+function pxPomoStop(){if(pxPomoTimer){clearInterval(pxPomoTimer);pxPomoTimer=null;}pxPomoRunning=false;}
+if(window.__pxPomoTimer){clearInterval(window.__pxPomoTimer);window.__pxPomoTimer=null;}
+pxPomoRenderLog();
+$('#px-pomo-start').onclick=()=>{
+ const st=$('#px-pomo-status'),btn=$('#px-pomo-start');
+ if(pxPomoRunning){
+  pxPomoLeftMs=Math.max(0,pxPomoEnd-Date.now());pxPomoStop();
+  btn.textContent='继续专注';st.textContent='已暂停，剩余时间保留在上方，点「继续专注」接着计时。';return;}
+ const minutes=Number($('#px-pomo-minutes').value);
+ if(!isFinite(minutes)||minutes<0.01||minutes>600){
+  st.textContent='专注分钟要填 0.01–600 之间的数（可小数，如 0.05 表示 3 秒，方便试用）。';return;}
+ if(pxPomoLeftMs<=0)pxPomoLeftMs=minutes*60000;
+ pxPomoEnd=Date.now()+pxPomoLeftMs;pxPomoRunning=true;
+ btn.textContent='暂停';
+ st.textContent='专注进行中：'+pxFmt(minutes)+' 分钟，倒计时在上方显示。';
+ pxPomoTimer=setInterval(()=>{
+  const left=pxPomoEnd-Date.now();
+  pxPomoPaint(left);
+  if(left<=0){
+   pxPomoStop();pxPomoLeftMs=0;pxPomoPaint(0);
+   btn.textContent='开始专注';
+   const log=store.get(pxPomoKey,[]);
+   log.push({at:new Date().toLocaleString('zh-CN'),minutes});
+   store.set(pxPomoKey,log.slice(-100));
+   pxPomoRenderLog();
+   st.textContent='🍅 专注完成：本次 '+pxFmt(minutes)+' 分钟已记录在本作名下（共 '+Math.min(log.length,100)+' 次）。休息一下再开始下一轮。';
+   toast('专注完成');}},250);
+ window.__pxPomoTimer=pxPomoTimer;
+ pxPomoPaint(pxPomoLeftMs);};
+$('#px-pomo-reset').onclick=()=>{
+ pxPomoStop();pxPomoLeftMs=0;
+ const minutes=Number($('#px-pomo-minutes').value);
+ pxPomoPaint(isFinite(minutes)&&minutes>0?minutes*60000:25*60000);
+ $('#px-pomo-start').textContent='开始专注';
+ $('#px-pomo-status').textContent='已重置。设好分钟数后点「开始专注」。';};
+$('#px-pomo-export').onclick=()=>{
+ const log=store.get(pxPomoKey,[]);
+ if(!log.length){$('#px-pomo-status').textContent='本作还没有专注记录：完成一次计时后再导出。';return;}
+ const lines=['完成时间,专注分钟'];
+ log.forEach(r=>lines.push('"'+String(r.at).replace(/"/g,'""')+'",'+r.minutes));
+ pxDownload('minilab-'+p.id+'-pomodoro.csv','\ufeff'+lines.join('\n'),'text/csv;charset=utf-8');
+ toast('专注记录已导出');};
+/* P5 JSON 格式化校验：键总数/最大深度/顶层类型，非法报解析错误 */
+$('#px-json-input').value=store.get('ml2_px_json_'+p.id,'');
+function pxJsonRun(minify){
+ const st=$('#px-json-status'),out=$('#px-json-out');
+ const text=$('#px-json-input').value;
+ if(!text.trim()){st.textContent='还没有可校验的 JSON：先粘贴 JSON，再点「格式化」或「压缩」。';return;}
+ store.set('ml2_px_json_'+p.id,text);
+ let data;
+ try{data=JSON.parse(text);}
+ catch(err){out.value='';st.textContent='❌ JSON 不合法：'+err.message+'。改好后重新点「格式化」。';return;}
+ let keys=0,maxDepth=0;
+ (function walk(v,depth){
+  maxDepth=Math.max(maxDepth,depth);
+  if(Array.isArray(v))v.forEach(x=>walk(x,depth+1));
+  else if(v&&typeof v==='object'){keys+=Object.keys(v).length;Object.values(v).forEach(x=>walk(x,depth+1));}})(data,1);
+ const topType=Array.isArray(data)?'数组':data===null?'null':typeof data;
+ out.value=minify?JSON.stringify(data):JSON.stringify(data,null,2);
+ st.textContent='✅ JSON 合法：顶层类型 '+topType+'，键总数 '+keys+'，最大嵌套深度 '+maxDepth+'。已'+(minify?'压缩':'格式化')+'到下方输出框。';
+ toast('JSON 校验通过');}
+$('#px-json-format').onclick=()=>pxJsonRun(false);
+$('#px-json-minify').onclick=()=>pxJsonRun(true);
+$('#px-json-copy').onclick=()=>{
+ const out=$('#px-json-out');
+ if(!out.value){$('#px-json-status').textContent='还没有可复制的输出：先点「格式化」或「压缩」。';return;}
+ copyText(out.value);};
+$('#px-json-export').onclick=()=>{
+ const out=$('#px-json-out');
+ if(!out.value){$('#px-json-status').textContent='还没有可下载的输出：先点「格式化」或「压缩」。';return;}
+ pxDownload('minilab-'+p.id+'.json',out.value,'application/json;charset=utf-8');
+ toast('JSON 已下载');};
 $$('#params input').forEach(inp=>{inp.oninput=()=>{params[inp.dataset.k]=+inp.value;
 document.querySelector('[data-o="'+inp.dataset.k+'"]').textContent=inp.value;
 if(inst&&inst.update)inst.update({...params});paintCodeSoon();renderAB();saveDraftSoon();};

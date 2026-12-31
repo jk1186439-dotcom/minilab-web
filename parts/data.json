@@ -3113,6 +3113,52 @@
    "tech": "原生 HTML/CSS/JavaScript + 纯滞后环形缓冲、微分滤波、抗积分饱和、两点法辨识与三种整定规则",
    "license": "MIT（自研实现）",
    "added": "2026-12-31"
+  },
+  {
+   "id": "ecg-lab",
+   "name": "心电节律诊断台",
+   "cat": "tools",
+   "sub": "数据处理",
+   "desc": "合成心电（P/QRS/T 高斯模型，可调心率/变异/噪声/基线漂移/异位搏动/种子）+ Pan-Tompkins 思路 R 峰检测，输出平均心率、RR 间期、SDNN/RMSSD/pNN50，支持导入自己的 CSV 分析，导出 JSON/CSV/PNG，非医疗诊断",
+   "engine": "ecg-lab",
+   "flagship": true,
+   "score": 94,
+   "params": [
+    {
+     "key": "hr",
+     "label": "心率 bpm",
+     "min": 40,
+     "max": 160,
+     "val": 72
+    },
+    {
+     "key": "noise",
+     "label": "噪声 ×100",
+     "min": 0,
+     "max": 50,
+     "val": 5
+    }
+   ],
+   "tags": [
+    "心电",
+    "ECG",
+    "信号处理",
+    "Pan-Tompkins",
+    "HRV",
+    "生物医学"
+   ],
+   "platform": [
+    "网页",
+    "移动端"
+   ],
+   "difficulty": "进阶",
+   "copyable": true,
+   "adjustable": true,
+   "api": false,
+   "scene": "拿到一段心电采样或想验证 QRS 检测算法时，先用已知心率的合成信号校准，再导入自己的 CSV 看 RR 与 HRV 统计",
+   "tech": "原生 HTML/CSS/JavaScript + 高斯波形合成、微分-平方-滑动窗积分、自适应阈值与不应期、HRV 时域指标",
+   "license": "MIT（自研实现）",
+   "added": "2026-12-31"
   }
  ]
 }
