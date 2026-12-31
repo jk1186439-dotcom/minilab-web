@@ -368,6 +368,34 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<div id="mx-key-status" class="gx-note" aria-live="polite"></div>'
 +'<div id="mx-key-last" class="gx-out">最近触发：尚无。绑定后在页面空白处按对应单键即可执行。</div>'
 +'</div>'
++'<div class="panel" id="nx-panel"><h3>跨端与专注</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">把本页扫到手机上继续看、给自己定一个要在预览区达成的目标、记录网络状态变化、按自己的眼睛调可读性，并把问题整理成一份可直接发出的反馈报告。五项都不依赖外部参数，无参数作品同样可用；数据都保存在本机浏览器。</p>'
++'<h3 style="margin-top:6px">二维码直达</h3>'
++'<p class="gx-note" style="margin-top:0">与「分享卡 PNG」（一张介绍图）和「状态分享链接」（一串要复制的网址）不同：这里把当前页面地址编码成真正的二维码图片，手机扫码即可直达本页，适合跨设备接续；二维码在本机生成，不经过任何第三方服务。</p>'
++'<div class="btn-row"><button class="btn primary gx-btn" id="nx-qr-run">生成本页二维码</button><button class="btn gx-btn" id="nx-qr-dl">下载二维码 PNG</button></div>'
++'<canvas id="nx-qr-canvas" width="180" height="180" role="img" aria-label="本页二维码（尚未生成）" style="display:block;margin-top:12px;width:180px;max-width:100%;height:auto;image-rendering:pixelated;border:1px solid var(--line);border-radius:14px;background:#fff"></canvas>'
++'<div id="nx-qr-status" class="gx-note" aria-live="polite">尚未生成。点「生成本页二维码」后，用手机相机扫码即可打开当前页面。</div>'
++'<h3 style="margin-top:22px">目标达成挑战</h3>'
++'<p class="gx-note" style="margin-top:0">与「验收清单」（逐条人工勾选）不同：这里由程序自动判定——填一个目标数字或文字，操作上方预览区后点检查，程序扫描预览区文本判断是否达成（数字允许 1% 相对误差，文字大小写不敏感），每次尝试都按作品记账。</p>'
++'<div class="btn-row"><input id="nx-goal-input" class="gx-input" style="flex:1;min-width:160px;width:auto" placeholder="目标，如：100 或 完成" aria-label="挑战目标（数字或文字）"><button class="btn primary gx-btn" id="nx-goal-check">检查是否达成</button><button class="btn gx-btn" id="nx-goal-clear">清空挑战记录</button></div>'
++'<div id="nx-goal-status" class="gx-note" aria-live="polite"></div>'
++'<h3 style="margin-top:22px">网络与离线日志</h3>'
++'<p class="gx-note" style="margin-top:0">与「离线单文件包」（把作品打包带走）不同：这里记录的是网络本身的变化——手动记录当前在线状态与连接质量，断网 / 恢复时也会自动追加一条，按作品保存在本机（最多 100 条），可导出 CSV 复盘弱网时段。</p>'
++'<div class="btn-row"><button class="btn primary gx-btn" id="nx-net-run">记录当前网络状态</button><button class="btn gx-btn" id="nx-net-export">导出日志 CSV</button><button class="btn gx-btn" id="nx-net-clear">清空日志</button></div>'
++'<div id="nx-net-status" class="gx-note" aria-live="polite"></div>'
++'<h3 style="margin-top:22px">可读性调节</h3>'
++'<p class="gx-note" style="margin-top:0">与「触控与无障碍体检」（扫描控件是否达标）不同：这里直接改变你正在看的页面——放大详情内容字号、切换高对比配色，并实测当前主题文字与背景的 WCAG 对比度。设置全局保存，进入任意作品详情自动应用。</p>'
++'<div class="btn-row" style="align-items:center"><label style="color:var(--sub);font-size:14px">字号档位 <select id="nx-read-scale" aria-label="字号档位" class="gx-input" style="width:112px;display:inline-block"><option value="100" selected>100%</option><option value="112">112%</option><option value="125">125%</option></select></label>'
++'<button class="btn gx-btn" id="nx-read-contrast" aria-pressed="false">切换高对比</button><button class="btn gx-btn" id="nx-read-reset">恢复默认可读性</button></div>'
++'<div id="nx-read-status" class="gx-note" aria-live="polite"></div>'
++'<h3 style="margin-top:22px">反馈报告生成</h3>'
++'<p class="gx-note" style="margin-top:0">与「批注笔记」（记给自己看）和「打印报告」（打印当前状态）不同：这里生成一份发给维护者的结构化报告，自动带上作品、页面地址、当前参数、浏览器与视口信息，你只需选类型、写清现象，复制或下载 .md 即可发出。</p>'
++'<div class="btn-row"><label style="color:var(--sub);font-size:14px">类型 <select id="nx-fb-type" aria-label="反馈类型" class="gx-input" style="width:128px;display:inline-block"><option value="缺陷" selected>缺陷</option><option value="建议">建议</option><option value="数据错误">数据错误</option></select></label></div>'
++'<textarea id="nx-fb-desc" class="gx-input" style="margin-top:10px;min-height:88px;resize:vertical" placeholder="描述问题或建议，如：点某按钮后预览区没有反应，期望…" aria-label="反馈描述"></textarea>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="nx-fb-gen">生成反馈报告</button><button class="btn gx-btn" id="nx-fb-copy">复制报告</button><button class="btn gx-btn" id="nx-fb-dl">下载报告 .md</button></div>'
++'<textarea id="nx-fb-out" readonly aria-label="生成的反馈报告" class="gx-input" style="margin-top:10px;min-height:140px;resize:vertical;overflow-wrap:anywhere" placeholder="生成的报告会出现在这里"></textarea>'
++'<div id="nx-fb-status" class="gx-note" aria-live="polite">尚未生成报告。选类型、写描述后点「生成反馈报告」。</div>'
++'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
 +'<div class="kv"><span>适用平台</span><b>'+p.platform.join('、')+'</b></div>'
@@ -2401,6 +2429,404 @@ document.addEventListener('keydown',e=>{
  if(last)last.textContent=msg;
  if(st)st.textContent=msg;});
 mxRenderKeys();
+/* ===== 跨端与专注：二维码直达/目标挑战/网络日志/可读性调节/反馈报告（2026-12-31 12点轮新增） ===== */
+const nxPanelEl=$('#nx-panel');
+/* N1 二维码直达：自研 QR 编码器（字节模式、纠错等级 M、版本 1–10、掩码惩罚选优，无外部库）。
+   纠错表为 QR 规范（ISO/IEC 18004）中等级 M 的每块纠错码字数与块数、校准图中心坐标、余数位。 */
+const NX_QR_EC_PER_BLOCK=[0,10,16,26,18,24,16,18,22,22,26];
+const NX_QR_NUM_BLOCKS=[0,1,1,1,2,2,4,4,4,5,5];
+const NX_QR_ALIGN=[[],[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]];
+const NX_QR_REMAINDER=[0,0,7,7,7,7,7,0,0,0,0];
+const nxQrGfExp=new Array(512),nxQrGfLog=new Array(256);
+(function(){let x=1;for(let i=0;i<255;i++){nxQrGfExp[i]=x;nxQrGfLog[x]=i;
+ x<<=1;if(x&0x100)x^=0x11d;}
+ for(let i=255;i<512;i++)nxQrGfExp[i]=nxQrGfExp[i-255];})();
+const nxQrGfMul=(a,b)=>(a&&b)?nxQrGfExp[nxQrGfLog[a]+nxQrGfLog[b]]:0;
+function nxQrRsDivisor(deg){const result=new Array(deg).fill(0);result[deg-1]=1;let root=1;
+ for(let i=0;i<deg;i++){for(let j=0;j<result.length;j++){
+   result[j]=nxQrGfMul(result[j],root);
+   if(j+1<result.length)result[j]^=result[j+1];}
+  root=nxQrGfMul(root,0x02);}
+ return result;}
+function nxQrRsRemainder(data,div){const result=new Array(div.length).fill(0);
+ for(const b of data){const factor=b^result.shift();result.push(0);
+  div.forEach((coef,i)=>{result[i]^=nxQrGfMul(coef,factor);});}
+ return result;}
+function nxQrRawModules(ver){let result=(16*ver+128)*ver+64;
+ if(ver>=2){const numAlign=Math.floor(ver/7)+2;
+  result-=(25*numAlign-10)*numAlign-55;
+  if(ver>=7)result-=36;}
+ return result;}
+function nxQrDataCodewords(ver){return Math.floor(nxQrRawModules(ver)/8)
+ -NX_QR_EC_PER_BLOCK[ver]*NX_QR_NUM_BLOCKS[ver];}
+function nxQrEncode(text){
+ const bytes=(typeof TextEncoder!=='undefined')
+  ?[...new TextEncoder().encode(text)]
+  :[...unescape(encodeURIComponent(text))].map(c=>c.charCodeAt(0));
+ let version=0;
+ for(let v=1;v<=10;v++){const header=4+(v<=9?8:16);
+  if(header+bytes.length*8<=nxQrDataCodewords(v)*8){version=v;break;}}
+ if(!version)return null;
+ const dataCwCount=nxQrDataCodewords(version),capacityBits=dataCwCount*8;
+ const bits=[];
+ const push=(val,len)=>{for(let i=len-1;i>=0;i--)bits.push((val>>>i)&1);};
+ push(0x4,4);push(bytes.length,version<=9?8:16);
+ bytes.forEach(b=>push(b,8));
+ push(0,Math.min(4,capacityBits-bits.length));
+ while(bits.length%8)bits.push(0);
+ for(let pad=0xec;bits.length<capacityBits;pad^=0xec^0x11)push(pad,8);
+ const dataCw=[];
+ for(let i=0;i<bits.length;i+=8){let b=0;
+  for(let j=0;j<8;j++)b=(b<<1)|bits[i+j];dataCw.push(b);}
+ const ecLen=NX_QR_EC_PER_BLOCK[version],numBlocks=NX_QR_NUM_BLOCKS[version];
+ const rawCw=Math.floor(nxQrRawModules(version)/8);
+ const numShort=numBlocks-rawCw%numBlocks,shortLen=Math.floor(rawCw/numBlocks);
+ const divisor=nxQrRsDivisor(ecLen),blocks=[];let k=0;
+ for(let i=0;i<numBlocks;i++){
+  const datLen=shortLen-ecLen+(i>=numShort?1:0);
+  const dat=dataCw.slice(k,k+datLen);k+=datLen;
+  blocks.push({dat,ecc:nxQrRsRemainder(dat,divisor)});}
+ const resultCw=[];
+ const maxDat=Math.max(...blocks.map(b=>b.dat.length));
+ for(let i=0;i<maxDat;i++)for(const b of blocks)if(i<b.dat.length)resultCw.push(b.dat[i]);
+ for(let i=0;i<ecLen;i++)for(const b of blocks)resultCw.push(b.ecc[i]);
+ const dataBits=[];
+ resultCw.forEach(b=>{for(let i=7;i>=0;i--)dataBits.push((b>>>i)&1);});
+ for(let i=0;i<NX_QR_REMAINDER[version];i++)dataBits.push(0);
+ const size=version*4+17;
+ const modules=Array.from({length:size},()=>new Array(size).fill(null));
+ const isFunc=Array.from({length:size},()=>new Array(size).fill(false));
+ const setFunc=(x,y,dark)=>{if(x>=0&&x<size&&y>=0&&y<size){
+   modules[y][x]=!!dark;isFunc[y][x]=true;}};
+ const getBit=(val,i)=>((val>>>i)&1)!==0;
+ function drawFormatBits(mask){
+  const data=(0<<3)|mask;let rem=data;
+  for(let i=0;i<10;i++)rem=(rem<<1)^(((rem>>>9)&1)?0x537:0);
+  const bits15=((data<<10)|rem)^0x5412;
+  for(let i=0;i<=5;i++)setFunc(8,i,getBit(bits15,i));
+  setFunc(8,7,getBit(bits15,6));setFunc(8,8,getBit(bits15,7));setFunc(7,8,getBit(bits15,8));
+  for(let i=9;i<15;i++)setFunc(14-i,8,getBit(bits15,i));
+  for(let i=0;i<8;i++)setFunc(size-1-i,8,getBit(bits15,i));
+  for(let i=8;i<15;i++)setFunc(8,size-15+i,getBit(bits15,i));
+  setFunc(8,size-8,true);}
+ for(let i=0;i<size;i++){setFunc(6,i,i%2===0);setFunc(i,6,i%2===0);}
+ [[3,3],[size-4,3],[3,size-4]].forEach(([cx,cy])=>{
+  for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){
+   const dist=Math.max(Math.abs(dx),Math.abs(dy));
+   setFunc(cx+dx,cy+dy,dist!==2&&dist!==4);}});
+ const centers=NX_QR_ALIGN[version];
+ centers.forEach(cx=>centers.forEach(cy=>{
+  const first=centers[0],last=centers[centers.length-1];
+  if((cx===first&&cy===first)||(cx===first&&cy===last)||(cx===last&&cy===first))return;
+  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)
+   setFunc(cx+dx,cy+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1);}));
+ drawFormatBits(0);
+ if(version>=7){let rem=version;
+  for(let i=0;i<12;i++)rem=(rem<<1)^(((rem>>>11)&1)?0x1f25:0);
+  const bits18=(version<<12)|rem;
+  for(let i=0;i<18;i++){const bit=getBit(bits18,i);
+   setFunc(size-11+i%3,Math.floor(i/3),bit);
+   setFunc(Math.floor(i/3),size-11+i%3,bit);}}
+ let bitIdx=0;
+ for(let right=size-1;right>=1;right-=2){
+  if(right===6)right=5;
+  for(let vert=0;vert<size;vert++)for(let j=0;j<2;j++){
+   const x=right-j,upward=((right+1)&2)===0;
+   const y=upward?size-1-vert:vert;
+   if(modules[y][x]===null){
+    modules[y][x]=bitIdx<dataBits.length?dataBits[bitIdx]===1:false;
+    bitIdx++;}}}
+ const maskCond=[
+  (r,c)=>(r+c)%2===0,
+  r=>r%2===0,
+  (r,c)=>c%3===0,
+  (r,c)=>(r+c)%3===0,
+  (r,c)=>(Math.floor(r/2)+Math.floor(c/3))%2===0,
+  (r,c)=>(r*c)%2+(r*c)%3===0,
+  (r,c)=>((r*c)%2+(r*c)%3)%2===0,
+  (r,c)=>((r+c)%2+(r*c)%3)%2===0];
+ function applyMask(mask){
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++)
+   if(!isFunc[y][x]&&maskCond[mask](y,x))modules[y][x]=!modules[y][x];}
+ function penalty(){
+  let score=0;
+  const lines=[];
+  for(let y=0;y<size;y++)lines.push(modules[y]);
+  for(let x=0;x<size;x++)lines.push(modules.map(row=>row[x]));
+  for(const line of lines){
+   let runColor=line[0],runLen=1;
+   for(let i=1;i<=size;i++){
+    if(i<size&&line[i]===runColor)runLen++;
+    else{if(runLen>=5)score+=3+(runLen-5);
+     if(i<size){runColor=line[i];runLen=1;}}}
+   const s=line.map(v=>v?'1':'0').join('');
+   for(let i=0;i+11<=size;i++){const w=s.slice(i,i+11);
+    if(w==='10111010000'||w==='00001011101')score+=40;}}
+  for(let y=0;y<size-1;y++)for(let x=0;x<size-1;x++){
+   const c=modules[y][x];
+   if(c===modules[y][x+1]&&c===modules[y+1][x]&&c===modules[y+1][x+1])score+=3;}
+  let dark=0;modules.forEach(row=>row.forEach(v=>{if(v)dark++;}));
+  const total=size*size;
+  const kk=Math.max(0,Math.floor((Math.abs(dark*20-total*10)+total-1)/total)-1);
+  score+=kk*10;
+  return score;}
+ let bestMask=0,bestScore=Infinity;
+ for(let mask=0;mask<8;mask++){
+  applyMask(mask);drawFormatBits(mask);
+  const score=penalty();
+  if(score<bestScore){bestScore=score;bestMask=mask;}
+  applyMask(mask);}
+ applyMask(bestMask);drawFormatBits(bestMask);
+ return{version,size,modules,mask:bestMask,byteLength:bytes.length};}
+let nxQrGenerated=null;
+function nxQrGenerate(){
+ const st=$('#nx-qr-status'),canvas=$('#nx-qr-canvas'),url=location.href;
+ const qr=nxQrEncode(url);
+ if(!qr){nxQrGenerated=null;
+  canvas.width=0;canvas.height=0;
+  delete canvas.dataset.contentLength;delete canvas.dataset.version;delete canvas.dataset.modules;
+  st.textContent='生成失败：当前页面地址太长（'+url.length+' 字符），超过版本 10、纠错等级 M 字节模式的容量上限（213 字节）。请缩短地址后再试。';
+  toast('地址太长，无法生成二维码');return false;}
+ const quiet=4,scale=Math.max(4,Math.floor(320/(qr.size+quiet*2)));
+ const px=(qr.size+quiet*2)*scale;
+ canvas.width=px;canvas.height=px;
+ canvas.style.width=Math.min(px,320)+'px';
+ const g=canvas.getContext('2d');
+ g.fillStyle='#ffffff';g.fillRect(0,0,px,px);
+ g.fillStyle='#000000';
+ qr.modules.forEach((row,y)=>row.forEach((dark,x)=>{
+  if(dark)g.fillRect((x+quiet)*scale,(y+quiet)*scale,scale,scale);}));
+ canvas.dataset.contentLength=String(qr.byteLength);
+ canvas.dataset.version=String(qr.version);
+ canvas.dataset.modules=String(qr.size);
+ canvas.dataset.mask=String(qr.mask);
+ canvas.setAttribute('aria-label','本页二维码，编码当前页面地址，版本 '+qr.version);
+ nxQrGenerated={url,version:qr.version,size:qr.size,byteLength:qr.byteLength};
+ st.textContent='二维码已生成：版本 '+qr.version+'（'+qr.size+'×'+qr.size+' 模块，掩码 '+qr.mask+'），编码内容为当前页面地址（'+url.length+' 字符 / '+qr.byteLength+' 字节）。手机扫码即可直达本页；地址变化后需重新生成。';
+ return true;}
+$('#nx-qr-run').onclick=()=>{if(nxQrGenerate())toast('二维码已生成');};
+$('#nx-qr-dl').onclick=()=>{
+ const st=$('#nx-qr-status'),canvas=$('#nx-qr-canvas');
+ if(!nxQrGenerated||nxQrGenerated.url!==location.href){
+  if(!nxQrGenerate())return;}
+ canvas.toBlob(blob=>{
+  if(!blob){st.textContent='二维码 PNG 生成失败：浏览器未能导出图片。';return;}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=p.id+'-qr.png';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  st.textContent='二维码 PNG 已下载（版本 '+nxQrGenerated.version+'，'+canvas.width+'×'+canvas.height+' 像素，含白色静区，编码当前页面地址 '+nxQrGenerated.byteLength+' 字节）。';
+  toast('二维码 PNG 已下载');},'image/png');};
+/* N2 目标达成挑战 */
+const nxGoalKey='ml-nx-goal-'+p.id;
+function nxLoadGoal(){const v=store.get(nxGoalKey,[]);
+ return Array.isArray(v)?v.filter(r=>r&&typeof r==='object'):[];}
+function nxGoalCounts(list){return{attempts:list.length,
+ hits:list.filter(r=>r.hit).length};}
+function nxRenderGoalStatus(prefix){
+ const c=nxGoalCounts(nxLoadGoal()),st=$('#nx-goal-status');
+ if(st)st.textContent=(prefix?prefix+' ':'')
+  +'累计尝试 '+c.attempts+' 次，达成 '+c.hits+' 次（按作品保存在本机）。';}
+$('#nx-goal-check').onclick=()=>{
+ const st=$('#nx-goal-status');
+ const goal=($('#nx-goal-input').value||'').trim();
+ if(!goal){st.textContent='请先填写目标（数字或文字），再点「检查是否达成」。空目标不计数。';
+  $('#nx-goal-input').focus();return;}
+ const fieldValues=[...frame.querySelectorAll('input,textarea,select')]
+  .map(f=>f.value||'').join(' ');
+ const text=((frame.innerText||'')+' '+fieldValues).replace(/\s+/g,' ').trim();
+ const isNumber=/^[+-]?(\d[\d,]*(\.\d+)?|\.\d+)$/.test(goal);
+ let hit=false,matched='',detail='';
+ if(isNumber){
+  const target=parseFloat(goal.replace(/,/g,''));
+  const tokens=text.match(/[+-]?\d[\d,]*(?:\.\d+)?(?:[eE][+-]?\d+)?/g)||[];
+  let best=null,bestErr=Infinity;
+  tokens.forEach(tok=>{const v=parseFloat(tok.replace(/,/g,''));
+   if(!isFinite(v))return;
+   const err=target===0?(v===0?0:Infinity):Math.abs(v-target)/Math.abs(target);
+   if(err<bestErr){bestErr=err;best=v;}});
+  hit=best!==null&&bestErr<=0.01;
+  if(hit){matched=String(best);
+   detail='预览区数字 '+matched+' 与目标 '+target+' 的相对误差 '
+    +(bestErr*100).toFixed(2)+'%（≤1%）';}
+  else detail=tokens.length
+   ?'预览区共扫到 '+tokens.length+' 个数字，最接近的是 '+best
+     +'，与目标 '+target+' 的相对误差 '+(bestErr===Infinity?'无法计算（目标为 0）':(bestErr*100).toFixed(2)+'%')+'，超过 1%'
+   :'预览区当前文本里没有扫到任何数字';
+ }else{
+  hit=text.toLowerCase().includes(goal.toLowerCase());
+  if(hit)matched=goal;
+  detail=hit?'预览区文本包含「'+goal+'」（大小写不敏感）'
+   :'预览区文本里没有出现「'+goal+'」';
+ }
+ const list=nxLoadGoal();
+ list.push({ts:Date.now(),goal,hit,matched});
+ store.set(nxGoalKey,list.slice(-200));
+ nxRenderGoalStatus((hit?'🎉 达成！':'尚未达成。')+detail+'。');
+ toast(hit?'目标达成':'尚未达成');};
+$('#nx-goal-clear').onclick=()=>{
+ const had=nxLoadGoal().length;
+ store.set(nxGoalKey,[]);
+ nxRenderGoalStatus(had?'挑战记录已清空。':'挑战记录本来就是空的。');};
+nxRenderGoalStatus('填好目标、操作预览区后点「检查是否达成」。');
+/* N3 网络与离线日志 */
+const nxNetKey='ml-nx-net-'+p.id;
+function nxLoadNet(){const v=store.get(nxNetKey,[]);
+ return Array.isArray(v)?v.filter(r=>r&&typeof r==='object'):[];}
+function nxNetSnapshot(eventName,onlineOverride){
+ const conn=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+ return{ts:Date.now(),event:eventName||'手动记录',
+  online:onlineOverride!=null?!!onlineOverride:!!navigator.onLine,
+  effectiveType:conn&&conn.effectiveType?String(conn.effectiveType):'浏览器未提供',
+  downlink:conn&&typeof conn.downlink==='number'?conn.downlink:'浏览器未提供'};}
+function nxNetDescribe(r){
+ return hxTime(r.ts)+' · '+r.event+' · '+(r.online?'在线':'离线')
+  +' · 有效类型 '+r.effectiveType+' · 下行 '
+  +(typeof r.downlink==='number'?r.downlink+' Mbps':r.downlink);}
+function nxRenderNetStatus(prefix,onlineOverride){
+ const list=nxLoadNet(),st=$('#nx-net-status');
+ if(!st)return;
+ const online=onlineOverride!=null?!!onlineOverride:!!navigator.onLine;
+ st.textContent=(prefix?prefix+' ':'')
+  +'当前'+(online?'在线':'离线')+'；日志共 '+list.length+' 条（最多保留 100 条，按作品保存在本机）'
+  +(list.length?'；最近一条：'+nxNetDescribe(list[list.length-1])+'。':'，尚无记录。');}
+function nxAppendNet(eventName,onlineOverride){
+ const list=nxLoadNet();
+ list.push(nxNetSnapshot(eventName,onlineOverride));
+ store.set(nxNetKey,list.slice(-100));
+ nxRenderNetStatus('已记录一条网络状态。',onlineOverride);}
+$('#nx-net-run').onclick=()=>{nxAppendNet('手动记录');toast('网络状态已记录');};
+$('#nx-net-export').onclick=()=>{
+ const list=nxLoadNet(),st=$('#nx-net-status');
+ if(!list.length){st.textContent='日志为空，没有可导出的 CSV。先点「记录当前网络状态」。';
+  toast('日志为空');return;}
+ const csv='\ufeff时间,事件,在线状态,有效类型,下行Mbps\n'
+  +list.map(r=>[new Date(r.ts).toISOString(),r.event,r.online?'在线':'离线',
+    r.effectiveType,typeof r.downlink==='number'?r.downlink:r.downlink]
+    .map(lxCsvCell).join(',')).join('\n');
+ hxDownload(p.id+'-network-log.csv',csv,'text/csv;charset=utf-8');
+ nxRenderNetStatus('日志 CSV 已导出（'+list.length+' 条）。');
+ toast('网络日志已导出');};
+$('#nx-net-clear').onclick=()=>{
+ const had=nxLoadNet().length;
+ store.set(nxNetKey,[]);
+ nxRenderNetStatus(had?'日志已清空。':'日志本来就是空的。');};
+/* online/offline 全局监听只绑一份：重渲染详情页时先移除上一份，避免重复记录 */
+if(window.__nxNetOnline)window.removeEventListener('online',window.__nxNetOnline);
+if(window.__nxNetOffline)window.removeEventListener('offline',window.__nxNetOffline);
+window.__nxNetOnline=()=>{if(document.contains(nxPanelEl))nxAppendNet('online 事件（网络恢复）',true);};
+window.__nxNetOffline=()=>{if(document.contains(nxPanelEl))nxAppendNet('offline 事件（网络断开）',false);};
+window.addEventListener('online',window.__nxNetOnline);
+window.addEventListener('offline',window.__nxNetOffline);
+nxRenderNetStatus();
+/* N4 可读性调节（全局设置，进入任意作品详情自动应用） */
+const nxReadKey='ml-nx-read';
+function nxLoadRead(){const v=store.get(nxReadKey,{});
+ const scale=[100,112,125].includes(+((v||{}).scale))?+(v.scale):100;
+ return{scale,contrast:!!(v&&v.contrast)};}
+function nxEnsureReadStyle(){
+ let el=document.getElementById('nx-read-style');
+ if(el)return el;
+ el=document.createElement('style');el.id='nx-read-style';
+ el.textContent='html.nx-high-contrast{--ink:#000000;--sub:#1a1a1a;--line:#000000;--bg:#ffffff;--card:#ffffff;--card2:#f2f2f2;--acc:#0000cc;--acc2:#0000cc}'
+  +'html[data-theme="dark"].nx-high-contrast{--ink:#ffffff;--sub:#f2f2f2;--line:#ffffff;--bg:#000000;--card:#000000;--card2:#1a1a1a;--acc:#ffff00;--acc2:#ffff00}'
+  +'html.nx-high-contrast .panel,html.nx-high-contrast .btn,html.nx-high-contrast .gx-input,html.nx-high-contrast .card{border-width:2px}'
+  +'html.nx-high-contrast a{text-decoration:underline}';
+ document.head.appendChild(el);
+ return el;}
+function nxLuminance(c){
+ const f=v=>{const s=Math.min(255,Math.max(0,v))/255;
+  return s<=0.03928?s/12.92:Math.pow((s+0.055)/1.055,2.4);};
+ return 0.2126*f(c.r)+0.7152*f(c.g)+0.0722*f(c.b);}
+function nxContrastRatio(){
+ const cs=getComputedStyle(document.documentElement);
+ const textRaw=(cs.getPropertyValue('--text')||'').trim()
+  ||(cs.getPropertyValue('--ink')||'').trim();
+ const bgRaw=(cs.getPropertyValue('--bg')||'').trim();
+ const text=mxParseColor(textRaw),bg=mxParseColor(bgRaw);
+ if(!text||!bg)return null;
+ const lt=nxLuminance(text),lb=nxLuminance(bg);
+ const ratio=(Math.max(lt,lb)+0.05)/(Math.min(lt,lb)+0.05);
+ return{ratio,textRaw,bgRaw};}
+function nxApplyRead(settings,prefix){
+ nxEnsureReadStyle();
+ const app=$('#app');
+ if(app){app.style.zoom=String(settings.scale/100);
+  app.style.fontSize=(16*settings.scale/100)+'px';
+  app.dataset.nxReadScale=String(settings.scale);}
+ document.documentElement.classList.toggle('nx-high-contrast',settings.contrast);
+ const sel=$('#nx-read-scale');if(sel)sel.value=String(settings.scale);
+ const btn=$('#nx-read-contrast');
+ if(btn)btn.setAttribute('aria-pressed',settings.contrast?'true':'false');
+ const st=$('#nx-read-status');
+ if(st){const cr=nxContrastRatio();
+  st.textContent=(prefix?prefix+' ':'')
+   +'当前字号档位 '+settings.scale+'%，高对比'+(settings.contrast?'开':'关')
+   +'；当前主题文字色 '+(cr?cr.textRaw:'未知')+' 与背景色 '+(cr?cr.bgRaw:'未知')
+   +' 的 WCAG 对比度为 '+(cr?cr.ratio.toFixed(2)+' : 1':'无法计算')
+   +'（正文 AA 要求 ≥ 4.5 : 1）。设置全局保存在本机，进入任意作品详情自动应用。';}}
+$('#nx-read-scale').onchange=e=>{
+ const settings=nxLoadRead();
+ settings.scale=[100,112,125].includes(+e.target.value)?+e.target.value:100;
+ store.set(nxReadKey,settings);
+ nxApplyRead(settings,'字号档位已切换。');};
+$('#nx-read-contrast').onclick=()=>{
+ const settings=nxLoadRead();
+ settings.contrast=!settings.contrast;
+ store.set(nxReadKey,settings);
+ nxApplyRead(settings,settings.contrast?'高对比已开启。':'高对比已关闭。');
+ toast(settings.contrast?'高对比已开启':'高对比已关闭');};
+$('#nx-read-reset').onclick=()=>{
+ const settings={scale:100,contrast:false};
+ store.set(nxReadKey,settings);
+ nxApplyRead(settings,'已恢复默认可读性（100%、高对比关）。');};
+nxApplyRead(nxLoadRead());
+/* N5 反馈报告生成 */
+function nxParamSummary(){
+ if(!p.params.length)return '无参数';
+ return p.params.map(x=>x.label+'（'+x.key+'）= '+params[x.key]).join('；');}
+function nxBuildReport(){
+ const type=$('#nx-fb-type').value||'缺陷';
+ const desc=($('#nx-fb-desc').value||'').trim();
+ const report='# MiniLab 反馈报告\n\n'
+  +'- 作品：'+p.name+'（'+p.id+'）\n'
+  +'- 页面 URL：'+location.href+'\n'
+  +'- 反馈类型：'+type+'\n'
+  +'- 当前参数摘要：'+nxParamSummary()+'\n'
+  +'- 生成时间：'+hxTime(Date.now())+'\n'
+  +'- 浏览器 UA：'+navigator.userAgent+'\n'
+  +'- 视口尺寸：'+window.innerWidth+'×'+window.innerHeight+'\n\n'
+  +'## 描述\n\n'+(desc||'（未填写描述）')+'\n';
+ return{report,desc,type};}
+function nxGenerateReport(){
+ const built=nxBuildReport(),st=$('#nx-fb-status');
+ $('#nx-fb-out').value=built.report;
+ st.textContent='反馈报告已生成（类型：'+built.type+'，含作品、页面 URL、参数摘要、UA 与视口信息）。'
+  +(built.desc?'':'提醒：描述为空，报告中已标注「（未填写描述）」，建议补充现象与期望后再发出。');
+ return built;}
+$('#nx-fb-gen').onclick=()=>{nxGenerateReport();toast('反馈报告已生成');};
+$('#nx-fb-copy').onclick=async()=>{
+ const st=$('#nx-fb-status'),out=$('#nx-fb-out');
+ if(!out.value)nxGenerateReport();
+ const emptyDesc=!($('#nx-fb-desc').value||'').trim();
+ try{
+  if(!navigator.clipboard||!navigator.clipboard.writeText)
+   throw new Error('clipboard unavailable');
+  await navigator.clipboard.writeText(out.value);
+  st.textContent='反馈报告已复制到剪贴板，可直接粘贴发出。'
+   +(emptyDesc?'提醒：描述为空，报告中标注了「（未填写描述）」。':'');
+  toast('报告已复制');
+ }catch(e){
+  out.focus();out.select();
+  st.textContent='自动复制失败，已选中报告全文，请手动复制（Ctrl/⌘+C）。'
+   +(emptyDesc?'提醒：描述为空，报告中标注了「（未填写描述）」。':'');}};
+$('#nx-fb-dl').onclick=()=>{
+ const st=$('#nx-fb-status'),out=$('#nx-fb-out');
+ if(!out.value)nxGenerateReport();
+ const emptyDesc=!($('#nx-fb-desc').value||'').trim();
+ hxDownload(p.id+'-feedback.md',out.value,'text/markdown;charset=utf-8');
+ st.textContent='反馈报告已下载为 '+p.id+'-feedback.md。'
+  +(emptyDesc?'提醒：描述为空，报告中标注了「（未填写描述）」。':'');
+ toast('反馈报告已下载');};
 $$('#params input').forEach(inp=>{inp.oninput=()=>{params[inp.dataset.k]=+inp.value;
 document.querySelector('[data-o="'+inp.dataset.k+'"]').textContent=inp.value;
 if(inst&&inst.update)inst.update({...params});paintCodeSoon();renderAB();saveDraftSoon();};

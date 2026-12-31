@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%230284c7'/%3E%3Cpath d='M10 55 Q 30 35 50 55 T 90 55' stroke='white' stroke-width='8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>潮汐调和分析诊断台 · Tide Lab</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;overflow-x:hidden}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    color:#12303f;line-height:1.55;font-size:15px;
+    background:
+      radial-gradient(900px 500px at 8% -10%,rgba(125,211,252,.55),transparent 60%),
+      radial-gradient(800px 480px at 105% 0%,rgba(167,243,208,.55),transparent 60%),
+      linear-gradient(180deg,#eef7fb 0%,#e3f0f5 55%,#eaf4f1 100%);
+    min-height:100vh;
+  }
+  .wrap{max-width:980px;margin:0 auto;padding:16px 12px 40px}
+  header.hero{
+    padding:22px 18px;border-radius:24px;color:#0b2e40;
+    background:linear-gradient(135deg,rgba(255,255,255,.72),rgba(255,255,255,.34));
+    border:1px solid rgba(255,255,255,.85);
+    box-shadow:0 18px 44px rgba(14,84,110,.16),inset 0 1px 0 rgba(255,255,255,.9);
+    backdrop-filter:blur(16px) saturate(1.35);-webkit-backdrop-filter:blur(16px) saturate(1.35);
+  }
+  h1{font-size:clamp(22px,6vw,34px);margin:0 0 6px;letter-spacing:.02em}
+  h2{font-size:18px;margin:0 0 10px}
+  h3{font-size:15px;margin:14px 0 6px}
+  p{margin:6px 0}
+  .sub{color:#3d6375}
+  .badge{display:inline-block;padding:2px 10px;border-radius:999px;background:rgba(2,132,199,.14);color:#075985;font-size:12.5px;font-weight:600;vertical-align:middle}
+  .badge.warn{background:rgba(217,119,6,.16);color:#92400e}
+  section.card{
+    margin-top:14px;padding:16px;border-radius:20px;
+    background:linear-gradient(150deg,rgba(255,255,255,.78),rgba(255,255,255,.42));
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:0 12px 32px rgba(14,84,110,.12),inset 0 1px 0 rgba(255,255,255,.95);
+    backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);
+  }
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  button,.filelabel{
+    min-height:44px;min-width:44px;padding:10px 16px;border-radius:14px;cursor:pointer;
+    border:1px solid rgba(2,105,150,.28);font-size:15px;font-weight:600;color:#075985;
+    background:linear-gradient(160deg,rgba(255,255,255,.95),rgba(224,242,254,.75));
+    box-shadow:0 6px 16px rgba(2,105,150,.14),inset 0 1px 0 #fff;
+  }
+  button:active,.filelabel:active{transform:translateY(1px)}
+  button.primary{background:linear-gradient(160deg,#38bdf8,#0284c7);color:#fff;border-color:rgba(2,132,199,.5)}
+  button:focus-visible,.filelabel:focus-within,textarea:focus-visible,input:focus-visible{outline:3px solid rgba(2,132,199,.55);outline-offset:2px}
+  textarea{
+    width:100%;min-height:110px;padding:12px;border-radius:14px;resize:vertical;
+    border:1px solid rgba(2,105,150,.3);background:rgba(255,255,255,.85);
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:#12303f;
+  }
+  label.toggle{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 10px;border-radius:12px;background:rgba(255,255,255,.6);border:1px solid rgba(2,105,150,.2);cursor:pointer}
+  label.toggle input{width:22px;height:22px;accent-color:#0284c7}
+  input[type=file]{max-width:100%;min-height:44px;padding:8px 0}
+  #status{margin-top:12px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.75);border:1px solid rgba(2,105,150,.22);white-space:pre-wrap;word-break:break-word}
+  #status.error{background:rgba(254,226,226,.85);border-color:rgba(185,28,28,.4);color:#7f1d1d}
+  #status.warn{background:rgba(254,243,199,.9);border-color:rgba(217,119,6,.45);color:#78350f}
+  .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:14px;border:1px solid rgba(2,105,150,.18);background:rgba(255,255,255,.72)}
+  .table-wrap.scroll-y{max-height:360px;overflow-y:auto}
+  table{border-collapse:collapse;width:100%;min-width:420px;font-variant-numeric:tabular-nums}
+  th,td{padding:9px 12px;text-align:right;border-bottom:1px solid rgba(2,105,150,.12);white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  thead th{background:rgba(224,242,254,.85);color:#075985;position:sticky;top:0}
+  canvas#chart{display:block;width:100%;height:320px;border-radius:14px;background:rgba(255,255,255,.8);border:1px solid rgba(2,105,150,.18)}
+  @media (max-width:480px){canvas#chart{height:260px} section.card{padding:13px} table{min-width:380px}}
+  ul#extrema-list{margin:6px 0;padding-left:20px}
+  ul#extrema-list li{margin:4px 0;font-variant-numeric:tabular-nums}
+  .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:10px}
+  .metric{padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.72);border:1px solid rgba(2,105,150,.16)}
+  .metric b{display:block;font-size:17px;color:#075985;font-variant-numeric:tabular-nums}
+  .metric span{font-size:12.5px;color:#3d6375}
+  .pass{color:#047857;font-weight:700}.fail{color:#b91c1c;font-weight:700}
+  #selfcheck-out ul{margin:6px 0;padding-left:20px}
+  code{background:rgba(2,132,199,.1);padding:1px 6px;border-radius:6px;font-size:.92em;word-break:break-all}
+  .small{font-size:13px;color:#3d6375}
+  .formula{font-family:ui-monospace,Menlo,Consolas,monospace;background:rgba(255,255,255,.7);border:1px solid rgba(2,105,150,.16);border-radius:12px;padding:10px 12px;overflow-x:auto;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <h1>潮汐调和分析诊断台 <span class="badge">Tide Lab</span></h1>
+    <p class="sub">把一段水位序列拆成五个主要分潮（M2、S2、N2、K1、O1），用最小二乘拟合振幅与相位，再预报其后 48 小时并定位高、低潮。本工具为教学诊断用途，<strong>不是官方潮汐表</strong>，不可用于航行安全决策。</p>
+    <p class="formula">h(t) = mean + Σ A<sub>i</sub>·cos(ω<sub>i</sub>t − φ<sub>i</sub>)，t 为相对首个样本的小时数</p>
+  </header>
+
+  <section class="card" aria-labelledby="h-data">
+    <h2 id="h-data">1 · 数据输入</h2>
+    <h3>内置合成样例 <span class="badge warn">合成样例（非实测）</span></h3>
+    <p class="small">30 天逐时（720 点），真值：mean=2.00 m，M2 0.80 m@30°、S2 0.35 m@80°、N2 0.18 m@10°、K1 0.25 m@140°、O1 0.15 m@200°。可开关种子噪声 σ=0.02 m（种子 42，结果可复现）。</p>
+    <div class="row">
+      <button id="sample-btn" class="primary" type="button">载入合成样例并拟合</button>
+      <label class="toggle" for="noise-toggle"><input id="noise-toggle" type="checkbox"> 加入种子噪声 σ=0.02 m</label>
+    </div>
+
+    <h3>粘贴 CSV</h3>
+    <p class="small">每行 <code>time,height</code>；time 可为 ISO 时间（如 <code>2026-12-01T00:00:00</code>）或小时数，容忍表头行。高度单位：米。</p>
+    <textarea id="csv-input" aria-label="CSV 数据输入" placeholder="time,height&#10;2026-12-01T00:00:00,2.31&#10;2026-12-01T01:00:00,2.58"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button id="paste-btn" type="button">解析粘贴数据并拟合</button>
+    </div>
+
+    <h3>文件导入 CSV</h3>
+    <div class="row">
+      <input id="file-input" type="file" accept=".csv,text/csv,text/plain" aria-label="导入 CSV 文件">
+    </div>
+
+    <div id="status" role="status" aria-live="polite">尚未载入数据。可先载入合成样例，或粘贴 / 导入自己的 CSV。</div>
+  </section>
+
+  <section class="card" aria-labelledby="h-fit">
+    <h2 id="h-fit">2 · 调和分析拟合</h2>
+    <p class="small">最小二乘正规方程 + 高斯消元（部分主元）。分潮周期：M2 12.4206012 h、S2 12 h、N2 12.65834751 h、K1 23.93447213 h、O1 25.81933871 h。相位 φ 以首个样本时刻为零点，范围 0–360°。</p>
+    <div class="row">
+      <button id="fit-btn" class="primary" type="button">重新拟合</button>
+      <button id="forecast-btn" type="button">预报其后 48 小时</button>
+    </div>
+    <div class="metrics" id="fit-metrics" aria-label="拟合质量指标"></div>
+    <h3>分潮参数</h3>
+    <div class="table-wrap">
+      <table id="fit-table">
+        <thead><tr><th>分潮</th><th>周期 (h)</th><th>振幅 (m)</th><th>相位 φ (°)</th></tr></thead>
+        <tbody><tr><td colspan="4">暂无拟合结果</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-chart">
+    <h2 id="h-chart">3 · 曲线与预报</h2>
+    <canvas id="chart" aria-label="实测、拟合与预报潮高曲线图"></canvas>
+    <h3>高 / 低潮极值（预报段，10 分钟扫描 + 抛物线细化）</h3>
+    <ul id="extrema-list"><li>暂无预报</li></ul>
+    <h3>其后 48 小时逐时预报</h3>
+    <div class="table-wrap scroll-y">
+      <table id="forecast-table">
+        <thead><tr><th>时刻</th><th>相对小时 t (h)</th><th>预报潮高 (m)</th></tr></thead>
+        <tbody><tr><td colspan="3">暂无预报</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-export">
+    <h2 id="h-export">4 · 导出与分享</h2>
+    <div class="row">
+      <button id="export-csv" type="button">下载预报 CSV</button>
+      <button id="export-json" type="button">下载拟合 JSON</button>
+      <button id="export-png" type="button">下载曲线 PNG</button>
+      <button id="share-btn" type="button">复制参数分享链接</button>
+    </div>
+    <p class="small">分享链接把当前分潮参数（mean 与各分潮振幅 / 相位）编码进 URL hash，属<strong>参数分享</strong>：打开链接会自动载入参数并预报，不包含原始观测数据。</p>
+  </section>
+
+  <section class="card" aria-labelledby="h-selfcheck">
+    <h2 id="h-selfcheck">5 · 已知答案自检</h2>
+    <p class="small">用无噪声合成样例拟合，断言振幅误差 &lt; 0.005 m、相位误差 &lt; 1°、mean 误差 &lt; 0.005 m，并检查相邻高潮间隔在 11–14 h（M2 主导，约 12.42 h 量级）。页面加载时自动运行一次。</p>
+    <div class="row"><button id="selfcheck-btn" type="button">运行自检</button></div>
+    <div id="selfcheck-out" aria-live="polite">自检尚未运行。</div>
+  </section>
+
+  <section class="card">
+    <h2>限制说明</h2>
+    <p class="small">短序列（&lt; 14 天）下 M2 与 S2 频率接近、难以分离，结果仅供参考；本模型未包含气象增水、浅水分潮与交点订正。预报精度随序列长度与数据质量变化，请勿替代官方潮汐表。</p>
+  </section>
+</div>
+
+<script>
+"use strict";
+/* ============ 纯函数核心（供自动化验收） ============ */
+var CONSTITUENTS = [
+  { name: "M2", period: 12.4206012 },
+  { name: "S2", period: 12 },
+  { name: "N2", period: 12.65834751 },
+  { name: "K1", period: 23.93447213 },
+  { name: "O1", period: 25.81933871 }
+];
+var TRUTH = {
+  mean: 2.00,
+  comps: [
+    { name: "M2", amp: 0.80, phaseDeg: 30 },
+    { name: "S2", amp: 0.35, phaseDeg: 80 },
+    { name: "N2", amp: 0.18, phaseDeg: 10 },
+    { name: "K1", amp: 0.25, phaseDeg: 140 },
+    { name: "O1", amp: 0.15, phaseDeg: 200 }
+  ]
+};
+function omegaOf(name) {
+  for (var i = 0; i < CONSTITUENTS.length; i++)
+    if (CONSTITUENTS[i].name === name) return 2 * Math.PI / CONSTITUENTS[i].period;
+  throw new Error("未知分潮: " + name);
+}
+/* 种子随机数 mulberry32 + Box-Muller 高斯噪声，保证可复现 */
+function mulberry32(seed) {
+  var a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    var t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function generateSample(opts) {
+  var noise = !!(opts && opts.noise);
+  var rand = mulberry32(42), spare = null;
+  function gauss() {
+    if (spare !== null) { var v = spare; spare = null; return v; }
+    var u = 0, w = 0;
+    while (u === 0) u = rand();
+    w = rand();
+    var r = Math.sqrt(-2 * Math.log(u)), th = 2 * Math.PI * w;
+    spare = r * Math.sin(th);
+    return r * Math.cos(th);
+  }
+  var points = [];
+  for (var t = 0; t < 30 * 24; t++) {
+    var h = TRUTH.mean;
+    for (var i = 0; i < TRUTH.comps.length; i++) {
+      var c = TRUTH.comps[i];
+      h += c.amp * Math.cos(omegaOf(c.name) * t - c.phaseDeg * Math.PI / 180);
+    }
+    if (noise) h += 0.02 * gauss();
+    points.push({ t: t, h: h });
+  }
+  return points;
+}
+/* 高斯消元（部分主元），奇异/病态抛错 */
+function solveLinear(A, b) {
+  var n = b.length, M = [], i, j, k;
+  for (i = 0; i < n; i++) { M.push(A[i].slice()); M[i].push(b[i]); }
+  var maxPivot = 0, minPivot = Infinity;
+  for (k = 0; k < n; k++) {
+    var piv = k;
+    for (i = k + 1; i < n; i++) if (Math.abs(M[i][k]) > Math.abs(M[piv][k])) piv = i;
+    var pv = Math.abs(M[piv][k]);
+    if (!isFinite(pv) || pv < 1e-12) throw new Error("正规方程奇异或病态（主元过小），无法拟合：请检查数据是否退化或序列过短。");
+    maxPivot = Math.max(maxPivot, pv); minPivot = Math.min(minPivot, pv);
+    if (piv !== k) { var tmp = M[k]; M[k] = M[piv]; M[piv] = tmp; }
+    for (i = k + 1; i < n; i++) {
+      var f = M[i][k] / M[k][k];
+      if (f === 0) continue;
+      for (j = k; j <= n; j++) M[i][j] -= f * M[k][j];
+    }
+  }
+  if (maxPivot / minPivot > 1e12) throw new Error("正规方程病态（主元比过大），拟合结果不可靠，已拒绝输出。");
+  var x = new Array(n).fill(0);
+  for (i = n - 1; i >= 0; i--) {
+    var s = M[i][n];
+    for (j = i + 1; j < n; j++) s -= M[i][j] * x[j];
+    x[i] = s / M[i][i];
+  }
+  return x;
+}
+function modelHeight(fitResult, t) {
+  var t0 = (typeof fitResult.t0 === "number") ? fitResult.t0 : 0;
+  var dt = t - t0, h = fitResult.mean;
+  for (var i = 0; i < fitResult.comps.length; i++) {
+    var c = fitResult.comps[i];
+    h += c.amp * Math.cos(omegaOf(c.name) * dt - c.phaseDeg * Math.PI / 180);
+  }
+  return h;
+}
+function fit(points) {
+  if (!Array.isArray(points) || points.length < 48)
+    throw new Error("有效点数不足 48，无法拟合。");
+  var pts = points.slice().sort(function (a, b) { return a.t - b.t; });
+  var t0 = pts[0].t, span = pts[pts.length - 1].t - t0;
+  if (!(span >= 48)) throw new Error("时间跨度不足 48 小时，无法拟合。");
+  var m = 1 + 2 * CONSTITUENTS.length;
+  var XtX = [], Xty = new Array(m).fill(0), i, j, k;
+  for (i = 0; i < m; i++) XtX.push(new Array(m).fill(0));
+  var rows = [];
+  for (k = 0; k < pts.length; k++) {
+    var dt = pts[k].t - t0, row = [1];
+    for (i = 0; i < CONSTITUENTS.length; i++) {
+      var w = 2 * Math.PI / CONSTITUENTS[i].period;
+      row.push(Math.cos(w * dt), Math.sin(w * dt));
+    }
+    rows.push(row);
+    for (i = 0; i < m; i++) {
+      Xty[i] += row[i] * pts[k].h;
+      for (j = 0; j < m; j++) XtX[i][j] += row[i] * row[j];
+    }
+  }
+  var beta = solveLinear(XtX, Xty);
+  var comps = CONSTITUENTS.map(function (c, idx) {
+    var cc = beta[1 + 2 * idx], ss = beta[2 + 2 * idx];
+    var phase = Math.atan2(ss, cc) * 180 / Math.PI;
+    if (phase < 0) phase += 360;
+    return { name: c.name, period: c.period, amp: Math.hypot(cc, ss), phaseDeg: phase };
+  });
+  var result = { mean: beta[0], comps: comps, t0: t0, n: pts.length, spanHours: span };
+  var sumH = 0;
+  pts.forEach(function (p) { sumH += p.h; });
+  var meanH = sumH / pts.length, sse = 0, sae = 0, sst = 0, maxResid = 0, maxResidT = pts[0].t;
+  pts.forEach(function (p) {
+    var r = p.h - modelHeight(result, p.t);
+    sse += r * r; sae += Math.abs(r); sst += (p.h - meanH) * (p.h - meanH);
+    if (Math.abs(r) > maxResid) { maxResid = Math.abs(r); maxResidT = p.t; }
+  });
+  result.rmse = Math.sqrt(sse / pts.length);
+  result.mae = sae / pts.length;
+  result.r2 = sst > 0 ? 1 - sse / sst : 0;
+  result.maxResid = maxResid;
+  result.maxResidT = maxResidT;
+  return result;
+}
+/* 预报：自 startT 起逐时 hours 个点（startT 与拟合样本同一时间坐标） */
+function forecast(fitResult, startT, hours) {
+  var out = [], n = Math.max(0, Math.round(hours));
+  for (var i = 0; i < n; i++) {
+    var t = startT + i;
+    out.push({ t: t, h: modelHeight(fitResult, t) });
+  }
+  return out;
+}
+/* 极值：10 分钟步长扫描 + 抛物线细化 */
+function extrema(fitResult, startT, endT) {
+  var step = 10 / 60, out = [];
+  if (!(endT > startT)) return out;
+  var ts = [], hs = [], t;
+  for (t = startT; t <= endT + 1e-9; t += step) { ts.push(t); hs.push(modelHeight(fitResult, t)); }
+  for (var i = 1; i < hs.length - 1; i++) {
+    var isHigh = hs[i] >= hs[i - 1] && hs[i] > hs[i + 1];
+    var isLow = hs[i] <= hs[i - 1] && hs[i] < hs[i + 1];
+    if (!isHigh && !isLow) continue;
+    var denom = hs[i - 1] - 2 * hs[i] + hs[i + 1];
+    var offset = denom !== 0 ? 0.5 * (hs[i - 1] - hs[i + 1]) / denom * step : 0;
+    if (offset > step) offset = step; if (offset < -step) offset = -step;
+    var rt = ts[i] + offset;
+    out.push({ t: rt, h: modelHeight(fitResult, rt), type: isHigh ? "high" : "low" });
+  }
+  return out;
+}
+function angleDiff(a, b) {
+  var d = Math.abs(a - b) % 360;
+  return d > 180 ? 360 - d : d;
+}
+function selfcheck() {
+  var checks = [];
+  var pts = generateSample({ noise: false });
+  var r = fit(pts);
+  var meanErr = Math.abs(r.mean - TRUTH.mean);
+  checks.push({ name: "mean 误差 < 0.005 m", pass: meanErr < 0.005, detail: "拟合 mean=" + r.mean.toFixed(6) + " m，真值 2.00 m，误差 " + meanErr.toExponential(3) + " m" });
+  TRUTH.comps.forEach(function (tc) {
+    var fc = r.comps.filter(function (c) { return c.name === tc.name; })[0];
+    var aErr = Math.abs(fc.amp - tc.amp), pErr = angleDiff(fc.phaseDeg, tc.phaseDeg);
+    checks.push({ name: tc.name + " 振幅误差 < 0.005 m", pass: aErr < 0.005, detail: "拟合 " + fc.amp.toFixed(6) + " m，真值 " + tc.amp.toFixed(2) + " m，误差 " + aErr.toExponential(3) + " m" });
+    checks.push({ name: tc.name + " 相位误差 < 1°", pass: pErr < 1, detail: "拟合 " + fc.phaseDeg.toFixed(4) + "°，真值 " + tc.phaseDeg + "°，误差 " + pErr.toExponential(3) + "°" });
+  });
+  var ex = extrema(r, 720, 720 + 72).filter(function (e) { return e.type === "high"; });
+  var gaps = [];
+  for (var i = 1; i < ex.length; i++) gaps.push(ex[i].t - ex[i - 1].t);
+  var gapOk = gaps.length >= 3 && gaps.every(function (g) { return g >= 11 && g <= 14; });
+  checks.push({ name: "相邻高潮间隔 11–14 h（约 12.42 h 量级）", pass: gapOk, detail: "高潮 " + ex.length + " 次，间隔 " + gaps.map(function (g) { return g.toFixed(2); }).join("、") + " h" });
+  checks.push({ name: "无噪声拟合 RMSE 接近 0", pass: r.rmse < 1e-6, detail: "RMSE=" + r.rmse.toExponential(3) + " m，R²=" + r.r2.toFixed(8) });
+  return { pass: checks.every(function (c) { return c.pass; }), checks: checks, fit: r };
+}
+window.__tide = { fit: fit, generateSample: generateSample, forecast: forecast, extrema: extrema, selfcheck: selfcheck, CONSTITUENTS: CONSTITUENTS };
+
+/* ============ 页面状态与交互 ============ */
+var state = { points: null, source: "", baseMs: null, fitResult: null, forecastData: [], extremaData: [], forecastStartT: null };
+function $(id) { return document.getElementById(id); }
+function setStatus(msg, kind) {
+  var el = $("status"); el.textContent = msg;
+  el.className = kind === "error" ? "error" : (kind === "warn" ? "warn" : "");
+}
+function fmt(n, d) { return (typeof n === "number" && isFinite(n)) ? n.toFixed(d == null ? 3 : d) : "—"; }
+function fmtTime(t) {
+  if (state.baseMs !== null && state.fitResult)
+    return new Date(state.baseMs + (t - state.points[0].t) * 3600000).toLocaleString("zh-CN", { hour12: false });
+  if (state.baseMs !== null)
+    return new Date(state.baseMs + t * 3600000).toLocaleString("zh-CN", { hour12: false });
+  return "t = " + fmt(t, 2) + " h";
+}
+function fmtClock(t) {
+  if (state.baseMs !== null && state.points && state.points.length)
+    return new Date(state.baseMs + (t - state.points[0].t) * 3600000).toLocaleString("zh-CN", { hour12: false });
+  return "t = " + fmt(t, 2) + " h";
+}
+
+/* CSV 解析：返回 {points, skipped, duplicates, span, baseMs, error} */
+function parseCSV(text) {
+  var lines = String(text || "").split(/\r?\n/);
+  var raw = [], skipped = 0, baseMs = null, firstLine = true;
+  lines.forEach(function (line) {
+    var s = line.trim();
+    if (!s) return;
+    var parts = s.split(/[,;\t]/).map(function (x) { return x.trim(); }).filter(function (x) { return x !== ""; });
+    if (parts.length < 2) { skipped++; firstLine = false; return; }
+    var h = Number(parts[1]);
+    var tNum = Number(parts[0]);
+    var t = null, ms = null;
+    if (isFinite(tNum) && /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(parts[0])) {
+      t = tNum;
+    } else {
+      ms = Date.parse(parts[0].replace(" ", "T"));
+      if (isFinite(ms)) t = ms / 3600000;
+    }
+    if (t === null || !isFinite(h)) {
+      /* 首行表头不计入跳过，其余坏行计入 */
+      if (firstLine && /[A-Za-z\u4e00-\u9fff]/.test(s) && !isFinite(h)) { firstLine = false; return; }
+      skipped++; firstLine = false; return;
+    }
+    firstLine = false;
+    if (ms !== null && baseMs === null) baseMs = ms;
+    raw.push({ t: t, h: h, ms: ms });
+  });
+  raw.sort(function (a, b) { return a.t - b.t; });
+  var points = [], duplicates = 0, seen = {};
+  raw.forEach(function (p) {
+    var key = String(Math.round(p.t * 1e9));
+    if (seen[key]) { duplicates++; return; }
+    seen[key] = true; points.push({ t: p.t, h: p.h });
+  });
+  var span = points.length > 1 ? points[points.length - 1].t - points[0].t : 0;
+  if (baseMs !== null && points.length) baseMs = points[0].t * 3600000;
+  return { points: points, skipped: skipped, duplicates: duplicates, span: span, baseMs: baseMs };
+}
+function reportParse(label, res) {
+  return label + "：有效点数 " + res.points.length + "，跳过行数 " + res.skipped +
+    "，重复时刻数 " + res.duplicates + "（已去重保留首个），时间跨度 " + fmt(res.span, 1) + " h（" + fmt(res.span / 24, 2) + " 天）。";
+}
+function acceptPoints(points, sourceLabel, baseMs, parseInfo) {
+  state.points = points; state.source = sourceLabel; state.baseMs = baseMs;
+  state.fitResult = null; state.forecastData = []; state.extremaData = [];
+  var span = points.length > 1 ? points[points.length - 1].t - points[0].t : 0;
+  var head = parseInfo ? parseInfo + "\n" : (sourceLabel + "：有效点数 " + points.length + "，时间跨度 " + fmt(span, 1) + " h（" + fmt(span / 24, 2) + " 天）。\n");
+  if (points.length < 48) { setStatus(head + "错误：有效点数 < 48，不进行拟合。", "error"); renderAll(); return false; }
+  if (span < 48) { setStatus(head + "错误：时间跨度 < 48 小时，不进行拟合。", "error"); renderAll(); return false; }
+  var warn = span < 14 * 24 ? "警告：跨度 < 14 天，M2/S2 难以分离，结果仅供参考。\n" : "";
+  try {
+    state.fitResult = fit(points);
+  } catch (e) {
+    setStatus(head + warn + "拟合失败：" + e.message, "error"); renderAll(); return false;
+  }
+  doForecast(false);
+  setStatus(head + warn + "拟合完成：RMSE=" + fmt(state.fitResult.rmse, 4) + " m，R²=" + fmt(state.fitResult.r2, 5) + "。已预报其后 48 小时。", warn ? "warn" : "");
+  renderAll();
+  return true;
+}
+function doForecast(announce) {
+  if (!state.fitResult) {
+    if (state.points && state.points.length >= 48) {
+      try { state.fitResult = fit(state.points); } catch (e) { setStatus("拟合失败：" + e.message, "error"); return; }
+    } else { setStatus("尚无拟合结果：请先载入数据并拟合，再预报。", "error"); return; }
+  }
+  var startT;
+  if (state.points && state.points.length) startT = state.points[state.points.length - 1].t + 1;
+  else startT = (state.fitResult.t0 || 0);
+  state.forecastStartT = startT;
+  state.forecastData = forecast(state.fitResult, startT, 48);
+  state.extremaData = extrema(state.fitResult, startT, startT + 48);
+  if (announce) setStatus("已预报其后 48 小时（逐时 48 点），检出高/低潮极值 " + state.extremaData.length + " 个。");
+}
+function renderAll() {
+  var r = state.fitResult;
+  var tbody = $("fit-table").querySelector("tbody");
+  var metrics = $("fit-metrics");
+  if (!r) {
+    tbody.innerHTML = '<tr><td colspan="4">暂无拟合结果</td></tr>';
+    metrics.innerHTML = "";
+  } else {
+    var html = '<tr><td>mean（平均海面）</td><td>—</td><td>' + fmt(r.mean, 4) + '</td><td>—</td></tr>';
+    r.comps.forEach(function (c) {
+      html += "<tr><td>" + c.name + "</td><td>" + fmt(c.period, 4) + "</td><td>" + fmt(c.amp, 4) + "</td><td>" + fmt(c.phaseDeg, 2) + "</td></tr>";
+    });
+    tbody.innerHTML = html;
+    metrics.innerHTML =
+      '<div class="metric"><b>' + fmt(r.rmse, 4) + ' m</b><span>RMSE</span></div>' +
+      '<div class="metric"><b>' + fmt(r.mae, 4) + ' m</b><span>MAE</span></div>' +
+      '<div class="metric"><b>' + fmt(r.r2, 5) + '</b><span>R²</span></div>' +
+      '<div class="metric"><b>' + fmt(r.maxResid, 4) + ' m</b><span>最大残差（' + (r.maxResidT != null ? fmtClock(r.maxResidT) : "参数载入，无残差") + '）</span></div>';
+  }
+  var ft = $("forecast-table").querySelector("tbody");
+  if (!state.forecastData.length) {
+    ft.innerHTML = '<tr><td colspan="3">暂无预报</td></tr>';
+  } else {
+    var t0 = state.points && state.points.length ? state.points[0].t : (r ? (r.t0 || 0) : 0);
+    ft.innerHTML = state.forecastData.map(function (p) {
+      return "<tr><td>" + fmtClock(p.t) + "</td><td>" + fmt(p.t - t0, 1) + "</td><td>" + fmt(p.h, 3) + "</td></tr>";
+    }).join("");
+  }
+  var el = $("extrema-list");
+  if (!state.extremaData.length) el.innerHTML = "<li>暂无预报</li>";
+  else el.innerHTML = state.extremaData.map(function (e) {
+    return "<li>" + (e.type === "high" ? "高潮" : "低潮") + "：" + fmtClock(e.t) + "，潮高 " + fmt(e.h, 3) + " m</li>";
+  }).join("");
+  drawChart();
+}
+function drawChart() {
+  var canvas = $("chart");
+  if (!canvas || !canvas.getContext) return;
+  var dpr = window.devicePixelRatio || 1;
+  var cssW = canvas.clientWidth || 320, cssH = canvas.clientHeight || 300;
+  canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
+  var ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cssW, cssH);
+  var padL = 46, padR = 12, padT = 30, padB = 34;
+  var W = cssW - padL - padR, H = cssH - padT - padB;
+  var pts = state.points || [], r = state.fitResult, fc = state.forecastData || [];
+  if (!pts.length && !fc.length) {
+    ctx.fillStyle = "#3d6375"; ctx.font = "14px sans-serif";
+    ctx.fillText("载入数据后显示实测 / 拟合 / 预报曲线", padL, padT + 24);
+    return;
+  }
+  var allT = [], allH = [];
+  pts.forEach(function (p) { allT.push(p.t); allH.push(p.h); });
+  fc.forEach(function (p) { allT.push(p.t); allH.push(p.h); });
+  var tMin = Math.min.apply(null, allT), tMax = Math.max.apply(null, allT);
+  var hMin = Math.min.apply(null, allH), hMax = Math.max.apply(null, allH);
+  if (r && pts.length) pts.forEach(function (p) { var v = modelHeight(r, p.t); hMin = Math.min(hMin, v); hMax = Math.max(hMax, v); });
+  var hPad = Math.max(0.1, (hMax - hMin) * 0.12); hMin -= hPad; hMax += hPad;
+  if (tMax === tMin) tMax = tMin + 1;
+  function X(t) { return padL + (t - tMin) / (tMax - tMin) * W; }
+  function Y(h) { return padT + (hMax - h) / (hMax - hMin) * H; }
+  ctx.strokeStyle = "rgba(2,105,150,.35)"; ctx.fillStyle = "#3d6375";
+  ctx.font = "11px sans-serif"; ctx.lineWidth = 1;
+  for (var i = 0; i <= 4; i++) {
+    var hv = hMin + (hMax - hMin) * i / 4, y = Y(hv);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + W, y);
+    ctx.strokeStyle = i === 0 ? "rgba(2,105,150,.5)" : "rgba(2,105,150,.14)"; ctx.stroke();
+    ctx.fillText(hv.toFixed(2), 6, y + 4);
+    var tv = tMin + (tMax - tMin) * i / 4, x = X(tv);
+    var rel = pts.length ? tv - pts[0].t : tv - tMin;
+    ctx.fillText(rel.toFixed(0) + "h", x - 12, padT + H + 20);
+  }
+  ctx.fillText("潮高 (m)", 6, 16);
+  ctx.fillText("相对首个样本小时数", Math.max(padL, cssW - 130), padT + H + 20);
+  /* 拟合线（观测段） */
+  if (r && pts.length) {
+    ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 2; ctx.beginPath();
+    var steps = Math.min(900, Math.max(120, pts.length * 2));
+    for (var s = 0; s <= steps; s++) {
+      var tt = pts[0].t + (pts[pts.length - 1].t - pts[0].t) * s / steps;
+      var xx = X(tt), yy = Y(modelHeight(r, tt));
+      if (s === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+    }
+    ctx.stroke();
+  }
+  /* 预报段 */
+  if (fc.length) {
+    ctx.strokeStyle = "#d97706"; ctx.lineWidth = 2.4; ctx.beginPath();
+    fc.forEach(function (p, idx) { var xx = X(p.t), yy = Y(p.h); if (idx === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy); });
+    ctx.stroke();
+    state.extremaData.forEach(function (e) {
+      ctx.fillStyle = e.type === "high" ? "#b45309" : "#0f766e";
+      ctx.beginPath(); ctx.arc(X(e.t), Y(e.h), 3.5, 0, 2 * Math.PI); ctx.fill();
+    });
+  }
+  /* 实测点 */
+  ctx.fillStyle = "rgba(15,118,110,.75)";
+  pts.forEach(function (p) { ctx.beginPath(); ctx.arc(X(p.t), Y(p.h), 1.8, 0, 2 * Math.PI); ctx.fill(); });
+  /* 图例 */
+  var lx = padL + 4;
+  function legend(color, label, isDot) {
+    ctx.fillStyle = color; ctx.strokeStyle = color; ctx.lineWidth = 2.4;
+    if (isDot) { ctx.beginPath(); ctx.arc(lx + 6, 14, 3, 0, 2 * Math.PI); ctx.fill(); }
+    else { ctx.beginPath(); ctx.moveTo(lx, 14); ctx.lineTo(lx + 16, 14); ctx.stroke(); }
+    ctx.fillStyle = "#12303f"; ctx.font = "12px sans-serif";
+    ctx.fillText(label, lx + 20, 18);
+    lx += 20 + ctx.measureText(label).width + 16;
+  }
+  legend("rgba(15,118,110,.9)", "实测点", true);
+  legend("#0284c7", "拟合线", false);
+  legend("#d97706", "预报段", false);
+}
+function download(name, blob) {
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+}
+function encodeShare(r) {
+  var payload = { mean: r.mean, comps: r.comps.map(function (c) { return { name: c.name, amp: c.amp, phaseDeg: c.phaseDeg }; }) };
+  var json = JSON.stringify(payload);
+  return btoa(unescape(encodeURIComponent(json))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function decodeShare(s) {
+  var b64 = s.replace(/-/g, "+").replace(/_/g, "/");
+  while (b64.length % 4) b64 += "=";
+  return JSON.parse(decodeURIComponent(escape(atob(b64))));
+}
+function loadFromHash() {
+  var m = /[#&]p=([A-Za-z0-9\-_]+)/.exec(location.hash || "");
+  if (!m) return false;
+  try {
+    var payload = decodeShare(m[1]);
+    if (typeof payload.mean !== "number" || !Array.isArray(payload.comps)) throw new Error("参数格式不正确");
+    var comps = CONSTITUENTS.map(function (c) {
+      var found = payload.comps.filter(function (x) { return x.name === c.name; })[0];
+      if (!found || !isFinite(found.amp) || !isFinite(found.phaseDeg)) throw new Error("缺少分潮 " + c.name);
+      return { name: c.name, period: c.period, amp: Number(found.amp), phaseDeg: Number(found.phaseDeg) };
+    });
+    state.points = null; state.baseMs = null; state.source = "参数分享链接";
+    state.fitResult = { mean: Number(payload.mean), comps: comps, t0: 0, rmse: NaN, mae: NaN, r2: NaN, maxResid: NaN, maxResidT: null };
+    doForecast(false);
+    setStatus("已从参数分享链接载入分潮参数（参数分享，不含原始观测），并预报其后 48 小时。相位以 t=0 为零点。");
+    renderAll();
+    return true;
+  } catch (e) {
+    setStatus("分享链接参数解析失败：" + e.message, "error");
+    return false;
+  }
+}
+function runSelfcheckUI() {
+  var out = $("selfcheck-out");
+  try {
+    var res = selfcheck();
+    var html = "<p>自检摘要：<span class=\"" + (res.pass ? "pass" : "fail") + "\">" +
+      (res.pass ? "全部通过" : "存在失败") + "（" + res.checks.filter(function (c) { return c.pass; }).length + "/" + res.checks.length + "）</span></p><ul>";
+    res.checks.forEach(function (c) {
+      html += "<li><span class=\"" + (c.pass ? "pass" : "fail") + "\">" + (c.pass ? "通过" : "失败") + "</span> " + c.name + " — " + c.detail + "</li>";
+    });
+    out.innerHTML = html + "</ul>";
+    return res;
+  } catch (e) {
+    out.innerHTML = '<p class="fail">自检运行失败：' + e.message + "</p>";
+    return null;
+  }
+}
+
+$("sample-btn").addEventListener("click", function () {
+  var noise = $("noise-toggle").checked;
+  var pts = generateSample({ noise: noise });
+  acceptPoints(pts, "合成样例（非实测，30 天逐时" + (noise ? "，含种子噪声 σ=0.02 m，种子 42" : "，无噪声") + "）", null, null);
+});
+$("noise-toggle").addEventListener("change", function () {
+  if (state.source && state.source.indexOf("合成样例") === 0) $("sample-btn").click();
+});
+$("paste-btn").addEventListener("click", function () {
+  var text = $("csv-input").value;
+  if (!text.trim()) { setStatus("错误：CSV 输入为空，未进行拟合。", "error"); return; }
+  var res = parseCSV(text);
+  acceptPoints(res.points, "粘贴 CSV", res.baseMs, reportParse("粘贴 CSV 解析", res));
+});
+$("file-input").addEventListener("change", function (ev) {
+  var file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function () {
+    var res = parseCSV(String(reader.result || ""));
+    acceptPoints(res.points, "文件 CSV（" + file.name + "）", res.baseMs, reportParse("文件 CSV 解析", res));
+  };
+  reader.onerror = function () { setStatus("文件读取失败，请重试。", "error"); };
+  reader.readAsText(file);
+});
+$("fit-btn").addEventListener("click", function () {
+  if (!state.points || !state.points.length) { setStatus("尚无数据：请先载入合成样例或导入 CSV，再拟合。", "error"); return; }
+  acceptPoints(state.points, state.source || "当前数据", state.baseMs, null);
+});
+$("forecast-btn").addEventListener("click", function () { doForecast(true); renderAll(); });
+$("selfcheck-btn").addEventListener("click", runSelfcheckUI);
+$("export-csv").addEventListener("click", function () {
+  if (!state.forecastData.length) { setStatus("尚无预报可导出：请先拟合并预报。", "error"); return; }
+  var t0 = state.points && state.points.length ? state.points[0].t : 0;
+  var lines = ["time,relative_hours,height_m"];
+  state.forecastData.forEach(function (p) {
+    var label = state.baseMs !== null && state.points ? new Date(state.baseMs + (p.t - state.points[0].t) * 3600000).toISOString() : String(p.t - t0);
+    lines.push(label + "," + (p.t - t0).toFixed(3) + "," + p.h.toFixed(4));
+  });
+  download("tide-forecast-48h.csv", new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" }));
+  setStatus("已导出预报 CSV（48 行逐时预报）。");
+});
+$("export-json").addEventListener("click", function () {
+  if (!state.fitResult) { setStatus("尚无拟合结果可导出。", "error"); return; }
+  var r = state.fitResult;
+  var payload = {
+    source: state.source, mean: r.mean, comps: r.comps,
+    rmse: isFinite(r.rmse) ? r.rmse : null, mae: isFinite(r.mae) ? r.mae : null,
+    r2: isFinite(r.r2) ? r.r2 : null, maxResid: isFinite(r.maxResid) ? r.maxResid : null,
+    maxResidT: r.maxResidT != null ? r.maxResidT : null,
+    note: "相位以首个样本时刻为零点；非官方潮汐表"
+  };
+  download("tide-fit.json", new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" }));
+  setStatus("已导出拟合 JSON。");
+});
+$("export-png").addEventListener("click", function () {
+  drawChart();
+  var canvas = $("chart");
+  if (canvas.toBlob) canvas.toBlob(function (blob) { if (blob) { download("tide-chart.png", blob); setStatus("已导出曲线 PNG。"); } }, "image/png");
+  else setStatus("当前浏览器不支持 Canvas PNG 导出。", "error");
+});
+$("share-btn").addEventListener("click", function () {
+  if (!state.fitResult) { setStatus("尚无拟合参数可分享：请先拟合。", "error"); return; }
+  var url = location.href.split("#")[0] + "#p=" + encodeShare(state.fitResult);
+  try { history.replaceState(null, "", "#p=" + encodeShare(state.fitResult)); } catch (e) { location.hash = "p=" + encodeShare(state.fitResult); }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(
+      function () { setStatus("参数分享链接已复制（参数已编码进 URL hash，打开自动载入并预报）：\n" + url); },
+      function () { setStatus("参数分享链接（请手动复制）：\n" + url); });
+  } else setStatus("参数分享链接（请手动复制）：\n" + url);
+});
+var resizeTimer = null;
+window.addEventListener("resize", function () {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(drawChart, 120);
+});
+
+/* 初始化：自检摘要 + hash 参数载入（无 hash 时不自动载入数据） */
+runSelfcheckUI();
+if (!loadFromHash()) renderAll();
+</script>
+</body>
+</html>

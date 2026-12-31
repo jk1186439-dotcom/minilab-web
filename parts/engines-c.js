@@ -1457,4 +1457,31 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
   render();},destroy:function(){}};
 }
 
+,'tide-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ var days=Math.max(3,Math.min(30,+p.days!=null?+p.days:30));
+ var ampCm=Math.max(10,Math.min(200,+p.amp!=null?+p.amp:80));
+ var spring=true;
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px">'
+ +'<div data-role="big" style="font-size:40px;font-weight:900;color:#0369a1;line-height:1.1"></div>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><button type="button" data-role="swap" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;border:0;background:linear-gradient(90deg,#0284c7,#0369a1);color:#fff;font-weight:900;font-family:inherit;cursor:pointer">切到小潮看潮差</button>'
+ +'<a data-role="direct" href="works/tide-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#f0f9ff;color:#075985;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(2,132,199,.35)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">拖右侧观测天数与 M2 振幅：S2 按 M2 的 0.44 倍估算，大潮潮差约 2×(M2+S2)、小潮约 2×|M2−S2|；观测不足 14 天时 M2 与 S2 难以分离。完整版可导入逐时潮高做五分潮最小二乘拟合与 48 小时预报。</p></div>';
+ function q(r){return el.querySelector('[data-role="'+r+'"]');}
+ function render(){
+  var m2=ampCm/100,s2=m2*0.44;
+  var range=spring?2*(m2+s2):2*Math.abs(m2-s2);
+  q('big').textContent=(spring?'大潮':'小潮')+'潮差 ≈ '+range.toFixed(2)+' m';
+  q('status').textContent='M2 '+m2.toFixed(2)+' m · S2 估算 '+s2.toFixed(2)+' m · 观测 '+days+' 天 · '+(days<14?'⚠ 不足 14 天，M2/S2 分离不可靠':'≥14 天，M2/S2 可分离');
+  q('swap').textContent=spring?'切到小潮看潮差':'切到大潮看潮差';
+  q('direct').href='works/tide-lab/';}
+ q('swap').addEventListener('click',function(){spring=!spring;render();ctx.toast(spring?'已切到大潮':'已切到小潮');});
+ render();
+ return{update:function(np){if(!np)return;
+  if(np.days!=null)days=Math.max(3,Math.min(30,+np.days||30));
+  if(np.amp!=null)ampCm=Math.max(10,Math.min(200,+np.amp||80));
+  render();},destroy:function(){}};
+}
+
 };
