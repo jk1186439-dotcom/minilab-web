@@ -294,6 +294,41 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<button class="btn gx-btn" id="kx-script-export">导出脚本 JSON</button><button class="btn gx-btn" id="kx-script-import-btn">导入脚本 JSON</button><input type="file" id="kx-script-import" accept="application/json,.json" hidden></div>'
 +'<div id="kx-script-status" class="gx-note" aria-live="polite"></div>'
 +'</div>'
++'<div class="panel" id="lx-panel"><h3>稳健与留痕</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">给参数设你自己的警戒线并留越界记录；用随机扰动测输出稳不稳；把复盘提醒写进日历；生成分享卡图片；看本作的本机使用统计。数据都保存在本机浏览器。</p>'
++'<h3 style="margin-top:6px">参数警戒线</h3>'
++'<p class="gx-note" style="margin-top:0">与参数本身的 min/max 不同：min/max 是滑杆能拖到的范围；警戒线是你自设的安全带，当前值越过它会红色报警并把越界事件（时间、参数、值）留痕，可导出 CSV。留空表示该侧不设防。</p>'
++'<div id="lx-guard-box"></div>'
++'<div id="lx-guard-alarm" role="alert" style="display:none;margin-top:12px;background:#fef2f2;border:1px solid #fca5a5;color:#b91c1c;border-radius:14px;padding:12px 14px;line-height:1.7;font-weight:600"></div>'
++'<div class="btn-row" style="margin-top:12px"><button class="btn primary gx-btn" id="lx-guard-save">保存警戒线</button><button class="btn gx-btn" id="lx-guard-clear">清除警戒线</button><button class="btn gx-btn" id="lx-guard-csv">导出越界日志 CSV</button><button class="btn gx-btn" id="lx-guard-log-clear">清空越界日志</button></div>'
++'<div id="lx-guard-status" class="gx-note" aria-live="polite"></div>'
++'<div id="lx-guard-log" style="margin-top:10px;display:flex;flex-direction:column;gap:8px"></div>'
++'<h3 style="margin-top:22px">蒙特卡洛稳健性</h3>'
++'<p class="gx-note" style="margin-top:0">与「灵敏度扫描」（逐个参数 ± 一步）和「批量场景表」（你给定整行输入）不同：这里按种子生成随机扰动，在 ±幅度内同时扰动全部参数，看预览区输出变化的比例与波动；同一种子两次运行结果一致，运行后自动恢复运行前状态。</p>'
++'<div class="btn-row" style="align-items:center"><label style="color:var(--sub);font-size:14px">扰动幅度 % <input id="lx-mc-amp" type="number" value="10" min="1" max="100" step="1" aria-label="扰动幅度百分比" class="gx-input" style="width:96px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">次数 <input id="lx-mc-n" type="number" value="30" min="1" max="100" step="1" aria-label="扰动次数" class="gx-input" style="width:96px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">种子 <input id="lx-mc-seed" value="42" aria-label="随机种子" class="gx-input" style="width:104px;display:inline-block"></label></div>'
++'<div class="btn-row" style="margin-top:12px"><button class="btn primary gx-btn" id="lx-mc-run">运行蒙特卡洛</button><button class="btn gx-btn" id="lx-mc-csv" disabled>导出结果 CSV</button></div>'
++'<div id="lx-mc-status" class="gx-note" aria-live="polite">尚未运行。扰动基于当前参数值，次数上限 100。</div>'
++'<div id="lx-mc-out" style="margin-top:12px"></div>'
++'<h3 style="margin-top:22px">复盘日历提醒</h3>'
++'<p class="gx-note" style="margin-top:0">与「批注笔记」不同：笔记只是记录，提醒带时间触发。选好时间生成 .ics 日历文件导入你的日历；提醒同时保存在本机，到期后打开本作详情会在这里提示「已到期」。</p>'
++'<div class="btn-row"><input id="lx-rem-when" type="datetime-local" aria-label="提醒日期时间" class="gx-input" style="flex:1;min-width:180px;width:auto">'
++'<input id="lx-rem-note" placeholder="备注（可选），如：复盘调参结果" aria-label="提醒备注" class="gx-input" style="flex:1;min-width:140px;width:auto"></div>'
++'<div class="btn-row" style="margin-top:12px"><button class="btn primary gx-btn" id="lx-rem-add">生成 .ics 并保存提醒</button></div>'
++'<div id="lx-rem-msg" class="gx-note" aria-live="polite"></div>'
++'<div id="lx-rem-list" style="margin-top:12px;display:flex;flex-direction:column;gap:8px"></div>'
++'<h3 style="margin-top:22px">分享卡 PNG</h3>'
++'<p class="gx-note" style="margin-top:0">与「嵌入代码 / 打印报告」不同：这里生成一张 1080×1350 的图片卡（作品名、分类、简介、当前参数摘要、直达链接、日期），适合发到社交平台。</p>'
++'<div class="btn-row"><button class="btn gx-btn" id="lx-card-preview-btn">生成分享卡预览</button><button class="btn primary gx-btn" id="lx-card-dl">下载分享卡 PNG</button></div>'
++'<div id="lx-card-msg" class="gx-note" aria-live="polite">尚未生成。参数摘要取当前值，改完参数可重新生成。</div>'
++'<img id="lx-card-img" alt="分享卡预览缩略图" style="display:none;margin-top:12px;width:180px;max-width:100%;border-radius:14px;border:1px solid var(--line)">'
++'<h3 style="margin-top:22px">本作使用统计</h3>'
++'<p class="gx-note" style="margin-top:0">与「参数变更日志」不同：日志记每次改动的明细，这里是聚合统计——本机打开次数、累计停留秒数、参数变更次数（连续拖动合并计一次）。只存在本机，不上传。</p>'
++'<div id="lx-stat-out" class="gx-out"></div>'
++'<div class="btn-row" style="margin-top:12px"><button class="btn gx-btn" id="lx-stat-export">导出统计 JSON</button><button class="btn gx-btn" id="lx-stat-reset">重置本作统计</button></div>'
++'<div id="lx-stat-msg" class="gx-note" aria-live="polite"></div>'
++'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
 +'<div class="kv"><span>适用平台</span><b>'+p.platform.join('、')+'</b></div>'
@@ -1605,6 +1640,307 @@ kxRenderScript();
 $('#kx-script-status').textContent=kxLoadScript().length
  ?'已存 '+kxLoadScript().length+' 步（上限 30），点「播放脚本」按序连播。'
  :'尚未存步骤：调好状态后点「把当前状态存为一步」。';
+/* ===== 稳健与留痕：警戒线/蒙特卡洛/日历提醒/分享卡/使用统计（2026-12-31 08点轮新增） ===== */
+const lxPanelEl=$('#lx-panel');
+const lxNum=v=>(typeof v==='number'&&isFinite(v))?v:null;
+const lxCsvCell=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+/* L1 参数警戒线 */
+const lxGuardKey='lx-guard-'+p.id;
+function lxLoadGuard(){const v=store.get(lxGuardKey,null);
+ const g={bounds:{},log:[],active:[]};
+ if(v&&typeof v==='object'){
+  if(v.bounds&&typeof v.bounds==='object')for(const k of Object.keys(v.bounds)){
+   const b=v.bounds[k];if(b&&typeof b==='object')g.bounds[k]={lo:lxNum(b.lo),hi:lxNum(b.hi)};}
+  if(Array.isArray(v.log))g.log=v.log.filter(e=>e&&typeof e==='object'&&lxNum(e.ts)!=null).slice(0,200);
+  if(Array.isArray(v.active))g.active=v.active.filter(k=>typeof k==='string');}
+ return g;}
+const lxSaveGuard=g=>store.set(lxGuardKey,g);
+function lxGuardViolations(g){const out=[];
+ for(const x of p.params){const b=g.bounds[x.key];if(!b)continue;
+  const cur=params[x.key];
+  if(b.lo!=null&&cur<b.lo)out.push({key:x.key,label:x.label,value:cur,side:'下限',limit:b.lo,excess:Math.round((b.lo-cur)*100)/100});
+  else if(b.hi!=null&&cur>b.hi)out.push({key:x.key,label:x.label,value:cur,side:'上限',limit:b.hi,excess:Math.round((cur-b.hi)*100)/100});}
+ return out;}
+function lxRenderGuardLog(g){const box=$('#lx-guard-log');if(!box)return;
+ box.innerHTML=g.log.length?'<div class="gx-note" style="margin-top:0">越界事件日志共 '+g.log.length+' 条（显示最近 10 条）：</div>'
+  +g.log.slice(-10).reverse().map(e=>'<div style="color:var(--sub);font-size:13px;line-height:1.6;overflow-wrap:anywhere">'
+   +esc(hxTime(e.ts))+' · '+esc(e.label||e.key)+' = '+esc(String(e.value))+'，越过'+esc(e.side||'')+'警戒线 '+esc(String(e.limit))+'（超出 '+esc(String(e.excess))+'）</div>').join('')
+  :'<div class="gx-note" style="margin-top:0">越界事件日志为空。</div>';}
+function lxGuardCheck(record){const g=lxLoadGuard(),alarm=$('#lx-guard-alarm'),st=$('#lx-guard-status');
+ if(!alarm||!st)return g;
+ const viol=lxGuardViolations(g),keys=viol.map(v=>v.key);
+ if(record){const fresh=viol.filter(v=>!g.active.includes(v.key));
+  if(fresh.length){const now=Date.now();
+   fresh.forEach(v=>g.log.push({ts:now,key:v.key,label:v.label,value:v.value,side:v.side,limit:v.limit,excess:v.excess}));
+   g.log=g.log.slice(-200);}
+  g.active=keys;lxSaveGuard(g);}
+ if(viol.length){alarm.style.display='block';
+  alarm.textContent='⚠ 参数越界报警：'+viol.map(v=>v.label+' 当前 '+v.value+'，越过'+v.side+'警戒线 '+v.limit+'，超出 '+v.excess).join('；')+'。';
+  st.textContent='共 '+viol.length+' 项参数越界，已记录到越界事件日志（同一参数持续越界只记首次，回到安全带内再越界会再记）。';}
+ else{alarm.style.display='none';alarm.textContent='';
+  const setCount=p.params.filter(x=>{const b=g.bounds[x.key];return b&&(b.lo!=null||b.hi!=null);}).length;
+  st.textContent=p.params.length?(setCount?'警戒线已设 '+setCount+' 项参数，当前全部在安全带内。':'尚未设置警戒线：在上方填下限/上限后点「保存警戒线」。'):'';}
+ lxRenderGuardLog(g);return g;}
+(function lxInitGuard(){const box=$('#lx-guard-box');
+ if(!p.params.length){box.innerHTML='<p class="gx-note" style="margin-top:0">本作无外部参数，参数警戒线不可用（预览区内控件没有可设防的参数值）。下方蒙特卡洛同样不可用，其余三项可正常使用。</p>';
+  ['lx-guard-save','lx-guard-clear','lx-guard-csv','lx-guard-log-clear'].forEach(id=>{const b=document.getElementById(id);if(b)b.disabled=true;});
+  lxGuardCheck(false);return;}
+ const g=lxLoadGuard();
+ box.innerHTML=p.params.map(x=>{const b=g.bounds[x.key]||{};
+  return '<div class="btn-row" style="align-items:center;margin-top:10px"><span style="flex:1;min-width:110px;color:var(--sub);font-size:14px">'+esc(x.label)+'（当前 <b data-lx-cur="'+x.key+'" style="color:var(--ink)">'+params[x.key]+'</b>，滑杆范围 '+x.min+'–'+x.max+'）</span>'
+  +'<label style="color:var(--sub);font-size:14px">下限 <input type="number" step="any" data-lx-lo="'+x.key+'" value="'+(b.lo==null?'':b.lo)+'" aria-label="'+esc(x.label)+'警戒下限" class="gx-input" style="width:96px;display:inline-block"></label>'
+  +'<label style="color:var(--sub);font-size:14px">上限 <input type="number" step="any" data-lx-hi="'+x.key+'" value="'+(b.hi==null?'':b.hi)+'" aria-label="'+esc(x.label)+'警戒上限" class="gx-input" style="width:96px;display:inline-block"></label></div>';}).join('');
+ lxGuardCheck(true);})();
+$('#lx-guard-save').onclick=()=>{if(!p.params.length)return;
+ const g=lxLoadGuard(),bounds={};let err='';
+ for(const x of p.params){
+  const loRaw=document.querySelector('[data-lx-lo="'+x.key+'"]').value.trim();
+  const hiRaw=document.querySelector('[data-lx-hi="'+x.key+'"]').value.trim();
+  const lo=loRaw===''?null:Number(loRaw),hi=hiRaw===''?null:Number(hiRaw);
+  if((lo!=null&&!isFinite(lo))||(hi!=null&&!isFinite(hi)))err=x.label+' 的警戒线不是数值';
+  else if(lo!=null&&hi!=null&&lo>hi)err=x.label+' 的下限 '+lo+' 大于上限 '+hi;
+  if(err)break;
+  if(lo!=null||hi!=null)bounds[x.key]={lo,hi};}
+ if(err){$('#lx-guard-status').textContent='保存失败：'+err+'，未改动已保存的警戒线。';toast('警戒线填写有误');return;}
+ g.bounds=bounds;lxSaveGuard(g);lxGuardCheck(true);
+ toast('警戒线已保存到本机');};
+$('#lx-guard-clear').onclick=()=>{const g=lxLoadGuard();g.bounds={};g.active=[];lxSaveGuard(g);
+ p.params.forEach(x=>{const lo=document.querySelector('[data-lx-lo="'+x.key+'"]'),hi=document.querySelector('[data-lx-hi="'+x.key+'"]');
+  if(lo)lo.value='';if(hi)hi.value='';});
+ lxGuardCheck(false);$('#lx-guard-status').textContent='警戒线已清除（越界日志保留，可单独清空）。';toast('警戒线已清除');};
+$('#lx-guard-csv').onclick=()=>{const g=lxLoadGuard();
+ if(!g.log.length){$('#lx-guard-status').textContent='越界日志为空，没有可导出的记录。';toast('越界日志为空');return;}
+ const csv='\ufeff时间ISO,参数key,参数名,越界值,方向,警戒线,超出量\n'
+  +g.log.map(e=>[new Date(e.ts).toISOString(),e.key,e.label,e.value,e.side,e.limit,e.excess].map(lxCsvCell).join(',')).join('\n');
+ hxDownload(p.id+'-guard-log.csv',csv,'text/csv;charset=utf-8');
+ $('#lx-guard-status').textContent='越界日志 CSV 已导出（'+g.log.length+' 条）。';toast('越界日志已导出');};
+$('#lx-guard-log-clear').onclick=()=>{const g=lxLoadGuard();g.log=[];lxSaveGuard(g);
+ lxGuardCheck(false);$('#lx-guard-status').textContent='越界事件日志已清空。';toast('越界日志已清空');};
+let lxGuardTimer=null;
+function lxGuardSoon(){clearTimeout(lxGuardTimer);
+ lxGuardTimer=setTimeout(()=>{if(!document.contains(lxPanelEl))return;
+  p.params.forEach(x=>{const el=document.querySelector('[data-lx-cur="'+x.key+'"]');
+   if(el)el.textContent=params[x.key];});
+  lxGuardCheck(true);},350);}
+/* L2 蒙特卡洛稳健性 */
+function lxMulberry32(seed){let a=seed>>>0;
+ return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);
+  t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function lxSeedInt(s){const str=String(s==null?'':s).trim()||'42';
+ if(/^-?\d+$/.test(str))return parseInt(str,10)>>>0;
+ let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}
+ return h>>>0;}
+const lxExcerpt=()=>{const t=(frame.innerText||'').replace(/\s+/g,' ').trim().slice(0,200);
+ return{text:t,len:t.length,hash:hxHash(t)};};
+let lxMcRows=[],lxMcMeta=null,lxMcRunning=false;
+if(!p.params.length){$('#lx-mc-run').disabled=true;
+ $('#lx-mc-status').textContent='本作无外部参数，蒙特卡洛稳健性不可用（没有可扰动的参数）。';}
+$('#lx-mc-run').onclick=async()=>{if(lxMcRunning||!p.params.length)return;
+ const amp=Math.min(100,Math.max(1,parseFloat($('#lx-mc-amp').value)||10));
+ const n=Math.min(100,Math.max(1,parseInt($('#lx-mc-n').value,10)||30));
+ const seedRaw=($('#lx-mc-seed').value||'').trim()||'42';
+ $('#lx-mc-amp').value=amp;$('#lx-mc-n').value=n;
+ const btn=$('#lx-mc-run'),st=$('#lx-mc-status'),out=$('#lx-mc-out');
+ lxMcRunning=true;btn.disabled=true;$('#lx-mc-csv').disabled=true;
+ st.textContent='蒙特卡洛运行中：'+n+' 次随机扰动（幅度 ±'+amp+'%，种子 '+seedRaw+'）…';
+ const preState=captureState(),base=lxExcerpt(),rnd=lxMulberry32(lxSeedInt(seedRaw));
+ const rows=[],extremes={};
+ p.params.forEach(x=>extremes[x.key]={min:Infinity,max:-Infinity});
+ try{
+  for(let i=0;i<n;i++){const np={};
+   for(const x of p.params){const cur=preState.params[x.key];
+    const span=cur!==0?Math.abs(cur):(x.max-x.min);
+    let v=cur+(rnd()*2-1)*(amp/100)*span;
+    v=Math.min(x.max,Math.max(x.min,v));
+    v=(x.min%1||x.max%1||x.val%1)?Math.round(v*10)/10:Math.round(v);
+    np[x.key]=v;
+    if(v<extremes[x.key].min)extremes[x.key].min=v;
+    if(v>extremes[x.key].max)extremes[x.key].max=v;}
+   applyState({params:np,clicks:recordedClicks.slice(),fx:preState.fx},false);
+   await hxWait();
+   const ex=lxExcerpt();
+   rows.push({i:i+1,params:np,len:ex.len,hash:ex.hash,changed:ex.hash!==base.hash});}
+ }finally{
+  try{const restore=JSON.parse(JSON.stringify(preState));
+   restore.clicks=recordedClicks.slice();applyState(restore,false);await hxWait();}catch(e){}
+  lxMcRunning=false;btn.disabled=false;}
+ lxMcRows=rows;lxMcMeta={amp,n,seed:seedRaw,baseLen:base.len};
+ const changed=rows.filter(r=>r.changed).length;
+ const lens=rows.map(r=>r.len);
+ const mean=lens.length?Math.round(lens.reduce((a,b)=>a+b,0)/lens.length*10)/10:0;
+ const summary='蒙特卡洛完成：'+n+' 次扰动（幅度 ±'+amp+'%，种子 '+seedRaw+'），输出变化率 '
+  +changed+'/'+n+'（'+Math.round(changed/n*100)+'%，与基线摘录不同占比）；摘录长度 均值 '+mean
+  +' / 最小 '+(lens.length?Math.min(...lens):0)+' / 最大 '+(lens.length?Math.max(...lens):0)
+  +'（基线 '+base.len+'）；参数极值：'
+  +p.params.map(x=>x.label+' '+extremes[x.key].min+'–'+extremes[x.key].max).join('，')
+  +'。已恢复运行前状态。同一种子再次运行，参数序列与统计一致。';
+ st.textContent=summary;
+ out.innerHTML='<div class="kx-table-wrap" style="max-height:320px;overflow:auto"><table class="kx-table"><thead><tr>'
+  +'<th>#</th>'+p.params.map(x=>'<th>'+esc(x.label)+'</th>').join('')
+  +'<th>摘录长度</th><th>与基线</th></tr></thead><tbody>'
+  +rows.map(r=>'<tr><td>'+r.i+'</td>'+p.params.map(x=>'<td>'+r.params[x.key]+'</td>').join('')
+   +'<td>'+r.len+'</td><td>'+(r.changed?'变化':'相同')+'</td></tr>').join('')
+  +'</tbody></table></div>';
+ $('#lx-mc-csv').disabled=!rows.length;
+ lxGuardSoon();};
+$('#lx-mc-csv').onclick=()=>{if(!lxMcRows.length||!lxMcMeta)return;
+ const csv='\ufeff轮次,'+p.params.map(x=>lxCsvCell(x.key)).join(',')+',摘录长度,摘录哈希,与基线是否变化\n'
+  +lxMcRows.map(r=>[r.i,...p.params.map(x=>r.params[x.key]),r.len,r.hash,r.changed?'变化':'相同'].map(lxCsvCell).join(',')).join('\n');
+ hxDownload(p.id+'-montecarlo-seed'+lxMcMeta.seed+'.csv',csv,'text/csv;charset=utf-8');
+ toast('蒙特卡洛结果 CSV 已导出');};
+/* L3 复盘日历提醒 */
+const lxRemKey='lx-reminders-'+p.id;
+function lxLoadReminders(){const v=store.get(lxRemKey,[]);
+ return Array.isArray(v)?v.filter(r=>r&&typeof r==='object'&&lxNum(r.when)!=null).slice(0,50):[];}
+const lxSaveReminders=l=>store.set(lxRemKey,l.slice(0,50));
+const lxIcsTime=ts=>new Date(ts).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+const lxIcsEsc=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');
+function lxRenderReminders(){const box=$('#lx-rem-list');if(!box)return;
+ const list=lxLoadReminders(),now=Date.now();
+ box.innerHTML=list.length?list.map((r,i)=>{
+   const due=!r.done&&r.when<=now;
+   return '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'
+   +'<span style="flex:1;min-width:160px;color:var(--sub);font-size:14px;line-height:1.6">'
+   +(due?'<b style="color:#b91c1c">已到期</b> · ':'')+(r.done?'<b>已完成</b> · ':'')
+   +esc(hxTime(r.when))+(r.note?' · '+esc(r.note):'')+'</span>'
+   +(r.done?'':'<button class="btn gx-btn" data-lx-rem-done="'+i+'">标记完成</button>')
+   +'<button class="btn gx-btn" data-lx-rem-del="'+i+'">删除</button></div>';}).join('')
+  :'<p style="color:var(--sub);margin:0">还没有提醒。选好时间点「生成 .ics 并保存提醒」。</p>';
+ box.querySelectorAll('[data-lx-rem-done]').forEach(b=>b.onclick=()=>{
+  const l=lxLoadReminders(),r=l[+b.dataset.lxRemDone];if(!r)return;
+  r.done=true;lxSaveReminders(l);lxRenderReminders();
+  $('#lx-rem-msg').textContent='已标记完成：'+hxTime(r.when)+(r.note?' · '+r.note:'')+'。';});
+ box.querySelectorAll('[data-lx-rem-del]').forEach(b=>b.onclick=()=>{
+  const l=lxLoadReminders(),r=l.splice(+b.dataset.lxRemDel,1)[0];
+  lxSaveReminders(l);lxRenderReminders();
+  $('#lx-rem-msg').textContent='提醒已删除'+(r?'：'+hxTime(r.when):'')+'（已导入日历的 .ics 不受影响）。';});}
+(function lxInitReminder(){const inp=$('#lx-rem-when');
+ const d=new Date(Date.now()+24*3600*1000);d.setHours(9,0,0,0);
+ const pad=n=>String(n).padStart(2,'0');
+ inp.value=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());
+ lxRenderReminders();
+ const due=lxLoadReminders().filter(r=>!r.done&&r.when<=Date.now()).length;
+ $('#lx-rem-msg').textContent=due?'有 '+due+' 条提醒已到期，见下方列表，可标记完成或删除。'
+  :'默认时间已预填为明天 09:00，可改。生成后把 .ics 导入手机/电脑日历即可到点提醒。';})();
+$('#lx-rem-add').onclick=()=>{const raw=$('#lx-rem-when').value;
+ const when=raw?new Date(raw).getTime():NaN;
+ if(!isFinite(when)){$('#lx-rem-msg').textContent='请先选择提醒的日期时间，再生成 .ics。';
+  $('#lx-rem-when').focus();return;}
+ const note=($('#lx-rem-note').value||'').trim().slice(0,80);
+ const url=hxDirectUrl();
+ const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//MiniLab//lx-reminder//ZH-CN',
+  'BEGIN:VEVENT','UID:lx-'+p.id+'-'+when+'@minilab',
+  'DTSTAMP:'+lxIcsTime(Date.now()),'DTSTART:'+lxIcsTime(when),'DTEND:'+lxIcsTime(when+30*60*1000),
+  'SUMMARY:'+lxIcsEsc('复盘提醒：'+p.name+(note?'（'+note+'）':'')),
+  'DESCRIPTION:'+lxIcsEsc('复盘 MiniLab 作品「'+p.name+'」'+(note?'：'+note:'')+'\n详情直达：'+url),
+  'URL:'+url,'END:VEVENT','END:VCALENDAR'].join('\r\n')+'\r\n';
+ hxDownload(p.id+'-reminder.ics',ics,'text/calendar;charset=utf-8');
+ const l=lxLoadReminders();l.push({when,note,done:false,createdAt:Date.now()});
+ l.sort((a,b)=>a.when-b.when);lxSaveReminders(l);lxRenderReminders();
+ $('#lx-rem-msg').textContent='提醒已保存到本机，.ics 已生成下载（'+hxTime(when)+'，含作品名与详情链接），导入日历后到点提醒。'
+  +(when<=Date.now()?'该时间已过，下方列表会显示「已到期」。':'');
+ toast('提醒已保存，.ics 已下载');};
+/* L4 分享卡 PNG */
+function lxWrapText(g,text,maxW){const lines=[];let line='';
+ for(const ch of String(text)){if(g.measureText(line+ch).width>maxW&&line){lines.push(line);line=ch;}
+  else line+=ch;}
+ if(line)lines.push(line);return lines;}
+function lxDrawCard(){const c=document.createElement('canvas');c.width=1080;c.height=1350;
+ const g=c.getContext('2d');
+ const grad=g.createLinearGradient(0,0,1080,1350);
+ grad.addColorStop(0,'hsl('+CAT_HUE[p.cat]+' 80% 58%)');
+ grad.addColorStop(1,'hsl('+((CAT_HUE[p.cat]+50)%360)+' 85% 46%)');
+ g.fillStyle=grad;g.fillRect(0,0,1080,1350);
+ g.fillStyle='rgba(255,255,255,.16)';
+ [[880,180,260],[140,1180,320],[980,1120,150]].forEach(([x,y,r])=>{
+  g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();});
+ g.fillStyle='#ffffff';
+ g.beginPath();
+ if(g.roundRect)g.roundRect(70,70,940,1210,48);else g.rect(70,70,940,1210);
+ g.fill();
+ let y=190;const x0=140,maxW=800;
+ g.fillStyle='hsl('+CAT_HUE[p.cat]+' 70% 45%)';
+ g.font='700 40px sans-serif';
+ g.fillText('MiniLab 微效工坊 · '+catById(p.cat).name+' / '+p.sub,x0,y);y+=44;
+ g.fillStyle='#e2e7f2';g.fillRect(x0,y,maxW,4);y+=96;
+ g.fillStyle='#141a2e';g.font='800 84px sans-serif';
+ lxWrapText(g,p.name,maxW).slice(0,3).forEach(line=>{g.fillText(line,x0,y);y+=104;});
+ y+=16;g.fillStyle='#5b6a8c';g.font='42px sans-serif';
+ lxWrapText(g,p.desc,maxW).slice(0,5).forEach(line=>{g.fillText(line,x0,y);y+=62;});
+ y+=34;g.fillStyle='#141a2e';g.font='700 44px sans-serif';
+ g.fillText('当前参数摘要',x0,y);y+=66;
+ g.fillStyle='#33415e';g.font='40px sans-serif';
+ hxParamLines(captureState()).slice(0,8).forEach(line=>{
+  lxWrapText(g,'· '+line,maxW).slice(0,2).forEach(w=>{g.fillText(w,x0,y);y+=58;});});
+ y=Math.max(y+30,1050);
+ g.fillStyle='#e2e7f2';g.fillRect(x0,y,maxW,4);y+=72;
+ g.fillStyle='#5b5bd6';g.font='700 36px sans-serif';
+ lxWrapText(g,hxDirectUrl(),maxW).slice(0,3).forEach(line=>{g.fillText(line,x0,y);y+=52;});
+ g.fillStyle='#8a97b5';g.font='36px sans-serif';
+ g.fillText(new Date().toLocaleDateString('zh-CN')+' · 评分 '+p.score+' / 100',x0,1220);
+ return c;}
+function lxShowCardPreview(c){const img=$('#lx-card-img');
+ img.src=c.toDataURL('image/png');img.style.display='block';}
+$('#lx-card-preview-btn').onclick=()=>{const c=lxDrawCard();lxShowCardPreview(c);
+ $('#lx-card-msg').textContent='分享卡预览已生成（1080×1350，含当前参数摘要），点「下载分享卡 PNG」保存原图。';};
+$('#lx-card-dl').onclick=()=>{const c=lxDrawCard();lxShowCardPreview(c);
+ c.toBlob(blob=>{if(!blob){$('#lx-card-msg').textContent='分享卡生成失败：浏览器未能导出 PNG。';return;}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=p.id+'-share-card.png';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  $('#lx-card-msg').textContent='分享卡 PNG 已下载（1080×1350，约 '+Math.round(blob.size/1024)+' KB），预览见下方缩略图。';
+  toast('分享卡 PNG 已下载');},'image/png');};
+/* L5 本作使用统计 */
+const lxStatKey='lx-stats-'+p.id;
+function lxLoadStats(){const v=store.get(lxStatKey,null);
+ const s={visits:0,dwellSec:0,paramChanges:0,firstAt:null,lastAt:null};
+ if(v&&typeof v==='object'){
+  s.visits=Math.max(0,Math.floor(lxNum(v.visits)||0));
+  s.dwellSec=Math.max(0,Math.floor(lxNum(v.dwellSec)||0));
+  s.paramChanges=Math.max(0,Math.floor(lxNum(v.paramChanges)||0));
+  s.firstAt=lxNum(v.firstAt);s.lastAt=lxNum(v.lastAt);}
+ return s;}
+let lxStatStart=Date.now();
+const lxStatElapsed=()=>Math.max(0,Math.floor((Date.now()-lxStatStart)/1000));
+function lxRenderStats(){const out=$('#lx-stat-out');if(!out)return;
+ const s=lxLoadStats();
+ out.textContent='打开次数 '+s.visits+' 次 · 累计停留 '+(s.dwellSec+lxStatElapsed())+' 秒（本次 '+lxStatElapsed()+' 秒）'
+  +' · 参数变更 '+s.paramChanges+' 次\n首次打开 '+(s.firstAt?hxTime(s.firstAt):'—')
+  +' · 最近打开 '+(s.lastAt?hxTime(s.lastAt):'—')
+  +(p.params.length?'':'\n本作无外部参数，参数变更次数恒为 0。');}
+function lxStatSettle(){if(!document.contains(lxPanelEl))return;
+ const el=lxStatElapsed();if(el<=0)return;
+ const s=lxLoadStats();s.dwellSec+=el;store.set(lxStatKey,s);lxStatStart=Date.now();}
+(function lxInitStats(){const s=lxLoadStats(),now=Date.now();
+ s.visits+=1;if(!s.firstAt)s.firstAt=now;s.lastAt=now;
+ store.set(lxStatKey,s);lxStatStart=now;lxRenderStats();})();
+document.addEventListener('visibilitychange',()=>{
+ if(!document.contains(lxPanelEl))return;
+ if(document.visibilityState==='hidden'){lxStatSettle();lxRenderStats();}
+ else lxStatStart=Date.now();});
+window.addEventListener('pagehide',()=>{lxStatSettle();});
+const lxStatTick=setInterval(()=>{if(!document.contains(lxPanelEl)){clearInterval(lxStatTick);return;}
+ lxRenderStats();},5000);
+let lxParamChangeTimer=null;
+$$('#params input').forEach(inp=>inp.addEventListener('input',()=>{
+ lxGuardSoon();
+ clearTimeout(lxParamChangeTimer);
+ lxParamChangeTimer=setTimeout(()=>{if(!document.contains(lxPanelEl))return;
+  const s=lxLoadStats();s.paramChanges+=1;store.set(lxStatKey,s);lxRenderStats();},600);}));
+$('#lx-stat-export').onclick=()=>{const s=lxLoadStats();
+ const payload={app:'minilab-lx-stats',version:1,project:p.id,projectName:p.name,
+  exportedAt:new Date().toISOString(),visits:s.visits,
+  dwellSec:s.dwellSec+lxStatElapsed(),paramChanges:s.paramChanges,
+  firstAt:s.firstAt?new Date(s.firstAt).toISOString():null,
+  lastAt:s.lastAt?new Date(s.lastAt).toISOString():null};
+ hxDownload(p.id+'-usage-stats.json',JSON.stringify(payload,null,2),'application/json;charset=utf-8');
+ $('#lx-stat-msg').textContent='使用统计 JSON 已导出（打开 '+payload.visits+' 次，停留 '+payload.dwellSec+' 秒，参数变更 '+payload.paramChanges+' 次）。';
+ toast('使用统计已导出');};
+$('#lx-stat-reset').onclick=()=>{const now=Date.now();
+ store.set(lxStatKey,{visits:1,dwellSec:0,paramChanges:0,firstAt:now,lastAt:now});
+ lxStatStart=now;lxRenderStats();
+ $('#lx-stat-msg').textContent='本作统计已重置：从本次打开重新计数（打开 1 次，停留与参数变更清零）。';
+ toast('本作统计已重置');};
 $$('#params input').forEach(inp=>{inp.oninput=()=>{params[inp.dataset.k]=+inp.value;
 document.querySelector('[data-o="'+inp.dataset.k+'"]').textContent=inp.value;
 if(inst&&inst.update)inst.update({...params});paintCodeSoon();renderAB();saveDraftSoon();};

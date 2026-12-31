@@ -1401,4 +1401,32 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
   render();},destroy:function(){}};
 }
 
+
+,'beam-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ var L=Math.max(1,Math.min(12,+p.span!=null?+p.span:4));
+ var P=Math.max(1,Math.min(100,+p.load!=null?+p.load:10));
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px">'
+ +'<div data-role="big" style="font-size:40px;font-weight:900;color:#b45309;line-height:1.1"></div>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><button type="button" data-role="swap" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;border:0;background:linear-gradient(90deg,#d97706,#b45309);color:#fff;font-weight:900;font-family:inherit;cursor:pointer">截面加高 50mm</button>'
+ +'<a data-role="direct" href="works/beam-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#fffbeb;color:#92400e;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(217,119,6,.35)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">截面 100×h mm、E=200GPa 钢材，跨中集中力。拖右侧跨度与荷载滑杆看最大挠度 δ=PL³/(48EI) 与挠跨比；完整版含任意位置荷载+均布叠加、三图、实测反算 EI 与截面反算。</p></div>';
+ var h=200;
+ function q(r){return el.querySelector('[data-role="'+r+'"]');}
+ function render(){
+  var I=0.1*Math.pow(h/1000,3)/12,E=200e9;
+  var delta=P*1000*Math.pow(L,3)/(48*E*I)*1000;
+  var M=P*L/4,sigma=M*1000*(h/2000)/I/1e6;
+  q('big').textContent='δmax ≈ '+delta.toFixed(2)+' mm';
+  q('status').textContent='L='+L+' m · P='+P+' kN · 截面 100×'+h+'mm · Mmax='+M.toFixed(1)+' kN·m · σ≈'+sigma.toFixed(1)+' MPa · 挠跨比 L/'+Math.round(L*1000/delta);
+  q('direct').href='works/beam-lab/';}
+ q('swap').addEventListener('click',function(){h=h>=400?150:h+50;render();ctx.toast('截面高度 h = '+h+' mm');});
+ render();
+ return{update:function(np){if(!np)return;
+  if(np.span!=null)L=Math.max(1,Math.min(12,+np.span||4));
+  if(np.load!=null)P=Math.max(1,Math.min(100,+np.load||10));
+  render();},destroy:function(){}};
+}
+
 };

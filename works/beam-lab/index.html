@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>梁挠度诊断台 · Beam Lab</title>
+<meta name="description" content="简支梁解析解真实计算：支座反力、剪力图、弯矩图、挠度曲线、最大弯曲应力与挠跨比判定；导入实测挠度点反算等效 EI 并标记异常点；给定挠度限值二分反算最小截面高度。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%230f766e'/%3E%3Cpath d='M12 34 H88 M20 34 L50 62 L80 34' stroke='white' stroke-width='7' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#edf6f4; --card:rgba(255,255,255,.8); --ink:#122b2a; --muted:#55706d; --line:rgba(90,150,145,.35);
+  --accent:#0f766e; --accent2:#2563eb; --warn:#b45309; --bad:#dc2626; --good:#15803d; --chip:#e2f2ef;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:linear-gradient(160deg,#ccfbf1 0%,#edf6f4 42%,#dbeafe 100%);background-attachment:fixed;color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.55;-webkit-text-size-adjust:100%}
+.wrap{max-width:1120px;margin:0 auto;padding:16px 14px calc(28px + env(safe-area-inset-bottom))}
+header.hero{background:linear-gradient(135deg,rgba(255,255,255,.88),rgba(204,251,241,.7) 55%,rgba(219,234,254,.75));
+  border:1px solid var(--line);border-radius:22px;padding:20px 18px;margin-bottom:14px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:0 10px 30px rgba(15,118,110,.10)}
+header.hero h1{margin:0 0 6px;font-size:26px;letter-spacing:.02em}
+header.hero p{margin:0;color:#2c4a47;font-size:14.5px;max-width:800px}
+.badge{display:inline-block;background:rgba(255,255,255,.85);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:12.5px;margin:8px 6px 0 0;color:#134e4a}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.grid>*{min-width:0}
+@media(min-width:900px){.grid{grid-template-columns:380px minmax(0,1fr)}.span2{grid-column:1/-1}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  box-shadow:0 8px 24px rgba(15,80,75,.07)}
+.card h2{margin:0 0 10px;font-size:17px}
+.card h3{margin:14px 0 6px;font-size:14.5px}
+label.f{display:block;font-size:13.5px;color:var(--muted);margin:10px 0 4px}
+input[type=number],input[type=text],select,textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-size:16px;background:rgba(255,255,255,.94);color:var(--ink);font-family:inherit}
+textarea{min-height:110px;font-size:14px;line-height:1.5}
+input[aria-invalid=true]{border-color:var(--bad);outline:2px solid rgba(220,38,38,.18)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{min-height:44px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--chip);color:var(--ink);font-size:14.5px;cursor:pointer;font-family:inherit}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+button:active{transform:translateY(1px)}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btnrow button{flex:1 1 auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px}
+.kpi{background:rgba(255,255,255,.88);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.kpi .k{font-size:12.5px;color:var(--muted)}
+.kpi .v{font-size:21px;font-weight:800;line-height:1.25;word-break:break-all}
+.kpi .u{font-size:12.5px;color:var(--muted)}
+#status-msg{border-radius:14px;padding:12px 14px;font-size:14.5px;margin-bottom:12px;border:1px solid var(--line);background:rgba(255,255,255,.88)}
+#status-msg.ok{border-color:rgba(21,128,61,.45);background:rgba(240,253,244,.92)}
+#status-msg.warn{border-color:rgba(180,83,9,.5);background:rgba(255,251,235,.94)}
+#status-msg.bad{border-color:rgba(220,38,38,.55);background:rgba(254,242,242,.96);font-weight:700}
+.tblwrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.88)}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:13.5px}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid rgba(90,150,145,.22);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{background:rgba(226,242,239,.95);font-weight:700}
+tr.anomaly td{background:rgba(254,226,226,.85);color:#7f1d1d;font-weight:700}
+canvas.chart{width:100%;height:210px;display:block;background:rgba(255,255,255,.88);border:1px solid var(--line);border-radius:14px}
+.small{font-size:13px;color:var(--muted)}
+.mono{font-variant-numeric:tabular-nums}
+ul.check{list-style:none;margin:0;padding:0}
+ul.check li{padding:8px 0;border-bottom:1px dashed rgba(90,150,145,.35);font-size:14px}
+ul.check li:last-child{border-bottom:0}
+.pass{color:var(--good);font-weight:800}
+.fail{color:var(--bad);font-weight:800}
+code{background:rgba(226,242,239,.95);border-radius:6px;padding:0 5px;font-size:13px}
+.formula{background:rgba(255,255,255,.88);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14px;overflow-x:auto}
+input[type=file]{min-height:44px;width:100%;padding:8px 0;font-size:14px}
+a{color:var(--accent2)}
+.result-box{background:rgba(255,255,255,.88);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:14.5px;margin-top:10px}
+.result-box:empty{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <h1>梁挠度诊断台</h1>
+  <p>一根简支梁压上集中力与均布荷载，会弯多少、应力多大、挠跨比过不过？这里用欧拉–伯努利梁解析解实时算支座反力、剪力图、弯矩图与挠度曲线；还能把现场实测挠度点贴进来与理论曲线对比、反算等效 EI、揪出异常测点，并按挠度限值反算最小截面高度。</p>
+  <span class="badge">工程力学 · 解析解</span><span class="badge">集中力 + 均布叠加</span><span class="badge">实测反算 EI</span><span class="badge">截面反算</span>
+</header>
+
+<div class="grid">
+<section class="card" aria-label="参数">
+  <h2>梁与荷载参数</h2>
+  <label class="f" for="in-L">跨度 L（m）</label>
+  <input type="number" id="in-L" value="4" step="0.1" min="0" inputmode="decimal">
+  <label class="f" for="sel-mode">截面输入方式</label>
+  <select id="sel-mode">
+    <option value="section" selected>矩形截面 b × h</option>
+    <option value="inertia">直接输入惯性矩 I</option>
+  </select>
+  <div id="sec-fields">
+    <div class="row2">
+      <div><label class="f" for="in-b">宽度 b（mm）</label><input type="number" id="in-b" value="100" step="5" inputmode="decimal"></div>
+      <div><label class="f" for="in-h">高度 h（mm）</label><input type="number" id="in-h" value="200" step="5" inputmode="decimal"></div>
+    </div>
+  </div>
+  <div id="inertia-fields" hidden>
+    <div class="row2">
+      <div><label class="f" for="in-I">惯性矩 I（cm⁴）</label><input type="number" id="in-I" value="6666.7" step="100" inputmode="decimal"></div>
+      <div><label class="f" for="in-c">中性轴到边缘 c（mm）</label><input type="number" id="in-c" value="100" step="5" inputmode="decimal"></div>
+    </div>
+    <p class="small">1 cm⁴ = 10⁻⁸ m⁴；c 用于弯曲应力 σ = M·c / I。</p>
+  </div>
+  <label class="f" for="sel-material">材料预设（只填 E，可再改）</label>
+  <select id="sel-material">
+    <option value="200" selected>钢材 E = 200 GPa</option>
+    <option value="69">铝合金 E = 69 GPa</option>
+    <option value="11">木材 E = 11 GPa</option>
+    <option value="30">混凝土 E = 30 GPa</option>
+    <option value="custom">自定义</option>
+  </select>
+  <div class="row2">
+    <div><label class="f" for="in-E">弹性模量 E（GPa）</label><input type="number" id="in-E" value="200" step="1" inputmode="decimal"></div>
+    <div><label class="f" for="in-yield">屈服/容许强度（MPa）</label><input type="number" id="in-yield" value="235" step="5" inputmode="decimal"></div>
+  </div>
+  <h3>荷载（可叠加，向下为正）</h3>
+  <div class="row2">
+    <div><label class="f" for="in-P">集中力 P₁（kN）</label><input type="number" id="in-P" value="10" step="1" inputmode="decimal"></div>
+    <div><label class="f" for="in-a">位置 a₁（m，自左支座）</label><input type="number" id="in-a" value="2" step="0.1" inputmode="decimal"></div>
+  </div>
+  <div class="row2">
+    <div><label class="f" for="in-P2">集中力 P₂（kN，0=无）</label><input type="number" id="in-P2" value="0" step="1" inputmode="decimal"></div>
+    <div><label class="f" for="in-a2">位置 a₂（m）</label><input type="number" id="in-a2" value="3" step="0.1" inputmode="decimal"></div>
+  </div>
+  <label class="f" for="in-q">均布荷载 q（kN/m，0=无）</label>
+  <input type="number" id="in-q" value="0" step="0.5" inputmode="decimal">
+  <label class="f" for="sel-limit">挠度限值（挠跨比）</label>
+  <select id="sel-limit">
+    <option value="180">L/180</option>
+    <option value="250" selected>L/250</option>
+    <option value="300">L/300</option>
+    <option value="360">L/360</option>
+  </select>
+  <div class="btnrow">
+    <button type="button" id="btn-mid">P₁ 移到跨中</button>
+    <button type="button" id="btn-reset">恢复已知样例</button>
+  </div>
+  <p class="small">默认即已知样例：L=4m、100×200mm、E=200GPa、跨中 P=10kN，理论 δ<sub>max</sub>=1.000mm、M<sub>max</sub>=10kN·m（见下方自检）。</p>
+</section>
+
+<section class="card" aria-label="结果">
+  <h2>计算结果</h2>
+  <div id="status-msg" class="ok" role="status">—</div>
+  <div class="kpis mono">
+    <div class="kpi"><div class="k">左支座反力 R<sub>A</sub></div><div class="v" id="out-ra">—</div><div class="u">kN</div></div>
+    <div class="kpi"><div class="k">右支座反力 R<sub>B</sub></div><div class="v" id="out-rb">—</div><div class="u">kN</div></div>
+    <div class="kpi"><div class="k">惯性矩 I</div><div class="v" id="out-I">—</div><div class="u" id="out-I-u">×10⁻⁵ m⁴</div></div>
+    <div class="kpi"><div class="k">最大弯矩 |M|<sub>max</sub></div><div class="v" id="out-mmax">—</div><div class="u" id="out-mmax-x">kN·m</div></div>
+    <div class="kpi"><div class="k">最大挠度 |δ|<sub>max</sub></div><div class="v" id="out-dmax">—</div><div class="u" id="out-dmax-x">mm</div></div>
+    <div class="kpi"><div class="k">最大弯曲应力 σ<sub>max</sub></div><div class="v" id="out-sigma">—</div><div class="u">MPa</div></div>
+    <div class="kpi"><div class="k">挠跨比 δ/L</div><div class="v" id="out-ratio">—</div><div class="u" id="out-limit">限值 —</div></div>
+    <div class="kpi"><div class="k">判定</div><div class="v" id="out-verdict">—</div><div class="u">挠度 + 应力</div></div>
+  </div>
+  <h3>剪力图 V(x)（kN）</h3>
+  <canvas class="chart" id="chart-v" aria-label="剪力图"></canvas>
+  <h3>弯矩图 M(x)（kN·m，正值=下缘受拉）</h3>
+  <canvas class="chart" id="chart-m" aria-label="弯矩图"></canvas>
+  <h3>挠度曲线 δ(x)（mm，向下为正；红点=实测）</h3>
+  <canvas class="chart" id="chart-d" aria-label="挠度曲线"></canvas>
+  <div class="btnrow">
+    <button type="button" id="btn-csv">导出 CSV 采样</button>
+    <button type="button" id="btn-json">导出 JSON 报告</button>
+    <button type="button" id="btn-png">导出 PNG 图</button>
+    <button type="button" id="btn-share" class="primary">生成分享链接</button>
+  </div>
+  <label class="f" for="share-url">分享链接（打开即恢复参数）</label>
+  <input type="text" id="share-url" readonly placeholder="点上方按钮生成">
+  <label class="f" for="in-import">导入 JSON 报告恢复参数</label>
+  <input type="file" id="in-import" accept=".json,application/json">
+</section>
+
+<section class="card" aria-label="实测对比">
+  <h2>实测挠度对比与反算 EI</h2>
+  <p class="small">每行一个测点：<code>x(m), δ(mm)</code>（逗号/空格/分号分隔，向下为正）。坏行逐行报错、不中断其余测点。反算用最小二乘缩放因子 s = Σ(δ<sub>理论</sub>·δ<sub>实测</sub>) / Σδ<sub>理论</sub>²，等效 EI<sub>实测</sub> = EI / s。异常点：|残差| &gt; 3×中位绝对残差，或 &gt; 20% 理论值。</p>
+  <label class="f" for="ta-measured">实测测点（粘贴 CSV）</label>
+  <textarea id="ta-measured" placeholder="0.5, 0.46&#10;1.0, 0.81&#10;2.0, 1.05"></textarea>
+  <div class="btnrow">
+    <button type="button" id="btn-fit" class="primary">对比并反算 EI</button>
+    <button type="button" id="btn-sample-measured">用理论值生成示例测点</button>
+  </div>
+  <p class="small">示例测点由当前理论曲线生成（示例数据，非现场实测），用于验证反算应得到 s≈1。</p>
+  <label class="f" for="in-measured-file">或从 CSV 文件导入测点</label>
+  <input type="file" id="in-measured-file" accept=".csv,.txt,text/csv,text/plain">
+  <div class="result-box mono" id="fit-result"></div>
+  <div class="tblwrap" id="resid-wrap" hidden>
+    <table aria-label="残差表">
+      <thead><tr><th>x (m)</th><th>理论 δ (mm)</th><th>实测 δ (mm)</th><th>残差 (mm)</th><th>相对残差</th><th>标记</th></tr></thead>
+      <tbody id="resid-body"></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card" aria-label="截面优化">
+  <h2>截面优化建议（反算）</h2>
+  <p class="small">给定挠度限值，二分求解所需最小截面高度 h（保持 b 不变）与最小惯性矩 I，并把结果代回验证 δ ≤ 限值。当前为直接 I 模式时只反算 I。</p>
+  <label class="f" for="in-dlimit">挠度限值 δ<sub>lim</sub>（mm）</label>
+  <input type="number" id="in-dlimit" value="16" step="0.5" inputmode="decimal">
+  <div class="btnrow"><button type="button" id="btn-opt" class="primary">反算最小截面</button></div>
+  <div class="result-box mono" id="opt-result"></div>
+</section>
+
+<section class="card span2" aria-label="自检与原理">
+  <h2>已知答案自检</h2>
+  <ul class="check mono" id="selfcheck"></ul>
+  <div class="btnrow"><button type="button" id="btn-selfcheck">重新运行自检</button></div>
+  <h3>原理与公式</h3>
+  <div class="formula mono">
+    矩形截面 I = b·h³/12；σ<sub>max</sub> = |M|<sub>max</sub>·c / I（c = h/2）<br>
+    集中力 P 于 a（b′=L−a）：R<sub>A</sub>=P·b′/L，R<sub>B</sub>=P·a/L；x≤a 时 δ(x)=P·b′·x·(L²−x²−b′²)/(6EIL)，x&gt;a 对称换位<br>
+    跨中集中力：δ<sub>max</sub>=P·L³/(48EI)，M<sub>max</sub>=P·L/4<br>
+    均布 q：δ(x)=q·x·(L³−2Lx²+x³)/(24EI)，δ<sub>max</sub>=5qL⁴/(384EI)，M<sub>max</sub>=qL²/8<br>
+    多荷载线性叠加；V、M 由平衡方程逐段求得；极值在 2001 点采样 + 荷载点候选上取。
+  </div>
+  <p class="small">适用范围：等截面、线弹性、小挠度简支梁（欧拉–伯努利，忽略剪切变形与自重，自重可并入 q）。不适用于连续梁、悬臂、开裂混凝土刚度折减等情形；结果供方案估算与教学核对，不能替代结构设计审查。</p>
+</section>
+</div>
+</div>
+
+<script>
+'use strict';
+/* ===== 纯计算核心（SI：m / N / Pa；挠度向下为正） ===== */
+function validate(p) {
+  const errs = [];
+  const num = (v, name) => { if (!isFinite(v)) errs.push(name + ' 不是有效数字'); };
+  num(p.L, '跨度 L'); num(p.E, '弹性模量 E'); num(p.P, '集中力 P₁'); num(p.a, '位置 a₁');
+  num(p.P2, '集中力 P₂'); num(p.a2, '位置 a₂'); num(p.q, '均布荷载 q'); num(p.yieldMPa, '强度');
+  if (isFinite(p.L) && p.L <= 0) errs.push('跨度 L 必须 > 0');
+  if (isFinite(p.E) && p.E <= 0) errs.push('弹性模量 E 必须 > 0');
+  if (p.mode === 'section') {
+    num(p.b, '宽度 b'); num(p.h, '高度 h');
+    if (isFinite(p.b) && p.b <= 0) errs.push('截面宽度 b 必须 > 0');
+    if (isFinite(p.h) && p.h <= 0) errs.push('截面高度 h 必须 > 0');
+  } else {
+    num(p.Icm4, '惯性矩 I'); num(p.c, '边缘距 c');
+    if (isFinite(p.Icm4) && p.Icm4 <= 0) errs.push('惯性矩 I 必须 > 0');
+    if (isFinite(p.c) && p.c <= 0) errs.push('边缘距 c 必须 > 0');
+  }
+  if (isFinite(p.L) && p.L > 0) {
+    if (isFinite(p.a) && (p.a < 0 || p.a > p.L)) errs.push('荷载位置 a₁=' + p.a + ' 超出跨度 [0, ' + p.L + ']');
+    if (isFinite(p.a2) && p.P2 !== 0 && (p.a2 < 0 || p.a2 > p.L)) errs.push('荷载位置 a₂=' + p.a2 + ' 超出跨度 [0, ' + p.L + ']');
+  }
+  if (isFinite(p.yieldMPa) && p.yieldMPa <= 0) errs.push('屈服/容许强度必须 > 0');
+  return errs;
+}
+function sectionOf(p) {
+  if (p.mode === 'section') {
+    const b = p.b / 1000, h = p.h / 1000;
+    return { I: b * Math.pow(h, 3) / 12, c: h / 2 };
+  }
+  return { I: p.Icm4 * 1e-8, c: p.c / 1000 };
+}
+function loadsOf(p) {
+  const pts = [];
+  if (p.P !== 0) pts.push({ P: p.P * 1000, a: p.a });
+  if (p.P2 !== 0) pts.push({ P: p.P2 * 1000, a: p.a2 });
+  return { pts, q: p.q * 1000 };
+}
+function reactions(p) {
+  const { pts, q } = loadsOf(p);
+  let RA = q * p.L / 2, RB = q * p.L / 2;
+  for (const t of pts) { RA += t.P * (p.L - t.a) / p.L; RB += t.P * t.a / p.L; }
+  return { RA, RB };
+}
+function shearAt(p, x) { /* N */
+  const { pts, q } = loadsOf(p); const { RA } = reactions(p);
+  let V = RA - q * x;
+  for (const t of pts) if (x > t.a) V -= t.P;
+  return V;
+}
+function momentAt(p, x) { /* N·m */
+  const { pts, q } = loadsOf(p); const { RA } = reactions(p);
+  let M = RA * x - q * x * x / 2;
+  for (const t of pts) if (x > t.a) M -= t.P * (x - t.a);
+  return M;
+}
+function deflectionAt(p, x) { /* m，向下为正 */
+  const { I } = sectionOf(p); const EI = p.E * 1e9 * I; const L = p.L;
+  const { pts, q } = loadsOf(p);
+  let d = q * x * (Math.pow(L, 3) - 2 * L * x * x + Math.pow(x, 3)) / (24 * EI);
+  for (const t of pts) {
+    const a = t.a, b = L - a;
+    if (x <= a) d += t.P * b * x * (L * L - x * x - b * b) / (6 * EI * L);
+    else { const xr = L - x; d += t.P * a * xr * (L * L - xr * xr - a * a) / (6 * EI * L); }
+  }
+  return d;
+}
+function compute(p) {
+  const errs = validate(p);
+  if (errs.length) return { ok: false, errors: errs };
+  const { I, c } = sectionOf(p);
+  const { RA, RB } = reactions(p);
+  const N = 2000;
+  let mMax = { v: 0, x: 0 }, dMax = { v: 0, x: 0 }, vMax = { v: 0, x: 0 };
+  const cand = [];
+  for (let i = 0; i <= N; i++) cand.push(p.L * i / N);
+  if (p.P !== 0) cand.push(p.a);
+  if (p.P2 !== 0) cand.push(p.a2);
+  for (const x of cand) {
+    const M = momentAt(p, x), d = deflectionAt(p, x), V = shearAt(p, x);
+    if (Math.abs(M) > Math.abs(mMax.v)) mMax = { v: M, x };
+    if (Math.abs(d) > Math.abs(dMax.v)) dMax = { v: d, x };
+    if (Math.abs(V) > Math.abs(vMax.v)) vMax = { v: V, x };
+  }
+  const sigmaMPa = Math.abs(mMax.v) * c / I / 1e6;
+  const dMaxMm = dMax.v * 1000;
+  const limitMm = p.L * 1000 / p.limitDiv;
+  return {
+    ok: true, I, c, RAkN: RA / 1000, RBkN: RB / 1000,
+    mMaxkNm: mMax.v / 1000, mMaxX: mMax.x,
+    dMaxMm, dMaxX: dMax.x, vMaxkN: vMax.v / 1000, vMaxX: vMax.x,
+    sigmaMPa, limitMm, limitDiv: p.limitDiv,
+    ratioDiv: Math.abs(dMaxMm) > 0 ? p.L * 1000 / Math.abs(dMaxMm) : Infinity,
+    deflectOk: Math.abs(dMaxMm) <= limitMm,
+    stressOk: sigmaMPa <= p.yieldMPa,
+    EI: p.E * 1e9 * I
+  };
+}
+/* 反算：二分求最小 h（mm，保持 b）/ 最小 I（cm⁴），代回验证 */
+function solveMinH(p, dLimMm) {
+  const dAt = h => Math.abs(compute(Object.assign({}, p, { mode: 'section', h })).dMaxMm);
+  if (dAt(1) <= dLimMm) return { h: 1, d: dAt(1), note: '极小截面已满足（荷载接近于零）' };
+  let lo = 1, hi = 5000;
+  if (dAt(hi) > dLimMm) return null;
+  for (let i = 0; i < 80; i++) { const mid = (lo + hi) / 2; if (dAt(mid) <= dLimMm) hi = mid; else lo = mid; }
+  return { h: hi, d: dAt(hi), dBelow: dAt(hi * 0.99) };
+}
+function solveMinI(p, dLimMm) {
+  const cMm = sectionOf(p).c * 1000;
+  const dAt = Icm4 => Math.abs(compute(Object.assign({}, p, { mode: 'inertia', Icm4, c: cMm })).dMaxMm);
+  let lo = 1e-6, hi = 1e9;
+  if (dAt(hi) > dLimMm) return null;
+  if (dAt(lo) <= dLimMm) return { Icm4: lo, d: dAt(lo), note: '极小 I 已满足（荷载接近于零）' };
+  for (let i = 0; i < 100; i++) { const mid = Math.sqrt(lo * hi); if (dAt(mid) <= dLimMm) hi = mid; else lo = mid; }
+  return { Icm4: hi, d: dAt(hi), dBelow: dAt(hi * 0.99) };
+}
+/* 实测解析与拟合 */
+function parseMeasured(text, L) {
+  const points = [], errors = [];
+  text.split(/\r?\n/).forEach((raw, idx) => {
+    const line = raw.trim();
+    if (!line) return;
+    if (/^[a-zA-Z]/.test(line) && /x/i.test(line)) return; /* 表头行 */
+    const parts = line.split(/[,;\t ]+/).filter(s => s !== '');
+    if (parts.length < 2) { errors.push('第 ' + (idx + 1) + ' 行「' + line + '」：需要 x,δ 两列'); return; }
+    const x = Number(parts[0]), d = Number(parts[1]);
+    if (!isFinite(x) || !isFinite(d)) { errors.push('第 ' + (idx + 1) + ' 行「' + line + '」：不是有效数字'); return; }
+    if (x < 0 || x > L) { errors.push('第 ' + (idx + 1) + ' 行「' + line + '」：x=' + x + ' 超出跨度 [0, ' + L + ']'); return; }
+    points.push({ x, measMm: d, line: idx + 1 });
+  });
+  return { points, errors };
+}
+function analyzeMeasured(p, points) {
+  const rows = points.map(pt => {
+    const theoryMm = deflectionAt(p, pt.x) * 1000;
+    return { x: pt.x, measMm: pt.measMm, theoryMm, residMm: pt.measMm - theoryMm, anomaly: false };
+  });
+  let sNum = 0, sDen = 0;
+  for (const r of rows) { sNum += r.theoryMm * r.measMm; sDen += r.theoryMm * r.theoryMm; }
+  const s = sDen > 0 ? sNum / sDen : NaN;
+  const absRes = rows.map(r => Math.abs(r.residMm)).sort((a, b) => a - b);
+  const mad = absRes.length ? (absRes.length % 2 ? absRes[(absRes.length - 1) / 2]
+    : (absRes[absRes.length / 2 - 1] + absRes[absRes.length / 2]) / 2) : 0;
+  for (const r of rows) {
+    r.anomaly = (mad > 0 && Math.abs(r.residMm) > 3 * mad) ||
+      (Math.abs(r.theoryMm) > 1e-9 && Math.abs(r.residMm) > 0.2 * Math.abs(r.theoryMm));
+  }
+  const EI = p.E * 1e9 * sectionOf(p).I;
+  return { rows, s, mad, EI, EIfit: isFinite(s) && s !== 0 ? EI / s : NaN };
+}
+
+/* ===== 页面状态与渲染 ===== */
+const $ = id => document.getElementById(id);
+const DEFAULTS = { L: 4, mode: 'section', b: 100, h: 200, Icm4: 6666.7, c: 100, E: 200, yieldMPa: 235, P: 10, a: 2, P2: 0, a2: 3, q: 0, limitDiv: 250 };
+let measured = { points: [], errors: [] };
+let lastResult = null, lastParams = null;
+
+function readParams() {
+  return {
+    L: parseFloat($('in-L').value), mode: $('sel-mode').value,
+    b: parseFloat($('in-b').value), h: parseFloat($('in-h').value),
+    Icm4: parseFloat($('in-I').value), c: parseFloat($('in-c').value),
+    E: parseFloat($('in-E').value), yieldMPa: parseFloat($('in-yield').value),
+    P: parseFloat($('in-P').value), a: parseFloat($('in-a').value),
+    P2: parseFloat($('in-P2').value), a2: parseFloat($('in-a2').value),
+    q: parseFloat($('in-q').value), limitDiv: parseFloat($('sel-limit').value)
+  };
+}
+function applyParams(p) {
+  const v = Object.assign({}, DEFAULTS, p);
+  $('in-L').value = v.L; $('sel-mode').value = v.mode;
+  $('in-b').value = v.b; $('in-h').value = v.h; $('in-I').value = v.Icm4; $('in-c').value = v.c;
+  $('in-E').value = v.E; $('in-yield').value = v.yieldMPa;
+  $('in-P').value = v.P; $('in-a').value = v.a; $('in-P2').value = v.P2; $('in-a2').value = v.a2;
+  $('in-q').value = v.q; $('sel-limit').value = String(v.limitDiv);
+  syncModeFields();
+}
+function syncModeFields() {
+  const sec = $('sel-mode').value === 'section';
+  $('sec-fields').hidden = !sec; $('inertia-fields').hidden = sec;
+}
+const fmt = (v, n) => isFinite(v) ? v.toFixed(n) : '—';
+
+function drawChart(cv, p, fn, unit, color, flipY, overlay) {
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight;
+  if (!W || !H) return;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, W, H);
+  const padL = 46, padR = 12, padT = 18, padB = 26;
+  const iw = W - padL - padR, ih = H - padT - padB;
+  const N = 240; let vmax = 0, ext = { v: 0, x: 0 };
+  const vals = [];
+  for (let i = 0; i <= N; i++) {
+    const x = p.L * i / N, v = fn(x);
+    vals.push([x, v]);
+    if (Math.abs(v) > vmax) vmax = Math.abs(v);
+    if (Math.abs(v) > Math.abs(ext.v)) ext = { v, x };
+  }
+  if (overlay) for (const o of overlay) vmax = Math.max(vmax, Math.abs(o.measMm));
+  if (vmax === 0) vmax = 1;
+  const X = x => padL + iw * x / p.L;
+  const Y = v => padT + ih / 2 + (flipY ? 1 : -1) * (v / vmax) * (ih / 2 - 6);
+  ctx.strokeStyle = 'rgba(90,150,145,.5)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(padL, Y(0)); ctx.lineTo(padL + iw, Y(0)); ctx.stroke();
+  /* 支座标记 */
+  ctx.fillStyle = '#55706d';
+  for (const sx of [0, p.L]) {
+    ctx.beginPath(); ctx.moveTo(X(sx), Y(0) + 2); ctx.lineTo(X(sx) - 6, Y(0) + 12); ctx.lineTo(X(sx) + 6, Y(0) + 12); ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = '#55706d'; ctx.font = '11px sans-serif';
+  ctx.fillText('0', padL - 4, H - 8);
+  ctx.fillText('L=' + p.L + 'm', padL + iw - 34, H - 8);
+  ctx.fillText(fmt(vmax, vmax < 10 ? 2 : 1) + ' ' + unit, 2, padT - 5);
+  /* 曲线 */
+  ctx.strokeStyle = color; ctx.lineWidth = 2.2; ctx.beginPath();
+  vals.forEach(([x, v], i) => { const px = X(x), py = Y(v); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
+  ctx.stroke();
+  ctx.lineTo(X(p.L), Y(0)); ctx.lineTo(X(0), Y(0)); ctx.closePath();
+  ctx.fillStyle = color + '22'; ctx.fill();
+  /* 极值标注 */
+  if (ext.v !== 0) {
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(X(ext.x), Y(ext.v), 4, 0, Math.PI * 2); ctx.fill();
+    ctx.font = 'bold 12px sans-serif';
+    const label = fmt(ext.v, Math.abs(ext.v) < 10 ? 3 : 2) + ' ' + unit + ' @ x=' + fmt(ext.x, 2) + 'm';
+    const tw = ctx.measureText(label).width;
+    const lx = Math.min(Math.max(X(ext.x) - tw / 2, padL), padL + iw - tw);
+    const ly = flipY ? Math.min(Y(ext.v) + 18, H - padB) : Math.max(Y(ext.v) - 10, 12);
+    ctx.fillText(label, lx, ly);
+  }
+  /* 实测点 */
+  if (overlay) {
+    for (const o of overlay) {
+      ctx.fillStyle = o.anomaly ? '#dc2626' : '#b45309';
+      ctx.beginPath(); ctx.arc(X(o.x), Y(o.measMm), 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.4; ctx.stroke();
+    }
+  }
+}
+
+function renderMeasured(p) {
+  const box = $('fit-result'), wrap = $('resid-wrap'), body = $('resid-body');
+  if (!measured.points.length && !measured.errors.length) { box.textContent = ''; wrap.hidden = true; return null; }
+  let html = '';
+  if (measured.errors.length) html += '<div class="fail">坏行 ' + measured.errors.length + ' 行（已跳过）：<br>' +
+    measured.errors.map(e => '· ' + e).join('<br>') + '</div>';
+  if (!measured.points.length) { box.innerHTML = html + '<div>没有可用测点。</div>'; wrap.hidden = true; return null; }
+  const an = analyzeMeasured(p, measured.points);
+  if (isFinite(an.s)) {
+    const devPct = (an.EIfit / an.EI - 1) * 100;
+    html += '<div>测点 ' + an.rows.length + ' 个 · 最小二乘缩放 s = <b>' + fmt(an.s, 4) + '</b>' +
+      ' · 理论 EI = ' + (an.EI / 1e6).toFixed(3) + ' MN·m²' +
+      ' · 反算等效 EI = <b>' + (an.EIfit / 1e6).toFixed(3) + ' MN·m²</b>（偏差 ' + (devPct >= 0 ? '+' : '') + fmt(devPct, 2) + '%）' +
+      ' · 中位绝对残差 ' + fmt(an.mad, 3) + ' mm · 异常点 ' + an.rows.filter(r => r.anomaly).length + ' 个</div>';
+    if (an.s > 1.05) html += '<div class="fail">实测挠度系统性大于理论（s&gt;1.05）：实际刚度偏低，检查截面/材料/支座沉降。</div>';
+    else if (an.s < 0.95 && an.s > 0) html += '<div>实测挠度系统性小于理论（s&lt;0.95）：实际刚度偏高或荷载未满。</div>';
+  } else {
+    html += '<div class="fail">理论挠度全为零（无荷载），无法反算 EI。</div>';
+  }
+  box.innerHTML = html;
+  box.dataset.s = isFinite(an.s) ? an.s : '';
+  box.dataset.eiFit = isFinite(an.EIfit) ? an.EIfit : '';
+  box.dataset.anomalies = an.rows.filter(r => r.anomaly).length;
+  body.innerHTML = an.rows.map(r =>
+    '<tr' + (r.anomaly ? ' class="anomaly"' : '') + '><td>' + fmt(r.x, 3) + '</td><td>' + fmt(r.theoryMm, 3) +
+    '</td><td>' + fmt(r.measMm, 3) + '</td><td>' + fmt(r.residMm, 3) + '</td><td>' +
+    (Math.abs(r.theoryMm) > 1e-9 ? fmt(r.residMm / Math.abs(r.theoryMm) * 100, 1) + '%' : '—') +
+    '</td><td>' + (r.anomaly ? '⚠ 异常' : '正常') + '</td></tr>').join('');
+  wrap.hidden = false;
+  return an;
+}
+
+function render() {
+  const p = readParams(); lastParams = p;
+  const r = compute(p); lastResult = r;
+  const status = $('status-msg');
+  const ids = ['out-ra', 'out-rb', 'out-I', 'out-mmax', 'out-dmax', 'out-sigma', 'out-ratio', 'out-verdict'];
+  if (!r.ok) {
+    status.className = 'bad';
+    status.textContent = '输入错误：' + r.errors.join('；') + '。已停止计算，不输出结果。';
+    ids.forEach(id => $(id).textContent = '—');
+    $('out-mmax-x').textContent = 'kN·m'; $('out-dmax-x').textContent = 'mm'; $('out-limit').textContent = '限值 —';
+    return;
+  }
+  $('out-ra').textContent = fmt(r.RAkN, 2);
+  $('out-rb').textContent = fmt(r.RBkN, 2);
+  $('out-I').textContent = fmt(r.I / 1e-5, 3);
+  $('out-mmax').textContent = fmt(r.mMaxkNm, 2);
+  $('out-mmax-x').textContent = 'kN·m @ x=' + fmt(r.mMaxX, 2) + 'm';
+  $('out-dmax').textContent = fmt(r.dMaxMm, 3);
+  $('out-dmax-x').textContent = 'mm @ x=' + fmt(r.dMaxX, 2) + 'm';
+  $('out-sigma').textContent = fmt(r.sigmaMPa, 1);
+  $('out-ratio').textContent = isFinite(r.ratioDiv) ? 'L/' + Math.round(r.ratioDiv) : '0';
+  $('out-limit').textContent = '限值 L/' + r.limitDiv + ' = ' + fmt(r.limitMm, 2) + 'mm';
+  const passAll = r.deflectOk && r.stressOk;
+  $('out-verdict').textContent = passAll ? '✓ 通过' : '✗ 不通过';
+  $('out-verdict').style.color = passAll ? 'var(--good)' : 'var(--bad)';
+  const warns = [];
+  if (!r.stressOk) warns.push('最大弯曲应力 ' + fmt(r.sigmaMPa, 1) + ' MPa 超过屈服/容许强度 ' + p.yieldMPa + ' MPa，应力超限！');
+  if (!r.deflectOk) warns.push('最大挠度 ' + fmt(Math.abs(r.dMaxMm), 2) + ' mm 超过限值 L/' + r.limitDiv + ' = ' + fmt(r.limitMm, 2) + ' mm。');
+  if (p.P === 0 && p.P2 === 0 && p.q === 0) warns.push('当前无荷载，挠度与内力为零。');
+  if (warns.length) { status.className = r.stressOk ? 'warn' : 'bad'; status.textContent = '⚠ ' + warns.join(' '); }
+  else {
+    status.className = 'ok';
+    status.textContent = '✓ 挠度 ' + fmt(Math.abs(r.dMaxMm), 3) + ' mm ≤ L/' + r.limitDiv + '（' + fmt(r.limitMm, 2) +
+      ' mm），应力 ' + fmt(r.sigmaMPa, 1) + ' MPa ≤ ' + p.yieldMPa + ' MPa。';
+  }
+  const an = renderMeasured(p);
+  drawChart($('chart-v'), p, x => shearAt(p, x) / 1000, 'kN', '#2563eb', false, null);
+  drawChart($('chart-m'), p, x => momentAt(p, x) / 1000, 'kN·m', '#7c3aed', false, null);
+  drawChart($('chart-d'), p, x => deflectionAt(p, x) * 1000, 'mm', '#0f766e', true, an ? an.rows : null);
+}
+
+/* ===== 自检（已知答案） ===== */
+function runSelfCheck() {
+  const base = Object.assign({}, DEFAULTS);
+  const cases = [];
+  const chk = (name, expected, actual, tol, unit) => {
+    const ok = Math.abs(actual - expected) <= tol;
+    cases.push({ name, expected, actual, unit, ok });
+  };
+  let r = compute(base); /* L4 100x200 E200 P10 跨中 */
+  chk('样例1 惯性矩 I=bh³/12', 6.667e-5, r.I, 1e-8, 'm⁴');
+  chk('样例1 跨中集中力 δmax=PL³/(48EI)', 1.000, r.dMaxMm, 0.001, 'mm');
+  chk('样例1 Mmax=PL/4', 10.00, r.mMaxkNm, 0.001, 'kN·m');
+  chk('样例1 σmax=M·c/I', 15.0, r.sigmaMPa, 0.01, 'MPa');
+  r = compute(Object.assign({}, base, { P: 0, q: 5 }));
+  chk('样例2 均布 q=5 δmax=5qL⁴/(384EI)', 1.250, r.dMaxMm, 0.001, 'mm');
+  chk('样例2 均布 Mmax=qL²/8', 10.00, r.mMaxkNm, 0.001, 'kN·m');
+  r = compute(Object.assign({}, base, { a: 1.5 }));
+  chk('样例3 P 于 a=1.5m 左反力 RA=P(L−a)/L', 6.25, r.RAkN, 1e-9, 'kN');
+  chk('样例3 荷载下弯矩 RA·a', 9.375, r.mMaxkNm, 0.001, 'kN·m');
+  chk('样例3 δmax（x≈1.86m）', 0.9199, r.dMaxMm, 0.001, 'mm');
+  r = compute(Object.assign({}, base, { q: 5 })); /* P10 跨中 + q5 叠加 */
+  chk('样例4 叠加 δmax=1.000+1.250', 2.250, r.dMaxMm, 0.001, 'mm');
+  chk('样例4 叠加 Mmax=10+10', 20.00, r.mMaxkNm, 0.001, 'kN·m');
+  const p5 = Object.assign({}, base, { L: 6, P: 12, a: 2, P2: 8, a2: 4.5, q: 3 });
+  r = compute(p5);
+  chk('样例5 平衡 RA+RB=ΣP+qL', 12 + 8 + 3 * 6, r.RAkN + r.RBkN, 1e-9, 'kN');
+  $('selfcheck').innerHTML = cases.map(c =>
+    '<li>' + c.name + '：期望 ' + c.expected + ' ' + c.unit + '，实测 ' +
+    (Math.abs(c.actual) < 0.01 ? c.actual.toExponential(3) : c.actual.toFixed(4)) + ' ' + c.unit +
+    ' <span class="' + (c.ok ? 'pass' : 'fail') + '">' + (c.ok ? '✓ 通过' : '✗ 失败') + '</span></li>').join('');
+  return cases;
+}
+
+/* ===== 导出 / 分享 / 导入 ===== */
+function download(name, blob) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+}
+function exportCSV() {
+  const p = lastParams; if (!lastResult || !lastResult.ok) return;
+  let s = 'x_m,V_kN,M_kNm,delta_mm\n';
+  for (let i = 0; i <= 100; i++) {
+    const x = p.L * i / 100;
+    s += x.toFixed(4) + ',' + (shearAt(p, x) / 1000).toFixed(4) + ',' +
+      (momentAt(p, x) / 1000).toFixed(4) + ',' + (deflectionAt(p, x) * 1000).toFixed(4) + '\n';
+  }
+  download('beam-lab-sampling.csv', new Blob([s], { type: 'text/csv' }));
+}
+function exportJSON() {
+  if (!lastResult || !lastResult.ok) return;
+  const report = { app: 'beam-lab', version: 1, params: lastParams, result: lastResult,
+    measured: measured.points, note: '简支梁解析解；挠度向下为正；示例/实测数据见 measured 字段' };
+  download('beam-lab.json', new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' }));
+}
+function exportPNG() {
+  const charts = [$('chart-v'), $('chart-m'), $('chart-d')];
+  const W = Math.max(...charts.map(c => c.width));
+  const H = charts.reduce((s, c) => s + c.height, 0) + 60;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#122b2a'; ctx.font = 'bold 28px sans-serif';
+  ctx.fillText('梁挠度诊断台 · 剪力 / 弯矩 / 挠度', 20, 40);
+  let y = 56;
+  for (const c of charts) { ctx.drawImage(c, 0, y); y += c.height; }
+  cv.toBlob(b => download('beam-lab-charts.png', b), 'image/png');
+}
+function shareLink() {
+  const p = readParams();
+  const enc = btoa(unescape(encodeURIComponent(JSON.stringify(p))))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  location.hash = 'p=' + enc;
+  const url = location.href;
+  $('share-url').value = url;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).catch(() => { /* 剪贴板不可用时链接已显示在输入框 */ });
+  }
+}
+function restoreFromHash() {
+  const m = location.hash.match(/#p=([A-Za-z0-9\-_]+)/);
+  if (!m) return false;
+  try {
+    const json = decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))));
+    applyParams(JSON.parse(json));
+    return true;
+  } catch (e) { return false; }
+}
+
+/* ===== 事件绑定 ===== */
+const inputIds = ['in-L', 'in-b', 'in-h', 'in-I', 'in-c', 'in-E', 'in-yield', 'in-P', 'in-a', 'in-P2', 'in-a2', 'in-q'];
+inputIds.forEach(id => $(id).addEventListener('input', render));
+$('sel-limit').addEventListener('change', render);
+$('sel-mode').addEventListener('change', () => { syncModeFields(); render(); });
+$('sel-material').addEventListener('change', e => {
+  if (e.target.value !== 'custom') { $('in-E').value = e.target.value; render(); }
+});
+$('in-E').addEventListener('input', () => { $('sel-material').value = 'custom'; });
+$('btn-mid').addEventListener('click', () => {
+  const L = parseFloat($('in-L').value);
+  if (isFinite(L) && L > 0) { $('in-a').value = L / 2; render(); }
+});
+$('btn-reset').addEventListener('click', () => { applyParams(DEFAULTS); $('sel-material').value = '200'; render(); });
+$('btn-selfcheck').addEventListener('click', runSelfCheck);
+$('btn-csv').addEventListener('click', exportCSV);
+$('btn-json').addEventListener('click', exportJSON);
+$('btn-png').addEventListener('click', exportPNG);
+$('btn-share').addEventListener('click', shareLink);
+$('in-import').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => {
+    try {
+      const j = JSON.parse(t);
+      if (j.app !== 'beam-lab' || !j.params) throw new Error('不是 beam-lab 报告');
+      applyParams(j.params); render();
+    } catch (err) {
+      $('status-msg').className = 'bad';
+      $('status-msg').textContent = '导入失败：' + err.message;
+    }
+  });
+});
+$('btn-fit').addEventListener('click', () => {
+  const p = readParams();
+  measured = parseMeasured($('ta-measured').value, isFinite(p.L) && p.L > 0 ? p.L : 0);
+  render();
+});
+$('btn-sample-measured').addEventListener('click', () => {
+  const p = readParams();
+  if (!compute(p).ok) { render(); return; }
+  const lines = [];
+  for (let i = 1; i <= 7; i++) {
+    const x = p.L * i / 8;
+    lines.push(x.toFixed(3) + ', ' + (deflectionAt(p, x) * 1000).toFixed(4));
+  }
+  $('ta-measured').value = lines.join('\n');
+  measured = parseMeasured($('ta-measured').value, p.L);
+  render();
+});
+$('in-measured-file').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => { $('ta-measured').value = t; $('btn-fit').click(); });
+});
+$('btn-opt').addEventListener('click', () => {
+  const p = readParams(), box = $('opt-result');
+  const dLim = parseFloat($('in-dlimit').value);
+  const r = compute(p);
+  if (!r.ok) { box.innerHTML = '<span class="fail">先修正参数错误：' + r.errors.join('；') + '</span>'; return; }
+  if (!isFinite(dLim) || dLim <= 0) { box.innerHTML = '<span class="fail">挠度限值必须 &gt; 0 mm。</span>'; return; }
+  const cur = Math.abs(r.dMaxMm);
+  let html = '当前 δ<sub>max</sub> = ' + fmt(cur, 3) + ' mm，限值 ' + dLim + ' mm（' +
+    (cur <= dLim ? '当前已满足，下面给出可缩小的最小截面' : '当前不满足') + '）。<br>';
+  const solI = solveMinI(p, dLim);
+  if (solI) {
+    html += '所需最小 I = <b>' + fmt(solI.Icm4, 1) + ' cm⁴</b>（' + (solI.Icm4 * 1e-8).toExponential(3) + ' m⁴），代回 δ = ' +
+      fmt(solI.d, 4) + ' mm ≤ ' + dLim + ' mm ✓' +
+      (solI.dBelow ? '；I 再小 1% 时 δ = ' + fmt(solI.dBelow, 4) + ' mm（' + (solI.dBelow > dLim ? '超限，确为近最小' : '仍满足') + '）' : '') + '<br>';
+    box.dataset.iReqCm4 = solI.Icm4; box.dataset.dAtI = solI.d;
+  } else html += '<span class="fail">I 放大到 10⁹ cm⁴ 仍不满足限值，检查荷载/跨度。</span><br>';
+  if (p.mode === 'section') {
+    const solH = solveMinH(p, dLim);
+    if (solH) {
+      html += '保持 b=' + p.b + 'mm，所需最小 h = <b>' + fmt(solH.h, 1) + ' mm</b>，代回 δ = ' +
+        fmt(solH.d, 4) + ' mm ≤ ' + dLim + ' mm ✓' +
+        (solH.dBelow ? '；h 再小 1% 时 δ = ' + fmt(solH.dBelow, 4) + ' mm（' + (solH.dBelow > dLim ? '超限，确为近最小' : '仍满足') + '）' : '');
+      box.dataset.hReq = solH.h; box.dataset.dAtH = solH.d;
+    } else html += '<span class="fail">h 放大到 5000mm 仍不满足限值，考虑加大 b 或减小跨度。</span>';
+  } else {
+    html += '当前为直接 I 模式，未反算 h（切回 b×h 模式可反算）。';
+    delete box.dataset.hReq;
+  }
+  box.innerHTML = html;
+});
+let resizeTimer = null;
+window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 120); });
+
+/* ===== 启动 ===== */
+syncModeFields();
+restoreFromHash();
+runSelfCheck();
+render();
+
+window.__beamLab = {
+  get params() { return lastParams; },
+  get result() { return lastResult; },
+  compute, deflectionAt, momentAt, shearAt, parseMeasured, analyzeMeasured, solveMinH, solveMinI
+};
+</script>
+</body>
+</html>
