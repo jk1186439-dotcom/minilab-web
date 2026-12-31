@@ -1743,4 +1743,37 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
   if(np.tcell!=null)tc=clampV(np.tcell,25,0,75);
   render();},destroy:function(){}};
 }
+,'readability-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ function clampV(v,d,lo,hi){v=+v;if(!isFinite(v))v=d;return Math.max(lo,Math.min(hi,v));}
+ var avg=clampV(p.avglen,24,8,60);
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px">'
+ +'<div data-role="big" style="font-size:32px;font-weight:900;color:#0f766e;line-height:1.15"></div>'
+ +'<canvas data-role="cv" width="640" height="240" style="width:100%;height:auto;border-radius:14px;border:1px solid rgba(15,118,110,.25);background:#f0fdfa" role="img" aria-label="句长分布预览"></canvas>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><a data-role="direct" href="works/readability-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#ccfbf1;color:#115e59;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(15,118,110,.35)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">句长分布预览：柱子是不同长度句子的占比，平均句长越长、长句（&gt;40 字）越多越难读。拖右侧平均句长看分布右移；完整版粘贴自己的文本做字频、常用字覆盖与可读性评分。</p></div>';
+ function q(r){return el.querySelector('[data-role="'+r+'"]');}
+ function render(){
+  var bins=[0,0,0,0,0,0], sd=Math.max(4,avg*0.45), total=0;
+  for(var x=2;x<=90;x++){var w=Math.exp(-Math.pow(x-avg,2)/(2*sd*sd));
+   var b=x<=10?0:x<=20?1:x<=30?2:x<=40?3:x<=55?4:5;bins[b]+=w;total+=w;}
+  bins=bins.map(function(v){return v/total;});
+  var labels=['≤10','11-20','21-30','31-40','41-55','>55'];
+  var cv=q('cv'),g=cv.getContext('2d');g.clearRect(0,0,640,240);
+  var mx=Math.max.apply(null,bins);
+  bins.forEach(function(v,i){var h=mx?v/mx*165:0,x=45+i*98;
+   g.fillStyle=i>=4?'#f59e0b':'#14b8a6';g.beginPath();g.roundRect(x,200-h,72,h,9);g.fill();
+   g.fillStyle='#134e4a';g.font='bold 19px sans-serif';g.textAlign='center';
+   g.fillText(labels[i],x+36,228);
+   g.fillText(Math.round(v*100)+'%',x+36,190-h);});
+  var longPct=Math.round((bins[4]+bins[5])*100);
+  q('big').textContent='平均句长 '+avg.toFixed(0)+' 字 · 长句约 '+longPct+'%';
+  q('status').textContent='长句（>40 字）占比约 '+longPct+'%'+(longPct>25?'，偏高，建议拆句':longPct>10?'，适中':'，较易读')+' · 预览为正态近似，完整版按真实文本逐句统计';
+  q('direct').href='works/readability-lab/';}
+ render();
+ return{update:function(np){if(!np)return;
+  if(np.avglen!=null)avg=clampV(np.avglen,24,8,60);
+  render();},destroy:function(){}};
+}
 };

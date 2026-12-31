@@ -723,6 +723,53 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<div id="uy-res-status" class="gx-note" aria-live="polite">尚未读数。默认已选 4 环红红棕金，点「读色环」应得 220Ω ±5%。</div>'
 +'<div id="uy-res-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;word-break:break-word">阻值与误差范围会出现在这里</div>'
 +'</div>'
++'<div class="panel" id="vz-panel"><h3>健康与运动</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">BMI 与体型判定、基础代谢与每日总消耗、心率训练区间、跑步配速换算、睡眠周期规划。五项都是公开公式的估算，不构成医疗建议；输入按本作保存在本机。</p>'
++'<h3 style="margin-top:6px">BMI 与体型判定</h3>'
++'<p class="gx-note" style="margin-top:0">BMI = 体重(kg) ÷ 身高(m)²。分级按中国成人标准口径：&lt;18.5 偏瘦、18.5–24 正常、24–28 超重、≥28 肥胖。BMI 不区分肌肉与脂肪，运动员、孕妇、儿童不适用此分级。已知答案：170cm、65kg → BMI 22.49（正常），健康体重区间 53.5–69.4kg。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">身高（cm） <input id="vz-bmi-height" type="number" value="170" min="0" step="any" aria-label="身高，厘米" class="gx-input" style="width:100px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">体重（kg） <input id="vz-bmi-weight" type="number" value="65" min="0" step="any" aria-label="体重，千克" class="gx-input" style="width:100px;display:inline-block"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="vz-bmi-run">算 BMI</button><button class="btn gx-btn" id="vz-bmi-copy" disabled>复制结果</button></div>'
++'<div id="vz-bmi-status" class="gx-note" aria-live="polite">尚未计算。默认已填 170cm、65kg，点「算 BMI」应得 22.49、正常。</div>'
++'<div id="vz-bmi-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">BMI、分级与健康体重区间会出现在这里</div>'
++'<h3 style="margin-top:22px">基础代谢与每日总消耗</h3>'
++'<p class="gx-note" style="margin-top:0">基础代谢 BMR 用 Mifflin-St Jeor 公式：男 = 10×体重 + 6.25×身高 − 5×年龄 + 5，女把 +5 换成 −161（体重 kg、身高 cm）。每日总消耗 TDEE = BMR × 活动系数。减脂/增肌热量为 TDEE ∓/± 300–500 kcal 的粗略估算，非医疗或营养建议。已知答案：男、30 岁、170cm、65kg → BMR 1567.5 kcal，久坐（×1.2）→ TDEE 1881 kcal。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">性别 <select id="vz-bmr-sex" aria-label="性别" class="gx-input" style="width:auto;display:inline-block"><option value="male" selected>男</option><option value="female">女</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">年龄（岁） <input id="vz-bmr-age" type="number" value="30" min="1" max="120" step="1" aria-label="年龄，岁，正整数" class="gx-input" style="width:90px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">身高（cm） <input id="vz-bmr-height" type="number" value="170" min="0" step="any" aria-label="身高，厘米" class="gx-input" style="width:100px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">体重（kg） <input id="vz-bmr-weight" type="number" value="65" min="0" step="any" aria-label="体重，千克" class="gx-input" style="width:100px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">活动量 <select id="vz-bmr-activity" aria-label="活动量档位" class="gx-input" style="width:auto;display:inline-block"><option value="1.2" selected>久坐 ×1.2</option><option value="1.375">轻度活动 ×1.375</option><option value="1.55">中度活动 ×1.55</option><option value="1.725">高度活动 ×1.725</option><option value="1.9">极高活动 ×1.9</option></select></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="vz-bmr-run">算代谢消耗</button><button class="btn gx-btn" id="vz-bmr-copy" disabled>复制结果</button></div>'
++'<div id="vz-bmr-status" class="gx-note" aria-live="polite">尚未计算。默认已填男、30 岁、170cm、65kg、久坐，点「算代谢消耗」应得 BMR 1567.5 kcal、TDEE 1881 kcal。</div>'
++'<div id="vz-bmr-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">BMR、TDEE 与减脂/增肌热量估算会出现在这里</div>'
++'<h3 style="margin-top:22px">心率训练区间</h3>'
++'<p class="gx-note" style="margin-top:0">最大心率按 220 − 年龄粗估（个体差异可达 ±10 次/分以上，仅供参考）；训练区间用 Karvonen 法：目标心率 = 静息心率 + 强度% ×（最大心率 − 静息心率），五区为储备心率的 50–60/60–70/70–80/80–90/90–100%。有心脏疾病或服药者请先咨询医生。已知答案：30 岁、静息 60 → 最大心率 190，区间 1 为 125–138 bpm，区间 5 为 177–190 bpm。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">年龄（岁） <input id="vz-hr-age" type="number" value="30" min="1" max="120" step="1" aria-label="年龄，岁，正整数" class="gx-input" style="width:90px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">静息心率（bpm） <input id="vz-hr-rest" type="number" value="60" min="0" step="any" aria-label="静息心率，每分钟次数" class="gx-input" style="width:110px;display:inline-block"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="vz-hr-run">算训练区间</button><button class="btn gx-btn" id="vz-hr-copy" disabled>复制结果</button></div>'
++'<div id="vz-hr-status" class="gx-note" aria-live="polite">尚未计算。默认已填 30 岁、静息 60，点「算训练区间」应得最大心率 190、区间 1 为 125–138 bpm。</div>'
++'<div id="vz-hr-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">最大心率与五区 bpm 范围会出现在这里</div>'
++'<h3 style="margin-top:22px">跑步配速换算</h3>'
++'<p class="gx-note" style="margin-top:0">填距离 + 用时算配速与速度，用时可填分钟（如 50）或时:分:秒（如 0:50:00）；或填目标配速（如 5:00，表示每公里 5 分钟）反算该距离用时——填了目标配速就按配速算。5K/10K/半马/全马预计用时按同一配速直线外推，长距离实际通常会掉速，仅供估算。已知答案：10km 用时 50 分钟 → 配速 5:00/km、速度 12 km/h，全马预计 3:30:59。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">距离（km） <input id="vz-pace-dist" type="number" value="10" min="0" step="any" aria-label="距离，千米" class="gx-input" style="width:100px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">用时（分钟或时:分:秒） <input id="vz-pace-time" type="text" value="50" placeholder="如 50 或 0:50:00" aria-label="用时，分钟数或时分秒" class="gx-input" style="width:130px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">目标配速（可空，分:秒/km） <input id="vz-pace-target" type="text" placeholder="如 5:00" aria-label="目标配速，每公里分秒，可空" class="gx-input" style="width:110px;display:inline-block"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="vz-pace-run">换算配速</button><button class="btn gx-btn" id="vz-pace-copy" disabled>复制结果</button></div>'
++'<div id="vz-pace-status" class="gx-note" aria-live="polite">尚未换算。默认已填 10km、50 分钟，点「换算配速」应得配速 5:00/km、速度 12 km/h。</div>'
++'<div id="vz-pace-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">配速、速度与各距离预计用时会出现在这里</div>'
++'<h3 style="margin-top:22px">睡眠周期规划</h3>'
++'<p class="gx-note" style="margin-top:0">一个睡眠周期约 90 分钟（个体约 70–120 分钟），在周期交界醒来通常更清醒；另计约 14 分钟入睡潜伏期（躺下到睡着的平均估算）。选「按起床时间」推建议上床时刻，选「按入睡时间」推建议起床时刻，均给 4/5/6 个周期三档。已知答案：7:00 起床、6 个周期 → 前日 21:46 上床。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">推算方式 <select id="vz-sleep-mode" aria-label="推算方式" class="gx-input" style="width:auto;display:inline-block"><option value="wake" selected>按起床时间推上床</option><option value="sleep">按上床时间推起床</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">时间（时:分，24 小时制） <input id="vz-sleep-time" type="text" value="07:00" placeholder="如 07:00" aria-label="时间，24 小时制时分" class="gx-input" style="width:110px;display:inline-block"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="vz-sleep-run">规划睡眠</button><button class="btn gx-btn" id="vz-sleep-copy" disabled>复制结果</button></div>'
++'<div id="vz-sleep-status" class="gx-note" aria-live="polite">尚未规划。默认已填 7:00 起床，点「规划睡眠」应得 6 周期前日 21:46 上床。</div>'
++'<div id="vz-sleep-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">4/5/6 个周期的建议时刻会出现在这里</div>'
++'</div>'
 +'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
@@ -2788,6 +2835,282 @@ uyWire('res',['uy-res-bands','uy-res-d1','uy-res-d2','uy-res-d3','uy-res-mult','
   +'阻值 = '+r.valueText+' ±'+uyTrim(r.tolPct)+'%\n'
   +'误差范围：'+r.lowText+' – '+r.highText;
 },'电阻色环读数完成。');
+}
+/* ===== 健康与运动：BMI/BMR·TDEE/心率区间/跑步配速/睡眠周期（2027-01-01 04点轮新增，暂存未合入） =====
+   五项均不依赖 p.params，均为公开公式估算。纯函数在前（node 可 require），DOM 接线在后并做存在性守卫。
+   BMI 分级：中国成人标准 <18.5 偏瘦、18.5–24 正常、24–28 超重、≥28 肥胖。
+   BMR：Mifflin-St Jeor；心率：220-年龄估最大心率 + Karvonen 储备心率五区；睡眠：90 分钟/周期 + 14 分钟潜伏期。 */
+const vzErr=error=>({ok:false,error});
+function vzTrim(n,d){const v=Number(n);if(!isFinite(v))return String(n);let s=v.toFixed(d===undefined?6:d);if(s.indexOf('.')>=0)s=s.replace(/0+$/,'').replace(/\.$/,'');return s==='-0'?'0':s;}
+function vzNum(x){if(x===null||x===undefined||String(x).trim()==='')return NaN;return Number(x);}
+function vzPad2(n){return (n<10?'0':'')+n;}
+function vzCheckBody(heightCm,weightKg){
+ const H=vzNum(heightCm),W=vzNum(weightKg);
+ if(!isFinite(H))return {error:'身高要填数字（cm），如 170。'};
+ if(H<=0)return {error:'身高须大于 0 cm：现在填的是 '+H+'。'};
+ if(H<50)return {error:'身高 '+H+' cm 过小：请确认单位是厘米、不是米（如 1.7 米应填 170）。'};
+ if(H>300)return {error:'身高 '+H+' cm 超出合理范围（≤300 cm），请确认单位是厘米、不是米。'};
+ if(!isFinite(W))return {error:'体重要填数字（kg），如 65。'};
+ if(W<=0)return {error:'体重须大于 0 kg：现在填的是 '+W+'。'};
+ if(W>500)return {error:'体重 '+W+' kg 超出合理范围（≤500 kg），请检查输入。'};
+ return {heightCm:H,weightKg:W};
+}
+function vzCheckAge(age){
+ const A=vzNum(age);
+ if(!isFinite(A)||!Number.isInteger(A)||A<=0)return {error:'年龄须为正整数（岁），如 30；现在填的是「'+age+'」。'};
+ if(A>120)return {error:'年龄 '+A+' 岁超出合理范围（≤120 岁），请检查输入。'};
+ return {age:A};
+}
+
+/* V1 BMI 与体型判定：中国成人标准分级 */
+function vzBmi(heightCm,weightKg){
+ const b=vzCheckBody(heightCm,weightKg);
+ if(b.error)return vzErr(b.error);
+ const m=b.heightCm/100,m2=m*m;
+ const bmi=b.weightKg/m2;
+ const bmiR=Math.round(bmi*1e9)/1e9; /* 恰在分级边界时防浮点翻转，如 160cm/61.44kg 应为 24 */
+ const level=bmiR<18.5?'偏瘦':bmiR<24?'正常':bmiR<28?'超重':'肥胖';
+ const healthyLow=18.5*m2,healthyHigh=24*m2;
+ let gapKg=0,gapKind='inside';
+ if(b.weightKg<healthyLow-1e-9){gapKg=healthyLow-b.weightKg;gapKind='below';}
+ else if(b.weightKg>=healthyHigh-1e-9&&bmiR>=24){gapKg=Math.max(0,b.weightKg-healthyHigh);gapKind='above';}
+ return {ok:true,heightCm:b.heightCm,weightKg:b.weightKg,bmi,level,
+  healthyLow,healthyHigh,gapKg,gapKind,
+  toLow:b.weightKg-healthyLow,toHigh:healthyHigh-b.weightKg};
+}
+
+/* V2 基础代谢与每日总消耗：Mifflin-St Jeor */
+const VZ_ACTIVITY=[{factor:1.2,label:'久坐'},{factor:1.375,label:'轻度活动'},
+ {factor:1.55,label:'中度活动'},{factor:1.725,label:'高度活动'},{factor:1.9,label:'极高活动'}];
+function vzMetabolism(sex,age,heightCm,weightKg,activityFactor){
+ if(sex!=='male'&&sex!=='female')return vzErr('性别只能选男或女。');
+ const a=vzCheckAge(age);
+ if(a.error)return vzErr(a.error);
+ const b=vzCheckBody(heightCm,weightKg);
+ if(b.error)return vzErr(b.error);
+ const f=vzNum(activityFactor);
+ if(!isFinite(f)||f<1||f>2.5)return vzErr('活动系数须在 1–2.5 之间（五档为 1.2/1.375/1.55/1.725/1.9）：现在填的是「'+activityFactor+'」。');
+ const act=VZ_ACTIVITY.filter(x=>Math.abs(x.factor-f)<1e-9)[0];
+ const bmr=10*b.weightKg+6.25*b.heightCm-5*a.age+(sex==='male'?5:-161);
+ const tdee=bmr*f;
+ return {ok:true,sex,age:a.age,heightCm:b.heightCm,weightKg:b.weightKg,
+  activityFactor:f,activityLabel:act?act.label:'自定义活动系数',
+  bmr,tdee,cutLow:tdee-500,cutHigh:tdee-300,bulkLow:tdee+300,bulkHigh:tdee+500};
+}
+
+/* V3 心率训练区间：220-年龄 + Karvonen 五区 */
+const VZ_HR_ZONES=[
+ {lo:0.5,hi:0.6,name:'区间 1 · 恢复',use:'热身、放松与主动恢复，强度很低'},
+ {lo:0.6,hi:0.7,name:'区间 2 · 有氧基础',use:'长时间低强度有氧，打基础、燃脂占比高'},
+ {lo:0.7,hi:0.8,name:'区间 3 · 有氧耐力',use:'中等强度，提升有氧耐力与心肺功能'},
+ {lo:0.8,hi:0.9,name:'区间 4 · 乳酸阈值',use:'较难维持，提升乳酸阈值与配速上限'},
+ {lo:0.9,hi:1.0,name:'区间 5 · 最大强度',use:'短时冲刺/间歇，提升最大摄氧量，不宜久留'}];
+function vzHrZones(age,restingBpm){
+ const a=vzCheckAge(age);
+ if(a.error)return vzErr(a.error);
+ const rest=vzNum(restingBpm);
+ if(!isFinite(rest))return vzErr('静息心率要填数字（bpm），如 60。');
+ if(rest<=0)return vzErr('静息心率须大于 0 bpm：现在填的是 '+rest+'。');
+ const hrMax=220-a.age;
+ if(rest>=hrMax)return vzErr('静息心率 '+rest+' bpm 不低于估算最大心率 '+hrMax+' bpm（220−'+a.age+'），储备心率无从算起：请检查年龄与静息心率。');
+ const hrr=hrMax-rest;
+ const zones=VZ_HR_ZONES.map(z=>({name:z.name,use:z.use,loPct:z.lo*100,hiPct:z.hi*100,
+  low:Math.round(rest+hrr*z.lo),high:Math.round(rest+hrr*z.hi)}));
+ return {ok:true,age:a.age,resting:rest,hrMax,hrr,zones};
+}
+
+/* V4 跑步配速换算：距离+用时，或目标配速反算 */
+function vzParseDuration(str){
+ const s=String(str===null||str===undefined?'':str).trim();
+ if(s==='')return {error:'用时还没填：填分钟（如 50）或时:分:秒（如 0:50:00）。'};
+ if(/^\d+(\.\d+)?$/.test(s))return {seconds:Number(s)*60};
+ const parts=s.split(':');
+ if(parts.length===2||parts.length===3){
+  for(const part of parts)
+   if(!/^\d+$/.test(part))return {error:'用时格式不对：「'+s+'」。填分钟（如 50）或时:分:秒（如 0:50:00），冒号两侧只填整数。'};
+  const nums=parts.map(Number);
+  if(parts.length===2){
+   if(nums[1]>=60)return {error:'用时「'+s+'」的秒数须小于 60：分:秒写法如 50:00，或直接填分钟 50。'};
+   return {seconds:nums[0]*60+nums[1]};
+  }
+  if(nums[1]>=60||nums[2]>=60)return {error:'用时「'+s+'」的分钟与秒数都须小于 60：时:分:秒写法如 0:50:00。'};
+  return {seconds:nums[0]*3600+nums[1]*60+nums[2]};
+ }
+ return {error:'用时格式不对：「'+s+'」。填分钟（如 50）或时:分:秒（如 0:50:00）。'};
+}
+function vzParsePace(str){
+ const s=String(str===null||str===undefined?'':str).trim();
+ if(s==='')return {error:'目标配速还没填：如 5:00（每公里 5 分钟）。'};
+ if(/^\d+(\.\d+)?$/.test(s))return {secondsPerKm:Number(s)*60};
+ const parts=s.split(':');
+ if(parts.length===2&&/^\d+$/.test(parts[0])&&/^\d+$/.test(parts[1])){
+  if(Number(parts[1])>=60)return {error:'目标配速「'+s+'」的秒数须小于 60：分:秒写法如 5:00。'};
+  return {secondsPerKm:Number(parts[0])*60+Number(parts[1])};
+ }
+ return {error:'目标配速格式不对：「'+s+'」。填分:秒（如 5:00）或分钟数（如 5.5）。'};
+}
+function vzFmtDuration(totalSeconds){
+ const t=Math.round(totalSeconds);
+ const h=Math.floor(t/3600),m=Math.floor((t%3600)/60),sec=t%60;
+ return h>0?h+':'+vzPad2(m)+':'+vzPad2(sec):m+':'+vzPad2(sec);
+}
+function vzFmtPace(secondsPerKm){
+ const t=Math.round(secondsPerKm);
+ return Math.floor(t/60)+':'+vzPad2(t%60);
+}
+const VZ_RACES=[{name:'5K',km:5},{name:'10K',km:10},{name:'半马',km:21.0975},{name:'全马',km:42.195}];
+function vzPace(distanceKm,timeStr,paceStr){
+ const hasPace=!(paceStr===null||paceStr===undefined||String(paceStr).trim()==='');
+ const hasDist=!(distanceKm===null||distanceKm===undefined||String(distanceKm).trim()==='');
+ let dist=null;
+ if(hasDist){
+  dist=vzNum(distanceKm);
+  if(!isFinite(dist))return vzErr('距离要填数字（km），如 10。');
+  if(dist<=0)return vzErr('距离须大于 0 km：现在填的是 '+dist+'。');
+  if(dist>1000)return vzErr('距离 '+dist+' km 超出合理范围（≤1000 km），请检查输入。');
+ }
+ let paceSec,totalSec=null,mode;
+ if(hasPace){
+  const p=vzParsePace(paceStr);
+  if(p.error)return vzErr(p.error);
+  paceSec=p.secondsPerKm;mode='pace';
+  if(paceSec<=0)return vzErr('目标配速须大于 0：现在填的是「'+paceStr+'」。');
+  if(dist!==null)totalSec=paceSec*dist;
+ }else{
+  if(dist===null)return vzErr('距离还没填（km），如 10；或改填目标配速反算。');
+  const d=vzParseDuration(timeStr);
+  if(d.error)return vzErr(d.error);
+  if(d.seconds<=0)return vzErr('用时须大于 0：现在填的是「'+timeStr+'」，时间为 0 算不出配速。');
+  totalSec=d.seconds;paceSec=totalSec/dist;mode='time';
+ }
+ const races=VZ_RACES.map(r=>({name:r.name,km:r.km,seconds:paceSec*r.km,
+  text:vzFmtDuration(paceSec*r.km)}));
+ return {ok:true,mode,distanceKm:dist,totalSeconds:totalSec,
+  totalText:totalSec===null?null:vzFmtDuration(totalSec),
+  paceSecondsPerKm:paceSec,paceText:vzFmtPace(paceSec),
+  speedKmh:3600/paceSec,races};
+}
+
+/* V5 睡眠周期规划：90 分钟/周期 + 14 分钟入睡潜伏期 */
+const VZ_CYCLE_MIN=90,VZ_LATENCY_MIN=14;
+function vzFmtClock(totalMin){
+ const dayOffset=Math.floor(totalMin/1440);
+ const within=totalMin-dayOffset*1440;
+ const clock=vzPad2(Math.floor(within/60))+':'+vzPad2(within%60);
+ const dayLabel=dayOffset<0?'前日':dayOffset>0?'次日':'当日';
+ return {clock,dayOffset,dayLabel,text:dayLabel+' '+clock};
+}
+function vzSleep(mode,timeStr){
+ if(mode!=='wake'&&mode!=='sleep')return vzErr('推算方式只能选按起床时间或按上床时间。');
+ const s=String(timeStr===null||timeStr===undefined?'':timeStr).trim();
+ const m=/^(\d{1,2}):(\d{2})$/.exec(s);
+ if(!m)return vzErr('时间格式不对：「'+s+'」。填 24 小时制时:分，如 07:00 或 23:30。');
+ const hh=Number(m[1]),mm=Number(m[2]);
+ if(hh>23||mm>59)return vzErr('时间「'+s+'」不合法：小时须为 0–23、分钟须为 0–59，如 07:00。');
+ const baseMin=hh*60+mm;
+ const rows=[4,5,6].map(cycles=>{
+  const sleepMin=cycles*VZ_CYCLE_MIN;
+  const targetMin=mode==='wake'?baseMin-sleepMin-VZ_LATENCY_MIN:baseMin+VZ_LATENCY_MIN+sleepMin;
+  const f=vzFmtClock(targetMin);
+  return {cycles,sleepHours:sleepMin/60,clock:f.clock,dayOffset:f.dayOffset,
+   dayLabel:f.dayLabel,text:f.text};
+ });
+ return {ok:true,mode,inputClock:vzPad2(hh)+':'+vzPad2(mm),
+  cycleMin:VZ_CYCLE_MIN,latencyMin:VZ_LATENCY_MIN,rows};
+}
+
+const __vz={vzBmi,vzMetabolism,vzHrZones,vzPace,vzSleep,vzParseDuration,vzParsePace,
+ vzFmtDuration,vzFmtPace,vzFmtClock,VZ_ACTIVITY,VZ_HR_ZONES,VZ_RACES,vzTrim};
+if(typeof window!=='undefined')window.__vz=__vz;
+if(typeof module!=='undefined'&&module.exports)module.exports=__vz;
+
+if(typeof document!=='undefined'&&typeof $!=='undefined'&&$('#vz-panel')){
+function vzWire(key,ids,runBtn,copyBtn,statusId,outId,compute,okMsg){
+ let result='';
+ try{const saved=store.get('ml2_vz_'+key+'_'+p.id,null);
+  if(saved)ids.forEach(id=>{if(saved[id]!==undefined)$('#'+id).value=saved[id];});}catch(e){}
+ $('#'+runBtn).onclick=()=>{
+  const r=compute();
+  if(r&&typeof r==='object'){$('#'+statusId).textContent='❌ '+r.error;return;}
+  result=r;$('#'+outId).textContent=result;$('#'+copyBtn).disabled=false;
+  try{const o={};ids.forEach(id=>o[id]=$('#'+id).value);store.set('ml2_vz_'+key+'_'+p.id,o);}catch(e){}
+  $('#'+statusId).textContent=okMsg+' 输入已按本作保存在本机。';toast(okMsg);};
+ $('#'+copyBtn).onclick=()=>{
+  if(!result){$('#'+statusId).textContent='还没有可复制的结果：先完成一次计算。';return;}
+  copyText(result);};
+ return ()=>result;
+}
+/* V1 */
+vzWire('bmi',['vz-bmi-height','vz-bmi-weight'],'vz-bmi-run','vz-bmi-copy','vz-bmi-status','vz-bmi-out',()=>{
+ const g=id=>$('#'+id).value;
+ if([g('vz-bmi-height'),g('vz-bmi-weight')].some(x=>String(x).trim()===''))
+  return {error:'身高与体重都要填：如 170cm、65kg。'};
+ const r=vzBmi(g('vz-bmi-height'),g('vz-bmi-weight'));
+ if(!r.ok)return {error:r.error};
+ const gapLine=r.gapKind==='below'
+  ?'距健康区间下限还差 '+vzTrim(r.gapKg,1)+' kg（增重到 '+vzTrim(r.healthyLow,1)+' kg 进入正常范围）'
+  :r.gapKind==='above'
+  ?'超出健康区间上限 '+vzTrim(r.gapKg,1)+' kg（减到 '+vzTrim(r.healthyHigh,1)+' kg 以下进入正常范围）'
+  :'已在健康区间内：距下限 '+vzTrim(r.toLow,1)+' kg、距上限 '+vzTrim(r.toHigh,1)+' kg';
+ return '身高 '+vzTrim(r.heightCm)+' cm，体重 '+vzTrim(r.weightKg)+' kg\n'
+  +'BMI = '+vzTrim(r.bmi,2)+'（'+r.level+'，中国成人标准：<18.5 偏瘦、18.5–24 正常、24–28 超重、≥28 肥胖）\n'
+  +'健康体重区间：'+vzTrim(r.healthyLow,1)+'–'+vzTrim(r.healthyHigh,1)+' kg\n'
+  +gapLine+'\n'
+  +'注：BMI 不区分肌肉与脂肪，运动员、孕妇、儿童不适用此分级；此为估算，非医疗诊断。';
+},'BMI 计算完成。');
+/* V2 */
+vzWire('bmr',['vz-bmr-sex','vz-bmr-age','vz-bmr-height','vz-bmr-weight','vz-bmr-activity'],'vz-bmr-run','vz-bmr-copy','vz-bmr-status','vz-bmr-out',()=>{
+ const g=id=>$('#'+id).value;
+ if([g('vz-bmr-age'),g('vz-bmr-height'),g('vz-bmr-weight')].some(x=>String(x).trim()===''))
+  return {error:'年龄、身高、体重都要填：如 30 岁、170cm、65kg。'};
+ const r=vzMetabolism(g('vz-bmr-sex'),g('vz-bmr-age'),g('vz-bmr-height'),g('vz-bmr-weight'),g('vz-bmr-activity'));
+ if(!r.ok)return {error:r.error};
+ return (r.sex==='male'?'男':'女')+'，'+r.age+' 岁，身高 '+vzTrim(r.heightCm)+' cm，体重 '+vzTrim(r.weightKg)+' kg，'+r.activityLabel+'（活动系数 ×'+vzTrim(r.activityFactor)+'）\n'
+  +'基础代谢 BMR ≈ '+vzTrim(r.bmr,1)+' kcal/天（Mifflin-St Jeor 公式）\n'
+  +'每日总消耗 TDEE ≈ '+vzTrim(r.tdee,1)+' kcal/天（BMR × '+vzTrim(r.activityFactor)+'）\n'
+  +'减脂热量估算：'+vzTrim(r.cutLow)+'–'+vzTrim(r.cutHigh)+' kcal/天（TDEE 减 300–500）\n'
+  +'增肌热量估算：'+vzTrim(r.bulkLow)+'–'+vzTrim(r.bulkHigh)+' kcal/天（TDEE 加 300–500）\n'
+  +'注：均为公式估算，个体差异大，非医疗或营养建议。';
+},'代谢消耗计算完成。');
+/* V3 */
+vzWire('hr',['vz-hr-age','vz-hr-rest'],'vz-hr-run','vz-hr-copy','vz-hr-status','vz-hr-out',()=>{
+ const g=id=>$('#'+id).value;
+ if([g('vz-hr-age'),g('vz-hr-rest')].some(x=>String(x).trim()===''))
+  return {error:'年龄与静息心率都要填：如 30 岁、静息 60 bpm。'};
+ const r=vzHrZones(g('vz-hr-age'),g('vz-hr-rest'));
+ if(!r.ok)return {error:r.error};
+ return r.age+' 岁，静息心率 '+vzTrim(r.resting)+' bpm\n'
+  +'估算最大心率 = '+r.hrMax+' bpm（220 − 年龄，个体差异可达 ±10 次/分以上）\n'
+  +'储备心率 = '+vzTrim(r.hrr)+' bpm（Karvonen 法：目标 = 静息 + 强度% × 储备）\n'
+  +r.zones.map(z=>z.name+'（'+vzTrim(z.loPct)+'–'+vzTrim(z.hiPct)+'%）：'+z.low+'–'+z.high+' bpm，'+z.use).join('\n')+'\n'
+  +'注：相邻区间在边界值相接；有心脏疾病或服药者请先咨询医生。';
+},'心率区间计算完成。');
+/* V4 */
+vzWire('pace',['vz-pace-dist','vz-pace-time','vz-pace-target'],'vz-pace-run','vz-pace-copy','vz-pace-status','vz-pace-out',()=>{
+ const g=id=>$('#'+id).value;
+ const r=vzPace(g('vz-pace-dist'),g('vz-pace-time'),g('vz-pace-target'));
+ if(!r.ok)return {error:r.error};
+ const head=r.mode==='pace'
+  ?'目标配速 '+r.paceText+'/km（速度 '+vzTrim(r.speedKmh,2)+' km/h）'
+   +(r.distanceKm!==null?'\n跑 '+vzTrim(r.distanceKm)+' km 预计用时 '+r.totalText:'')
+  :'距离 '+vzTrim(r.distanceKm)+' km，用时 '+r.totalText+'\n'
+   +'配速 = '+r.paceText+'/km，速度 = '+vzTrim(r.speedKmh,2)+' km/h';
+ return head+'\n'
+  +'按此配速预计用时：'+r.races.map(x=>x.name+'（'+vzTrim(x.km)+' km）'+x.text).join('；')+'\n'
+  +'注：按同一配速直线外推，长距离实际通常会掉速，仅供估算。';
+},'配速换算完成。');
+/* V5 */
+vzWire('sleep',['vz-sleep-mode','vz-sleep-time'],'vz-sleep-run','vz-sleep-copy','vz-sleep-status','vz-sleep-out',()=>{
+ const g=id=>$('#'+id).value;
+ if(String(g('vz-sleep-time')).trim()==='')
+  return {error:'时间还没填：填 24 小时制时:分，如 07:00。'};
+ const r=vzSleep(g('vz-sleep-mode'),g('vz-sleep-time'));
+ if(!r.ok)return {error:r.error};
+ const verb=r.mode==='wake'?'上床':'起床';
+ return (r.mode==='wake'?'计划 '+r.inputClock+' 起床，建议上床时刻：':'计划 '+r.inputClock+' 上床，建议起床时刻：')+'\n'
+  +r.rows.map(x=>x.cycles+' 个周期（睡约 '+vzTrim(x.sleepHours,1)+' 小时）：'+x.text+' '+verb).join('\n')+'\n'
+  +'注：按 90 分钟/周期 + 14 分钟入睡潜伏期估算，周期长度个体约 70–120 分钟，仅供参考。';
+},'睡眠规划完成。');
 }
 $$('#params input').forEach(inp=>inp.addEventListener('input',()=>{
  lxGuardSoon();

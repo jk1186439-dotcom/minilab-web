@@ -3382,6 +3382,45 @@
     "电力电子"
    ],
    "tech": "原生 HTML/CSS/JavaScript + 单二极管隐式方程牛顿迭代、二分求 Voc、黄金分割求 MPP、温度/辐照修正模型"
+  },
+  {
+   "added": "2027-01-01",
+   "adjustable": true,
+   "api": false,
+   "cat": "tools",
+   "copyable": true,
+   "desc": "粘贴中文文本做可读性诊断：句长分布与长句逐条定位、字频 Top20 与字种比、二字词组频次、常用字覆盖率、公开公式综合评分与分项得分、句长直方图，导入 txt、导出 JSON/CSV/PNG，已知答案自检（小数点与省略号不误切句）",
+   "difficulty": "进阶",
+   "engine": "readability-lab",
+   "flagship": true,
+   "id": "readability-lab",
+   "license": "MIT（自研实现）",
+   "name": "中文文本可读性诊断台",
+   "params": [
+    {
+     "key": "avglen",
+     "label": "平均句长 字",
+     "max": 60,
+     "min": 8,
+     "val": 24
+    }
+   ],
+   "platform": [
+    "网页",
+    "移动端"
+   ],
+   "scene": "写公众号、报告或课件时想知道文字是否好读、哪几句太长：先用示例文本看诊断结果，再换自己的稿子逐条改长句",
+   "score": 93,
+   "sub": "文字处理",
+   "tags": [
+    "可读性",
+    "中文文本",
+    "句长",
+    "字频",
+    "写作",
+    "语言"
+   ],
+   "tech": "原生 HTML/CSS/JavaScript + 中文分句规则、字频与 bigram 统计、常用字表覆盖率、公开权重可读性评分模型"
   }
  ]
 }

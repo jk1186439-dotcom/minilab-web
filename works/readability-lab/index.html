@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>中文文本可读性诊断台 · Readability Lab</title>
+<meta name="description" content="纯本地中文文本分析：句长分布、字频、二字词组、常用字覆盖与可读性估算评分">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Cpath d='M14 14h36M14 26h36M14 38h24M14 50h30' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#f4f7fb;--card:#ffffff;--ink:#14213d;--muted:#5b6b82;--line:#dbe4f0;--blue:#2563eb;--green:#059669;--orange:#ea580c;--red:#dc2626;--radius:16px}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(180deg,#eaf1fd,var(--bg) 220px);color:var(--ink);line-height:1.55}
+.wrap{max-width:960px;margin:0 auto;padding:16px 14px 40px}
+header{padding:10px 2px 4px}
+h1{font-size:clamp(22px,6vw,32px);margin:0 0 4px;letter-spacing:.02em;overflow-wrap:anywhere}
+.sub{color:var(--muted);font-size:14px;margin:0;overflow-wrap:anywhere}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-top:14px;box-shadow:0 6px 24px rgba(37,99,235,.06)}
+.card h2{font-size:17px;margin:0 0 10px}
+.card h3{font-size:15px;margin:16px 0 8px}
+textarea{width:100%;min-height:180px;margin-top:4px;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:16px;line-height:1.7;background:#fbfdff;color:var(--ink);resize:vertical;font-family:inherit}
+textarea:focus{outline:2px solid var(--blue);outline-offset:1px;border-color:var(--blue)}
+.btnrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;position:relative}
+button{min-height:44px;padding:10px 18px;border:0;border-radius:12px;font-size:15px;cursor:pointer;background:var(--blue);color:#fff;font-weight:600;touch-action:manipulation}
+button.secondary{background:#e8eefb;color:var(--blue)}
+button.ghost{background:#fff;color:var(--muted);border:1px solid var(--line)}
+button:active{transform:scale(.98)}
+.err{display:none;margin-top:12px;padding:10px 12px;border-radius:10px;background:#fef2f2;color:var(--red);font-size:14px;border:1px solid #fecaca;overflow-wrap:anywhere}
+.err.show{display:block}
+.warn{display:none;margin-top:12px;padding:10px 12px;border-radius:10px;background:#fff7ed;color:#9a3412;font-size:14px;border:1px solid #fed7aa;overflow-wrap:anywhere}
+.warn.show{display:block}
+.note{font-size:13px;color:var(--muted);margin:10px 0 0;overflow-wrap:anywhere}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px}
+.kpi{background:#f6f9ff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.kpi .k{font-size:12px;color:var(--muted)}
+.kpi .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi .u{font-size:12px;color:var(--muted);font-weight:400}
+.scorewrap{display:flex;flex-wrap:wrap;gap:18px;align-items:center}
+.scorebig{font-size:56px;font-weight:800;line-height:1;color:var(--blue);font-variant-numeric:tabular-nums}
+.scoregrade{font-size:18px;font-weight:700}
+.parts{flex:1 1 260px;min-width:0}
+.part{margin:8px 0}
+.part .pl{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--muted)}
+.part .pl b{color:var(--ink);font-variant-numeric:tabular-nums}
+.track{height:10px;background:#e8eefb;border-radius:6px;overflow:hidden;margin-top:3px}
+.fill{height:100%;background:var(--blue);border-radius:6px}
+.formula{font-family:ui-monospace,Menlo,Consolas,monospace;background:#f6f9ff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;overflow-wrap:anywhere;white-space:pre-wrap;margin-top:12px}
+canvas{width:100%;height:260px;display:block;border:1px solid var(--line);border-radius:12px;background:#fff}
+.bars{display:grid;grid-template-columns:1fr;gap:6px}
+@media (min-width:720px){.bars.two{grid-template-columns:1fr 1fr;column-gap:28px}}
+.barrow{display:flex;align-items:center;gap:10px;font-size:14px;min-width:0}
+.barrow .bl{flex:none;width:3.2em;text-align:right;font-weight:600;overflow-wrap:anywhere}
+.barrow .bt{flex:1;min-width:0;height:14px;background:#e8eefb;border-radius:7px;overflow:hidden}
+.barrow .bf{height:100%;background:var(--blue);border-radius:7px}
+.barrow .bc{flex:none;min-width:3em;color:var(--muted);font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;overflow-wrap:anywhere;vertical-align:top}
+th{color:var(--muted);font-weight:600;white-space:nowrap}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+tr.longrow td{background:#fff7ed}
+ul.plain{margin:0;padding-left:20px;font-size:14px}
+ul.plain li{margin:6px 0;overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:999px;padding:4px 12px;font-size:14px;min-height:32px;display:inline-flex;align-items:center}
+ul.tests{list-style:none;margin:0;padding:0;font-size:14px}
+ul.tests li{padding:7px 0;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:flex-start;overflow-wrap:anywhere}
+.pass{color:var(--green);font-weight:700;flex:none}
+.fail{color:var(--red);font-weight:700;flex:none}
+.filelabel{display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:12px;background:#e8eefb;color:var(--blue);font-weight:600;font-size:15px;cursor:pointer}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+footer{color:var(--muted);font-size:12px;margin-top:18px;padding:0 2px;overflow-wrap:anywhere}
+@media (max-width:380px){canvas{height:220px}.card{padding:13px}.scorebig{font-size:44px}.kpis{grid-template-columns:1fr 1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}button:active{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>📖 中文文本可读性诊断台</h1>
+  <p class="sub">纯本地计算：句长分布与长句定位、字频 Top20、二字词组 Top15、常用字覆盖、可读性估算评分。文本不上传，刷新自动恢复上次内容。</p>
+</header>
+
+<section class="card" aria-label="文本输入">
+  <h2>输入文本</h2>
+  <textarea id="inputText" aria-label="待分析的中文文本" placeholder="把中文文本粘贴到这里，点「开始分析」。"></textarea>
+  <p class="note" id="charCount"></p>
+  <div class="err" id="errBox" role="alert"></div>
+  <div class="warn" id="warnBox" role="status"></div>
+  <div class="btnrow">
+    <button id="btnAnalyze" type="button">开始分析</button>
+    <label class="filelabel" for="txtFile">导入 .txt 文件</label>
+    <input type="file" id="txtFile" accept=".txt,text/plain">
+    <button id="btnSample" type="button" class="secondary">填入示例文本</button>
+    <button id="btnClear" type="button" class="ghost">清空</button>
+  </div>
+  <p class="note">默认预填的是<strong>示例文本</strong>（自写样例，非真实文章），可直接改成你自己的。单次分析上限 200,000 字符，超出部分截断并提示。导入仅支持 .txt（UTF-8），坏文件/空文件会报错不中断。</p>
+</section>
+
+<section class="card" aria-label="可读性评分">
+  <h2>可读性综合评分</h2>
+  <div id="scoreBox"></div>
+  <div class="formula">总分 = 0.35×句长分 + 0.25×长句分 + 0.25×常用字分 + 0.15×标点分（各分项 0–100）
+句长分 = clamp(100 − max(0, 平均句长−22)×3 − max(0, 8−平均句长)×4)
+长句分 = clamp(100 − 长句占比×250)，长句 = 汉字数 &gt; 40
+常用字分 = clamp(100 − 非常用字占比×400)
+标点分 = clamp(100 − max(0, 5−标点密度)×8 − max(0, 标点密度−15)×4)，标点密度 = 每百汉字标点数</div>
+  <p class="note">⚠️ 这是<strong>本工具自建的估算模型，不是官方标准</strong>（中文没有统一的官方可读性公式）。分数只用于同一文本改前/改后对比，不能当作考试或出版等级。常用字表为自建表（见下方说明），覆盖率仅供参考。</p>
+</section>
+
+<section class="card" aria-label="基础统计">
+  <h2>基础统计</h2>
+  <div class="kpis" id="kpis"></div>
+  <p class="note" id="statsNote"></p>
+</section>
+
+<section class="card" aria-label="句长分布">
+  <h2>句长分布（按汉字数）</h2>
+  <canvas id="histChart" aria-label="句长分布直方图"></canvas>
+  <p class="note" id="histNote"></p>
+  <h3>长句定位（&gt;40 字）</h3>
+  <div id="longBox"></div>
+</section>
+
+<section class="card" aria-label="字频与词组">
+  <h2>汉字字频 Top20</h2>
+  <div class="bars two" id="charBars"></div>
+  <h3>二字词组（bigram）Top15</h3>
+  <div class="bars two" id="bigramBars"></div>
+  <p class="note">二字词组 = 文本中相邻的两个汉字组合（跨标点不计），是统计组合、不等同于分词结果；高频组合可粗看用词习惯。</p>
+</section>
+
+<section class="card" aria-label="常用字覆盖">
+  <h2>常用字覆盖与非常用字</h2>
+  <div id="commonBox"></div>
+</section>
+
+<section class="card" aria-label="修改建议">
+  <h2>修改建议</h2>
+  <div id="suggestBox"></div>
+</section>
+
+<section class="card" aria-label="句长明细与导出">
+  <h2>句长明细</h2>
+  <div class="scroll"><table id="sentenceTable" aria-label="逐句句长明细"></table></div>
+  <p class="note" id="sentenceNote"></p>
+  <div class="btnrow">
+    <button id="btnJson" type="button" class="secondary">导出报告 JSON</button>
+    <button id="btnCsv" type="button" class="secondary">导出句长明细 CSV</button>
+    <button id="btnPng" type="button" class="secondary">导出报告卡 PNG</button>
+  </div>
+</section>
+
+<section class="card" aria-label="自检">
+  <h2>页面自检（已知答案断言）</h2>
+  <ul class="tests" id="testList"></ul>
+  <div class="btnrow"><button id="btnTest" type="button" class="secondary">重新运行自检</button></div>
+  <p class="note">断言的预期值由 Node 独立脚本预先算准并人工复核（见 README / test-notes），页面打开时自动运行一次。</p>
+</section>
+
+<footer>句子切分规则、评分公式与常用字表口径均在页面与 README 中公开。全部计算在本机浏览器完成，不联网、不上传；上次文本仅保存在本机浏览器 localStorage。</footer>
+</div>
+
+<script>
+/*CORE_START*/
+"use strict";
+/* ===== 中文文本可读性诊断台 · 纯计算层（无 DOM 依赖，可被 Node 抽取验证） ===== */
+
+/* 自建常用汉字表：按现代汉语高频字常识手工整理，约 800 字量级。
+口径说明：非官方字表（不是《通用规范汉字表》一级字表），覆盖率仅供参考。 */
+var COMMON_CHARS =
+  "的一是了不在有个人这上中大为来我到出要以时和地们得可下对生也子就道他会后之着去过家学多么小里心还" +
+  "天而能好都然没日于起发成事只作当想看文无开手十用主行方又如前所本见经头面公同三已老从动两长知民样" +
+  "现分将外但身些与高意进把法此应加定化量其点业新机结实体制使性它合因由政四那社义平形相全表间关各重" +
+  "线内数正反你明原利比或质气第向命变条解问建月系军很情者最立代通并提直题党程展五果料象员革位入常总" +
+  "次品式活设及管特件求基资边流路级少图山统接较组计别她角期根论运农指几九区强放决西被干做必战先回则" +
+  "任取据处队南给色光门即保治北造百规热领七海口东导器压志世金增争济阶油思术极交受联什认六共权收证改" +
+  "清己美再采转更单风切打白教速花带安场车例真务具万每目至达走积示议声报斗完类八离华名确才科张信马节" +
+  "话米整空元况今集温传土许步群广石记需段研界拉林律叫且究观越织装影算低持音众书布复容儿须际商非验连" +
+  "断深难近矿千周委素技备半办青省列习响约支般史感劳便团往酸历市克何除消构府称太准精值号率族维划选标" +
+  "写存候毛亲快效斯院查江型眼王按格养易置派层片始却专状育厂京识适属圆包火住调满县局照参红细引听该铁" +
+  "价严龙飞爱春秋冬夏雨雪云水河湖星笑哭跑跳坐站躺睡醒吃喝穿衣食桥船牛羊鸡鸭鱼鸟猫狗草树木森菜茶酒盐" +
+  "糖肉蛋奶笔纸字词句章页课校师朋友父母兄弟姐妹孩男女足耳鼻脸健康病医药钱买卖店贵宜短远慢旧坏丑冷湿" +
+  "暗轻弱左右旁附哪怎谁昨早晚午夜年钟秒城乡村园房窗桌椅床灯电视脑网络游戏乐歌舞画故闻答说读忘觉希望" +
+  "喜欢恨怕兴幸福累忙闲休息工考试绩努力功失败虽愿敢让跟等曾概肯束继续停止择减降产国理德神度环境护自" +
+  "源服企司贸融银投费竞创材软硬户客润预项告录档案协策措施评讨沟念态惯修礼貌诚责谐丽顺吉祥胜帆吧吗呢" +
+  "啊呀哦嗯啦嘛哇哈嘿喂二零睛朵齿舌脖肩膀胳膊腿趾甲肤骨血脏肺肝胃肠筋虎豹狼狐狸熊猴兔鼠蛇凤龟虾蟹贝" +
+  "壳珍珠玉铜铝锡铅锌硫磷钾钙镁钠氯氧氢氮碳硅饭汤粥饼饺馒炒蒸煮烤炸煎炖拌洗刷扫擦拖搬抬推拽扯撕咬嚼" +
+  "吞吸吹呼喊唱楼厅堂厨卫浴阳梯巷镇洲岛港湾码超旅邮幼博剧操厕怒哀忧愁烦恼紧奋激惊讶奇疑惑否赞顾尊怀" +
+  "猜测估判释绍描述映显味征含括符拿送迎陪伴随追赶逃躲藏寻找遇碰撞骂吵捕逮押监狱警偷盗骗傻瓜笨聪愚蠢" +
+  "勤懒勇胆虚伪善良邪恶陋净肮齐凌乱静闹繁萧富裕贫穷痛苦悲愤恐惧绝悔遗憾惭愧骄傲谦卑";
+var COMMON_SET = new Set(Array.from(COMMON_CHARS));
+
+var HANZI_RE = /[\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]/;
+var PUNCT_SET = new Set(Array.from("，。！？；：、·…—「」『』“”‘’《》〈〉（）()[]{}.,!?;:\"'"));
+var LONG_SENTENCE_HANZI = 40; // 长句阈值：汉字数 > 40
+var MAX_TEXT_CHARS = 200000; // 超长截断阈值（字符数）
+
+function isHanzi(ch){ return HANZI_RE.test(ch);}
+function isDigit(ch){ return /[0-9０-９]/.test(ch);}
+function isLetter(ch){ return /[A-Za-z]/.test(ch);}
+function countHanziIn(s){
+var n = 0;
+for (var ch of s) if (isHanzi(ch)) n++;
+return n;
+}
+
+/* 基础计数：总字符（码点）/ 汉字 / 标点 / 数字 / 英文词 */
+function basicCounts(text){
+var chars = Array.from(text);
+var hanzi = 0, punct = 0, digits = 0, spaces = 0;
+chars.forEach(function(ch){
+if (isHanzi(ch)) hanzi++;
+else if (PUNCT_SET.has(ch)) punct++;
+else if (isDigit(ch)) digits++;
+else if (/\s/.test(ch)) spaces++;
+});
+var words = text.match(/[A-Za-z]+(?:'[A-Za-z]+)?/g) || [];
+return { totalChars: chars.length, hanzi: hanzi, punctuation: punct,
+digits: digits, englishWords: words.length, whitespace: spaces};
+}
+
+/* 句子切分规则（公开、可复现）：
+- 句末标点 。！？； 与半角!?; 在引号外出现即切分；连续句末标点合并为一句结尾。
+- 引号内（“”「」『』及成对半角双引号）标点不切分；但引号以句末标点收尾
+（如 …？”）时，在闭引号处切分，下一句从引号后开始。
+- 省略号（… 或...）不切分；小数点（数字.数字）不切分；
+半角句点. 仅在非小数、且前一字符为字母/汉字时作句末（英文句）。
+- 换行：当前缓冲含汉字/字母/数字时，换行即切分（无句号的行尾也成句）。
+- 闭合符号（”」』）】》）跟随前句，不另起句。
+- 纯标点/空白片段不计为句子。 */
+function splitSentences(text){
+var chars = Array.from(text);
+var sentences = [];
+var buf = "";
+var quoteDepth = 0; // 中文引号嵌套深度
+var inAsciiQuote = false; // 半角双引号开关
+var paraIndex = 0;
+var atLineStart = true; // 是否处于行首（判断段落）
+var lineHasContent = false;
+
+function bufHasContent(){
+for (var ch of buf) if (isHanzi(ch) || isLetter(ch) || isDigit(ch)) return true;
+return false;
+}
+function flush(){
+var t = buf.trim();
+if (t && bufHasContent()){
+sentences.push({ text: t, hanzi: countHanziIn(t), paragraph: paraIndex});
+}
+buf = "";
+}
+function isTerminator(ch){
+return ch === "。" || ch === "！" || ch === "？" || ch === "；" ||
+ch === "!" || ch === "?" || ch === ";";
+}
+var OPEN_Q = { "“":1, "「":1, "『":1};
+var CLOSE_Q = { "”":1, "」":1, "』":1};
+var CLOSERS = { "）":1, ")":1, "】":1, "》":1, "〉":1, "]":1, "}":1};
+
+for (var i = 0; i < chars.length; i++){
+var ch = chars[i];
+var next = i + 1 < chars.length? chars[i + 1]: "";
+var prev = i > 0? chars[i - 1]: "";
+
+if (ch === "\n"){
+/* 换行：先收尾当前句；空行之后进入新段落（段号在有内容时递增） */
+var had = bufHasContent();
+flush();
+if (!lineHasContent && sentences.length) paraIndex++;
+else if (had) paraIndex++;
+lineHasContent = false;
+atLineStart = true;
+continue;
+}
+if (ch === "\r") continue;
+if (/\s/.test(ch)){
+if (buf) buf += ch;
+continue;
+}
+lineHasContent = true;
+atLineStart = false;
+
+/* 省略号：… 单个或连写、... 三连点，均不切分 */
+if (ch === "…"){ buf += ch; continue;}
+if (ch === "." && next === "." && chars[i + 2] === "."){
+buf += "..."; i += 2; continue;
+}
+
+if (OPEN_Q[ch]){ quoteDepth++; buf += ch; continue;}
+if (CLOSE_Q[ch]){
+buf += ch;
+if (quoteDepth > 0) quoteDepth--;
+/* 引号以句末标点收尾 → 在闭引号处切分（除非后面紧跟句末标点/闭合符号） */
+if (quoteDepth === 0 && isTerminator(prev) &&
+next &&!isTerminator(next) &&!CLOSERS[next] && next!== "\n"){
+flush();
+}
+continue;
+}
+if (ch === '"'){
+buf += ch;
+if (inAsciiQuote){
+inAsciiQuote = false;
+if (isTerminator(prev) && next &&!isTerminator(next) &&!CLOSERS[next]){
+flush();
+}
+} else inAsciiQuote = true;
+continue;
+}
+
+var inQuote = quoteDepth > 0 || inAsciiQuote;
+if (!inQuote && isTerminator(ch)){
+buf += ch;
+/* 吸收连续句末标点与紧跟的闭合符号 */
+while (i + 1 < chars.length &&
+(isTerminator(chars[i + 1]) || CLOSERS[chars[i + 1]])){
+i++; buf += chars[i];
+}
+flush();
+continue;
+}
+if (!inQuote && ch === "."){
+var decimal = isDigit(prev) && isDigit(next);
+if (!decimal && (isLetter(prev) || isHanzi(prev))){
+buf += ch;
+while (i + 1 < chars.length && CLOSERS[chars[i + 1]]){
+i++; buf += chars[i];
+}
+flush();
+continue;
+}
+buf += ch; continue;
+}
+buf += ch;
+}
+flush();
+/* 段号压缩为连续序号（空行可能造成跳号） */
+var remap = {}, nextPara = 0;
+sentences.forEach(function(s, idx){
+if (!(s.paragraph in remap)) remap[s.paragraph] = nextPara++;
+s.paragraph = remap[s.paragraph];
+s.index = idx + 1;
+});
+return sentences;
+}
+
+/* 段落：按换行切分，非空行即一段（与句子段号口径一致地以行计） */
+function splitParagraphs(text){
+return text.split(/\r?\n/)
+.map(function(line){ return line.trim();})
+.filter(function(line){ return line.length > 0;})
+.map(function(line, i){
+return { index: i + 1, text: line, hanzi: countHanziIn(line),
+chars: Array.from(line).length};
+});
+}
+
+function median(sorted){
+if (!sorted.length) return 0;
+var mid = Math.floor(sorted.length / 2);
+return sorted.length % 2? sorted[mid]: (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+/* 字频与二字词组（bigram：字符串中相邻的两个汉字，跨标点不计） */
+function charAndBigramFreq(text){
+var chars = Array.from(text);
+var charMap = new Map(), bigramMap = new Map();
+var firstSeen = new Map();
+chars.forEach(function(ch, i){
+if (!isHanzi(ch)) return;
+charMap.set(ch, (charMap.get(ch) || 0) + 1);
+if (!firstSeen.has(ch)) firstSeen.set(ch, i);
+var nx = chars[i + 1];
+if (nx && isHanzi(nx)){
+var bg = ch + nx;
+bigramMap.set(bg, (bigramMap.get(bg) || 0) + 1);
+if (!firstSeen.has(bg)) firstSeen.set(bg, i);
+}
+});
+function top(map, n){
+return Array.from(map.entries())
+.map(function(e){ return { key: e[0], count: e[1], first: firstSeen.get(e[0])};})
+.sort(function(a, b){ return b.count - a.count || a.first - b.first;})
+.slice(0, n)
+.map(function(e){ return { key: e.key, count: e.count};});
+}
+return { charTop: top(charMap, 20), bigramTop: top(bigramMap, 15),
+uniqueHanzi: charMap.size, charMap: charMap};
+}
+
+/* 可读性综合评分（本工具估算模型，非官方标准；公式公开如下）
+总分 = 0.35·句长分 + 0.25·长句分 + 0.25·常用字分 + 0.15·标点分，各分项 0–100：
+句长分 = clamp(100 − max(0, 平均句长−22)×3 − max(0, 8−平均句长)×4)
+长句分 = clamp(100 − 长句占比×250) （长句 = 汉字数 > 40）
+常用字分 = clamp(100 − 非常用字占比×400)
+标点分 = clamp(100 − max(0, 5−标点密度)×8 − max(0, 标点密度−15)×4)
+（标点密度 = 每百汉字标点数，理想区间 5–15） */
+function clamp100(x){ return Math.max(0, Math.min(100, x));}
+function readabilityScore(m){
+var lenScore = clamp100(100 - Math.max(0, m.avgSentenceHanzi - 22) * 3
+- Math.max(0, 8 - m.avgSentenceHanzi) * 4);
+var longScore = clamp100(100 - m.longRatio * 250);
+var commonScore = clamp100(100 - m.uncommonRatio * 400);
+var punctScore = clamp100(100 - Math.max(0, 5 - m.punctDensity) * 8
+                                - Math.max(0, m.punctDensity - 15) * 4);
+var total = 0.35 * lenScore + 0.25 * longScore +
+0.25 * commonScore + 0.15 * punctScore;
+var grade = total >= 85? "易读": total >= 70? "较易读":
+total >= 55? "中等": total >= 40? "偏难": "很难";
+return { total: total, grade: grade,
+parts: { sentenceLength: lenScore, longSentence: longScore,
+commonChars: commonScore, punctuation: punctScore}};
+}
+
+/* 主分析：空文本返回 {error}；无汉字（纯英文/纯标点）返回结果 + warning，评分为 null */
+function analyzeText(rawText){
+var text = String(rawText == null? "": rawText);
+if (!text.trim()) return { error: "文本为空，请输入或导入中文文本后再分析。"};
+var truncated = false;
+if (Array.from(text).length > MAX_TEXT_CHARS){
+text = Array.from(text).slice(0, MAX_TEXT_CHARS).join("");
+truncated = true;
+}
+var counts = basicCounts(text);
+var sentences = splitSentences(text);
+var paragraphs = splitParagraphs(text);
+var freq = charAndBigramFreq(text);
+
+var lengths = sentences.map(function(s){ return s.hanzi;});
+var sorted = lengths.slice().sort(function(a, b){ return a - b;});
+var sumLen = lengths.reduce(function(a, b){ return a + b;}, 0);
+var avg = sentences.length? sumLen / sentences.length: 0;
+var longSentences = sentences.filter(function(s){
+return s.hanzi > LONG_SENTENCE_HANZI;
+});
+
+var punctDensity = counts.hanzi? counts.punctuation / counts.hanzi * 100: 0;
+var ttr = counts.hanzi? freq.uniqueHanzi / counts.hanzi: 0;
+
+var uncommonCount = 0, uncommonMap = new Map();
+freq.charMap.forEach(function(count, ch){
+if (!COMMON_SET.has(ch)){
+uncommonCount += count;
+uncommonMap.set(ch, count);
+}
+});
+var uncommonList = Array.from(uncommonMap.entries())
+.map(function(e){ return { key: e[0], count: e[1]};})
+.sort(function(a, b){ return b.count - a.count;});
+var uncommonRatio = counts.hanzi? uncommonCount / counts.hanzi: 0;
+var commonCoverage = counts.hanzi? 1 - uncommonRatio: 0;
+
+var buckets = [
+{ label: "0–10字", min: 0, max: 10}, { label: "11–20字", min: 11, max: 20},
+{ label: "21–30字", min: 21, max: 30}, { label: "31–40字", min: 31, max: 40},
+{ label: "41–60字", min: 41, max: 60}, { label: "61字+", min: 61, max: Infinity}
+].map(function(b){
+b.count = lengths.filter(function(n){ return n >= b.min && n <= b.max;}).length;
+return b;
+});
+
+var warning = null, score = null;
+if (counts.hanzi === 0){
+warning = counts.englishWords > 0
+? "未检测到汉字（疑似纯英文文本）：字频、常用字覆盖与可读性评分不适用，仅给出基础计数与句数。"
+: "未检测到汉字（疑似纯标点/数字文本）：字频、常用字覆盖与可读性评分不适用。";
+} else if (!sentences.length){
+warning = "未切分出有效句子，评分不适用。";
+} else {
+score = readabilityScore({
+avgSentenceHanzi: avg,
+longRatio: longSentences.length / sentences.length,
+uncommonRatio: uncommonRatio,
+punctDensity: punctDensity
+});
+}
+
+var suggestions = [];
+longSentences.slice(0, 10).forEach(function(s){
+suggestions.push("第 " + s.index + " 句长 " + s.hanzi +
+" 字（>40），建议在逗号/分号处拆成 2 句：" +
+(s.text.length > 60? s.text.slice(0, 60) + "…": s.text));
+});
+if (longSentences.length > 10)
+suggestions.push("另有 " + (longSentences.length - 10) + " 个长句未逐条列出，见句长明细 CSV。");
+if (counts.hanzi && uncommonRatio > 0.08)
+suggestions.push("非常用字占比 " + (uncommonRatio * 100).toFixed(1) +
+"% 偏高，可考虑替换生僻字或加注拼音/解释：" +
+uncommonList.slice(0, 15).map(function(u){ return u.key;}).join("、"));
+if (sentences.length >= 3 && avg > 30)
+suggestions.push("平均句长 " + avg.toFixed(1) + " 字偏长，整体可多用句号断句。");
+if (counts.hanzi && punctDensity < 2)
+suggestions.push("标点密度仅每百字 " + punctDensity.toFixed(1) +
+" 个，断句偏少，读者喘气点不足。");
+if (!suggestions.length && score)
+suggestions.push("未发现明显长句或生僻字问题，可保持当前节奏。");
+
+return {
+truncated: truncated, warning: warning,
+counts: counts,
+sentences: sentences, paragraphs: paragraphs,
+sentenceStats: {
+count: sentences.length, avg: avg, median: median(sorted),
+max: sorted.length? sorted[sorted.length - 1]: 0,
+min: sorted.length? sorted[0]: 0,
+longCount: longSentences.length,
+longRatio: sentences.length? longSentences.length / sentences.length: 0
+},
+longSentences: longSentences,
+punctDensity: punctDensity,
+charTop: freq.charTop, bigramTop: freq.bigramTop,
+uniqueHanzi: freq.uniqueHanzi, ttr: ttr,
+commonCoverage: commonCoverage, uncommonRatio: uncommonRatio,
+uncommonCount: uncommonCount, uncommonList: uncommonList,
+commonTableSize: COMMON_SET.size,
+buckets: buckets, score: score, suggestions: suggestions
+};
+}
+/*CORE_END*/
+
+/* ============ 自检：预期值经 Node 独立脚本算准 + 人工复核 ============ */
+function runSelfTests(){
+  var out = [];
+  function check(name, ok, detail){ out.push({name:name, ok:!!ok, detail:detail}); }
+  function near(a, b, eps){ return Math.abs(a - b) < (eps || 1e-9); }
+
+  var r1 = analyzeText("我爱学习。我爱读书！");
+  check("固定文本：汉字 8、句数 2、平均句长 4、字频第一「我」×2",
+    r1.counts.hanzi === 8 && r1.sentenceStats.count === 2 &&
+    near(r1.sentenceStats.avg, 4) && r1.charTop[0].key === "我" &&
+    r1.charTop[0].count === 2,
+    "汉字 " + r1.counts.hanzi + "，句 " + r1.sentenceStats.count +
+    "，平均 " + r1.sentenceStats.avg + "，第一 " + r1.charTop[0].key +
+    "×" + r1.charTop[0].count);
+  check("TTR：字种 6 / 汉字 8 = 0.75",
+    r1.uniqueHanzi === 6 && near(r1.ttr, 0.75),
+    "字种 " + r1.uniqueHanzi + "，TTR " + r1.ttr.toFixed(3));
+  var r2 = analyzeText("3.14是圆周率。好。");
+  check("小数点不切句：「3.14是圆周率。好。」= 2 句、汉字 5",
+    r2.sentenceStats.count === 2 && r2.counts.hanzi === 5,
+    "句 " + r2.sentenceStats.count + "，汉字 " + r2.counts.hanzi);
+  var r3 = analyzeText("他想了想……然后笑了。");
+  check("省略号不切句：「他想了想……然后笑了。」= 1 句",
+    r3.sentenceStats.count === 1, "句 " + r3.sentenceStats.count);
+  var r3b = analyzeText("等等...好。");
+  check("三连点不切句：「等等...好。」= 1 句",
+    r3b.sentenceStats.count === 1, "句 " + r3b.sentenceStats.count);
+  var r4 = analyzeText("他说：“走吧。快点！”然后出发了。");
+  check("引号内标点不切句、闭引号处切分：共 2 句，第一句含完整引文",
+    r4.sentenceStats.count === 2 &&
+    r4.sentences[0].text === "他说：“走吧。快点！”",
+    "句 " + r4.sentenceStats.count + "，第一句「" + r4.sentences[0].text + "」");
+  var r5 = analyzeText("   \n  ");
+  check("空文本报错", !!r5.error, r5.error || "未报错");
+  var r6 = analyzeText("。！？；");
+  check("纯标点：汉字 0、句数 0、评分为 null 并给出提示",
+    r6.counts.hanzi === 0 && r6.sentenceStats.count === 0 &&
+    r6.score === null && !!r6.warning,
+    "汉字 " + r6.counts.hanzi + "，句 " + r6.sentenceStats.count);
+  var r7 = analyzeText("Hello world. This is fine.");
+  check("纯英文：英文词 5、句数 2、评分为 null",
+    r7.counts.englishWords === 5 && r7.sentenceStats.count === 2 &&
+    r7.score === null,
+    "英文词 " + r7.counts.englishWords + "，句 " + r7.sentenceStats.count);
+  var longText = "";
+  for (var i = 0; i < 41; i++) longText += "学";
+  var r8 = analyzeText(longText + "。好。");
+  check("长句判定：41 字句计 1 个长句，最长 41、最短 1",
+    r8.sentenceStats.longCount === 1 && r8.sentenceStats.max === 41 &&
+    r8.sentenceStats.min === 1,
+    "长句 " + r8.sentenceStats.longCount + "，最长 " + r8.sentenceStats.max);
+  var r9 = analyzeText("你好。学习中文。读书使人进步快乐。");
+  check("句长统计：3 句（2/4/8 字）中位 4、平均 14/3≈4.667",
+    r9.sentenceStats.count === 3 && near(r9.sentenceStats.median, 4) &&
+    near(r9.sentenceStats.avg, 14 / 3, 1e-9),
+    "中位 " + r9.sentenceStats.median + "，平均 " + r9.sentenceStats.avg.toFixed(3));
+  var r10 = analyzeText("学习学习学习。");
+  check("二字词组：「学习」×3、「习学」×2",
+    r10.bigramTop[0].key === "学习" && r10.bigramTop[0].count === 3 &&
+    r10.bigramTop[1].key === "习学" && r10.bigramTop[1].count === 2,
+    r10.bigramTop.map(function(b){ return b.key + "×" + b.count; }).join("，"));
+  var r11 = analyzeText("你好，世界。再见！");
+  check("标点密度：汉字 6、标点 3 → 每百字 50 个",
+    r11.counts.hanzi === 6 && r11.counts.punctuation === 3 &&
+    near(r11.punctDensity, 50),
+    "密度 " + r11.punctDensity.toFixed(1));
+  var r12 = analyzeText("的了是。"), r12b = analyzeText("的龘。");
+  check("常用字覆盖：「的了是」100%；「的龘」50% 且非常用字为「龘」",
+    near(r12.commonCoverage, 1) && near(r12b.commonCoverage, 0.5) &&
+    r12b.uncommonList.length === 1 && r12b.uncommonList[0].key === "龘",
+    "覆盖 " + (r12.commonCoverage * 100) + "% / " +
+    (r12b.commonCoverage * 100) + "%");
+  var r13 = analyzeText("第一段。\n\n第二段。还有一句。");
+  check("段落切分：空行分段 → 2 段、3 句",
+    r13.paragraphs.length === 2 && r13.sentenceStats.count === 3,
+    "段 " + r13.paragraphs.length + "，句 " + r13.sentenceStats.count);
+  var r14 = analyzeText("一；二；三。");
+  check("分号切句：「一；二；三。」= 3 句",
+    r14.sentenceStats.count === 3, "句 " + r14.sentenceStats.count);
+  var r15 = analyzeText("abc 123 中文。");
+  check("混合计数：总字符 11、汉字 2、数字 3、英文词 1、标点 1",
+    r15.counts.totalChars === 11 && r15.counts.hanzi === 2 &&
+    r15.counts.digits === 3 && r15.counts.englishWords === 1 &&
+    r15.counts.punctuation === 1,
+    "总 " + r15.counts.totalChars + "，汉字 " + r15.counts.hanzi +
+    "，数字 " + r15.counts.digits + "，英文词 " + r15.counts.englishWords);
+  var r16 = analyzeText("第一行没有句号\n第二行。");
+  check("换行切句：无句号行尾也成句 → 2 句、2 段",
+    r16.sentenceStats.count === 2 && r16.paragraphs.length === 2,
+    "句 " + r16.sentenceStats.count + "，段 " + r16.paragraphs.length);
+  var r17 = analyzeText("学习中文并不难。每天读一点，慢慢就进步了。读书使人快乐，也使人思考。");
+  check("评分已知答案：示例三句总分 ≈ 98.7（句长分 100）",
+    r17.score && Math.abs(r17.score.total - 98.7) < 0.1 &&
+    near(r17.score.parts.sentenceLength, 100),
+    "总分 " + (r17.score ? r17.score.total.toFixed(1) : "null"));
+  check("自建常用字表规模 ≥ 800 字（实际 " + COMMON_SET.size + " 字）",
+    COMMON_SET.size >= 800, COMMON_SET.size + " 字");
+  return out;
+}
+
+/* ============ 页面层 ============ */
+var LS_KEY = "ml_readability_lab_v1";
+var SAMPLE_TEXT =
+  "读书是一件慢事。清晨的阳光落在书桌上，茶还热着，窗外有鸟叫，人便安静下来。\n\n" +
+  "好的文章不怕读得慢，怕的是读完什么也没留下；所以我习惯边读边记，把喜欢的句子抄下来，再想一想它为什么好，哪些地方值得学，哪些地方只是热闹。\n\n" +
+  "他说：“把长句拆开，意思就清楚了。”这话很对。写文章也一样，先把话说清楚，再谈文采，读者才愿意读下去。";
+var state = { result: null, text: "" };
+var $ = function(id){ return document.getElementById(id); };
+
+function esc(s){
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function fmt(x, d){ return isFinite(x) ? x.toFixed(d) : "—"; }
+function pct(x, d){ return isFinite(x) ? (x * 100).toFixed(d == null ? 1 : d) + "%" : "—"; }
+
+function showError(msg){
+  var box = $("errBox");
+  if (msg){ box.textContent = "⚠️ " + msg; box.classList.add("show"); }
+  else box.classList.remove("show");
+}
+function showWarn(msg){
+  var box = $("warnBox");
+  if (msg){ box.textContent = msg; box.classList.add("show"); }
+  else box.classList.remove("show");
+}
+function updateCharCount(){
+  var n = Array.from($("inputText").value).length;
+  $("charCount").textContent = "当前输入 " + n.toLocaleString() + " 字符" +
+    (n > MAX_TEXT_CHARS ? "，超过 200,000 上限，分析时将截断。" : "。");
+}
+
+function analyzeAndRender(){
+  var text = $("inputText").value;
+  var result = analyzeText(text);
+  if (result.error){
+    showError(result.error);
+    showWarn(null);
+    return;
+  }
+  showError(null);
+  state.result = result;
+  state.text = text;
+  var warns = [];
+  if (result.truncated)
+    warns.push("文本超过 200,000 字符，已截断为前 200,000 字符分析，其余未计入。");
+  if (result.warning) warns.push(result.warning);
+  showWarn(warns.length ? "提示：" + warns.join(" ") : null);
+  renderAll(result);
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify({
+      text: text,
+      summary: {
+        hanzi: result.counts.hanzi,
+        sentences: result.sentenceStats.count,
+        score: result.score ? result.score.total : null
+      },
+      savedAt: new Date().toISOString()
+    }));
+  } catch (e) { /* 存储空间不足时静默跳过，不影响分析 */ }
+}
+
+function renderAll(r){
+  renderScore(r);
+  renderKpis(r);
+  drawHistogram(r);
+  renderLong(r);
+  renderBars($("charBars"), r.charTop);
+  renderBars($("bigramBars"), r.bigramTop);
+  renderCommon(r);
+  renderSuggestions(r);
+  renderSentenceTable(r);
+}
+
+function renderScore(r){
+  var box = $("scoreBox");
+  if (!r.score){
+    box.innerHTML = '<p class="note" style="margin:0">当前文本无汉字或无有效句子，评分不适用（见上方提示）。</p>';
+    return;
+  }
+  var parts = [
+    ["句长分（权重 35%）", r.score.parts.sentenceLength],
+    ["长句分（权重 25%）", r.score.parts.longSentence],
+    ["常用字分（权重 25%）", r.score.parts.commonChars],
+    ["标点分（权重 15%）", r.score.parts.punctuation]
+  ];
+  box.innerHTML =
+    '<div class="scorewrap"><div><div class="scorebig">' + fmt(r.score.total, 1) +
+    '</div><div class="scoregrade">' + esc(r.score.grade) +
+    ' <span style="color:var(--muted);font-weight:400;font-size:13px">/ 100（估算模型）</span></div></div>' +
+    '<div class="parts">' + parts.map(function(p){
+      return '<div class="part"><div class="pl"><span>' + p[0] + '</span><b>' +
+        fmt(p[1], 1) + '</b></div><div class="track"><div class="fill" style="width:' +
+        Math.max(0, Math.min(100, p[1])).toFixed(1) + '%"></div></div></div>';
+    }).join("") + "</div></div>";
+}
+
+function renderKpis(r){
+  var c = r.counts, s = r.sentenceStats;
+  var paraLens = r.paragraphs.map(function(p){ return p.hanzi; });
+  var paraAvg = paraLens.length
+    ? paraLens.reduce(function(a, b){ return a + b; }, 0) / paraLens.length : 0;
+  var kpis = [
+    ["总字符", c.totalChars, ""],
+    ["汉字", c.hanzi, ""],
+    ["标点", c.punctuation, ""],
+    ["数字字符", c.digits, ""],
+    ["英文词", c.englishWords, ""],
+    ["句子数", s.count, "句"],
+    ["段落数", r.paragraphs.length, "段"],
+    ["平均句长", fmt(s.avg, 1), "汉字"],
+    ["中位句长", fmt(s.median, 1), "汉字"],
+    ["最长句", s.max, "汉字"],
+    ["最短句", s.min, "汉字"],
+    ["长句（>40字）", s.longCount, "句"],
+    ["平均段长", fmt(paraAvg, 1), "汉字"],
+    ["标点密度", fmt(r.punctDensity, 1), "个/百字"],
+    ["字种数", r.uniqueHanzi, ""],
+    ["字种比 TTR", fmt(r.ttr, 3), ""],
+    ["常用字覆盖率", pct(r.commonCoverage), ""],
+    ["非常用字占比", pct(r.uncommonRatio), ""]
+  ];
+  $("kpis").innerHTML = kpis.map(function(k){
+    return '<div class="kpi"><div class="k">' + k[0] + '</div><div class="v">' +
+      k[1] + ' <span class="u">' + k[2] + "</span></div></div>";
+  }).join("");
+  $("statsNote").textContent =
+    "句长按汉字数计（不含标点/数字/英文）；标点密度 = 标点数 ÷ 汉字数 × 100；" +
+    "TTR = 字种数 ÷ 汉字总数（文本越长通常越低，跨文本比较需谨慎）；" +
+    "段落按换行计，平均段长 " + fmt(paraAvg, 1) + " 汉字。";
+}
+
+function drawHistogram(r){
+  var cv = $("histChart");
+  var dpr = window.devicePixelRatio || 1;
+  var W = cv.clientWidth, H = cv.clientHeight;
+  if (!W) return;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  var ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  var padL = 36, padR = 12, padT = 24, padB = 36;
+  var pw = W - padL - padR, ph = H - padT - padB;
+  var maxCount = Math.max(1, Math.max.apply(null, r.buckets.map(function(b){ return b.count; })));
+  var n = r.buckets.length, slot = pw / n, barW = Math.min(56, slot * 0.62);
+  ctx.font = "12px sans-serif";
+  for (var g = 0; g <= 4; g++){
+    var y = padT + ph * g / 4;
+    ctx.strokeStyle = "#e5ecf6"; ctx.beginPath();
+    ctx.moveTo(padL, y); ctx.lineTo(padL + pw, y); ctx.stroke();
+    ctx.fillStyle = "#5b6b82"; ctx.textAlign = "right";
+    ctx.fillText(String(Math.round(maxCount * (1 - g / 4))), padL - 5, y + 4);
+  }
+  r.buckets.forEach(function(b, i){
+    var cx = padL + slot * i + slot / 2;
+    var bh = ph * b.count / maxCount;
+    ctx.fillStyle = b.min > LONG_SENTENCE_HANZI ? "#ea580c" : "#2563eb";
+    ctx.fillRect(cx - barW / 2, padT + ph - bh, barW, bh);
+    ctx.fillStyle = "#14213d"; ctx.textAlign = "center";
+    ctx.font = "bold 12px sans-serif";
+    ctx.fillText(String(b.count), cx, padT + ph - bh - 6);
+    ctx.font = "12px sans-serif"; ctx.fillStyle = "#5b6b82";
+    ctx.fillText(b.label, cx, padT + ph + 18);
+  });
+  ctx.fillStyle = "#5b6b82"; ctx.textAlign = "right";
+  ctx.fillText("句数", padL + pw, 14);
+  $("histNote").textContent = "共 " + r.sentenceStats.count + " 句：" +
+    r.buckets.map(function(b){ return b.label + " " + b.count + " 句"; }).join("；") +
+    "。橙色为长句区间（>40 字）。";
+}
+
+function renderLong(r){
+  var box = $("longBox");
+  if (!r.longSentences.length){
+    box.innerHTML = '<p class="note" style="margin:0">没有超过 40 字的长句。</p>';
+    return;
+  }
+  var show = r.longSentences.slice(0, 100);
+  box.innerHTML = '<ul class="plain">' + show.map(function(s){
+    return "<li><strong>第 " + s.index + " 句</strong>（第 " + (s.paragraph + 1) +
+      " 段，" + s.hanzi + " 字）：" + esc(s.text) + "</li>";
+  }).join("") + "</ul>" +
+    (r.longSentences.length > show.length
+      ? '<p class="note">另有 ' + (r.longSentences.length - show.length) +
+        " 个长句未在此列出，完整明细见导出的句长 CSV。</p>" : "");
+}
+
+function renderBars(el, items){
+  if (!items.length){
+    el.innerHTML = '<p class="note" style="margin:0">无汉字数据。</p>';
+    return;
+  }
+  var max = items[0].count;
+  el.innerHTML = items.map(function(it){
+    return '<div class="barrow"><span class="bl">' + esc(it.key) +
+      '</span><span class="bt"><span class="bf" style="display:block;width:' +
+      (it.count / max * 100).toFixed(1) + '%"></span></span>' +
+      '<span class="bc">' + it.count + " 次</span></div>";
+  }).join("");
+}
+
+function renderCommon(r){
+  var box = $("commonBox");
+  var html = '<p class="note" style="margin:0 0 10px">常用字覆盖率 <strong>' +
+    pct(r.commonCoverage) + "</strong>，非常用字 " + r.uncommonCount +
+    " 个字次（占比 " + pct(r.uncommonRatio) + "）。字表为<strong>自建常用字表</strong>（" +
+    r.commonTableSize + " 字，按现代汉语高频字常识手工整理，非官方字表），覆盖率仅供参考。</p>";
+  if (r.uncommonList.length){
+    var show = r.uncommonList.slice(0, 60);
+    html += '<div class="chips">' + show.map(function(u){
+      return '<span class="chip">' + esc(u.key) + " ×" + u.count + "</span>";
+    }).join("") + "</div>";
+    if (r.uncommonList.length > show.length)
+      html += '<p class="note">另有 ' + (r.uncommonList.length - show.length) +
+        " 种非常用字未列出，完整清单见导出的 JSON。</p>";
+  } else if (r.counts.hanzi) {
+    html += '<p class="note" style="margin:0">全部汉字都在自建常用字表内。</p>';
+  }
+  box.innerHTML = html;
+}
+
+function renderSuggestions(r){
+  $("suggestBox").innerHTML = r.suggestions.length
+    ? '<ul class="plain">' + r.suggestions.map(function(s){
+        return "<li>" + esc(s) + "</li>";
+      }).join("") + "</ul>"
+    : '<p class="note" style="margin:0">暂无建议。</p>';
+}
+
+function renderSentenceTable(r){
+  var show = r.sentences.slice(0, 200);
+  $("sentenceTable").innerHTML =
+    "<tr><th>句号</th><th>段</th><th>汉字数</th><th>原文</th></tr>" +
+    show.map(function(s){
+      return '<tr' + (s.hanzi > LONG_SENTENCE_HANZI ? ' class="longrow"' : "") +
+        "><td>" + s.index + "</td><td>" + (s.paragraph + 1) + "</td><td>" +
+        s.hanzi + "</td><td>" + esc(s.text) + "</td></tr>";
+    }).join("");
+  $("sentenceNote").textContent = r.sentences.length > show.length
+    ? "共 " + r.sentences.length + " 句，页面仅显示前 200 句；完整明细请导出 CSV。"
+    : "共 " + r.sentences.length + " 句，橙色行为长句（>40 字）。";
+}
+
+/* ---- 导出 ---- */
+function download(name, blob){
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+}
+function exportJSON(){
+  var r = state.result;
+  if (!r) return;
+  var data = {
+    tool: "中文文本可读性诊断台 readability-lab",
+    note: "可读性评分为本工具估算模型，非官方标准；常用字表为自建表，覆盖率仅供参考",
+    exportedAt: new Date().toISOString(),
+    truncated: r.truncated, warning: r.warning,
+    counts: r.counts, sentenceStats: r.sentenceStats,
+    punctDensityPer100Hanzi: r.punctDensity,
+    uniqueHanzi: r.uniqueHanzi, ttr: r.ttr,
+    commonTableSize: r.commonTableSize,
+    commonCoverage: r.commonCoverage, uncommonRatio: r.uncommonRatio,
+    uncommonList: r.uncommonList,
+    charTop20: r.charTop, bigramTop15: r.bigramTop,
+    buckets: r.buckets.map(function(b){ return { label: b.label, count: b.count }; }),
+    score: r.score, suggestions: r.suggestions,
+    paragraphs: r.paragraphs.map(function(p){
+      return { index: p.index, hanzi: p.hanzi, chars: p.chars };
+    }),
+    sentences: r.sentences
+  };
+  download("readability-report.json",
+    new Blob([JSON.stringify(data, null, 2)], {type: "application/json"}));
+}
+function csvCell(v){
+  var s = String(v);
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function exportCSV(){
+  var r = state.result;
+  if (!r) return;
+  var lines = ["句号,段号,汉字数,是否长句(>40字),原文"];
+  r.sentences.forEach(function(s){
+    lines.push([s.index, s.paragraph + 1, s.hanzi,
+      s.hanzi > LONG_SENTENCE_HANZI ? "是" : "否", csvCell(s.text)].join(","));
+  });
+  download("readability-sentences.csv",
+    new Blob(["\ufeff" + lines.join("\n")], {type: "text/csv;charset=utf-8"}));
+}
+function exportPNG(){
+  var r = state.result;
+  if (!r) return;
+  var cv = document.createElement("canvas");
+  cv.width = 960; cv.height = 600;
+  var ctx = cv.getContext("2d");
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, 960, 600);
+  ctx.fillStyle = "#2563eb"; ctx.fillRect(0, 0, 960, 96);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 34px sans-serif"; ctx.textAlign = "left";
+  ctx.fillText("中文文本可读性诊断台", 40, 58);
+  ctx.font = "18px sans-serif";
+  ctx.fillText("报告卡 · 估算模型，非官方标准", 40, 84);
+  ctx.fillStyle = "#14213d";
+  if (r.score){
+    ctx.font = "bold 110px sans-serif"; ctx.fillStyle = "#2563eb";
+    ctx.fillText(fmt(r.score.total, 1), 40, 250);
+    ctx.font = "bold 30px sans-serif"; ctx.fillStyle = "#14213d";
+    ctx.fillText(r.score.grade + " / 100", 40, 300);
+    ctx.font = "20px sans-serif"; ctx.fillStyle = "#5b6b82";
+    ctx.fillText("句长分 " + fmt(r.score.parts.sentenceLength, 1) +
+      " · 长句分 " + fmt(r.score.parts.longSentence, 1) +
+      " · 常用字分 " + fmt(r.score.parts.commonChars, 1) +
+      " · 标点分 " + fmt(r.score.parts.punctuation, 1), 40, 340);
+  } else {
+    ctx.font = "bold 40px sans-serif";
+    ctx.fillText("评分不适用（无汉字/无有效句）", 40, 220);
+  }
+  ctx.fillStyle = "#14213d"; ctx.font = "22px sans-serif";
+  var lines = [
+    "汉字 " + r.counts.hanzi + " · 句子 " + r.sentenceStats.count +
+      " · 段落 " + r.paragraphs.length,
+    "平均句长 " + fmt(r.sentenceStats.avg, 1) + " 字 · 中位 " +
+      fmt(r.sentenceStats.median, 1) + " 字 · 最长 " + r.sentenceStats.max + " 字",
+    "长句（>40字）" + r.sentenceStats.longCount + " 句 · 标点密度每百字 " +
+      fmt(r.punctDensity, 1),
+    "字种 " + r.uniqueHanzi + " · TTR " + fmt(r.ttr, 3) +
+      " · 常用字覆盖 " + pct(r.commonCoverage),
+    "高频字：" + r.charTop.slice(0, 8).map(function(c){
+      return c.key + "×" + c.count;
+    }).join(" ")
+  ];
+  lines.forEach(function(line, i){ ctx.fillText(line, 40, 400 + i * 36); });
+  ctx.font = "16px sans-serif"; ctx.fillStyle = "#5b6b82";
+  ctx.fillText("纯本地计算生成 · 常用字表为自建表，覆盖率仅供参考", 40, 572);
+  cv.toBlob(function(blob){
+    if (blob) download("readability-report.png", blob);
+  }, "image/png");
+}
+
+/* ---- 自检渲染 ---- */
+function renderTests(){
+  var tests = runSelfTests();
+  var passed = tests.filter(function(t){ return t.ok; }).length;
+  $("testList").innerHTML = tests.map(function(t){
+    return '<li><span class="' + (t.ok ? "pass" : "fail") + '">' +
+      (t.ok ? "✓ 通过" : "✗ 失败") + "</span><span>" + esc(t.name) +
+      ' <span style="color:var(--muted)">（' + esc(t.detail) + "）</span></span></li>";
+  }).join("") +
+  '<li><span class="' + (passed === tests.length ? "pass" : "fail") + '">合计</span>' +
+  "<span>" + passed + " / " + tests.length + " 项通过</span></li>";
+  return tests;
+}
+
+/* ---- 导入 .txt ---- */
+function importFile(file){
+  if (!file) return;
+  var name = file.name || "";
+  if (!/\.txt$/i.test(name) && file.type && file.type.indexOf("text") !== 0){
+    showError("只支持导入 .txt 文本文件（当前文件：" + name + "）。");
+    return;
+  }
+  if (file.size > 5 * 1024 * 1024){
+    showError("文件过大（" + (file.size / 1024 / 1024).toFixed(1) +
+      " MB），请导入 5 MB 以内的 .txt。");
+    return;
+  }
+  var reader = new FileReader();
+  reader.onerror = function(){
+    showError("文件读取失败，请确认文件未损坏后重试。");
+  };
+  reader.onload = function(){
+    var text = String(reader.result || "");
+    if (!text.trim()){
+      showError("导入的文件是空的，没有可分析的文本。");
+      return;
+    }
+    var bad = (text.match(/\uFFFD/g) || []).length;
+    if (bad > Math.max(10, text.length * 0.01)){
+      showError("文件疑似不是 UTF-8 编码或已损坏（出现大量乱码字符），请另存为 UTF-8 的 .txt 后重试。");
+      return;
+    }
+    $("inputText").value = text;
+    updateCharCount();
+    analyzeAndRender();
+  };
+  reader.readAsText(file, "UTF-8");
+}
+
+/* ---- 初始化 ---- */
+(function init(){
+  var restored = null;
+  try {
+    var saved = JSON.parse(localStorage.getItem(LS_KEY) || "null");
+    if (saved && typeof saved.text === "string" && saved.text.trim())
+      restored = saved.text;
+  } catch (e) {}
+  $("inputText").value = restored || SAMPLE_TEXT;
+  updateCharCount();
+  analyzeAndRender();
+  renderTests();
+})();
+$("btnAnalyze").addEventListener("click", analyzeAndRender);
+$("btnSample").addEventListener("click", function(){
+  $("inputText").value = SAMPLE_TEXT;
+  updateCharCount();
+  analyzeAndRender();
+});
+$("btnClear").addEventListener("click", function(){
+  $("inputText").value = "";
+  updateCharCount();
+  showError(null); showWarn(null);
+  $("inputText").focus();
+});
+$("inputText").addEventListener("input", updateCharCount);
+$("txtFile").addEventListener("change", function(ev){
+  importFile(ev.target.files && ev.target.files[0]);
+  ev.target.value = "";
+});
+$("btnJson").addEventListener("click", exportJSON);
+$("btnCsv").addEventListener("click", exportCSV);
+$("btnPng").addEventListener("click", exportPNG);
+$("btnTest").addEventListener("click", renderTests);
+var resizeTimer = null;
+window.addEventListener("resize", function(){
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(function(){
+    if (state.result) drawHistogram(state.result);
+  }, 150);
+});
+</script>
+</body>
+</html>
