@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PID 整定诊断台 · PID Tuning Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23b45309'/%3E%3Ctext x='50' y='66' font-size='44' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3EP%3C/text%3E%3C/svg%3E">
+<meta name="description" content="一阶加纯滞后对象的 PID 闭环仿真、三种整定规则对比与阶跃响应两点法辨识。">
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#ffffff; --ink:#17202b; --muted:#5b6b7c; --line:#dbe3ec;
+    --accent:#1463d8; --accent-ink:#ffffff; --ok:#0c7a43; --bad:#b42318; --warn:#9a6200;
+    --sp:#7a8699; --y:#1463d8; --u:#d97706; --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-text-size-adjust:100%}
+  body{padding:14px 12px calc(20px + env(safe-area-inset-bottom))}
+  main{max-width:980px;margin:0 auto;display:grid;gap:12px;min-width:0}
+  header h1{font-size:22px;margin:2px 0 4px}
+  header p{margin:0;color:var(--muted);font-size:14px;line-height:1.55}
+  section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;min-width:0}
+  section h2{font-size:16px;margin:0 0 10px}
+  section h3{font-size:14px;margin:14px 0 8px}
+  .hint{color:var(--muted);font-size:13px;line-height:1.55;margin:6px 0 0}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px}
+  label{display:grid;gap:5px;font-size:13px;color:var(--muted);min-width:0}
+  label span{white-space:normal}
+  input,textarea,select{width:100%;min-width:0;font:inherit;font-size:16px;color:var(--ink);
+    background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px}
+  textarea{font-size:13px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;min-height:110px;resize:vertical}
+  input:focus,textarea:focus,button:focus-visible{outline:3px solid rgba(20,99,216,.35);outline-offset:1px}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  button{font:inherit;font-size:14px;min-height:44px;padding:10px 14px;border-radius:10px;
+    border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;touch-action:manipulation}
+  button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+  button:active{transform:translateY(1px)}
+  .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px}
+  .metric{border:1px solid var(--line);border-radius:12px;padding:10px;min-width:0;background:#fbfcfe}
+  .metric .k{font-size:12px;color:var(--muted)}
+  .metric .v{font-size:20px;font-weight:650;margin-top:3px;overflow-wrap:anywhere}
+  .metric .s{font-size:12px;color:var(--muted);margin-top:2px}
+  canvas{display:block;width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:12px}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin:8px 2px 0}
+  .sw{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
+  .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px}
+  table{border-collapse:collapse;width:100%;min-width:520px;font-size:13px}
+  th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  th:first-child,td:first-child{text-align:left;white-space:normal;min-width:150px}
+  thead th{background:#f7f9fc;color:var(--muted);font-weight:600}
+  tbody tr:last-child td{border-bottom:0}
+  td button{min-height:44px;padding:8px 12px}
+  .msg{display:none;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.5;margin-top:10px;overflow-wrap:anywhere}
+  .msg.err{display:block;background:#fdf0ef;color:var(--bad);border:1px solid #f3c6c2}
+  .msg.ok{display:block;background:#ecf7f0;color:var(--ok);border:1px solid #bfe3cf}
+  ul.tests{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  ul.tests li{border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+  .pass{color:var(--ok);font-weight:700}
+  .fail{color:var(--bad);font-weight:700}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+  footer{color:var(--muted);font-size:12px;line-height:1.6;padding:2px}
+  @media (max-width:420px){
+    header h1{font-size:20px}
+    .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+    section{padding:12px}
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>PID 整定诊断台</h1>
+    <p>一阶加纯滞后对象 <code>G(s)=K·e<sup>−Ls</sup>/(Ts+1)</code> 的闭环仿真：设定值阶跃 + 中途负载扰动，
+       含微分滤波、抗积分饱和与输出限幅。改任意参数即时重算；也可导入实测阶跃响应 CSV 反辨识对象。</p>
+  </header>
+
+  <section aria-labelledby="h-plant">
+    <h2 id="h-plant">1 · 对象与控制器</h2>
+    <div class="grid">
+      <label><span>对象增益 K</span><input id="inK" type="number" step="any" value="1.2" inputmode="decimal"></label>
+      <label><span>时间常数 T（秒）</span><input id="inT" type="number" step="any" value="18" inputmode="decimal"></label>
+      <label><span>纯滞后 L（秒）</span><input id="inL" type="number" step="any" value="4" inputmode="decimal"></label>
+      <label><span>比例 Kp</span><input id="inKp" type="number" step="any" value="2.0833" inputmode="decimal"></label>
+      <label><span>积分时间 Ti（秒）</span><input id="inTi" type="number" step="any" value="20" inputmode="decimal"></label>
+      <label><span>微分时间 Td（秒）</span><input id="inTd" type="number" step="any" value="1.8" inputmode="decimal"></label>
+      <label><span>微分滤波系数 N</span><input id="inN" type="number" step="any" value="10" inputmode="decimal"></label>
+      <label><span>设定值阶跃幅度</span><input id="inSp" type="number" step="any" value="1" inputmode="decimal"></label>
+      <label><span>输出下限 u<sub>min</sub></span><input id="inUmin" type="number" step="any" value="-5" inputmode="decimal"></label>
+      <label><span>输出上限 u<sub>max</sub></span><input id="inUmax" type="number" step="any" value="5" inputmode="decimal"></label>
+      <label><span>扰动时刻（秒）</span><input id="inDistT" type="number" step="any" value="80" inputmode="decimal"></label>
+      <label><span>负载扰动幅度（加在对象输入端）</span><input id="inDistA" type="number" step="any" value="-0.25" inputmode="decimal"></label>
+    </div>
+    <p class="hint">控制器为并联式理想 PID：<code>u = Kp·(e + (1/Ti)∫e dt + Td·de<sub>f</sub>/dt)</code>，微分作用于测量值并经一阶滤波
+      （滤波时间常数 Td/N），避免设定值阶跃的微分冲击；输出限幅时采用条件积分抗饱和（饱和且误差同向时冻结积分）。</p>
+    <div id="paramMsg" class="msg" role="alert"></div>
+  </section>
+
+  <section aria-labelledby="h-curve">
+    <h2 id="h-curve">2 · 闭环曲线与指标</h2>
+    <canvas id="chart" width="920" height="560" aria-label="设定值、输出与控制量随时间变化的曲线图"></canvas>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--sp)"></i>设定值</span>
+      <span><i class="sw" style="background:var(--y)"></i>输出 y</span>
+      <span><i class="sw" style="background:var(--u)"></i>控制量 u（下图）</span>
+    </div>
+    <h3>性能指标</h3>
+    <div class="metrics" id="metrics"></div>
+    <p class="hint">超调量相对设定值阶跃幅度；2% 调节时间为全程（含扰动恢复）最后一次离开 ±2% 带的时刻；
+      IAE=∫|e|dt，ITAE=∫t·|e|dt，积分覆盖整个仿真时长。</p>
+    <div class="btns">
+      <button type="button" id="btnCsv">导出曲线 CSV</button>
+      <button type="button" id="btnJson">导出参数+指标 JSON</button>
+      <button type="button" id="btnPng">导出曲线 PNG</button>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-tune">
+    <h2 id="h-tune">3 · 三种整定规则对比</h2>
+    <div class="grid">
+      <label><span>IMC 闭环时间常数 λ（秒，越小越激进）</span>
+        <input id="inLambda" type="number" step="any" value="6" inputmode="decimal"></label>
+    </div>
+    <div class="tablewrap" style="margin-top:12px">
+      <table>
+        <thead><tr><th>规则</th><th>Kp</th><th>Ti（秒）</th><th>Td（秒）</th><th>操作</th></tr></thead>
+        <tbody id="tuneBody"></tbody>
+      </table>
+    </div>
+    <p class="hint">Ziegler–Nichols 反应曲线法与 Cohen–Coon 法要求 L&gt;0；IMC 法在 L=0 时仍可用。
+      点击「应用」把该组参数填入上方控制器并立即重算。</p>
+  </section>
+
+  <section aria-labelledby="h-ident">
+    <h2 id="h-ident">4 · 导入阶跃响应辨识对象（两点法）</h2>
+    <p class="hint">粘贴或选择 CSV：两列 <code>t,y</code>（可带表头，逗号/分号/制表符/空格分隔），t 严格递增、至少 5 行。
+      用响应达到稳态变化量 28.3% 与 63.2% 的两点估算 T 与 L，K 由稳态变化量除以阶跃幅度得到。</p>
+    <div class="grid" style="margin:10px 0">
+      <label><span>阶跃输入幅度 Δu</span><input id="inStepAmp" type="number" step="any" value="1" inputmode="decimal"></label>
+      <label><span>或选择 CSV 文件</span><input id="inFile" type="file" accept=".csv,.txt,text/csv,text/plain"></label>
+    </div>
+    <label><span>CSV 内容（t,y）</span>
+      <textarea id="inCsv" spellcheck="false" placeholder="t,y&#10;0,0&#10;1,0.02&#10;2,0.09&#10;…"></textarea></label>
+    <div class="btns">
+      <button type="button" class="primary" id="btnIdent">辨识并回填 K / T / L</button>
+      <button type="button" id="btnSample">填入合成示例（已知对象）</button>
+    </div>
+    <div id="identMsg" class="msg" role="alert"></div>
+  </section>
+
+  <section aria-labelledby="h-test">
+    <h2 id="h-test">5 · 内置自检</h2>
+    <p class="hint">页面打开时自动运行一次；也可手动重跑。自检用解析解、公式手算值与合成已知对象校验核心算法，
+      不依赖当前输入参数。</p>
+    <div class="btns"><button type="button" id="btnTest">重新运行自检</button></div>
+    <p id="testSummary" class="hint" aria-live="polite"></p>
+    <ul class="tests" id="testList"></ul>
+  </section>
+
+  <footer>纯原生单文件实现，无外部依赖；仿真为离散数值积分（步长随对象自动选取），结果用于整定比较，
+    不能替代真实回路的投运测试。原理、公式与验收样例见同目录 README.md。</footer>
+</main>
+
+<script id="pid-core">
+"use strict";
+/* ===== 纯函数核心（无 DOM 依赖，可被 Node 抽取验证） ===== */
+var PIDLab = (function () {
+  function isNum(x) { return typeof x === "number" && isFinite(x); }
+  function clamp(x, lo, hi) { return x < lo ? lo : (x > hi ? hi : x); }
+
+  /* 开环阶跃解析解：y(t)=K*A*(1-exp(-(t-L)/T))，t<=L 时为 0（相对初值） */
+  function openLoopStep(K, T, L, t, amp) {
+    var A = amp === undefined ? 1 : amp;
+    if (t <= L) return 0;
+    return K * A * (1 - Math.exp(-(t - L) / T));
+  }
+
+  /* 三种整定规则，均返回 {Kp,Ti,Td} 或 {error} */
+  function tuneZN(K, T, L) {
+    if (!isNum(K) || K === 0) return { error: "K 不能为 0" };
+    if (!(T > 0)) return { error: "T 必须大于 0" };
+    if (!(L > 0)) return { error: "Ziegler–Nichols 反应曲线法要求 L>0" };
+    return { Kp: 1.2 * T / (K * L), Ti: 2 * L, Td: 0.5 * L };
+  }
+  function tuneCohenCoon(K, T, L) {
+    if (!isNum(K) || K === 0) return { error: "K 不能为 0" };
+    if (!(T > 0)) return { error: "T 必须大于 0" };
+    if (!(L > 0)) return { error: "Cohen–Coon 法要求 L>0" };
+    var r = L / T;
+    return {
+      Kp: (T / (K * L)) * (4 / 3 + r / 4),
+      Ti: L * (32 + 6 * r) / (13 + 8 * r),
+      Td: L * 4 / (11 + 2 * r)
+    };
+  }
+  function tuneIMC(K, T, L, lambda) {
+    if (!isNum(K) || K === 0) return { error: "K 不能为 0" };
+    if (!(T > 0)) return { error: "T 必须大于 0" };
+    if (!(L >= 0)) return { error: "L 不能为负" };
+    if (!(lambda > 0)) return { error: "λ 必须大于 0" };
+    return {
+      Kp: (T + L / 2) / (K * (lambda + L / 2)),
+      Ti: T + L / 2,
+      Td: (T * L) / (2 * T + L)
+    };
+  }
+
+  /*
+   * 闭环仿真。p: {K,T,L,Kp,Ti,Td,N,sp,uMin,uMax,distT,distA}
+   * 对象用精确离散化（零阶保持）：y += (1-exp(-dt/T)) * (K*uDelayed + K*d - y)
+   * 纯滞后用环形缓冲；微分作用于测量值 + 一阶滤波；条件积分抗饱和。
+   */
+  function simulate(p) {
+    var effDistT = (p.distA || 0) !== 0 ? (p.distT || 0) : 0;
+    var horizon = Math.max(10 * (p.T + p.L), effDistT + 6 * (p.T + p.L), 10);
+    var dt = horizon / 3000;
+    if (dt > p.T / 40) dt = p.T / 40;
+    var steps = Math.ceil(horizon / dt);
+    if (steps > 20000) { steps = 20000; horizon = steps * dt; }
+    var delaySteps = Math.max(0, Math.round(p.L / dt));
+    var buf = new Array(delaySteps + 1).fill(0);
+    var bufIdx = 0;
+    var a = 1 - Math.exp(-dt / p.T);
+    var Tf = p.Td > 0 ? p.Td / Math.max(1, p.N || 10) : 0;
+    var y = 0, yPrev = 0, integral = 0, dFilt = 0;
+    var t = [], spArr = [], yArr = [], uArr = [];
+    var iae = 0, itae = 0, uPeak = 0, yMax = -Infinity, yMin = Infinity;
+    var maxAbsIntegral = 0, satSteps = 0;
+    for (var i = 0; i <= steps; i++) {
+      var ti = i * dt;
+      var sp = p.sp;
+      var e = sp - y;
+      /* 微分（对测量值，带滤波）：D = -dy/dt 的滤波值 */
+      if (p.Td > 0 && i > 0) {
+        var dRaw = -(y - yPrev) / dt;
+        var alpha = dt / (Tf + dt);
+        dFilt += alpha * (dRaw - dFilt);
+      } else if (p.Td <= 0) { dFilt = 0; }
+      var uUnsat = p.Kp * (e + integral / p.Ti + p.Td * dFilt);
+      var u = clamp(uUnsat, p.uMin, p.uMax);
+      var saturated = u !== uUnsat;
+      if (saturated) satSteps++;
+      /* 条件积分抗饱和：饱和且误差继续把输出推向饱和方向时冻结积分 */
+      var pushingDeeper = saturated && ((uUnsat > p.uMax && e > 0) || (uUnsat < p.uMin && e < 0));
+      if (!pushingDeeper) integral += e * dt;
+      if (Math.abs(integral) > maxAbsIntegral) maxAbsIntegral = Math.abs(integral);
+      /* 记录与指标（用当前时刻的 y 与 u） */
+      t.push(ti); spArr.push(sp); yArr.push(y); uArr.push(u);
+      iae += Math.abs(e) * dt;
+      itae += ti * Math.abs(e) * dt;
+      if (Math.abs(u) > uPeak) uPeak = Math.abs(u);
+      if (y > yMax) yMax = y;
+      if (y < yMin) yMin = y;
+      /* 对象推进：输入经纯滞后，负载扰动加在对象输入端（与 u 同通道） */
+      var d = ti >= (p.distT || Infinity) ? (p.distA || 0) : 0;
+      buf[bufIdx] = u;
+      var uDelayed = buf[(bufIdx + 1) % buf.length];
+      bufIdx = (bufIdx + 1) % buf.length;
+      yPrev = y;
+      y += a * (p.K * (uDelayed + d) - y);
+    }
+    var amp = Math.abs(p.sp) > 1e-12 ? p.sp : 1;
+    var overshoot = amp > 0
+      ? Math.max(0, (yMax - p.sp) / Math.abs(amp)) * 100
+      : Math.max(0, (p.sp - yMin) / Math.abs(amp)) * 100;
+    var band = 0.02 * Math.abs(amp);
+    var settling = null;
+    for (var j = t.length - 1; j >= 0; j--) {
+      if (Math.abs(yArr[j] - p.sp) > band) { settling = t[j]; break; }
+    }
+    if (settling === null) settling = 0;
+    var settled = Math.abs(yArr[yArr.length - 1] - p.sp) <= band;
+    return {
+      t: t, sp: spArr, y: yArr, u: uArr, dt: dt, horizon: horizon,
+      metrics: {
+        overshootPct: overshoot,
+        settlingTime: settled ? settling : null,
+        iae: iae, itae: itae, uPeak: uPeak,
+        finalY: yArr[yArr.length - 1],
+        finalError: p.sp - yArr[yArr.length - 1],
+        maxAbsIntegral: maxAbsIntegral,
+        saturatedFraction: satSteps / (steps + 1)
+      }
+    };
+  }
+
+  /* CSV 解析：返回 {points:[{t,y}]} 或 {error:"..."} */
+  function parseCSV(text) {
+    if (typeof text !== "string" || text.trim() === "") return { error: "CSV 内容为空" };
+    var lines = text.split(/\r?\n/);
+    var points = [];
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (line === "") continue;
+      var parts = line.split(/[,;\t ]+/).filter(function (s) { return s !== ""; });
+      if (parts.length < 2) return { error: "第 " + (i + 1) + " 行不足两列：" + line };
+      var tv = Number(parts[0]), yv = Number(parts[1]);
+      if (!isFinite(tv) || !isFinite(yv)) {
+        if (points.length === 0 && /[a-zA-Z]/.test(line)) continue; /* 表头行 */
+        return { error: "第 " + (i + 1) + " 行不是数字：" + line };
+      }
+      if (points.length && tv <= points[points.length - 1].t)
+        return { error: "第 " + (i + 1) + " 行 t 未严格递增（" + tv + " ≤ " + points[points.length - 1].t + "）" };
+      points.push({ t: tv, y: yv });
+    }
+    if (points.length < 5) return { error: "有效数据只有 " + points.length + " 行，至少需要 5 行" };
+    return { points: points };
+  }
+
+  function median(arr) {
+    var s = arr.slice().sort(function (a, b) { return a - b; });
+    var m = Math.floor(s.length / 2);
+    return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+  }
+  function crossingTime(points, level, rising) {
+    for (var i = 1; i < points.length; i++) {
+      var a = points[i - 1], b = points[i];
+      var hit = rising ? (a.y < level && b.y >= level) : (a.y > level && b.y <= level);
+      if (hit) {
+        if (b.y === a.y) return b.t;
+        return a.t + (level - a.y) * (b.t - a.t) / (b.y - a.y);
+      }
+    }
+    return null;
+  }
+
+  /*
+   * 两点法辨识：y0 取前 3 点中位数，yInf 取末 10% 点中位数。
+   * 28.3% 点对应 (t-L)/T=1/3，63.2% 点对应 (t-L)/T=1，
+   * 故 T=1.5*(t63-t28)，L=t63-T。
+   */
+  function identifyTwoPoint(points, stepAmp) {
+    if (!points || points.length < 5) return { error: "数据点不足（至少 5 个）" };
+    if (!isNum(stepAmp) || stepAmp === 0) return { error: "阶跃输入幅度 Δu 不能为 0" };
+    var head = points.slice(0, 3).map(function (p) { return p.y; });
+    var tailN = Math.max(3, Math.ceil(points.length * 0.1));
+    var tail = points.slice(-tailN).map(function (p) { return p.y; });
+    var y0 = median(head), yInf = median(tail);
+    var dy = yInf - y0;
+    if (Math.abs(dy) < 1e-12) return { error: "响应几乎没有变化（稳态变化量≈0），无法辨识" };
+    var rising = dy > 0;
+    var t28 = crossingTime(points, y0 + 0.283 * dy, rising);
+    var t63 = crossingTime(points, y0 + 0.632 * dy, rising);
+    if (t28 === null || t63 === null)
+      return { error: "响应未达到 28.3%/63.2% 水平，数据可能未到稳态或噪声过大" };
+    if (!(t63 > t28)) return { error: "两点时刻异常（t63≤t28），无法辨识" };
+    var T = 1.5 * (t63 - t28);
+    var L = t63 - T;
+    var warnings = [];
+    if (L < 0) { warnings.push("算得 L<0，已按 0 处理（对象可能近似无滞后或数据起始时刻非阶跃时刻）"); L = 0; }
+    return { K: dy / stepAmp, T: T, L: L, y0: y0, yInf: yInf, t28: t28, t63: t63, warnings: warnings };
+  }
+
+  /* ===== 内置自检：期望值来自解析解/手算，不依赖当前输入 ===== */
+  function approx(a, b, tol) { return Math.abs(a - b) <= tol; }
+  function runSelfTests() {
+    var out = [];
+    function add(name, pass, expected, actual) {
+      out.push({ name: name, pass: !!pass, expected: String(expected), actual: String(actual) });
+    }
+    /* 1 开环阶跃解析值：K=2,T=10,L=3，t=L+T 时 2(1-e^-1)=1.2642411177；t<L 时为 0 */
+    var v1 = openLoopStep(2, 10, 3, 13, 1);
+    add("开环阶跃解析值 t=L+T", approx(v1, 1.2642411177, 1e-9), "1.2642411177", v1.toFixed(10));
+    var v0 = openLoopStep(2, 10, 3, 2.9, 1);
+    add("开环阶跃滞后内为 0（t<L）", v0 === 0, "0", String(v0));
+    /* 2 IMC 公式：K=2,T=10,L=2,λ=3 → Kp=11/(2·4)=1.375，Ti=11，Td=20/22≈0.909091 */
+    var imc = tuneIMC(2, 10, 2, 3);
+    add("IMC 公式校验", approx(imc.Kp, 1.375, 1e-12) && approx(imc.Ti, 11, 1e-12) && approx(imc.Td, 20 / 22, 1e-12),
+      "Kp=1.375, Ti=11, Td=0.909091",
+      "Kp=" + imc.Kp + ", Ti=" + imc.Ti + ", Td=" + imc.Td.toFixed(6));
+    /* 3 ZN / Cohen–Coon 公式抽查：K=1,T=20,L=5 → ZN Kp=4.8,Ti=10,Td=2.5 */
+    var zn = tuneZN(1, 20, 5);
+    add("Ziegler–Nichols 公式校验", approx(zn.Kp, 4.8, 1e-12) && zn.Ti === 10 && zn.Td === 2.5,
+      "Kp=4.8, Ti=10, Td=2.5", "Kp=" + zn.Kp + ", Ti=" + zn.Ti + ", Td=" + zn.Td);
+    var cc = tuneCohenCoon(1, 20, 5); /* r=0.25：Kp=4*(4/3+1/16)=5.583333，Ti=5*33.5/15=11.166667，Td=20/11.5=1.739130 */
+    add("Cohen–Coon 公式校验",
+      approx(cc.Kp, 5.5833333333, 1e-9) && approx(cc.Ti, 11.1666666667, 1e-9) && approx(cc.Td, 1.7391304348, 1e-9),
+      "Kp=5.583333, Ti=11.166667, Td=1.739130",
+      "Kp=" + cc.Kp.toFixed(6) + ", Ti=" + cc.Ti.toFixed(6) + ", Td=" + cc.Td.toFixed(6));
+    /* 4 两点法辨识合成已知对象：K=1.8,T=12,L=4，Δu=1，初值 0.5，采样 0.1s 至 90s */
+    var pts = [];
+    for (var tt = 0; tt <= 90.0001; tt += 0.1)
+      pts.push({ t: Math.round(tt * 10) / 10, y: 0.5 + openLoopStep(1.8, 12, 4, tt, 1) });
+    var id = identifyTwoPoint(pts, 1);
+    var idOk = !id.error && Math.abs(id.K - 1.8) / 1.8 < 0.02 &&
+               Math.abs(id.T - 12) / 12 < 0.02 && Math.abs(id.L - 4) / 4 < 0.05;
+    add("两点法辨识合成对象（K=1.8,T=12,L=4）", idOk,
+      "K/T 误差<2%，L 误差<5%",
+      id.error ? id.error : "K=" + id.K.toFixed(4) + ", T=" + id.T.toFixed(4) + ", L=" + id.L.toFixed(4));
+    /* 5 限幅与抗饱和：Kp=8 使初始 u 需求（8）远超限幅 ±2，u 不得越界，
+       积分不得在饱和期无限累积，终值应回到设定附近 */
+    var sim = simulate({ K: 1, T: 10, L: 2, Kp: 8, Ti: 10, Td: 0.5, N: 10, sp: 1,
+                         uMin: -2, uMax: 2, distT: 0, distA: 0 });
+    var uOk = sim.u.every(function (u) { return u >= -2 - 1e-12 && u <= 2 + 1e-12; });
+    add("输出限幅不越界（±2）", uOk && sim.metrics.uPeak <= 2 + 1e-12,
+      "|u|≤2", "u 峰值=" + sim.metrics.uPeak.toFixed(4));
+    add("抗积分饱和（强饱和下积分有界且终值收敛）",
+      sim.metrics.maxAbsIntegral < 5 && Math.abs(sim.metrics.finalError) < 0.02,
+      "|∫e dt| 峰值<5 且 |终值误差|<0.02",
+      "|∫e dt| 峰值=" + sim.metrics.maxAbsIntegral.toFixed(3) +
+      "，终值误差=" + sim.metrics.finalError.toFixed(4) +
+      "，饱和占比=" + (sim.metrics.saturatedFraction * 100).toFixed(1) + "%");
+    /* 6 CSV 错误输入必须报错、合法输入必须通过 */
+    var bad1 = parseCSV("t,y\n0,0\n1,abc\n2,0.5\n3,0.7\n4,0.8\n5,0.9");
+    var bad2 = parseCSV("0,0\n2,0.5\n1,0.6\n3,0.7\n4,0.8\n5,0.9");
+    var bad3 = parseCSV("0,0\n1,0.5");
+    var good = parseCSV("t,y\n0,0\n1,0.4\n2,0.63\n3,0.78\n4,0.87\n5,0.92");
+    add("CSV 错误输入提示（非数字/ t 递减/行数不足）",
+      !!bad1.error && !!bad2.error && !!bad3.error && !good.error && good.points.length === 6,
+      "三类坏输入均报错，合法 6 行通过",
+      "非数字:" + (bad1.error ? "已报错" : "未报错") +
+      "，t 递减:" + (bad2.error ? "已报错" : "未报错") +
+      "，行数不足:" + (bad3.error ? "已报错" : "未报错") +
+      "，合法:" + (good.error || good.points.length + " 行"));
+    /* 7 IMC 整定闭环 sanity：超调不过分、终值收敛（默认对象） */
+    var tune = tuneIMC(1.2, 18, 4, 6);
+    var sim2 = simulate({ K: 1.2, T: 18, L: 4, Kp: tune.Kp, Ti: tune.Ti, Td: tune.Td, N: 10,
+                          sp: 1, uMin: -5, uMax: 5, distT: 80, distA: -0.25 });
+    add("IMC 整定闭环收敛（含扰动恢复）",
+      sim2.metrics.overshootPct < 25 && Math.abs(sim2.metrics.finalError) < 0.02 &&
+      sim2.metrics.settlingTime !== null,
+      "超调<25%，|终值误差|<0.02，调节时间有限",
+      "超调=" + sim2.metrics.overshootPct.toFixed(2) + "%，终值误差=" +
+      sim2.metrics.finalError.toFixed(4) + "，调节时间=" +
+      (sim2.metrics.settlingTime === null ? "未收敛" : sim2.metrics.settlingTime.toFixed(1) + "s"));
+    return out;
+  }
+
+  return {
+    openLoopStep: openLoopStep, tuneZN: tuneZN, tuneCohenCoon: tuneCohenCoon,
+    tuneIMC: tuneIMC, simulate: simulate, parseCSV: parseCSV,
+    identifyTwoPoint: identifyTwoPoint, runSelfTests: runSelfTests
+  };
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = PIDLab;
+</script>
+
+<script>
+"use strict";
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var last = null; /* {params, sim, tuning} */
+
+  function num(id) { return Number($(id).value); }
+  function fmt(x, d) {
+    if (x === null || x === undefined || !isFinite(x)) return "—";
+    return Number(x).toFixed(d === undefined ? 3 : d);
+  }
+  function showMsg(id, text, kind) {
+    var el = $(id);
+    el.textContent = text || "";
+    el.className = "msg" + (text ? " " + kind : "");
+  }
+
+  function readParams() {
+    var p = {
+      K: num("inK"), T: num("inT"), L: num("inL"),
+      Kp: num("inKp"), Ti: num("inTi"), Td: num("inTd"), N: num("inN"),
+      sp: num("inSp"), uMin: num("inUmin"), uMax: num("inUmax"),
+      distT: num("inDistT"), distA: num("inDistA"), lambda: num("inLambda")
+    };
+    var errs = [];
+    if (!isFinite(p.K) || p.K === 0) errs.push("K 不能为 0");
+    if (!(p.T > 0)) errs.push("T 必须大于 0");
+    if (!(p.L >= 0)) errs.push("L 不能为负");
+    if (!isFinite(p.Kp)) errs.push("Kp 不是数字");
+    if (!(p.Ti > 0)) errs.push("Ti 必须大于 0");
+    if (!(p.Td >= 0)) errs.push("Td 不能为负");
+    if (!(p.N >= 1)) errs.push("滤波系数 N 至少为 1");
+    if (!isFinite(p.sp) || p.sp === 0) errs.push("设定值阶跃幅度不能为 0");
+    if (!(p.uMin < p.uMax)) errs.push("输出下限必须小于上限");
+    if (!(p.distT >= 0)) errs.push("扰动时刻不能为负");
+    if (!isFinite(p.distA)) errs.push("扰动幅度不是数字");
+    if (!(p.lambda > 0)) errs.push("λ 必须大于 0");
+    return { p: p, errs: errs };
+  }
+
+  function drawChart(sim, p) {
+    var cv = $("chart"), dpr = Math.min(2, window.devicePixelRatio || 1);
+    var cssW = cv.clientWidth || 920;
+    var cssH = Math.round(cssW * 0.61);
+    cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr);
+    cv.style.height = cssH + "px";
+    var ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+    var padL = 46, padR = 10, plotW = cssW - padL - padR;
+    var topH = cssH * 0.60, botY = cssH * 0.70, botH = cssH * 0.24;
+    var tMax = sim.t[sim.t.length - 1] || 1;
+    function range(arrs, extra) {
+      var lo = Infinity, hi = -Infinity;
+      arrs.forEach(function (a) { a.forEach(function (v) { if (v < lo) lo = v; if (v > hi) hi = v; }); });
+      (extra || []).forEach(function (v) { if (v < lo) lo = v; if (v > hi) hi = v; });
+      if (lo === hi) { lo -= 1; hi += 1; }
+      var m = (hi - lo) * 0.08; return [lo - m, hi + m];
+    }
+    var rY = range([sim.y, sim.sp], [0]);
+    var rU = range([sim.u], [p.uMin, p.uMax, 0]);
+    function panel(y0, h, r, label) {
+      ctx.strokeStyle = "#dbe3ec"; ctx.fillStyle = "#5b6b7c";
+      ctx.font = "11px sans-serif"; ctx.lineWidth = 1;
+      for (var g = 0; g <= 4; g++) {
+        var v = r[0] + (r[1] - r[0]) * g / 4;
+        var yy = y0 + h - h * g / 4;
+        ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(padL + plotW, yy); ctx.stroke();
+        ctx.textAlign = "right"; ctx.fillText(v.toFixed(2), padL - 5, yy + 4);
+      }
+      ctx.textAlign = "left"; ctx.fillText(label, padL + 2, y0 + 12);
+      ctx.strokeRect(padL, y0, plotW, h);
+    }
+    function line(arr, y0, h, r, color, dashed) {
+      ctx.strokeStyle = color; ctx.lineWidth = 2;
+      ctx.setLineDash(dashed ? [6, 4] : []);
+      ctx.beginPath();
+      for (var i = 0; i < arr.length; i++) {
+        var x = padL + plotW * sim.t[i] / tMax;
+        var yy = y0 + h - h * (arr[i] - r[0]) / (r[1] - r[0]);
+        if (i === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    panel(8, topH - 8, rY, "y / 设定值");
+    line(sim.sp, 8, topH - 8, rY, "#7a8699", true);
+    line(sim.y, 8, topH - 8, rY, "#1463d8", false);
+    panel(botY, botH, rU, "u");
+    line(sim.u, botY, botH, rU, "#d97706", false);
+    /* 扰动时刻竖线 + 时间轴 */
+    if (p.distT > 0 && p.distT < tMax && p.distA !== 0) {
+      var dx = padL + plotW * p.distT / tMax;
+      ctx.strokeStyle = "#b42318"; ctx.setLineDash([3, 4]); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(dx, 8); ctx.lineTo(dx, botY + botH); ctx.stroke();
+      ctx.setLineDash([]); ctx.fillStyle = "#b42318"; ctx.textAlign = "left";
+      ctx.fillText("扰动", Math.min(dx + 3, padL + plotW - 28), 20);
+    }
+    ctx.fillStyle = "#5b6b7c"; ctx.textAlign = "center";
+    for (var g2 = 0; g2 <= 4; g2++) {
+      var tv = tMax * g2 / 4;
+      ctx.fillText(tv.toFixed(0) + "s", padL + plotW * g2 / 4, cssH - 4);
+    }
+  }
+
+  function renderMetrics(m, sim) {
+    var items = [
+      ["超调量", fmt(m.overshootPct, 2) + " %", "相对设定阶跃"],
+      ["2% 调节时间", m.settlingTime === null ? "未收敛" : fmt(m.settlingTime, 1) + " s",
+        "含扰动恢复 · 全程 " + fmt(sim.horizon, 0) + " s"],
+      ["IAE", fmt(m.iae, 3), "∫|e|dt"],
+      ["ITAE", fmt(m.itae, 1), "∫t·|e|dt"],
+      ["控制量峰值 |u|", fmt(m.uPeak, 3), "饱和占比 " + fmt(m.saturatedFraction * 100, 1) + " %"],
+      ["终值 y / 误差", fmt(m.finalY, 4), "误差 " + fmt(m.finalError, 4)]
+    ];
+    $("metrics").innerHTML = items.map(function (it) {
+      return '<div class="metric"><div class="k">' + it[0] + '</div><div class="v">' +
+             it[1] + '</div><div class="s">' + it[2] + "</div></div>";
+    }).join("");
+  }
+
+  function renderTuning(p) {
+    var rules = [
+      ["Ziegler–Nichols 反应曲线", PIDLab.tuneZN(p.K, p.T, p.L)],
+      ["Cohen–Coon", PIDLab.tuneCohenCoon(p.K, p.T, p.L)],
+      ["IMC（λ=" + fmt(p.lambda, 2) + "）", PIDLab.tuneIMC(p.K, p.T, p.L, p.lambda)]
+    ];
+    $("tuneBody").innerHTML = rules.map(function (r, i) {
+      if (r[1].error)
+        return "<tr><td>" + r[0] + '</td><td colspan="3">' + r[1].error + "</td><td>—</td></tr>";
+      return "<tr><td>" + r[0] + "</td><td>" + fmt(r[1].Kp, 4) + "</td><td>" + fmt(r[1].Ti, 3) +
+             "</td><td>" + fmt(r[1].Td, 3) + '</td><td><button type="button" data-rule="' + i +
+             '">应用</button></td></tr>';
+    }).join("");
+    Array.prototype.forEach.call($("tuneBody").querySelectorAll("button[data-rule]"), function (b) {
+      b.addEventListener("click", function () {
+        var r = rules[Number(b.getAttribute("data-rule"))][1];
+        $("inKp").value = fmt(r.Kp, 6); $("inTi").value = fmt(r.Ti, 6); $("inTd").value = fmt(r.Td, 6);
+        update();
+      });
+    });
+    return rules.map(function (r) { return { name: r[0], result: r[1] }; });
+  }
+
+  function update() {
+    var rd = readParams();
+    if (rd.errs.length) {
+      showMsg("paramMsg", "参数有误：" + rd.errs.join("；"), "err");
+      return;
+    }
+    showMsg("paramMsg", "", "");
+    var sim = PIDLab.simulate(rd.p);
+    var tuning = renderTuning(rd.p);
+    last = { params: rd.p, sim: sim, tuning: tuning };
+    drawChart(sim, rd.p);
+    renderMetrics(sim.metrics, sim);
+  }
+
+  function download(name, blob) {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  }
+  $("btnCsv").addEventListener("click", function () {
+    if (!last) return;
+    var s = last.sim, rows = ["t,sp,y,u"];
+    for (var i = 0; i < s.t.length; i++)
+      rows.push(s.t[i].toFixed(4) + "," + s.sp[i] + "," + s.y[i].toFixed(6) + "," + s.u[i].toFixed(6));
+    download("pid-lab-curve.csv", new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8" }));
+  });
+  $("btnJson").addEventListener("click", function () {
+    if (!last) return;
+    var s = last.sim;
+    var payload = {
+      params: last.params, metrics: s.metrics, tuning: last.tuning,
+      dt: s.dt, horizon: s.horizon,
+      data: { t: s.t, sp: s.sp, y: s.y, u: s.u }
+    };
+    download("pid-lab-result.json",
+      new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" }));
+  });
+  $("btnPng").addEventListener("click", function () {
+    $("chart").toBlob(function (blob) { if (blob) download("pid-lab-chart.png", blob); }, "image/png");
+  });
+
+  $("btnSample").addEventListener("click", function () {
+    var rows = ["t,y"];
+    for (var t = 0; t <= 90; t += 1)
+      rows.push(t + "," + (0.5 + PIDLab.openLoopStep(1.8, 12, 4, t, 1)).toFixed(5));
+    $("inCsv").value = rows.join("\n");
+    $("inStepAmp").value = "1";
+    showMsg("identMsg", "已填入合成示例：已知对象 K=1.8、T=12、L=4，初值 0.5，Δu=1。点「辨识并回填」应接近真值。", "ok");
+  });
+  $("inFile").addEventListener("change", function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () { $("inCsv").value = String(reader.result || ""); };
+    reader.onerror = function () { showMsg("identMsg", "文件读取失败，请改用粘贴。", "err"); };
+    reader.readAsText(f);
+  });
+  $("btnIdent").addEventListener("click", function () {
+    var parsed = PIDLab.parseCSV($("inCsv").value);
+    if (parsed.error) { showMsg("identMsg", "CSV 解析失败：" + parsed.error, "err"); return; }
+    var id = PIDLab.identifyTwoPoint(parsed.points, num("inStepAmp"));
+    if (id.error) { showMsg("identMsg", "辨识失败：" + id.error, "err"); return; }
+    $("inK").value = fmt(id.K, 5); $("inT").value = fmt(id.T, 5); $("inL").value = fmt(id.L, 5);
+    update();
+    showMsg("identMsg",
+      "辨识完成并已回填：K=" + fmt(id.K, 4) + "，T=" + fmt(id.T, 3) + " s，L=" + fmt(id.L, 3) +
+      " s（y0=" + fmt(id.y0, 4) + "，y∞=" + fmt(id.yInf, 4) + "，t28.3%=" + fmt(id.t28, 2) +
+      " s，t63.2%=" + fmt(id.t63, 2) + " s）。" +
+      (id.warnings.length ? " 注意：" + id.warnings.join("；") : "") +
+      " 控制器参数未改动，可在上方整定表一键应用新整定。", "ok");
+  });
+
+  function runTests() {
+    var tests = PIDLab.runSelfTests();
+    var passed = tests.filter(function (t) { return t.pass; }).length;
+    $("testSummary").textContent = "自检结果：" + passed + " / " + tests.length + " 通过" +
+      (passed === tests.length ? "。" : "，有失败项请看下方。");
+    $("testList").innerHTML = tests.map(function (t) {
+      return "<li><span class=\"" + (t.pass ? "pass" : "fail") + "\">" +
+        (t.pass ? "✓ 通过" : "✗ 失败") + "</span> " + t.name +
+        "<br>期望：" + t.expected + "<br>实测：" + t.actual + "</li>";
+    }).join("");
+  }
+  $("btnTest").addEventListener("click", runTests);
+
+  ["inK","inT","inL","inKp","inTi","inTd","inN","inSp","inUmin","inUmax",
+   "inDistT","inDistA","inLambda"].forEach(function (id) {
+    $(id).addEventListener("input", update);
+  });
+  var resizeTimer = null;
+  window.addEventListener("resize", function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () { if (last) drawChart(last.sim, last.params); }, 120);
+  });
+
+  update();
+  runTests();
+})();
+</script>
+</body>
+</html>

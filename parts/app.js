@@ -396,6 +396,51 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<textarea id="nx-fb-out" readonly aria-label="生成的反馈报告" class="gx-input" style="margin-top:10px;min-height:140px;resize:vertical;overflow-wrap:anywhere" placeholder="生成的报告会出现在这里"></textarea>'
 +'<div id="nx-fb-status" class="gx-note" aria-live="polite">尚未生成报告。选类型、写描述后点「生成反馈报告」。</div>'
 +'</div>'
++'<div class="panel" id="ox-panel"><h3>校验与工具箱</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">五件与作品参数无关的日常小工具：校验文件真伪、压缩转换图片、对比两段文本、随机分组抽样、生成强密码。五项都不依赖外部参数，无参数作品同样可用；文件与文本只在本机浏览器处理，不上传。</p>'
++'<h3 style="margin-top:6px">文件哈希校验</h3>'
++'<p class="gx-note" style="margin-top:0">与「链接与资源体检」（测链接状态码）不同：这里算的是内容本身的 SHA-256 指纹——选一个文件或粘贴一段文本，算出哈希后与对方给的期望哈希比对，一致才说明内容没被改动。</p>'
++'<div class="btn-row"><button class="btn gx-btn" id="ox-hash-file-btn">选择文件</button><input type="file" id="ox-hash-file" hidden><span id="ox-hash-file-name" class="gx-note" style="margin-top:0">尚未选择文件（选文件后优先按文件算，清空选择则按下方文本算）</span></div>'
++'<textarea id="ox-hash-text" class="gx-input" style="margin-top:10px;min-height:76px;resize:vertical" placeholder="或在这里粘贴要校验的文本（按 UTF-8 编码计算）" aria-label="要校验的文本"></textarea>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="ox-hash-run">计算 SHA-256</button><button class="btn gx-btn" id="ox-hash-copy" disabled>复制哈希</button></div>'
++'<input id="ox-hash-expect" class="gx-input" style="margin-top:10px;font-family:ui-monospace,Menlo,Consolas,monospace" placeholder="期望哈希（可选，64 位十六进制），填好后点比对" aria-label="期望哈希">'
++'<div class="btn-row" style="margin-top:10px"><button class="btn gx-btn" id="ox-hash-check">与期望哈希比对</button></div>'
++'<div id="ox-hash-status" class="gx-note" aria-live="polite">尚未计算。选文件或粘贴文本后点「计算 SHA-256」。</div>'
++'<h3 style="margin-top:22px">图片压缩转换</h3>'
++'<p class="gx-note" style="margin-top:0">与「分享卡 PNG」（生成一张介绍图）和「取色与调色板」（取单个颜色）不同：这里处理你自己的图片——限制最大宽度、选质量与格式（JPEG / PNG / WebP），在本机用 canvas 重新编码后下载，适合发图前瘦身或换格式。</p>'
++'<div class="btn-row"><button class="btn gx-btn" id="ox-img-file-btn">选择图片</button><input type="file" id="ox-img-file" accept="image/*" hidden><span id="ox-img-file-name" class="gx-note" style="margin-top:0">尚未选择图片</span></div>'
++'<div class="btn-row" style="margin-top:10px;align-items:center"><label style="color:var(--sub);font-size:14px">最大宽度 px <input id="ox-img-maxw" type="number" value="1280" min="16" max="10000" step="1" aria-label="最大宽度像素" class="gx-input" style="width:112px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">质量 % <input id="ox-img-quality" type="number" value="82" min="1" max="100" step="1" aria-label="压缩质量百分比（PNG 不适用）" class="gx-input" style="width:96px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">格式 <select id="ox-img-format" aria-label="输出格式" class="gx-input" style="width:112px;display:inline-block"><option value="image/jpeg" selected>JPEG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="ox-img-run">压缩转换</button><button class="btn gx-btn" id="ox-img-dl" disabled>下载转换后图片</button></div>'
++'<img id="ox-img-preview" alt="转换后图片预览" style="display:none;margin-top:12px;max-width:100%;border-radius:14px;border:1px solid var(--line)">'
++'<div id="ox-img-status" class="gx-note" aria-live="polite">尚未转换。选一张图片，设好最大宽度、质量与格式后点「压缩转换」（PNG 为无损格式，质量设置不生效）。</div>'
++'<h3 style="margin-top:22px">文本差异对比</h3>'
++'<p class="gx-note" style="margin-top:0">与「基线差异对比 / A/B 对比」（比的是本作参数状态）不同：这里比任意两段文本，逐行做 LCS 最长公共子序列对齐，绿色为新增行、红色为删除行；两段文本按作品保存在本机，刷新不丢（每段上限 2000 行）。</p>'
++'<textarea id="ox-diff-a" class="gx-input" style="min-height:96px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace" placeholder="旧文本（A），每行一条" aria-label="旧文本 A"></textarea>'
++'<textarea id="ox-diff-b" class="gx-input" style="margin-top:10px;min-height:96px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace" placeholder="新文本（B），每行一条" aria-label="新文本 B"></textarea>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="ox-diff-run">逐行对比</button><button class="btn gx-btn" id="ox-diff-export" disabled>导出 diff .txt</button></div>'
++'<div id="ox-diff-status" class="gx-note" aria-live="polite">尚未对比。填好两段文本后点「逐行对比」。</div>'
++'<div id="ox-diff-out" style="margin-top:12px"></div>'
++'<h3 style="margin-top:22px">随机分组抽样</h3>'
++'<p class="gx-note" style="margin-top:0">与「种子随机探索 / 蒙特卡洛稳健性」（随机的是本作参数）不同：这里随机的是名单——每行一个名字，给种子与组数后用 mulberry32 洗牌再轮流发牌分组，各组人数最多差 1；同一种子结果可复现，名单、种子与组数按作品保存在本机。</p>'
++'<textarea id="ox-group-names" class="gx-input" style="min-height:96px;resize:vertical" placeholder="名单，每行一个名字" aria-label="分组名单，每行一个"></textarea>'
++'<div class="btn-row" style="margin-top:10px;align-items:center"><label style="color:var(--sub);font-size:14px">种子 <input id="ox-group-seed" value="42" aria-label="分组随机种子" class="gx-input" style="width:112px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">组数 <input id="ox-group-count" type="number" value="3" min="1" step="1" aria-label="组数" class="gx-input" style="width:96px;display:inline-block"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="ox-group-run">随机分组</button><button class="btn gx-btn" id="ox-group-export" disabled>导出分组 CSV</button></div>'
++'<div id="ox-group-status" class="gx-note" aria-live="polite">尚未分组。填名单、种子与组数后点「随机分组」。</div>'
++'<div id="ox-group-out" style="margin-top:12px"></div>'
++'<h3 style="margin-top:22px">强密码生成</h3>'
++'<p class="gx-note" style="margin-top:0">用浏览器密码学随机源 crypto.getRandomValues 生成（拒绝采样，无取模偏差），每个勾选的字符集至少出现一个；熵按长度 × log₂（字符集大小）估算。密码只显示在下方输入框里，不保存、不上传，关掉页面即消失。</p>'
++'<div class="btn-row" style="align-items:center"><label style="color:var(--sub);font-size:14px">长度 <input id="ox-pwd-len" type="number" value="20" min="4" max="128" step="1" aria-label="密码长度" class="gx-input" style="width:96px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px;display:inline-flex;align-items:center;gap:6px;min-height:44px"><input type="checkbox" id="ox-pwd-lower" checked style="width:20px;height:20px">小写字母</label>'
++'<label style="color:var(--sub);font-size:14px;display:inline-flex;align-items:center;gap:6px;min-height:44px"><input type="checkbox" id="ox-pwd-upper" checked style="width:20px;height:20px">大写字母</label>'
++'<label style="color:var(--sub);font-size:14px;display:inline-flex;align-items:center;gap:6px;min-height:44px"><input type="checkbox" id="ox-pwd-digit" checked style="width:20px;height:20px">数字</label>'
++'<label style="color:var(--sub);font-size:14px;display:inline-flex;align-items:center;gap:6px;min-height:44px"><input type="checkbox" id="ox-pwd-symbol" checked style="width:20px;height:20px">符号</label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="ox-pwd-gen">生成密码</button><button class="btn gx-btn" id="ox-pwd-copy" disabled>复制密码</button></div>'
++'<input id="ox-pwd-out" readonly aria-label="生成的密码" class="gx-input" style="margin-top:10px;font-family:ui-monospace,Menlo,Consolas,monospace" placeholder="生成的密码会出现在这里（不保存）">'
++'<div id="ox-pwd-status" class="gx-note" aria-live="polite">尚未生成。选好长度与字符集后点「生成密码」。</div>'
++'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
 +'<div class="kv"><span>适用平台</span><b>'+p.platform.join('、')+'</b></div>'
@@ -2827,6 +2872,327 @@ $('#nx-fb-dl').onclick=()=>{
  st.textContent='反馈报告已下载为 '+p.id+'-feedback.md。'
   +(emptyDesc?'提醒：描述为空，报告中标注了「（未填写描述）」。':'');
  toast('反馈报告已下载');};
+/* ===== 校验与工具箱：哈希校验/图片压缩转换/文本差异/随机分组/强密码（2026-12-31 14点轮新增） =====
+   五项均不依赖 p.params，无参数作品同样可用；文件与文本只在本机处理。 */
+const oxPanelEl=$('#ox-panel');
+const oxFmtBytes=n=>{if(n<1024)return n+' 字节';
+ const units=['KB','MB','GB'];let v=n/1024,i=0;
+ while(v>=1024&&i<units.length-1){v/=1024;i++;}
+ return n+' 字节（约 '+v.toFixed(v>=100?0:v>=10?1:2)+' '+units[i]+'）';};
+/* O1 文件哈希校验：crypto.subtle SHA-256，文件优先于文本，期望哈希可比对 */
+let oxHashValue='',oxHashMeta='';
+function oxHashCompareNote(){
+ const expect=($('#ox-hash-expect').value||'').trim().toLowerCase();
+ if(!expect)return '';
+ if(!/^[0-9a-f]{64}$/.test(expect))
+  return '期望哈希格式不对：应为 64 位十六进制字符，当前 '+expect.length+' 位，未做比对。';
+ if(!oxHashValue)return '已填期望哈希，但还没算出实际哈希，先点「计算 SHA-256」。';
+ return expect===oxHashValue
+  ?'✅ 与期望哈希一致：内容与对方给的指纹相同，未被改动。'
+  :'❌ 与期望哈希不一致：内容与对方给的指纹不同，可能已被改动或选错了文件 / 文本。';}
+$('#ox-hash-file-btn').onclick=()=>$('#ox-hash-file').click();
+$('#ox-hash-file').onchange=e=>{
+ const f=e.target.files&&e.target.files[0];
+ $('#ox-hash-file-name').textContent=f
+  ?'已选文件：'+f.name+'（'+oxFmtBytes(f.size)+'），点「计算 SHA-256」按文件计算'
+  :'尚未选择文件（选文件后优先按文件算，清空选择则按下方文本算）';};
+$('#ox-hash-run').onclick=async()=>{
+ const st=$('#ox-hash-status');
+ if(!window.crypto||!crypto.subtle||!crypto.subtle.digest){
+  st.textContent='当前环境不支持 crypto.subtle（通常需要 HTTPS 或 localhost 安全上下文），无法计算 SHA-256，本项不可用；其余四项不受影响。';
+  toast('crypto.subtle 不可用');return;}
+ const f=$('#ox-hash-file').files&&$('#ox-hash-file').files[0];
+ const text=$('#ox-hash-text').value;
+ let buf,label;
+ try{
+  if(f){buf=await f.arrayBuffer();label='文件「'+f.name+'」';}
+  else if(text.length){buf=new TextEncoder().encode(text).buffer;label='文本框内容（UTF-8）';}
+  else{st.textContent='还没有可校验的内容：先选一个文件，或在文本框里粘贴文本，再点「计算 SHA-256」。';
+   return;}
+  const digest=await crypto.subtle.digest('SHA-256',buf);
+  oxHashValue=[...new Uint8Array(digest)]
+   .map(b=>b.toString(16).padStart(2,'0')).join('');
+  oxHashMeta=label+' · '+oxFmtBytes(buf.byteLength);
+  $('#ox-hash-copy').disabled=false;
+  const note=oxHashCompareNote();
+  st.textContent='SHA-256（'+oxHashMeta+'）：'+oxHashValue+(note?' '+note:'');
+  toast('哈希已计算');
+ }catch(err){
+  oxHashValue='';oxHashMeta='';$('#ox-hash-copy').disabled=true;
+  st.textContent='计算失败：'+(err&&err.message?err.message:'读取内容出错')
+   +'。可换个文件或缩短文本后重试。';}};
+$('#ox-hash-check').onclick=()=>{
+ const st=$('#ox-hash-status'),note=oxHashCompareNote();
+ if(note){st.textContent=(oxHashValue
+   ?'SHA-256（'+oxHashMeta+'）：'+oxHashValue+' ':'')+note;return;}
+ st.textContent=oxHashValue
+  ?'SHA-256（'+oxHashMeta+'）：'+oxHashValue
+    +' 尚未填写期望哈希：把对方给的 64 位哈希粘到上方输入框，再点「与期望哈希比对」。'
+  :'先选文件或粘贴文本并点「计算 SHA-256」，再填写期望哈希比对。';};
+$('#ox-hash-copy').onclick=()=>{
+ if(!oxHashValue){$('#ox-hash-status').textContent='还没有可复制的哈希，先点「计算 SHA-256」。';return;}
+ copyText(oxHashValue);};
+/* O2 图片压缩转换：canvas 重编码，最大宽度等比缩放，JPEG/PNG/WebP */
+let oxImgBlob=null,oxImgBlobUrl='',oxImgOutName='';
+function oxImgMarkStale(){
+ if(!oxImgBlob)return;
+ oxImgBlob=null;$('#ox-img-dl').disabled=true;
+ $('#ox-img-status').textContent='设置已变更，上次转换结果已作废，点「压缩转换」按新设置重新生成后再下载。';}
+$('#ox-img-file-btn').onclick=()=>$('#ox-img-file').click();
+$('#ox-img-file').onchange=e=>{
+ const f=e.target.files&&e.target.files[0],st=$('#ox-img-status');
+ oxImgBlob=null;$('#ox-img-dl').disabled=true;
+ if(!f){$('#ox-img-file-name').textContent='尚未选择图片';return;}
+ if(!/^image\//.test(f.type||'')){
+  $('#ox-img-file-name').textContent='已选：'+f.name;
+  st.textContent='「'+f.name+'」不是图片文件（类型 '+(f.type||'未知')
+   +'），本项只能处理图片，请重新选择。';
+  toast('不是图片文件');return;}
+ $('#ox-img-file-name').textContent='已选图片：'+f.name+'（'+oxFmtBytes(f.size)+'）';
+ st.textContent='已选图片「'+f.name+'」（'+oxFmtBytes(f.size)
+  +'）。设好最大宽度、质量与格式后点「压缩转换」。';};
+['#ox-img-maxw','#ox-img-quality','#ox-img-format'].forEach(sel=>{
+ $(sel).addEventListener('change',oxImgMarkStale);
+ $(sel).addEventListener('input',oxImgMarkStale);});
+$('#ox-img-run').onclick=()=>{
+ const st=$('#ox-img-status');
+ const f=$('#ox-img-file').files&&$('#ox-img-file').files[0];
+ if(!f){st.textContent='还没有图片：先点「选择图片」，再点「压缩转换」。';return;}
+ if(!/^image\//.test(f.type||'')){
+  st.textContent='「'+f.name+'」不是图片文件（类型 '+(f.type||'未知')
+   +'），无法转换，请重新选择图片。';toast('不是图片文件');return;}
+ const maxW=Math.floor(+$('#ox-img-maxw').value);
+ if(!isFinite(maxW)||maxW<16||maxW>10000){
+  st.textContent='最大宽度要填 16–10000 之间的整数像素。';return;}
+ const qualityRaw=+$('#ox-img-quality').value;
+ if(!isFinite(qualityRaw)||qualityRaw<1||qualityRaw>100){
+  st.textContent='质量要填 1–100 之间的数字（百分比）。';return;}
+ const format=$('#ox-img-format').value;
+ const quality=qualityRaw/100;
+ const srcUrl=URL.createObjectURL(f);
+ const img=new Image();
+ img.onerror=()=>{URL.revokeObjectURL(srcUrl);
+  st.textContent='图片解码失败：浏览器读不出「'+f.name
+   +'」的内容（文件可能损坏，或格式不受支持，如部分 HEIC）。请换一张图片重试。';
+  toast('图片解码失败');};
+ img.onload=()=>{
+  URL.revokeObjectURL(srcUrl);
+  const ow=img.naturalWidth,oh=img.naturalHeight;
+  if(!ow||!oh){st.textContent='图片尺寸读取失败，请换一张图片重试。';return;}
+  const scale=Math.min(1,maxW/ow);
+  const nw=Math.max(1,Math.round(ow*scale)),nh=Math.max(1,Math.round(oh*scale));
+  const canvas=document.createElement('canvas');
+  canvas.width=nw;canvas.height=nh;
+  const g=canvas.getContext('2d');
+  if(format==='image/jpeg'){g.fillStyle='#ffffff';g.fillRect(0,0,nw,nh);}
+  g.drawImage(img,0,0,nw,nh);
+  canvas.toBlob(blob=>{
+   if(!blob){st.textContent='转换失败：浏览器未能编码为所选格式，请换格式或换一张图片重试。';
+    return;}
+   oxImgBlob=blob;
+   const ext=blob.type==='image/png'?'png':blob.type==='image/webp'?'webp':'jpg';
+   oxImgOutName=f.name.replace(/\.[^.]*$/,'')+'-compressed.'+ext;
+   if(oxImgBlobUrl)URL.revokeObjectURL(oxImgBlobUrl);
+   oxImgBlobUrl=URL.createObjectURL(blob);
+   const preview=$('#ox-img-preview');
+   preview.src=oxImgBlobUrl;preview.style.display='block';
+   $('#ox-img-dl').disabled=false;
+   const ratio=f.size?Math.round((1-blob.size/f.size)*100):0;
+   st.textContent='转换完成：原图 '+ow+'×'+oh+'、'+oxFmtBytes(f.size)
+    +' → 新图 '+nw+'×'+nh+'、'+oxFmtBytes(blob.size)+'（'
+    +(ratio>=0?'减小 '+ratio+'%':'增大 '+(-ratio)+'%')
+    +'），格式 '+blob.type
+    +(blob.type!==format?'（浏览器不支持所选格式，已自动回退为此格式）':'')
+    +(format==='image/png'?'；PNG 无损，质量设置不生效':'；质量 '+qualityRaw+'%')
+    +'。下方为预览，点「下载转换后图片」保存为 '+oxImgOutName+'。';
+   toast('图片已转换');
+  },format,format==='image/png'?undefined:quality);};
+ img.src=srcUrl;};
+$('#ox-img-dl').onclick=()=>{
+ const st=$('#ox-img-status');
+ if(!oxImgBlob||!oxImgBlobUrl){
+  st.textContent='还没有可下载的转换结果，先点「压缩转换」。';return;}
+ const a=document.createElement('a');a.href=oxImgBlobUrl;a.download=oxImgOutName;
+ document.body.appendChild(a);a.click();a.remove();
+ st.textContent='已开始下载 '+oxImgOutName+'（'+oxFmtBytes(oxImgBlob.size)+'）。';
+ toast('图片已下载');};
+/* O3 文本差异对比：按行 LCS，文本按作品存本机，可导出 diff .txt */
+const oxDiffKey='ml-ox-diff-'+p.id;
+let oxDiffText='';
+(function oxDiffLoad(){
+ const saved=store.get(oxDiffKey,null);
+ if(saved&&typeof saved==='object'){
+  if(typeof saved.a==='string')$('#ox-diff-a').value=saved.a;
+  if(typeof saved.b==='string')$('#ox-diff-b').value=saved.b;
+  if(saved.a||saved.b)$('#ox-diff-status').textContent=
+   '已恢复本机保存的两段文本（按作品保存），点「逐行对比」查看差异。';}})();
+function oxDiffSave(){
+ store.set(oxDiffKey,{a:$('#ox-diff-a').value,b:$('#ox-diff-b').value});}
+['#ox-diff-a','#ox-diff-b'].forEach(sel=>$(sel).addEventListener('input',()=>{
+ oxDiffSave();
+ if(oxDiffText){oxDiffText='';$('#ox-diff-export').disabled=true;
+  $('#ox-diff-status').textContent='文本已修改（已自动保存到本机），上次对比结果已作废，点「逐行对比」重新计算。';}}));
+$('#ox-diff-run').onclick=()=>{
+ const st=$('#ox-diff-status'),out=$('#ox-diff-out');
+ const splitLines=t=>t===''?[]:t.split(/\r\n|\r|\n/);
+ const a=splitLines($('#ox-diff-a').value),b=splitLines($('#ox-diff-b').value);
+ if(a.length>2000||b.length>2000){
+  st.textContent='文本太长：每段上限 2000 行（当前 A '+a.length+' 行、B '+b.length
+   +' 行），请拆分后再对比。';return;}
+ const n=a.length,m=b.length;
+ const dp=new Uint32Array((n+1)*(m+1));
+ for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)
+  dp[i*(m+1)+j]=a[i]===b[j]
+   ?dp[(i+1)*(m+1)+j+1]+1
+   :Math.max(dp[(i+1)*(m+1)+j],dp[i*(m+1)+j+1]);
+ const rows=[];let i=0,j=0,added=0,deleted=0,same=0;
+ while(i<n&&j<m){
+  if(a[i]===b[j]){rows.push({t:' ',s:a[i]});same++;i++;j++;}
+  else if(dp[(i+1)*(m+1)+j]>=dp[i*(m+1)+j+1]){
+   rows.push({t:'-',s:a[i]});deleted++;i++;}
+  else{rows.push({t:'+',s:b[j]});added++;j++;}}
+ while(i<n){rows.push({t:'-',s:a[i]});deleted++;i++;}
+ while(j<m){rows.push({t:'+',s:b[j]});added++;j++;}
+ oxDiffText='MiniLab 文本差异（作品：'+p.name+'）\n导出于 '+hxTime(Date.now())
+  +'\n新增 '+added+' 行，删除 '+deleted+' 行，相同 '+same+' 行\n'
+  +'--- 旧文本 A\n+++ 新文本 B\n'
+  +rows.map(r=>r.t+(r.s?' '+r.s:'')).join('\n')+'\n';
+ $('#ox-diff-export').disabled=false;
+ st.textContent='对比完成：新增 '+added+' 行、删除 '+deleted+' 行、相同 '+same
+  +' 行（A 共 '+n+' 行，B 共 '+m+' 行）。绿色 + 为新增，红色 - 为删除。';
+ out.innerHTML=rows.length
+  ?'<div style="font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;line-height:1.7;border:1px solid var(--line);border-radius:14px;overflow:hidden">'
+   +rows.map(r=>'<div style="padding:2px 12px;overflow-wrap:anywhere;white-space:pre-wrap;'
+    +(r.t==='+'?'background:rgba(22,163,74,.14);color:#15803d'
+      :r.t==='-'?'background:rgba(220,38,38,.12);color:#b91c1c'
+      :'color:var(--sub)')
+    +'">'+esc(r.t+(r.s?' '+r.s:'（空行）'))+'</div>').join('')
+   +'</div>'
+  :'<div class="gx-out">两段文本都是空的，没有可对比的行。</div>';
+ toast('文本对比完成');};
+$('#ox-diff-export').onclick=()=>{
+ if(!oxDiffText){$('#ox-diff-status').textContent='还没有可导出的 diff，先点「逐行对比」。';return;}
+ hxDownload(p.id+'-diff.txt',oxDiffText,'text/plain;charset=utf-8');
+ $('#ox-diff-status').textContent='diff 已导出为 '+p.id+'-diff.txt。';
+ toast('diff 已导出');};
+/* O4 随机分组抽样：种子哈希 + mulberry32 洗牌轮流发牌，名单/种子/组数按作品存本机 */
+const oxGroupKey='ml-ox-group-'+p.id;
+let oxGroupRows=null;
+(function oxGroupLoad(){
+ const saved=store.get(oxGroupKey,null);
+ if(saved&&typeof saved==='object'){
+  if(typeof saved.names==='string')$('#ox-group-names').value=saved.names;
+  if(saved.seed!=null)$('#ox-group-seed').value=String(saved.seed);
+  if(saved.count!=null)$('#ox-group-count').value=String(saved.count);
+  if(saved.names)$('#ox-group-status').textContent=
+   '已恢复本机保存的名单、种子与组数（按作品保存），点「随机分组」即可。';}})();
+function oxGroupSave(){
+ store.set(oxGroupKey,{names:$('#ox-group-names').value,
+  seed:$('#ox-group-seed').value,count:$('#ox-group-count').value});}
+['#ox-group-names','#ox-group-seed','#ox-group-count'].forEach(sel=>
+ $(sel).addEventListener('input',()=>{
+  oxGroupSave();
+  if(oxGroupRows){oxGroupRows=null;$('#ox-group-export').disabled=true;
+   $('#ox-group-status').textContent='名单 / 种子 / 组数已修改（已自动保存到本机），上次分组已作废，点「随机分组」重新生成。';}}));
+function oxSeedHash(str){
+ let h=0x811c9dc5;
+ for(let k=0;k<str.length;k++){h^=str.charCodeAt(k);h=Math.imul(h,0x01000193);}
+ return h>>>0;}
+function oxMulberry32(seed){
+ let a=seed>>>0;
+ return function(){
+  a=(a+0x6d2b79f5)>>>0;
+  let t=a;
+  t=Math.imul(t^(t>>>15),t|1);
+  t^=t+Math.imul(t^(t>>>7),t|61);
+  return((t^(t>>>14))>>>0)/4294967296;};}
+$('#ox-group-run').onclick=()=>{
+ const st=$('#ox-group-status'),out=$('#ox-group-out');
+ oxGroupSave();
+ const names=$('#ox-group-names').value.split(/\r\n|\r|\n/)
+  .map(s=>s.trim()).filter(Boolean);
+ if(!names.length){
+  st.textContent='名单是空的：请在上方每行填一个名字，再点「随机分组」。';
+  $('#ox-group-names').focus();return;}
+ const count=Math.floor(+$('#ox-group-count').value);
+ if(!isFinite(count)||count<1){
+  st.textContent='组数要填不小于 1 的整数。';return;}
+ if(count>names.length){
+  st.textContent='组数（'+count+'）大于人数（'+names.length
+   +'），会有空组；请把组数改到不超过人数再分组。';return;}
+ const seedRaw=($('#ox-group-seed').value||'').trim()||'42';
+ const rng=oxMulberry32(oxSeedHash(seedRaw));
+ const shuffled=names.slice();
+ for(let k=shuffled.length-1;k>0;k--){
+  const r=Math.floor(rng()*(k+1));
+  const tmp=shuffled[k];shuffled[k]=shuffled[r];shuffled[r]=tmp;}
+ const groups=Array.from({length:count},()=>[]);
+ shuffled.forEach((name,idx)=>groups[idx%count].push(name));
+ oxGroupRows=groups;
+ $('#ox-group-export').disabled=false;
+ const dup=names.length-new Set(names).size;
+ st.textContent='分组完成：'+names.length+' 人分 '+count+' 组，种子「'+seedRaw
+  +'」（同一种子结果可复现，各组人数最多差 1）'
+  +(dup?'；提醒：名单里有 '+dup+' 个重名，已按独立条目参与分组。':'')+'。';
+ out.innerHTML=groups.map((g,gi)=>
+  '<div class="gx-out" style="margin-top:8px"><b>第 '+(gi+1)+' 组（'+g.length
+  +' 人）</b>：'+g.map(esc).join('、')+'</div>').join('');
+ toast('随机分组完成');};
+$('#ox-group-export').onclick=()=>{
+ if(!oxGroupRows){$('#ox-group-status').textContent='还没有可导出的分组，先点「随机分组」。';return;}
+ const rows=[];
+ oxGroupRows.forEach((g,gi)=>g.forEach((name,idx)=>
+  rows.push([gi+1,idx+1,name].map(lxCsvCell).join(','))));
+ hxDownload(p.id+'-groups.csv','\ufeff组别,组内序号,姓名\n'+rows.join('\n'),
+  'text/csv;charset=utf-8');
+ $('#ox-group-status').textContent='分组 CSV 已导出（'+oxGroupRows.length+' 组，共 '
+  +rows.length+' 人）。';
+ toast('分组 CSV 已导出');};
+/* O5 强密码生成：crypto.getRandomValues 拒绝采样，不保存密码 */
+function oxRandomIndex(max){
+ const limit=Math.floor(4294967296/max)*max;
+ const buf=new Uint32Array(1);
+ let v;
+ do{crypto.getRandomValues(buf);v=buf[0];}while(v>=limit);
+ return v%max;}
+$('#ox-pwd-gen').onclick=()=>{
+ const st=$('#ox-pwd-status'),out=$('#ox-pwd-out');
+ if(!window.crypto||!crypto.getRandomValues){
+  st.textContent='当前环境不支持 crypto.getRandomValues，无法安全生成密码，本项不可用。';
+  return;}
+ const len=Math.floor(+$('#ox-pwd-len').value);
+ if(!isFinite(len)||len<4||len>128){
+  st.textContent='密码长度要填 4–128 之间的整数。';return;}
+ const sets=[];
+ if($('#ox-pwd-lower').checked)sets.push('abcdefghijklmnopqrstuvwxyz');
+ if($('#ox-pwd-upper').checked)sets.push('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+ if($('#ox-pwd-digit').checked)sets.push('0123456789');
+ if($('#ox-pwd-symbol').checked)sets.push('!@#$%^&*()-_=+[]{};:,.<>?');
+ if(!sets.length){
+  st.textContent='至少勾选一个字符集（小写 / 大写 / 数字 / 符号），再点「生成密码」。';
+  return;}
+ if(len<sets.length){
+  st.textContent='长度（'+len+'）小于勾选的字符集个数（'+sets.length
+   +'），无法保证每个字符集至少出现一个，请加长或减少勾选。';return;}
+ const union=sets.join('');
+ const chars=sets.map(s=>s[oxRandomIndex(s.length)]);
+ while(chars.length<len)chars.push(union[oxRandomIndex(union.length)]);
+ for(let k=chars.length-1;k>0;k--){
+  const r=oxRandomIndex(k+1);
+  const tmp=chars[k];chars[k]=chars[r];chars[r]=tmp;}
+ out.value=chars.join('');
+ $('#ox-pwd-copy').disabled=false;
+ const entropy=len*Math.log2(union.length);
+ const rating=entropy<40?'弱':entropy<60?'中等':entropy<80?'强'
+  :entropy<100?'很强':'极强';
+ st.textContent='已生成 '+len+' 位密码，字符集共 '+union.length
+  +' 个字符，熵约 '+entropy.toFixed(1)+' bits，强度评级：'+rating
+  +'。密码不保存、不上传，请立即复制到你的密码管理器。';
+ toast('密码已生成');};
+$('#ox-pwd-copy').onclick=()=>{
+ const out=$('#ox-pwd-out');
+ if(!out.value){$('#ox-pwd-status').textContent='还没有可复制的密码，先点「生成密码」。';return;}
+ copyText(out.value);};
 $$('#params input').forEach(inp=>{inp.oninput=()=>{params[inp.dataset.k]=+inp.value;
 document.querySelector('[data-o="'+inp.dataset.k+'"]').textContent=inp.value;
 if(inst&&inst.update)inst.update({...params});paintCodeSoon();renderAB();saveDraftSoon();};

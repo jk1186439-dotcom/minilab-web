@@ -1484,4 +1484,31 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
   render();},destroy:function(){}};
 }
 
+
+,'pid-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ var kp=Math.max(0.1,Math.min(10,(+p.kp!=null?+p.kp:18)/10));
+ var ti=Math.max(5,Math.min(120,+p.ti!=null?+p.ti:33));
+ var lamIdx=1;var lams=[5,10,20];
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px">'
+ +'<div data-role="big" style="font-size:34px;font-weight:900;color:#b45309;line-height:1.15"></div>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><button type="button" data-role="swap" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;border:0;background:linear-gradient(90deg,#f59e0b,#b45309);color:#fff;font-weight:900;font-family:inherit;cursor:pointer">IMC λ 换一档</button>'
+ +'<a data-role="direct" href="works/pid-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#fffbeb;color:#92400e;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(217,119,6,.35)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">示例对象 K=1.2、T=30s、L=5s。拖右侧 Kp/Ti 与 IMC 建议对照；完整版含闭环曲线仿真、三种整定规则对比、阶跃响应 CSV 两点法辨识与指标导出。</p></div>';
+ function q(r){return el.querySelector('[data-role="'+r+'"]');}
+ function render(){
+  var K=1.2,T=30,L=5,lam=lams[lamIdx];
+  var ikp=(2*T+L)/(2*K*(lam+L)),iti=T+L/2,itd=T*L/(2*T+L);
+  q('big').textContent='IMC 建议 Kp ≈ '+ikp.toFixed(2);
+  q('status').textContent='λ='+lam+'s · IMC: Kp '+ikp.toFixed(2)+' / Ti '+iti.toFixed(1)+'s / Td '+itd.toFixed(2)+'s · 你当前: Kp '+kp.toFixed(1)+' / Ti '+ti+'s · '+(kp>ikp*1.5?'⚠ Kp 明显偏大，易超调振荡':kp<ikp*0.5?'Kp 偏小，响应会慢':'Kp 在 IMC 建议附近');
+  q('direct').href='works/pid-lab/';}
+ q('swap').addEventListener('click',function(){lamIdx=(lamIdx+1)%lams.length;render();ctx.toast('IMC λ = '+lams[lamIdx]+'s');});
+ render();
+ return{update:function(np){if(!np)return;
+  if(np.kp!=null)kp=Math.max(0.1,Math.min(10,(+np.kp||18)/10));
+  if(np.ti!=null)ti=Math.max(5,Math.min(120,+np.ti||33));
+  render();},destroy:function(){}};
+}
+
 };
