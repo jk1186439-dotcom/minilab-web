@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>布隆过滤器诊断台 · Bloom Lab</title>
+<meta name="description" content="布隆过滤器参数计算、真实位数组模拟、误判率实测与内存反算">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='42' fill='%230b6e99'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#17202a;--muted:#5b6b7a;--line:#d9e2ea;--accent:#0b6e99;--accent2:#0a7d5c;--warn:#b45309;--bad:#b42318;--soft:#eaf4f9}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:1080px;margin:0 auto;padding:16px 14px 48px}
+header{padding:10px 2px 4px}
+h1{font-size:clamp(24px,6vw,36px);margin:0 0 6px;letter-spacing:.01em}
+h2{font-size:19px;margin:0 0 10px}
+h3{font-size:16px;margin:14px 0 6px}
+p{margin:6px 0}
+.sub{color:var(--muted);max-width:760px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0;box-shadow:0 1px 3px rgba(20,40,60,.05)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+label{font-size:14px;font-weight:600}
+.hint{font-size:13px;color:var(--muted)}
+input,select,textarea,button{font:inherit}
+input,select,textarea{width:100%;min-height:44px;padding:10px 12px;border:1px solid #b9c8d4;border-radius:10px;background:#fff;color:var(--ink)}
+textarea{min-height:110px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid rgba(11,110,153,.35);outline-offset:1px}
+button{min-height:44px;padding:10px 16px;border:1px solid var(--accent);border-radius:10px;background:var(--accent);color:#fff;font-weight:600;cursor:pointer;touch-action:manipulation}
+button.secondary{background:#fff;color:var(--accent)}
+button.danger{background:#fff;color:var(--bad);border-color:var(--bad)}
+.btnrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.btnrow button{flex:1 1 140px}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600}
+.check input{width:22px;height:22px;min-height:22px;flex:none}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+.stat{background:var(--soft);border-radius:12px;padding:12px;min-width:0}
+.stat .k{font-size:13px;color:var(--muted)}
+.stat .v{font-size:clamp(18px,4.5vw,24px);font-weight:700;overflow-wrap:anywhere}
+.stat .u{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;vertical-align:2px}
+.tag.theory{background:#e0eef7;color:#075a80}.tag.sim{background:#e2f3ec;color:#075f45}.tag.user{background:#fdf0dd;color:#8a5205}
+#status-msg{border-radius:12px;padding:12px 14px;margin:14px 0;background:#e2f3ec;border:1px solid #bfe3d4;overflow-wrap:anywhere}
+#status-msg.error{background:#fdecea;border-color:#f3c2bd;color:var(--bad)}
+#status-msg.warn{background:#fdf3e3;border-color:#f0ddba;color:#7c4a03}
+canvas{width:100%;height:260px;display:block;background:#fff;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;overflow-wrap:anywhere}
+.tablewrap{overflow-x:auto}
+ul.tight{margin:6px 0;padding-left:20px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;overflow-wrap:anywhere}
+#selfcheck li{margin:5px 0;overflow-wrap:anywhere}
+.pass{color:var(--accent2);font-weight:700}.fail{color:var(--bad);font-weight:700}
+.note{border-left:4px solid var(--accent);background:var(--soft);padding:10px 14px;border-radius:0 12px 12px 0}
+.filelabel{display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border:1px solid var(--accent);border-radius:10px;color:var(--accent);font-weight:600;cursor:pointer;flex:1 1 140px;text-align:center}
+.filelabel input{display:none}
+footer{color:var(--muted);font-size:13px;padding:8px 2px}
+@media (max-width:420px){main{padding:12px 10px 40px}.card{padding:14px}canvas{height:230px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>布隆过滤器诊断台</h1>
+<p class="sub">给预计元素数与目标误判率，算出最优位数组大小与哈希个数；再用真实位数组和种子可复现的双哈希插入、查询、实测误判率，理论值与实测值分开标注，不拿公式冒充实测。</p>
+</header>
+
+<div id="status-msg" role="status" aria-live="polite">正在计算…</div>
+
+<section class="card" aria-labelledby="h-params">
+<h2 id="h-params">1 · 设计参数 <span class="tag theory">理论公式</span></h2>
+<div class="grid">
+<div class="field"><label for="in-n">预计元素数 n</label><input id="in-n" type="number" inputmode="numeric" min="1" step="1" value="10000"><span class="hint">整数，1 ～ 10,000,000</span></div>
+<div class="field"><label for="in-p">目标误判率 p</label><input id="in-p" type="number" inputmode="decimal" step="any" value="1"><span class="hint">与右侧单位一起读</span></div>
+<div class="field"><label for="sel-punit">p 的单位</label><select id="sel-punit"><option value="percent" selected>百分比 %（1 = 1%）</option><option value="decimal">小数（0.01 = 1%）</option></select><span class="hint">默认 1%</span></div>
+<div class="field"><label for="in-mm">手动 m（bits，可选）</label><input id="in-mm" type="number" inputmode="numeric" min="8" step="1" placeholder="留空 = 理论最优"><span class="hint">覆盖后按你的 m 算实际误判率</span></div>
+<div class="field"><label for="in-mk">手动 k（可选）</label><input id="in-mk" type="number" inputmode="numeric" min="1" max="64" step="1" placeholder="留空 = 最优取整"><span class="hint">整数 1 ～ 64</span></div>
+<div class="field"><label for="in-seed">模拟种子 seed</label><input id="in-seed" type="number" inputmode="numeric" step="1" value="42"><span class="hint">同种子结果可复现</span></div>
+<div class="field"><label for="in-test">非成员测试数</label><input id="in-test" type="number" inputmode="numeric" min="100" step="100" value="20000"><span class="hint">100 ～ 200,000，越多置信区间越窄</span></div>
+<div class="field"><label class="check" for="chk-counting"><input id="chk-counting" type="checkbox">计数布隆模式（可删除）</label><span class="hint">每位变 8 位计数器，内存 ×8</span></div>
+</div>
+<div class="stats" aria-live="polite">
+<div class="stat"><div class="k">位数组 m</div><div class="v" id="out-m">—</div><div class="u" id="out-mem">—</div></div>
+<div class="stat"><div class="k">哈希个数 k</div><div class="v" id="out-k">—</div><div class="u" id="out-k-note">—</div></div>
+<div class="stat"><div class="k">实际理论误判率</div><div class="v" id="out-actualp">—</div><div class="u">(1−e<sup>−kn/m</sup>)<sup>k</sup>，按取整后 m/k</div></div>
+<div class="stat"><div class="k">每元素 bits</div><div class="v" id="out-bpe">—</div><div class="u">m / n</div></div>
+<div class="stat"><div class="k">位数组占用率（理论）</div><div class="v" id="out-occ">—</div><div class="u">1−e<sup>−kn/m</sup></div></div>
+<div class="stat"><div class="k">与精确集合对比</div><div class="v" id="out-saving">—</div><div class="u" id="out-exact">假设精确集合每元素 16 字节</div></div>
+</div>
+<p class="hint">公式：m = ⌈−n·ln p / (ln 2)²⌉，k = round((m/n)·ln 2)。计数模式下内存按 m 字节计，节省倍数随之除以 8。</p>
+</section>
+
+<section class="card" aria-labelledby="h-sim">
+<h2 id="h-sim">2 · 真实位数组模拟 <span class="tag sim">模拟实测</span></h2>
+<p>双哈希（Kirsch–Mitzenmacher）：位置 <span class="mono">g<sub>i</sub> = (h1 + i·h2) mod m</span>，i=0…k−1。h1、h2 是两个不同初始值的 FNV-1a 32 位哈希（混入种子）再经 splitmix 风格雪崩混合，h2 强制为奇数。生成键形如 <span class="mono">member-种子-序号</span>，明确是模拟生成键，不是真实数据。</p>
+<div class="grid">
+<div class="field"><label for="sel-mode">插入键来源</label><select id="sel-mode"><option value="generated" selected>模拟生成键（n 个）</option><option value="user">我的键列表（下方粘贴/导入）</option></select></div>
+</div>
+<div class="field" style="margin-top:12px"><label for="ta-keys">我的键列表 <span class="tag user">用户数据</span>（每行一个，仅本页处理不上传）</label>
+<textarea id="ta-keys" placeholder="例如：&#10;user:1001&#10;user:1002&#10;order:A-7788"></textarea>
+<span class="hint" id="keys-report">空行与重复键会计数提示；重复键只插入一次。</span></div>
+<div class="btnrow">
+<label class="filelabel" for="in-keys-file">导入键文件（.txt）<input id="in-keys-file" type="file" accept=".txt,.csv,.log,text/plain"></label>
+<button type="button" id="btn-build">重建过滤器并实测</button>
+</div>
+<div class="stats">
+<div class="stat"><div class="k">实际插入（去重后）</div><div class="v" id="out-inserted">—</div><div class="u" id="out-inserted-note">—</div></div>
+<div class="stat"><div class="k">实测误判</div><div class="v" id="out-fp">—</div><div class="u" id="out-fp-note">非成员键被判「可能存在」</div></div>
+<div class="stat"><div class="k">实测误判率</div><div class="v" id="out-measured">—</div><div class="u" id="out-ci">95% 置信区间 —</div></div>
+<div class="stat"><div class="k">理论误判率（按实际插入数）</div><div class="v" id="out-sim-theory">—</div><div class="u" id="out-consistent">—</div></div>
+<div class="stat"><div class="k">位占用（实测）</div><div class="v" id="out-occ-real">—</div><div class="u" id="out-checksum">校验和 —</div></div>
+</div>
+<h3>成员查询与删除</h3>
+<div class="grid">
+<div class="field"><label for="in-query">查询键</label><input id="in-query" type="text" value="member-42-0" autocomplete="off"><span class="hint">默认是生成键中的第一个成员</span></div>
+</div>
+<div class="btnrow">
+<button type="button" id="btn-query">查询</button>
+<button type="button" id="btn-delete" class="danger">删除该键</button>
+</div>
+<p id="query-result" aria-live="polite">尚未查询。</p>
+<p class="hint">标准布隆过滤器<strong>不支持删除</strong>：清掉一位可能误删别的键的标记（制造假阴性）。计数模式用计数器换删除能力，内存 ×8；计数器 8 位、上限 255，饱和后拒绝删除以免算错。</p>
+</section>
+
+<section class="card" aria-labelledby="h-reverse">
+<h2 id="h-reverse">3 · 内存预算反算 <span class="tag theory">理论公式</span></h2>
+<div class="grid">
+<div class="field"><label for="in-budget">内存预算（KiB）</label><input id="in-budget" type="number" inputmode="decimal" step="any" value="64"><span class="hint">1 KiB = 8192 bits</span></div>
+</div>
+<div class="stats">
+<div class="stat"><div class="k">预算 + n → 最低可达误判率</div><div class="v" id="out-rev-p">—</div><div class="u" id="out-rev-k">—</div></div>
+<div class="stat"><div class="k">预算 + p → 最大元素数</div><div class="v" id="out-rev-n">—</div><div class="u" id="out-rev-plug">—</div></div>
+</div>
+<p class="hint">最低误判率在整数 k=1…128 中逐个代入 (1−e<sup>−kn/m</sup>)<sup>k</sup> 取最小；最大 n 用解析式 n = ⌊−m(ln2)²/ln p⌋，并代回 m 公式验证不超预算。</p>
+</section>
+
+<section class="card" aria-labelledby="h-charts">
+<h2 id="h-charts">4 · 曲线</h2>
+<h3>误判率随 k 变化（固定 m、n，纵轴对数）</h3>
+<canvas id="chart-k" role="img" aria-label="误判率随哈希个数 k 变化的曲线，标出最优点"></canvas>
+<h3>误判率随实际元素数增长（固定 m、k，超载退化）</h3>
+<canvas id="chart-n" role="img" aria-label="误判率随实际插入元素数增长的曲线，标出设计点"></canvas>
+</section>
+
+<section class="card" aria-labelledby="h-export">
+<h2 id="h-export">5 · 导出、分享与恢复</h2>
+<div class="btnrow">
+<button type="button" id="btn-csv" class="secondary">导出 CSV（k 扫描表）</button>
+<button type="button" id="btn-json" class="secondary">导出 JSON（参数+结果）</button>
+<button type="button" id="btn-png" class="secondary">导出 PNG（两张曲线）</button>
+<button type="button" id="btn-share" class="secondary">复制分享链接</button>
+<label class="filelabel" for="in-import">导入 JSON 恢复<input id="in-import" type="file" accept=".json,application/json"></label>
+</div>
+<p class="hint" id="share-note">分享链接只带设计参数（n、p、手动 m/k、种子、测试数、预算、计数模式），不带你的键列表。</p>
+</section>
+
+<section class="card" aria-labelledby="h-self">
+<h2 id="h-self">6 · 已知答案自检</h2>
+<p class="hint">期望值按公式手算写死，页面函数逐项比对；模拟项用固定种子真实跑位数组。</p>
+<ol id="selfcheck"></ol>
+</section>
+
+<section class="card" aria-labelledby="h-limits">
+<h2 id="h-limits">适用边界（先说清）</h2>
+<ul class="tight">
+<li><strong>理论值</strong>假设哈希均匀且相互独立；双哈希是近似，真实误判率以实测为准，置信区间判断是否吻合。</li>
+<li><strong>超载退化</strong>：实际元素数超过设计 n，误判率快速上升（看第二张曲线），不会报错、只会悄悄变差。</li>
+<li><strong>不可删除</strong>（标准模式）、<strong>不可枚举</strong>成员、<strong>无假阴性</strong>（说「一定不存在」就一定不存在，前提是没删过、没改过参数重建）。</li>
+<li>「可能存在」不等于存在：用在缓存穿透、去重预筛等可容忍误判的场景，命中后仍要回源确认。</li>
+<li>本页模拟上限：插入 ≤200,000、测试 ≤200,000、标准模式 m ≤50,000,000 bits、计数模式 m ≤20,000,000；超出只给理论值并明说未模拟。</li>
+</ul>
+</section>
+<footer>布隆过滤器诊断台 · MiniLab 作品 · 理论公式 / 模拟实测 / 用户数据三类数字分开标注</footer>
+</main>
+
+<script>
+'use strict';
+var LN2 = Math.LN2;
+var $ = function(id){ return document.getElementById(id); };
+var state = { result:null, filter:null, insertedSet:new Set(), params:null };
+
+function fmtInt(x){ return Math.round(x).toLocaleString('zh-CN'); }
+function fmtPct(p){
+  if(!isFinite(p)) return '—';
+  var v = p*100;
+  if(v !== 0 && v < 0.0001) return v.toExponential(3) + '%';
+  return v.toFixed(v < 0.01 ? 6 : v < 1 ? 4 : 3) + '%';
+}
+function fmtNum(x, d){ return isFinite(x) ? x.toFixed(d) : '—'; }
+
+/* ---------- theory ---------- */
+function optimalM(n, p){ return Math.ceil(-n * Math.log(p) / (LN2*LN2)); }
+function optimalK(m, n){ return Math.max(1, Math.round((m/n) * LN2)); }
+function occupancy(m, k, n){ return 1 - Math.exp(-k*n/m); }
+function fpRate(m, k, n){ return Math.pow(occupancy(m,k,n), k); }
+function theory(n, p, manualM, manualK){
+  var m = manualM != null ? manualM : optimalM(n,p);
+  var k = manualK != null ? manualK : optimalK(m,n);
+  return { n:n, p:p, m:m, k:k, manualM:manualM, manualK:manualK,
+    actualP: fpRate(m,k,n), occupancy: occupancy(m,k,n),
+    bitsPerElement: m/n, bytes: m/8, KiB: m/8/1024, MiB: m/8/1024/1024,
+    exactBytes: n*16, saving: (n*16)/(m/8) };
+}
+function reverseCalc(n, p, budgetKiB){
+  var budgetBits = Math.floor(budgetKiB * 8192);
+  var bestK = 1, bestP = Infinity;
+  for(var k=1;k<=128;k++){ var v = fpRate(budgetBits,k,n); if(v < bestP){ bestP = v; bestK = k; } }
+  var maxN = Math.floor(-budgetBits * LN2*LN2 / Math.log(p));
+  var mNeeded = maxN > 0 ? optimalM(maxN,p) : Infinity;
+  var kAtMaxN = maxN > 0 ? optimalK(budgetBits,maxN) : null;
+  return { budgetKiB:budgetKiB, budgetBits:budgetBits, kForBudget:bestK, minP:bestP,
+    maxN:maxN, mNeededForMaxN:mNeeded, plugOk: mNeeded <= budgetBits,
+    pAtMaxN: maxN > 0 ? fpRate(budgetBits,kAtMaxN,maxN) : null, kAtMaxN:kAtMaxN };
+}
+
+/* ---------- hashing: FNV-1a variants + KM double hashing ---------- */
+function fnv1a(str, init){
+  var h = init >>> 0;
+  for(var i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  h ^= h >>> 16; h = Math.imul(h, 0x7feb352d) >>> 0;
+  h ^= h >>> 15; h = Math.imul(h, 0x846ca68b) >>> 0;
+  h ^= h >>> 16; return h >>> 0;
+}
+function positions(key, m, k, seed){
+  var h1 = fnv1a(key, (0x811c9dc5 ^ seed) >>> 0);
+  var h2 = (fnv1a(key, (0x9e3779b1 ^ Math.imul(seed, 2654435761)) >>> 0) | 1) >>> 0;
+  var a = h1 % m, b = h2 % m, out = [];
+  for(var i=0;i<k;i++) out.push((a + i*b) % m);
+  return out;
+}
+function buildFilter(keys, m, k, seed, counting){
+  var bits = counting ? null : new Uint8Array(Math.ceil(m/8));
+  var counters = counting ? new Uint8Array(m) : null;
+  var saturated = 0;
+  keys.forEach(function(key){
+    positions(key,m,k,seed).forEach(function(pos){
+      if(counting){ if(counters[pos] < 255) counters[pos]++; else saturated++; }
+      else bits[pos>>3] |= (1 << (pos&7));
+    });
+  });
+  return { m:m, k:k, seed:seed, counting:counting, bits:bits, counters:counters, saturated:saturated };
+}
+function queryFilter(f, key){
+  var pos = positions(key, f.m, f.k, f.seed);
+  var hits = pos.map(function(p){ return f.counting ? f.counters[p] > 0 : ((f.bits[p>>3] >> (p&7)) & 1) === 1; });
+  return { key:key, positions:pos, hits:hits, present: hits.every(Boolean) };
+}
+function occupiedCount(f){
+  var c = 0, i, x;
+  if(f.counting){ for(i=0;i<f.counters.length;i++) if(f.counters[i] > 0) c++; }
+  else for(i=0;i<f.bits.length;i++){ x = f.bits[i]; while(x){ c += x & 1; x >>= 1; } }
+  return c;
+}
+function checksum(f){
+  var h = 0x811c9dc5, arr = f.counting ? f.counters : f.bits;
+  for(var i=0;i<arr.length;i++){ h ^= arr[i]; h = Math.imul(h, 0x01000193) >>> 0; }
+  return ('0000000' + h.toString(16)).slice(-8);
+}
+function wilson(fp, total){
+  if(total === 0) return [0,1];
+  var z = 1.959964, ph = fp/total, den = 1 + z*z/total;
+  var centre = (ph + z*z/(2*total)) / den;
+  var half = z * Math.sqrt(ph*(1-ph)/total + z*z/(4*total*total)) / den;
+  return [Math.max(0, centre-half), Math.min(1, centre+half)];
+}
+function simulate(insertedKeys, m, k, seed, counting, testCount, insertedSet){
+  var f = buildFilter(insertedKeys, m, k, seed, counting);
+  var fp = 0, tested = 0, i = 0, guard = testCount*3 + 100;
+  while(tested < testCount && guard-- > 0){
+    var probe = 'nonmember-' + seed + '-' + (i++);
+    if(insertedSet && insertedSet.has(probe)) continue;
+    tested++;
+    if(queryFilter(f, probe).present) fp++;
+  }
+  var ci = wilson(fp, tested);
+  var theo = fpRate(m, k, insertedKeys.length);
+  var occ = occupiedCount(f);
+  return { filter:f, inserted:insertedKeys.length, testCount:tested, falsePositives:fp,
+    measuredP: tested ? fp/tested : 0, ciLow:ci[0], ciHigh:ci[1], theoreticalP:theo,
+    consistent: theo >= ci[0] && theo <= ci[1],
+    occupiedBits:occ, occupiedRatio:occ/m, checksum:checksum(f), saturated:f.saturated };
+}
+
+/* ---------- key list parsing ---------- */
+function parseKeys(text){
+  if(!text) return { total:0, empty:0, duplicates:0, keys:[] };
+  var lines = text.split(/\r\n|\r|\n/);
+  if(lines.length && lines[lines.length-1] === '') lines.pop();
+  var seen = new Set(), keys = [], empty = 0, dup = 0;
+  lines.forEach(function(line){
+    var key = line.trim();
+    if(!key){ empty++; return; }
+    if(seen.has(key)){ dup++; return; }
+    seen.add(key); keys.push(key);
+  });
+  return { total:lines.length, empty:empty, duplicates:dup, keys:keys };
+}
+
+/* ---------- read + validate params ---------- */
+function readParams(){
+  var errors = [];
+  var n = Number($('in-n').value);
+  if(!Number.isInteger(n) || n < 1 || n > 10000000) errors.push('n 必须是 1 ～ 10,000,000 的整数');
+  var pRaw = Number($('in-p').value), unit = $('sel-punit').value;
+  var p = unit === 'percent' ? pRaw/100 : pRaw;
+  if(!isFinite(pRaw) || p <= 0 || p >= 1) errors.push('p 必须在 0 和 ' + (unit==='percent'?'100%':'1') + ' 之间（不含端点），当前读作 ' + (isFinite(p)?fmtPct(p):'非数字'));
+  var mmRaw = $('in-mm').value.trim(), mkRaw = $('in-mk').value.trim();
+  var manualM = mmRaw === '' ? null : Number(mmRaw);
+  var manualK = mkRaw === '' ? null : Number(mkRaw);
+  if(manualM != null && (!Number.isInteger(manualM) || manualM < 8 || manualM > 100000000)) errors.push('手动 m 必须是 8 ～ 100,000,000 的整数 bits');
+  if(manualK != null && (!Number.isInteger(manualK) || manualK < 1 || manualK > 64)) errors.push('手动 k 必须是 1 ～ 64 的整数');
+  var seed = Number($('in-seed').value);
+  if(!Number.isInteger(seed)) errors.push('种子必须是整数');
+  var testCount = Number($('in-test').value);
+  if(!Number.isInteger(testCount) || testCount < 100 || testCount > 200000) errors.push('非成员测试数必须是 100 ～ 200,000 的整数');
+  var budgetKiB = Number($('in-budget').value);
+  if(!isFinite(budgetKiB) || budgetKiB <= 0 || budgetKiB > 1048576) errors.push('内存预算必须是大于 0 且不超过 1,048,576 KiB');
+  return { errors:errors, n:n, p:p, pRaw:pRaw, pUnit:unit, manualM:manualM, manualK:manualK,
+    seed:seed, testCount:testCount, budgetKiB:budgetKiB,
+    counting:$('chk-counting').checked, mode:$('sel-mode').value };
+}
+
+function setStatus(msg, kind){
+  var el = $('status-msg'); el.textContent = msg;
+  el.className = kind || ''; el.id = 'status-msg';
+}
+function clearOutputs(){
+  ['out-m','out-k','out-actualp','out-bpe','out-occ','out-saving','out-inserted','out-fp',
+   'out-measured','out-sim-theory','out-occ-real','out-rev-p','out-rev-n'].forEach(function(id){ $(id).textContent = '—'; });
+}
+
+function compute(){
+  var prm = readParams();
+  state.params = prm;
+  if(prm.errors.length){
+    clearOutputs(); state.filter = null;
+    state.result = { valid:false, errors:prm.errors };
+    window.__bloomLab.result = state.result;
+    setStatus('输入错误：' + prm.errors.join('；') + '。未给出数字，修正后自动重算。', 'error');
+    return;
+  }
+  var th = theory(prm.n, prm.p, prm.manualM, prm.manualK);
+  var memBytes = prm.counting ? th.m : th.bytes;
+  var saving = th.exactBytes / memBytes;
+  $('out-m').textContent = fmtInt(th.m) + ' bits';
+  $('out-mem').textContent = prm.counting
+    ? '计数模式 ' + fmtInt(memBytes) + ' 字节 = ' + fmtNum(memBytes/1024,2) + ' KiB（标准模式 ' + fmtNum(th.KiB,2) + ' KiB）'
+    : fmtNum(th.bytes,1) + ' 字节 = ' + fmtNum(th.KiB,2) + ' KiB = ' + fmtNum(th.MiB,4) + ' MiB';
+  $('out-k').textContent = th.k;
+  $('out-k-note').textContent = prm.manualK != null ? '手动指定' : 'round((m/n)·ln2)';
+  $('out-actualp').textContent = fmtPct(th.actualP);
+  $('out-bpe').textContent = fmtNum(th.bitsPerElement,4);
+  $('out-occ').textContent = fmtPct(th.occupancy);
+  $('out-saving').textContent = fmtNum(saving,2) + '×';
+  $('out-exact').textContent = '精确集合假设 ' + fmtInt(th.exactBytes) + ' 字节（16 字节/元素）vs 本过滤器 ' + fmtInt(memBytes) + ' 字节';
+
+  var rev = reverseCalc(prm.n, prm.p, prm.budgetKiB);
+  $('out-rev-p').textContent = fmtPct(rev.minP);
+  $('out-rev-k').textContent = '预算 ' + fmtInt(rev.budgetBits) + ' bits、n=' + fmtInt(prm.n) + ' 时最优 k=' + rev.kForBudget + '（代回公式即上值）';
+  $('out-rev-n').textContent = fmtInt(rev.maxN);
+  $('out-rev-plug').textContent = '代回验证：n=' + fmtInt(rev.maxN) + ' 需 m=' + fmtInt(rev.mNeededForMaxN) + ' bits ≤ 预算 ' + fmtInt(rev.budgetBits) + ' bits：' + (rev.plugOk ? '成立 ✓' : '不成立 ✗') + '；此时 k=' + rev.kAtMaxN + '、实际理论 p=' + fmtPct(rev.pAtMaxN);
+
+  /* simulation */
+  var insertedKeys, keysInfo = null;
+  if(prm.mode === 'user'){
+    keysInfo = parseKeys($('ta-keys').value);
+    insertedKeys = keysInfo.keys;
+    $('keys-report').textContent = '共 ' + keysInfo.total + ' 行：空行 ' + keysInfo.empty + ' 行、重复键 ' + keysInfo.duplicates + ' 个、去重后插入 ' + insertedKeys.length + ' 个。';
+  } else {
+    insertedKeys = [];
+    for(var i=0;i<Math.min(prm.n,200001);i++) insertedKeys.push('member-' + prm.seed + '-' + i);
+    $('keys-report').textContent = '空行与重复键会计数提示；重复键只插入一次。';
+  }
+  var sim = null, simNote = '';
+  var mLimit = prm.counting ? 20000000 : 50000000;
+  if(insertedKeys.length === 0) simNote = '没有可插入的键（键列表为空），模拟未运行。';
+  else if(insertedKeys.length > 200000) simNote = '插入数 ' + fmtInt(insertedKeys.length) + ' 超过本页模拟上限 200,000，模拟未运行，只给理论值。';
+  else if(th.m > mLimit) simNote = 'm=' + fmtInt(th.m) + ' bits 超过本页模拟上限 ' + fmtInt(mLimit) + '，模拟未运行，只给理论值。';
+  else {
+    state.insertedSet = new Set(insertedKeys);
+    sim = simulate(insertedKeys, th.m, th.k, prm.seed, prm.counting, prm.testCount, state.insertedSet);
+    state.filter = sim.filter;
+  }
+  if(sim){
+    $('out-inserted').textContent = fmtInt(sim.inserted);
+    $('out-inserted-note').textContent = prm.mode === 'user' ? '用户键去重后' : '模拟生成键 member-' + prm.seed + '-*';
+    $('out-fp').textContent = fmtInt(sim.falsePositives) + ' / ' + fmtInt(sim.testCount);
+    $('out-measured').textContent = fmtPct(sim.measuredP);
+    $('out-ci').textContent = '95% 置信区间 ' + fmtPct(sim.ciLow) + ' ～ ' + fmtPct(sim.ciHigh) + '（Wilson）';
+    $('out-sim-theory').textContent = fmtPct(sim.theoreticalP);
+    $('out-consistent').textContent = sim.consistent ? '落在置信区间内：与实测吻合 ✓' : '落在置信区间外：与实测不吻合，检查哈希/参数';
+    $('out-occ-real').textContent = fmtPct(sim.occupiedRatio);
+    $('out-checksum').textContent = '占用 ' + fmtInt(sim.occupiedBits) + ' 位 · 校验和 ' + sim.checksum + (prm.counting ? ' · 计数器饱和 ' + sim.saturated + ' 次' : '');
+  } else {
+    state.filter = null;
+    ['out-inserted','out-fp','out-measured','out-sim-theory','out-occ-real'].forEach(function(id){ $(id).textContent = '—'; });
+    $('out-inserted-note').textContent = simNote;
+    $('out-ci').textContent = '95% 置信区间 —';
+    $('out-consistent').textContent = '—';
+    $('out-checksum').textContent = '校验和 —';
+  }
+
+  var overload = th.actualP > prm.p * 1.5;
+  setStatus(
+    (simNote ? simNote + ' ' : '') +
+    '理论：n=' + fmtInt(prm.n) + '、目标 p=' + fmtPct(prm.p) + ' → m=' + fmtInt(th.m) + ' bits、k=' + th.k + '、实际理论误判率 ' + fmtPct(th.actualP) + '。' +
+    (sim ? '实测：插入 ' + fmtInt(sim.inserted) + ' 个、非成员测试 ' + fmtInt(sim.testCount) + ' 个、误判 ' + fmtInt(sim.falsePositives) + ' 个（' + fmtPct(sim.measuredP) + '），' + (sim.consistent ? '与理论吻合。' : '与理论不吻合（见置信区间）。') : '') +
+    (overload ? '注意：实际理论误判率明显高于目标（手动 m/k 或参数不匹配）。' : ''),
+    simNote || overload ? 'warn' : '');
+
+  state.result = { valid:true, n:prm.n, p:prm.p, m:th.m, k:th.k,
+    manualM:prm.manualM, manualK:prm.manualK, actualP:th.actualP, occupancy:th.occupancy,
+    bitsPerElement:th.bitsPerElement, bytes:th.bytes, KiB:th.KiB, MiB:th.MiB,
+    exactBytes:th.exactBytes, saving:saving, counting:prm.counting, seed:prm.seed,
+    mode:prm.mode, keysInfo: keysInfo ? { total:keysInfo.total, empty:keysInfo.empty, duplicates:keysInfo.duplicates } : null,
+    sim: sim ? { inserted:sim.inserted, testCount:sim.testCount, falsePositives:sim.falsePositives,
+      measuredP:sim.measuredP, ciLow:sim.ciLow, ciHigh:sim.ciHigh, theoreticalP:sim.theoreticalP,
+      consistent:sim.consistent, occupiedBits:sim.occupiedBits, occupiedRatio:sim.occupiedRatio,
+      checksum:sim.checksum } : null,
+    reverse: rev };
+  window.__bloomLab.result = state.result;
+  drawCharts(th);
+}
+
+/* ---------- charts ---------- */
+function setupCanvas(cv){
+  var dpr = window.devicePixelRatio || 1;
+  var w = cv.clientWidth || 640, h = cv.clientHeight || 260;
+  cv.width = Math.round(w*dpr); cv.height = Math.round(h*dpr);
+  var ctx = cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+  return { ctx:ctx, w:w, h:h };
+}
+function drawLineChart(cv, points, opt){
+  var s = setupCanvas(cv), ctx = s.ctx, W = s.w, H = s.h;
+  var L = 58, R = 14, T = 16, B = 36, pw = W-L-R, ph = H-T-B;
+  ctx.clearRect(0,0,W,H);
+  ctx.font = '12px sans-serif'; ctx.fillStyle = '#5b6b7a'; ctx.strokeStyle = '#d9e2ea';
+  var xs = points.map(function(p){return p[0];}), ys = points.map(function(p){return p[1];});
+  var xMin = Math.min.apply(null,xs), xMax = Math.max.apply(null,xs);
+  var yMin, yMax, yOf;
+  if(opt.logY){
+    var logs = ys.map(function(y){ return Math.log10(Math.max(y,1e-12)); });
+    yMin = Math.floor(Math.min.apply(null,logs)); yMax = Math.ceil(Math.max.apply(null,logs));
+    if(yMax === yMin) yMax++;
+    yOf = function(y){ return T + ph * (1 - (Math.log10(Math.max(y,1e-12))-yMin)/(yMax-yMin)); };
+    for(var e=yMin;e<=yMax;e++){
+      var yy = T + ph * (1 - (e-yMin)/(yMax-yMin));
+      ctx.beginPath(); ctx.moveTo(L,yy); ctx.lineTo(L+pw,yy); ctx.stroke();
+      ctx.fillText('1e' + e, 14, yy+4);
+    }
+  } else {
+    yMin = 0; yMax = Math.max.apply(null,ys) * 1.05 || 1;
+    yOf = function(y){ return T + ph * (1 - y/yMax); };
+    for(var g=0;g<=4;g++){
+      var yv = yMax*g/4, yg = yOf(yv);
+      ctx.beginPath(); ctx.moveTo(L,yg); ctx.lineTo(L+pw,yg); ctx.stroke();
+      ctx.fillText(fmtPct(yv), 4, yg+4);
+    }
+  }
+  var xOf = function(x){ return L + pw * (x-xMin)/((xMax-xMin) || 1); };
+  for(var t=0;t<=4;t++){
+    var xv = xMin + (xMax-xMin)*t/4;
+    ctx.fillText(opt.xFmt ? opt.xFmt(xv) : String(Math.round(xv)), xOf(xv)-10, H-14);
+  }
+  ctx.fillText(opt.xLabel, L+pw-ctx.measureText(opt.xLabel).width, H-2);
+  ctx.beginPath();
+  points.forEach(function(p,i){ var X=xOf(p[0]), Y=yOf(p[1]); i ? ctx.lineTo(X,Y) : ctx.moveTo(X,Y); });
+  ctx.strokeStyle = '#0b6e99'; ctx.lineWidth = 2.5; ctx.stroke(); ctx.lineWidth = 1;
+  if(opt.mark){
+    var mx = xOf(opt.mark[0]), my = yOf(opt.mark[1]);
+    ctx.fillStyle = '#b45309'; ctx.beginPath(); ctx.arc(mx,my,5,0,Math.PI*2); ctx.fill();
+    ctx.font = 'bold 12px sans-serif';
+    var label = opt.markLabel || '';
+    ctx.fillText(label, Math.min(mx+8, W-ctx.measureText(label).width-4), Math.max(my-8, 14));
+  }
+}
+function drawCharts(th){
+  if(!th) return;
+  var kPts = [];
+  for(var k=1;k<=24;k++) kPts.push([k, fpRate(th.m,k,th.n)]);
+  var best = kPts.reduce(function(a,b){ return b[1] < a[1] ? b : a; });
+  drawLineChart($('chart-k'), kPts, { logY:true, xLabel:'k', mark:best, markLabel:'最优 k=' + best[0] + ' p=' + fmtPct(best[1]) });
+  var nPts = [], nMax = Math.ceil(th.n * 2.5);
+  for(var i=0;i<=60;i++){ var nn = Math.max(1, Math.round(nMax*i/60)); nPts.push([nn, fpRate(th.m,th.k,nn)]); }
+  drawLineChart($('chart-n'), nPts, { logY:false, xLabel:'实际元素数', xFmt:function(x){ return fmtInt(x); },
+    mark:[th.n, th.actualP], markLabel:'设计 n=' + fmtInt(th.n) + ' p=' + fmtPct(th.actualP) });
+}
+
+/* ---------- query / delete ---------- */
+function doQuery(){
+  var key = $('in-query').value;
+  var el = $('query-result');
+  if(!state.filter){ el.textContent = '过滤器尚未构建（参数错误或超出模拟上限），无法查询。'; el.dataset.present = ''; return null; }
+  if(!key){ el.textContent = '查询键为空，请输入一个键。'; el.dataset.present = ''; return null; }
+  var q = queryFilter(state.filter, key);
+  el.dataset.present = String(q.present);
+  el.innerHTML = '';
+  var strong = document.createElement('strong');
+  strong.textContent = q.present ? '「可能存在」' : '「一定不存在」';
+  el.appendChild(strong);
+  el.appendChild(document.createTextNode(' 键 ' + key + ' 的 k=' + state.filter.k + ' 个位位置：' +
+    q.positions.map(function(p,i){ return p + (q.hits[i] ? '✓' : '✗'); }).join('、') +
+    (q.present ? '。全部命中：可能是真成员，也可能是误判，需回源确认。' : '。有位未命中：该键一定没插入过（无假阴性）。')));
+  return q;
+}
+function doDelete(){
+  var key = $('in-query').value, el = $('query-result');
+  if(!state.filter){ el.textContent = '过滤器尚未构建，无法删除。'; return; }
+  if(!state.filter.counting){
+    el.textContent = '标准布隆过滤器不支持删除：清位可能误删其他键的标记、制造假阴性。如需删除，请打开上方「计数布隆模式」（内存 ×8）后重建。';
+    el.dataset.deleted = 'unsupported'; return;
+  }
+  if(!state.insertedSet.has(key)){
+    el.textContent = '拒绝删除：键 ' + key + ' 不在已插入集合中（它即使显示「可能存在」也可能是误判，减计数器会破坏别的键）。';
+    el.dataset.deleted = 'refused'; return;
+  }
+  var pos = positions(key, state.filter.m, state.filter.k, state.filter.seed);
+  if(pos.some(function(p){ return state.filter.counters[p] >= 255; })){
+    el.textContent = '拒绝删除：该键有计数器已饱和（255），删除后计数不可靠。'; el.dataset.deleted = 'saturated'; return;
+  }
+  pos.forEach(function(p){ if(state.filter.counters[p] > 0) state.filter.counters[p]--; });
+  state.insertedSet.delete(key);
+  el.dataset.deleted = 'ok';
+  var q = queryFilter(state.filter, key);
+  el.textContent = '已删除键 ' + key + '（k 个计数器各减 1）。删除后查询：' + (q.present ? '仍「可能存在」（与其他键共享位）' : '「一定不存在」') + '。';
+}
+
+/* ---------- exports / share / import ---------- */
+function download(name, blob){
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+}
+function paramsForExport(){
+  var p = state.params;
+  return { n:p.n, pRaw:p.pRaw, pUnit:p.pUnit, manualM:p.manualM, manualK:p.manualK,
+    seed:p.seed, testCount:p.testCount, budgetKiB:p.budgetKiB, counting:p.counting, mode:p.mode };
+}
+function applyParams(q){
+  if(q.n != null) $('in-n').value = q.n;
+  if(q.pRaw != null) $('in-p').value = q.pRaw;
+  if(q.pUnit) $('sel-punit').value = q.pUnit;
+  $('in-mm').value = q.manualM != null ? q.manualM : '';
+  $('in-mk').value = q.manualK != null ? q.manualK : '';
+  if(q.seed != null) $('in-seed').value = q.seed;
+  if(q.testCount != null) $('in-test').value = q.testCount;
+  if(q.budgetKiB != null) $('in-budget').value = q.budgetKiB;
+  if(q.counting != null) $('chk-counting').checked = !!q.counting;
+  if(q.mode) $('sel-mode').value = q.mode;
+  compute();
+}
+function exportCSV(){
+  if(!state.result || !state.result.valid) return;
+  var r = state.result, rows = ['k,theoretical_fp_rate,theoretical_fp_percent,occupancy'];
+  for(var k=1;k<=32;k++) rows.push(k + ',' + fpRate(r.m,k,r.n).toExponential(10) + ',' +
+    (fpRate(r.m,k,r.n)*100).toFixed(8) + ',' + occupancy(r.m,k,r.n).toFixed(10));
+  download('bloom-lab-k-scan.csv', new Blob([rows.join('\n') + '\n'], { type:'text/csv' }));
+}
+function exportJSON(){
+  if(!state.result || !state.result.valid) return;
+  var payload = { app:'bloom-lab', version:1, params:paramsForExport(), result:state.result,
+    note:'result.sim 为模拟实测（生成键），result.actualP 为理论公式值' };
+  download('bloom-lab.json', new Blob([JSON.stringify(payload,null,2)], { type:'application/json' }));
+}
+function exportPNG(){
+  var a = $('chart-k'), b = $('chart-n');
+  var cv = document.createElement('canvas');
+  cv.width = Math.max(a.width,b.width); cv.height = a.height + b.height + 40;
+  var ctx = cv.getContext('2d');
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.fillStyle = '#17202a'; ctx.font = 'bold 28px sans-serif';
+  ctx.fillText('布隆过滤器诊断台：误判率随 k / 元素数变化', 16, 34);
+  ctx.drawImage(a, 0, 40); ctx.drawImage(b, 0, 40 + a.height);
+  cv.toBlob(function(blob){ if(blob) download('bloom-lab-charts.png', blob); }, 'image/png');
+}
+function shareLink(){
+  var q = paramsForExport();
+  var hash = '#p=' + encodeURIComponent(JSON.stringify(q));
+  history.replaceState(null, '', hash);
+  var url = location.href;
+  $('share-note').textContent = '分享链接：' + url;
+  if(navigator.clipboard && navigator.clipboard.writeText)
+    navigator.clipboard.writeText(url).then(function(){ $('share-note').textContent = '已复制分享链接：' + url; }, function(){});
+}
+
+/* ---------- self-check: hand-computed expected values ---------- */
+function runSelfCheck(){
+  var items = [];
+  function add(name, ok, detail){ items.push({ name:name, ok:!!ok, detail:detail }); }
+  var th = theory(10000, 0.01, null, null);
+  add('n=10000、p=1% → m=95851 bits', th.m === 95851, 'm=' + th.m);
+  add('最优 k=7', th.k === 7, 'k=' + th.k);
+  add('实际理论误判率 ≈1.0039%', Math.abs(th.actualP - 0.0100390105) < 1e-9, fmtPct(th.actualP));
+  add('理论占用率 ≈51.82%', Math.abs(th.occupancy - 0.5182356348) < 1e-9, fmtPct(th.occupancy));
+  add('每元素 9.5851 bits、内存 ≈11.70 KiB', Math.abs(th.bitsPerElement-9.5851) < 1e-9 && Math.abs(th.KiB-11.7006) < 1e-3,
+    th.bitsPerElement.toFixed(4) + ' bits，' + th.KiB.toFixed(2) + ' KiB');
+  add('与精确集合（16 字节/元素）节省 ≈13.35×', Math.abs(th.saving - 13.3541) < 1e-3, th.saving.toFixed(2) + '×');
+  var rev = reverseCalc(10000, 0.01, 64);
+  add('预算 64 KiB、n=10000 → 最优 k=36、最低 p≈1.15e-9%', rev.kForBudget === 36 && Math.abs(rev.minP - 1.14975e-11) / 1.14975e-11 < 1e-3,
+    'k=' + rev.kForBudget + '，p=' + fmtPct(rev.minP));
+  add('预算 64 KiB、p=1% → 最大 n=54698 且代回不超预算', rev.maxN === 54698 && rev.plugOk,
+    'maxN=' + rev.maxN + '，需 m=' + rev.mNeededForMaxN + ' ≤ ' + rev.budgetBits);
+  var keys = []; for(var i=0;i<10000;i++) keys.push('member-42-' + i);
+  var s1 = simulate(keys, th.m, th.k, 42, false, 20000, new Set(keys));
+  var s2 = simulate(keys, th.m, th.k, 42, false, 20000, new Set(keys));
+  add('模拟同种子可复现（校验和与误判数一致）', s1.checksum === s2.checksum && s1.falsePositives === s2.falsePositives,
+    '校验和 ' + s1.checksum + '，误判 ' + s1.falsePositives + '/20000');
+  var fn = 0;
+  for(var j=0;j<keys.length;j += 10) if(!queryFilter(s1.filter, keys[j]).present) fn++;
+  add('无假阴性（抽查 1000 个成员必命中）', fn === 0, '假阴性 ' + fn + ' 个');
+  add('非成员实测率落在 95% 置信区间判断内（理论值在区间内）', s1.consistent,
+    '实测 ' + fmtPct(s1.measuredP) + '，区间 ' + fmtPct(s1.ciLow) + '～' + fmtPct(s1.ciHigh) + '，理论 ' + fmtPct(s1.theoreticalP));
+  var bestK = 1, bestP = Infinity;
+  for(var k=1;k<=24;k++){ var v = fpRate(th.m,k,th.n); if(v < bestP){ bestP = v; bestK = k; } }
+  add('k 扫描最小值在 k=7', bestK === 7, '扫描最优 k=' + bestK);
+  add('超载退化：n 翻倍到 20000 → 理论 p≈15.75%', Math.abs(fpRate(th.m,th.k,20000) - 0.1574508218) < 1e-9,
+    fmtPct(fpRate(th.m,th.k,20000)));
+  var cf = buildFilter(['alpha','beta'], 1024, 7, 42, true);
+  positions('alpha',1024,7,42).forEach(function(p){ cf.counters[p]--; });
+  add('计数模式可删除（删 alpha 后查不到、beta 仍在）',
+    !queryFilter(cf,'alpha').present && queryFilter(cf,'beta').present,
+    'alpha=' + queryFilter(cf,'alpha').present + '，beta=' + queryFilter(cf,'beta').present);
+  var parsed = parseKeys('a\n\nb\na\nc\n');
+  add('键列表解析：空行 1、重复 1、去重后 3', parsed.empty === 1 && parsed.duplicates === 1 && parsed.keys.length === 3,
+    JSON.stringify({ total:parsed.total, empty:parsed.empty, duplicates:parsed.duplicates, keys:parsed.keys.length }));
+
+  var ol = $('selfcheck'); ol.innerHTML = '';
+  items.forEach(function(it){
+    var li = document.createElement('li');
+    var span = document.createElement('span');
+    span.className = it.ok ? 'pass' : 'fail';
+    span.textContent = it.ok ? '✓ 通过' : '✗ 失败';
+    li.appendChild(span);
+    li.appendChild(document.createTextNode(' ' + it.name + '（' + it.detail + '）'));
+    ol.appendChild(li);
+  });
+  return { pass: items.filter(function(i){return i.ok;}).length, total: items.length, items: items };
+}
+
+/* ---------- wiring ---------- */
+window.__bloomLab = { result:null, selfcheck:null,
+  query:function(key){ $('in-query').value = key; return doQuery(); },
+  theory:theory, fpRate:fpRate };
+var debounce = null;
+function schedule(){ clearTimeout(debounce); debounce = setTimeout(compute, 120); }
+['in-n','in-p','sel-punit','in-mm','in-mk','in-seed','in-test','in-budget','chk-counting','sel-mode']
+  .forEach(function(id){ $(id).addEventListener('input', schedule); $(id).addEventListener('change', schedule); });
+$('ta-keys').addEventListener('input', function(){ if($('sel-mode').value === 'user') schedule(); });
+$('btn-build').addEventListener('click', compute);
+$('btn-query').addEventListener('click', doQuery);
+$('btn-delete').addEventListener('click', doDelete);
+$('btn-csv').addEventListener('click', exportCSV);
+$('btn-json').addEventListener('click', exportJSON);
+$('btn-png').addEventListener('click', exportPNG);
+$('btn-share').addEventListener('click', shareLink);
+$('in-keys-file').addEventListener('change', function(ev){
+  var file = ev.target.files[0]; if(!file) return;
+  file.text().then(function(text){
+    $('ta-keys').value = text; $('sel-mode').value = 'user'; compute();
+  });
+});
+$('in-import').addEventListener('change', function(ev){
+  var file = ev.target.files[0]; if(!file) return;
+  file.text().then(function(text){
+    try {
+      var data = JSON.parse(text);
+      if(data.app !== 'bloom-lab' || !data.params) throw new Error('不是本页导出的 JSON');
+      applyParams(data.params);
+      $('share-note').textContent = '已导入 JSON 并恢复参数。';
+    } catch(e){ setStatus('导入失败：' + e.message, 'error'); }
+  });
+});
+window.addEventListener('resize', function(){
+  if(state.result && state.result.valid)
+    drawCharts(theory(state.result.n, state.result.p, state.result.manualM, state.result.manualK));
+});
+
+(function init(){
+  window.__bloomLab.selfcheck = runSelfCheck();
+  if(location.hash.indexOf('#p=') === 0){
+    try { applyParams(JSON.parse(decodeURIComponent(location.hash.slice(3)))); return; }
+    catch(e){ /* fall through to defaults */ }
+  }
+  compute();
+})();
+</script>
+</body>
+</html>

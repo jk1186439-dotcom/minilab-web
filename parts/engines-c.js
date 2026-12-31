@@ -1429,4 +1429,32 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
   render();},destroy:function(){}};
 }
 
+
+,'bloom-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ var nK=Math.max(1,Math.min(100,+p.n!=null?+p.n:10));
+ var pPct=Math.max(1,Math.min(10,+p.p!=null?+p.p:1));
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px">'
+ +'<div data-role="big" style="font-size:40px;font-weight:900;color:#0f766e;line-height:1.1"></div>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><button type="button" data-role="swap" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;border:0;background:linear-gradient(90deg,#14b8a6,#0f766e);color:#fff;font-weight:900;font-family:inherit;cursor:pointer">误判率降一档</button>'
+ +'<a data-role="direct" href="works/bloom-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#f0fdfa;color:#115e59;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(13,148,136,.35)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">拖右侧元素数与误判率滑杆看理论最优位数组大小 m 与哈希数 k；完整版含真实位数组模拟实测误判率、成员查询、计数模式删除与内存预算反算。</p></div>';
+ function q(r){return el.querySelector('[data-role="'+r+'"]');}
+ function render(){
+  var n=nK*1000,pr=pPct/100;
+  var m=Math.ceil(-n*Math.log(pr)/Math.pow(Math.LN2,2));
+  var k=Math.max(1,Math.round(m/n*Math.LN2));
+  var actual=Math.pow(1-Math.exp(-k*n/m),k);
+  q('big').textContent='m ≈ '+(m/8192).toFixed(1)+' KiB';
+  q('status').textContent='n='+n.toLocaleString()+' · 目标 p='+pPct+'% · m='+m.toLocaleString()+' bits · k='+k+' · 实际理论误判率 '+(actual*100).toFixed(2)+'% · '+(m/n).toFixed(2)+' bits/元素';
+  q('direct').href='works/bloom-lab/';}
+ q('swap').addEventListener('click',function(){pPct=pPct<=1?10:pPct-1;render();ctx.toast('目标误判率 p = '+pPct+'%');});
+ render();
+ return{update:function(np){if(!np)return;
+  if(np.n!=null)nK=Math.max(1,Math.min(100,+np.n||10));
+  if(np.p!=null)pPct=Math.max(1,Math.min(10,+np.p||1));
+  render();},destroy:function(){}};
+}
+
 };

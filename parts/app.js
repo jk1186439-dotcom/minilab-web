@@ -329,6 +329,45 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<div class="btn-row" style="margin-top:12px"><button class="btn gx-btn" id="lx-stat-export">导出统计 JSON</button><button class="btn gx-btn" id="lx-stat-reset">重置本作统计</button></div>'
 +'<div id="lx-stat-msg" class="gx-note" aria-live="polite"></div>'
 +'</div>'
++'<div class="panel" id="mx-panel"><h3>取色与体检</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">从预览区直接取色组调色板、把预览文字提取成结构化数据、实测本页链接、查看本机存储占用，并给常用动作绑单键快捷键。五项都不依赖外部参数，无参数作品同样可用；数据都保存在本机浏览器。</p>'
++'<h3 style="margin-top:6px">取色与调色板</h3>'
++'<p class="gx-note" style="margin-top:0">与「分享卡 PNG」（生成整张图片）不同：这里点预览区任意位置取单个颜色——画布读真实像素，普通元素取背景 / 文字色链——攒成调色板后导出 CSS 变量或色板 PNG，方便把本作配色用到你自己的项目。</p>'
++'<div class="btn-row"><button class="btn primary gx-btn" id="mx-pick-toggle" aria-pressed="false">进入取色模式</button><button class="btn gx-btn" id="mx-palette-add">把当前色加入调色板</button></div>'
++'<div id="mx-pick-status" class="gx-note" aria-live="polite">尚未取色。点「进入取色模式」后，回到上方预览区点击任意位置取色；按 Esc 或再点按钮退出。</div>'
++'<div id="mx-pick-current" class="gx-out">当前色：尚未取色</div>'
++'<div id="mx-palette-list" style="margin-top:12px;display:flex;flex-wrap:wrap;gap:10px"></div>'
++'<div class="btn-row" style="margin-top:12px"><button class="btn gx-btn" id="mx-palette-css">导出 CSS 变量</button><button class="btn gx-btn" id="mx-palette-png">导出调色板 PNG</button><button class="btn gx-btn" id="mx-palette-clear">清空调色板</button></div>'
++'<div id="mx-palette-status" class="gx-note" aria-live="polite"></div>'
++'<h3 style="margin-top:22px">结构化提取</h3>'
++'<p class="gx-note" style="margin-top:0">与「页内查找」（找关键词位置）不同：这里把预览区的数字（含单位上下文）、表格行、列表项提取成结构化行，也可用你自己的正则（捕获组）提取，结果可导出 CSV / JSON 拿去继续分析；没有匹配就明示，不编造数据。</p>'
++'<div class="btn-row"><button class="btn primary gx-btn" id="mx-extract-run">提取数字 / 表格 / 列表</button></div>'
++'<div class="btn-row" style="margin-top:10px"><input id="mx-regex-input" class="gx-input" style="flex:1;min-width:160px;width:auto" placeholder="自定义正则，如：([0-9.]+)\\s*(%|px|元)" aria-label="自定义提取正则"><button class="btn gx-btn" id="mx-regex-run">按正则提取</button></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn gx-btn" id="mx-extract-csv" disabled>导出提取 CSV</button><button class="btn gx-btn" id="mx-extract-json" disabled>导出提取 JSON</button></div>'
++'<div id="mx-extract-status" class="gx-note" aria-live="polite">尚未提取。点「提取数字 / 表格 / 列表」，或填正则后点「按正则提取」。</div>'
++'<div id="mx-extract-out" style="margin-top:12px"></div>'
++'<h3 style="margin-top:22px">链接与资源体检</h3>'
++'<p class="gx-note" style="margin-top:0">与「触控与无障碍体检」（查控件）不同：这里枚举本页与预览区的链接和图片，分类锚点 / 站内 / 站外 / 空链接；站内链接真实发请求测状态码，站外只列出不请求（标注未测，避免跨域误报）。</p>'
++'<div class="btn-row"><button class="btn primary gx-btn" id="mx-links-run">开始链接体检</button><button class="btn gx-btn" id="mx-links-csv" disabled>导出体检 CSV</button></div>'
++'<div id="mx-links-status" class="gx-note" aria-live="polite">尚未体检。点「开始链接体检」后逐条列出并实测站内链接。</div>'
++'<div id="mx-links-out" style="margin-top:12px"></div>'
++'<h3 style="margin-top:22px">本地存储管理</h3>'
++'<p class="gx-note" style="margin-top:0">与「全量数据迁移包」（整包导出本作数据）不同：这里逐键查看本作与 MiniLab 全局的 localStorage 占用，可单键导出 JSON 备份、单键删除（二次确认，只删你点选的那一键）。</p>'
++'<div class="btn-row"><button class="btn primary gx-btn" id="mx-store-refresh">刷新存储列表</button></div>'
++'<div id="mx-store-summary" class="gx-out"></div>'
++'<div id="mx-store-status" class="gx-note" aria-live="polite"></div>'
++'<div id="mx-store-list" style="margin-top:12px;display:flex;flex-direction:column;gap:10px"></div>'
++'<h3 style="margin-top:22px">自定义快捷键</h3>'
++'<p class="gx-note" style="margin-top:0">与「键盘调参」（固定的 [ ] - = 键）不同：这里把你选的单键（字母 / 数字）绑到动作上并持久保存；输入框聚焦时不触发，同键重复绑定会提示冲突。</p>'
++'<div class="btn-row"><input id="mx-key-input" class="gx-input" style="width:96px;flex:none" maxlength="1" placeholder="单键" aria-label="要绑定的单键（字母或数字）">'
++'<select id="mx-key-action" class="gx-input" style="flex:1;min-width:150px;width:auto" aria-label="快捷键动作">'
++'<option value="random">随机参数</option><option value="reset">重置参数</option><option value="fav" selected>收藏 / 取消收藏本作</option><option value="cmd">打开命令面板</option><option value="top">回到顶部</option></select>'
++'<button class="btn primary gx-btn" id="mx-key-bind">绑定</button><button class="btn gx-btn" id="mx-key-clear">清空全部绑定</button></div>'
++'<div id="mx-key-note" class="gx-note"></div>'
++'<div id="mx-key-list" style="margin-top:12px;display:flex;flex-direction:column;gap:8px"></div>'
++'<div id="mx-key-status" class="gx-note" aria-live="polite"></div>'
++'<div id="mx-key-last" class="gx-out">最近触发：尚无。绑定后在页面空白处按对应单键即可执行。</div>'
++'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
 +'<div class="kv"><span>适用平台</span><b>'+p.platform.join('、')+'</b></div>'
@@ -1941,6 +1980,427 @@ $('#lx-stat-reset').onclick=()=>{const now=Date.now();
  lxStatStart=now;lxRenderStats();
  $('#lx-stat-msg').textContent='本作统计已重置：从本次打开重新计数（打开 1 次，停留与参数变更清零）。';
  toast('本作统计已重置');};
+/* ===== 取色与体检：取色调色板/结构化提取/链接体检/存储管理/自定义快捷键（2026-12-31 10点轮新增） ===== */
+const mxPanelEl=$('#mx-panel');
+const mxCsvCell=lxCsvCell;
+const mxEncoder=(typeof TextEncoder!=='undefined')?new TextEncoder():null;
+const mxByteLen=s=>mxEncoder?mxEncoder.encode(String(s)).length:new Blob([String(s)]).size;
+/* M1 取色与调色板 */
+const mxPaletteKey='mx-palette-'+p.id;
+function mxLoadPalette(){const v=store.get(mxPaletteKey,[]);
+ return Array.isArray(v)?v.filter(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)).map(c=>c.toUpperCase()).slice(0,24):[];}
+const mxSavePalette=l=>store.set(mxPaletteKey,l.slice(0,24));
+function mxParseColor(str){if(!str)return null;const s=String(str).trim().toLowerCase();
+ if(s==='transparent'||s==='none')return{r:0,g:0,b:0,a:0};
+ let m=s.match(/^#([0-9a-f]{3,8})$/);
+ if(m){let h=m[1];if(h.length===3||h.length===4)h=h.split('').map(c=>c+c).join('');
+  if(h.length===6)h+='ff';if(h.length!==8)return null;
+  return{r:parseInt(h.slice(0,2),16),g:parseInt(h.slice(2,4),16),b:parseInt(h.slice(4,6),16),a:parseInt(h.slice(6,8),16)/255};}
+ m=s.match(/^rgba?\(([^)]*)\)$/);
+ if(m){const parts=m[1].split(/[\s,\/]+/).filter(Boolean).map(v=>v.endsWith('%')?parseFloat(v)*2.55:parseFloat(v));
+  if(parts.length<3||parts.slice(0,3).some(v=>!isFinite(v)))return null;
+  let a=parts.length>3?parts[3]:1;if(a>1)a=a/100;
+  return{r:parts[0],g:parts[1],b:parts[2],a:isFinite(a)?a:1};}
+ m=s.match(/^hsla?\(([^)]*)\)$/);
+ if(m){const parts=m[1].split(/[\s,\/]+/).filter(Boolean);
+  const h=((parseFloat(parts[0])%360)+360)%360,sv=parseFloat(parts[1])/100,lv=parseFloat(parts[2])/100;
+  if(![h,sv,lv].every(isFinite))return null;
+  let a=parts.length>3?parseFloat(parts[3]):1;if(a>1)a=a/100;
+  const c=(1-Math.abs(2*lv-1))*sv,x=c*(1-Math.abs((h/60)%2-1)),mm=lv-c/2;
+  const rgb=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];
+  return{r:(rgb[0]+mm)*255,g:(rgb[1]+mm)*255,b:(rgb[2]+mm)*255,a:isFinite(a)?a:1};}
+ return null;}
+function mxColorObj(c,source){const r=Math.min(255,Math.max(0,Math.round(c.r))),
+ g=Math.min(255,Math.max(0,Math.round(c.g))),b=Math.min(255,Math.max(0,Math.round(c.b)));
+ const hex='#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();
+ const rn=r/255,gn=g/255,bn=b/255,mx=Math.max(rn,gn,bn),mn=Math.min(rn,gn,bn),d=mx-mn;
+ let h=0;if(d){if(mx===rn)h=60*(((gn-bn)/d)%6);else if(mx===gn)h=60*((bn-rn)/d+2);else h=60*((rn-gn)/d+4);}
+ if(h<0)h+=360;const l=(mx+mn)/2,s=d?d/(1-Math.abs(2*l-1)):0;
+ return{r,g,b,hex,source:source||'',
+  rgb:'rgb('+r+', '+g+', '+b+')',
+  hsl:'hsl('+Math.round(h)+', '+Math.round(s*100)+'%, '+Math.round(l*100)+'%)'};}
+const mxBlend=(fg,bg)=>{const a=Math.min(1,Math.max(0,fg.a==null?1:fg.a));
+ return{r:fg.r*a+bg.r*(1-a),g:fg.g*a+bg.g*(1-a),b:fg.b*a+bg.b*(1-a),a:1};};
+function mxChain(el){const chain=[];let cur=el;
+ while(cur&&cur!==document.body){chain.push(cur);if(cur===frame)break;cur=cur.parentElement;}
+ return chain;}
+function mxBgChainColor(el,skipFirst){const layers=[];
+ for(const node of mxChain(el).slice(skipFirst?1:0)){
+  const cs=getComputedStyle(node),bg=mxParseColor(cs.backgroundColor);
+  if(bg&&bg.a>0)layers.push(bg);}
+ if(!layers.length)return null;
+ let base={r:255,g:255,b:255,a:1};
+ for(let i=layers.length-1;i>=0;i--)base=mxBlend(layers[i],base);
+ return base;}
+function mxPickColor(el,x,y){
+ if(el&&el.tagName==='CANVAS'&&el.width>0&&el.height>0){
+  try{const g=el.getContext('2d',{willReadFrequently:true});
+   if(g){const rect=el.getBoundingClientRect();
+    const px=Math.min(el.width-1,Math.max(0,Math.floor((x-rect.left)/Math.max(rect.width,1)*el.width)));
+    const py=Math.min(el.height-1,Math.max(0,Math.floor((y-rect.top)/Math.max(rect.height,1)*el.height)));
+    const d=g.getImageData(px,py,1,1).data;
+    if(d[3]===255)return mxColorObj({r:d[0],g:d[1],b:d[2],a:1},'画布像素');
+    if(d[3]>0){const under=mxBgChainColor(el,true)||{r:255,g:255,b:255,a:1};
+     return mxColorObj(mxBlend({r:d[0],g:d[1],b:d[2],a:d[3]/255},under),'画布像素（半透明，已与底色合成）');}
+   }}catch(e){}}
+ if(el&&typeof SVGElement!=='undefined'&&el instanceof SVGElement){
+  const fill=mxParseColor(getComputedStyle(el).fill);
+  if(fill&&fill.a>0)return mxColorObj(mxBlend(fill,mxBgChainColor(el,true)||{r:255,g:255,b:255,a:1}),'图形填充色');}
+ for(const node of mxChain(el)){
+  const img=getComputedStyle(node).backgroundImage||'';
+  if(img.includes('gradient')){
+   const tok=img.match(/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\)/i);
+   const c=tok?mxParseColor(tok[0]):null;
+   if(c&&c.a>0)return mxColorObj(mxBlend(c,mxBgChainColor(node,true)||{r:255,g:255,b:255,a:1}),'渐变色标');}}
+ const bg=mxBgChainColor(el,false);
+ if(bg)return mxColorObj(bg,'背景色链');
+ const fg=el?mxParseColor(getComputedStyle(el).color):null;
+ if(fg&&fg.a>0)return mxColorObj(fg,'文字色');
+ return mxColorObj({r:255,g:255,b:255,a:1},'默认背景');}
+let mxPicking=false,mxCurrentColor=null,mxPickBanner=null;
+function mxRenderCurrent(){const out=$('#mx-pick-current');if(!out)return;
+ if(!mxCurrentColor){out.textContent='当前色：尚未取色';return;}
+ const c=mxCurrentColor;
+ out.innerHTML='<span style="display:inline-block;width:34px;height:34px;border-radius:10px;vertical-align:middle;margin-right:10px;border:1px solid var(--line);background:'+c.hex+'"></span>'
+  +'<b>'+c.hex+'</b> · '+c.rgb+' · '+c.hsl+(c.source?' · 来源：'+esc(c.source):'');}
+function mxRenderPalette(){const list=mxLoadPalette(),box=$('#mx-palette-list');if(!box)return;
+ box.innerHTML=list.length?list.map((hex,i)=>'<span style="display:inline-flex;flex-direction:column;gap:4px;align-items:center">'
+   +'<button class="btn gx-btn" data-mx-pal-pick="'+i+'" aria-label="选用调色板颜色 '+hex+'" style="width:56px;height:48px;padding:0;background:'+hex+';border:1px solid var(--line)"></button>'
+   +'<span style="font-size:12px;color:var(--sub)">'+hex+'</span>'
+   +'<button class="btn gx-btn" data-mx-pal-del="'+i+'" style="min-height:44px;padding:4px 10px;font-size:13px">删此色</button></span>').join('')
+  :'<p style="color:var(--sub);margin:0">调色板为空（上限 24 色）。取色后点「把当前色加入调色板」。</p>';
+ box.querySelectorAll('[data-mx-pal-pick]').forEach(b=>b.onclick=()=>{
+  const hex=mxLoadPalette()[+b.dataset.mxPalPick];if(!hex)return;
+  mxCurrentColor=mxColorObj(mxParseColor(hex),'调色板');mxRenderCurrent();
+  $('#mx-palette-status').textContent='已选用调色板颜色 '+hex+'。';});
+ box.querySelectorAll('[data-mx-pal-del]').forEach(b=>b.onclick=()=>{
+  const l=mxLoadPalette(),removed=l.splice(+b.dataset.mxPalDel,1)[0];
+  mxSavePalette(l);mxRenderPalette();
+  $('#mx-palette-status').textContent='已删除 '+(removed||'')+'，调色板还剩 '+l.length+' / 24 色。';
+  if(typeof mxRenderStore==='function')mxRenderStore();});
+ const st=$('#mx-palette-status');
+ if(st&&!st.textContent)st.textContent='调色板共 '+list.length+' / 24 色，按作品保存在本机。';}
+function mxSetPicking(on,msg){mxPicking=!!on;
+ const btn=$('#mx-pick-toggle'),st=$('#mx-pick-status');
+ if(btn){btn.textContent=mxPicking?'退出取色模式':'进入取色模式';
+  btn.setAttribute('aria-pressed',mxPicking?'true':'false');}
+ if(frame){frame.style.outline=mxPicking?'3px solid var(--acc)':'';
+  frame.style.outlineOffset=mxPicking?'-3px':'';frame.style.cursor=mxPicking?'crosshair':'';}
+ if(mxPicking&&!mxPickBanner){mxPickBanner=document.createElement('div');mxPickBanner.id='mx-pick-banner';
+  mxPickBanner.style.cssText='position:fixed;top:12px;right:12px;z-index:9999;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:8px 8px 8px 14px;box-shadow:0 10px 30px rgba(0,0,0,.18);font-size:14px;pointer-events:none;max-width:calc(100vw - 24px)';
+  mxPickBanner.innerHTML='<span id="mx-pick-banner-text">取色模式：点击预览区取色，Esc 退出</span>'
+   +'<button class="btn gx-btn" id="mx-pick-banner-add" disabled style="pointer-events:auto;min-height:44px">加入调色板</button>'
+   +'<button class="btn gx-btn" id="mx-pick-banner-exit" style="pointer-events:auto;min-height:44px">退出</button>';
+  document.body.appendChild(mxPickBanner);
+  mxPickBanner.querySelector('#mx-pick-banner-add').onclick=()=>mxAddPalette();
+  mxPickBanner.querySelector('#mx-pick-banner-exit').onclick=()=>mxSetPicking(false,'已退出取色模式。');}
+ if(!mxPicking&&mxPickBanner){mxPickBanner.remove();mxPickBanner=null;}
+ if(st)st.textContent=msg||(mxPicking
+  ?'取色模式已开启：已跳到上方预览区，点击任意位置取色（画布读像素，普通元素取背景 / 文字色链）；按 Esc、点右上角「退出」或再点本按钮退出。'
+  :'已退出取色模式。');
+ if(mxPicking&&frame){try{frame.scrollIntoView({block:'center',behavior:'instant'});}
+  catch(e){frame.scrollIntoView({block:'center'});}}}
+$('#mx-pick-toggle').onclick=()=>mxSetPicking(!mxPicking);
+document.addEventListener('click',e=>{
+ if(!mxPicking)return;
+ if(!document.contains(mxPanelEl)){mxPicking=false;
+  if(mxPickBanner){mxPickBanner.remove();mxPickBanner=null;}return;}
+ if(frame&&frame.contains(e.target)){e.preventDefault();e.stopPropagation();
+  mxCurrentColor=mxPickColor(e.target,e.clientX,e.clientY);mxRenderCurrent();
+  if(mxPickBanner){const bt=mxPickBanner.querySelector('#mx-pick-banner-text');
+   const ba=mxPickBanner.querySelector('#mx-pick-banner-add');
+   if(bt)bt.textContent='已取色 '+mxCurrentColor.hex+'，可继续点别处换色';
+   if(ba)ba.disabled=false;}
+  const st=$('#mx-pick-status');
+  if(st)st.textContent='取色成功：'+mxCurrentColor.hex+'（'+mxCurrentColor.rgb+' · '+mxCurrentColor.hsl+'，来源：'+mxCurrentColor.source+'）。仍在取色模式，可继续点别处换色，或按 Esc 退出后加入调色板。';
+  toast('已取色 '+mxCurrentColor.hex);}},true);
+document.addEventListener('keydown',e=>{
+ if(mxPicking&&e.key==='Escape'&&document.contains(mxPanelEl))mxSetPicking(false,'已退出取色模式（Esc）。');});
+function mxAddPalette(){const st=$('#mx-palette-status');
+ if(!mxCurrentColor){st.textContent='还没有当前色：先进入取色模式点击预览区取色，再加入调色板。';toast('先取色');return;}
+ const list=mxLoadPalette();
+ if(list.includes(mxCurrentColor.hex)){st.textContent=mxCurrentColor.hex+' 已在调色板中，未重复加入（共 '+list.length+' / 24 色）。';return;}
+ if(list.length>=24){st.textContent='调色板已达 24 色上限，先删掉一色再加入。';toast('调色板已满');return;}
+ list.push(mxCurrentColor.hex);mxSavePalette(list);mxRenderPalette();
+ st.textContent='已把 '+mxCurrentColor.hex+' 加入调色板（共 '+list.length+' / 24 色），按作品保存在本机。';
+ toast('已加入调色板');
+ if(typeof mxRenderStore==='function')mxRenderStore();}
+$('#mx-palette-add').onclick=mxAddPalette;
+$('#mx-palette-clear').onclick=()=>{const st=$('#mx-palette-status');
+ if(!mxLoadPalette().length){st.textContent='调色板已经是空的，无需清空。';return;}
+ mxSavePalette([]);mxRenderPalette();st.textContent='调色板已清空（当前色保留，可重新加入）。';
+ if(typeof mxRenderStore==='function')mxRenderStore();};
+$('#mx-palette-css').onclick=()=>{const list=mxLoadPalette(),st=$('#mx-palette-status');
+ if(!list.length){st.textContent='调色板为空，没有可导出的 CSS 变量。先取色加入。';toast('调色板为空');return;}
+ const css='/* MiniLab「'+p.name+'」调色板 · 导出于 '+new Date().toLocaleString('zh-CN',{hour12:false})+' */\n:root {\n'
+  +list.map((hex,i)=>'  --mx-color-'+(i+1)+': '+hex+';').join('\n')+'\n}\n';
+ hxDownload(p.id+'-palette.css',css,'text/css;charset=utf-8');
+ st.textContent='CSS 变量已导出（'+list.length+' 个 --mx-color-* 变量）。';toast('CSS 变量已导出');};
+$('#mx-palette-png').onclick=()=>{const list=mxLoadPalette(),st=$('#mx-palette-status');
+ if(!list.length){st.textContent='调色板为空，没有可导出的 PNG。先取色加入。';toast('调色板为空');return;}
+ const cols=4,rows=Math.ceil(list.length/cols),cw=240,ch=190,head=100;
+ const c=document.createElement('canvas');c.width=cols*cw;c.height=head+rows*ch;
+ const g=c.getContext('2d');g.fillStyle='#ffffff';g.fillRect(0,0,c.width,c.height);
+ g.fillStyle='#141a2e';g.font='700 40px sans-serif';
+ g.fillText('MiniLab 调色板 · '+p.name,36,62);
+ list.forEach((hex,i)=>{const x=(i%cols)*cw,y=head+Math.floor(i/cols)*ch;
+  g.fillStyle=hex;g.fillRect(x+24,y+16,cw-48,104);
+  g.strokeStyle='#d7deee';g.strokeRect(x+24,y+16,cw-48,104);
+  g.fillStyle='#33415e';g.font='600 30px sans-serif';g.fillText(hex,x+24,y+164);});
+ c.toBlob(blob=>{if(!blob){st.textContent='调色板 PNG 生成失败：浏览器未能导出图片。';return;}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=p.id+'-palette.png';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  st.textContent='调色板 PNG 已下载（'+list.length+' 色，'+c.width+'×'+c.height+'）。';
+  toast('调色板 PNG 已下载');},'image/png');};
+mxRenderCurrent();mxRenderPalette();
+/* M2 结构化提取 */
+let mxExtractRows=null,mxExtractMeta='';
+function mxRenderExtract(rows,meta,note){mxExtractRows=rows;mxExtractMeta=meta;
+ const st=$('#mx-extract-status'),out=$('#mx-extract-out');
+ $('#mx-extract-csv').disabled=false;$('#mx-extract-json').disabled=false;
+ st.textContent=note;
+ out.innerHTML=rows.length
+  ?'<div class="kx-table-wrap" style="max-height:340px;overflow:auto"><table class="kx-table"><thead><tr><th>类型</th><th>值</th><th>单位</th><th>上下文</th><th>来源</th><th>捕获组</th></tr></thead><tbody>'
+   +rows.slice(0,50).map(r=>'<tr><td>'+esc(r.type)+'</td><td>'+esc(r.value)+'</td><td>'+esc(r.unit||'')+'</td><td>'+esc(r.context||'')+'</td><td>'+esc(r.source||'')+'</td><td>'+esc((r.groups||[]).join(' | '))+'</td></tr>').join('')
+   +'</tbody></table></div>'+(rows.length>50?'<div class="gx-note">预览只显示前 50 行，导出文件含全部 '+rows.length+' 行。</div>':'')
+  :'<p style="color:var(--sub);margin:0">无匹配：预览区当前文本里没有提取到符合条件的内容，没有编造数据。可换个状态或正则再试。</p>';}
+$('#mx-extract-run').onclick=()=>{
+ const flat=(frame.innerText||'').replace(/\s+/g,' ').trim();
+ const rows=[];let tableRows=0,listRows=0,numRows=0;
+ frame.querySelectorAll('table').forEach((tb,ti)=>{
+  tb.querySelectorAll('tr').forEach((tr,ri)=>{
+   const cells=[...tr.querySelectorAll('th,td')].map(c=>(c.innerText||'').replace(/\s+/g,' ').trim());
+   const joined=cells.filter(Boolean).join(' | ');
+   if(joined){rows.push({type:'表格',value:joined,unit:'',context:joined.slice(0,120),
+    source:'表格'+(ti+1)+' 第'+(ri+1)+'行',groups:cells});tableRows++;}});});
+ frame.querySelectorAll('li').forEach((li,i)=>{
+  const t=(li.innerText||'').replace(/\s+/g,' ').trim();
+  if(t){rows.push({type:'列表',value:t.slice(0,200),unit:'',context:t.slice(0,120),
+   source:'列表项'+(i+1),groups:[]});listRows++;}});
+ const re=/-?\d[\d,]*(?:\.\d+)?\s*(%|°C|℃|px|rem|em|ms|秒|分钟|小时|天|元|kg|mg|g|km|cm|mm|m|分|个|次|人|件|条|行|列)?/g;
+ let m;while((m=re.exec(flat))!==null&&numRows<300){
+  const unit=m[1]||'';
+  rows.push({type:'数字',value:m[0].replace(/\s*(%|°C|℃|px|rem|em|ms|秒|分钟|小时|天|元|kg|mg|g|km|cm|mm|m|分|个|次|人|件|条|行|列)?$/,'').replace(/,/g,''),
+   unit,context:flat.slice(Math.max(0,m.index-24),m.index+m[0].length+24).trim(),
+   source:'预览区文本',groups:[]});numRows++;}
+ const capped=rows.slice(0,600);
+ mxRenderExtract(capped,'数字/表格/列表提取',
+  capped.length?'提取完成：共 '+capped.length+' 行（表格 '+tableRows+' 行、列表 '+listRows+' 项、数字 '+numRows+' 个'+(numRows>=300?'，数字已达 300 个上限截断':'')+'）。结果来自当前预览区真实文本，可导出 CSV / JSON。'
+   :'提取完成：共 0 行，无匹配——预览区当前文本里没有数字、表格或列表，没有编造数据。可操作预览区产生内容后重试，仍可导出只有表头的 CSV。');};
+$('#mx-regex-run').onclick=()=>{
+ const pattern=($('#mx-regex-input').value||'').trim(),st=$('#mx-extract-status');
+ if(!pattern){st.textContent='请先填写自定义正则（可用捕获组，如 ([0-9.]+)\\s*(%|px|元)），再点「按正则提取」。';$('#mx-regex-input').focus();return;}
+ let re;try{re=new RegExp(pattern,'g');}
+ catch(e){st.textContent='正则无效：'+e.message+'。未改动上一次提取结果。';toast('正则无效');return;}
+ const flat=(frame.innerText||'').replace(/\s+/g,' ').trim();
+ const rows=[];let m;
+ while((m=re.exec(flat))!==null&&rows.length<300){
+  rows.push({type:'正则',value:m[0],unit:'',context:flat.slice(Math.max(0,m.index-24),m.index+m[0].length+24).trim(),
+   source:'自定义正则',groups:m.slice(1).map(v=>v==null?'':v)});
+  if(m[0]==='')re.lastIndex++;}
+ const hasGroup=rows.some(r=>r.groups.length);
+ mxRenderExtract(rows,'自定义正则提取：'+pattern,
+  rows.length?'正则提取完成：共 '+rows.length+' 行'+(hasGroup?'，捕获组已逐行列出':'（正则没有捕获组，已记录整段匹配）')+(rows.length>=300?'，已达 300 行上限截断':'')+'。可导出 CSV / JSON。'
+   :'正则提取完成：共 0 行，无匹配——当前预览区文本里没有符合该正则的内容，没有编造数据。仍可导出只有表头的 CSV。');};
+$('#mx-extract-csv').onclick=()=>{if(mxExtractRows===null)return;
+ const csv='\ufeff类型,值,单位,上下文,来源,捕获组\n'
+  +mxExtractRows.map(r=>[r.type,r.value,r.unit||'',r.context||'',r.source||'',(r.groups||[]).join(' | ')].map(mxCsvCell).join(',')).join('\n');
+ hxDownload(p.id+'-extract.csv',csv,'text/csv;charset=utf-8');
+ $('#mx-extract-status').textContent='提取 CSV 已导出（'+mxExtractRows.length+' 行，含表头）。';toast('提取 CSV 已导出');};
+$('#mx-extract-json').onclick=()=>{if(mxExtractRows===null)return;
+ hxDownload(p.id+'-extract.json',JSON.stringify({app:'minilab-mx-extract',version:1,
+  project:p.id,projectName:p.name,exportedAt:new Date().toISOString(),
+  meta:mxExtractMeta,rows:mxExtractRows},null,2),'application/json;charset=utf-8');
+ $('#mx-extract-status').textContent='提取 JSON 已导出（'+mxExtractRows.length+' 行）。';toast('提取 JSON 已导出');};
+/* M3 链接与资源体检 */
+let mxLinkRows=[],mxLinksRunning=false;
+const mxTruncAddr=s=>{const t=String(s||'');
+ return t.length>200?t.slice(0,200)+'…（过长已截断）':t;};
+async function mxFetchStatus(url){
+ const attempt=async method=>{
+  const ctrl=(typeof AbortController!=='undefined')?new AbortController():null;
+  const timer=ctrl?setTimeout(()=>ctrl.abort(),6000):null;
+  try{return await fetch(url,{method,signal:ctrl?ctrl.signal:undefined,credentials:'same-origin'});}
+  finally{if(timer)clearTimeout(timer);}};
+ let head=null,headErr=null;
+ try{head=await attempt('HEAD');}catch(e){headErr=e;}
+ if(head&&head.ok)return{text:'HTTP '+head.status+'（HEAD）',ok:true};
+ try{const get=await attempt('GET');
+  return{text:'HTTP '+get.status+'（GET 降级）',ok:get.ok};}
+ catch(e){
+  if(head)return{text:'HTTP '+head.status+'（HEAD，GET 失败：'+e.message+'）',ok:false};
+  return{text:'请求失败：'+((headErr&&headErr.message)||e.message),ok:false};}}
+$('#mx-links-run').onclick=async()=>{if(mxLinksRunning)return;
+ mxLinksRunning=true;const btn=$('#mx-links-run'),st=$('#mx-links-status'),out=$('#mx-links-out');
+ btn.disabled=true;$('#mx-links-csv').disabled=true;
+ st.textContent='体检中：正在枚举本页与预览区链接 / 图片，站内链接逐条实测…';
+ const rows=[];
+ document.querySelectorAll('a[href],img[src]').forEach(el=>{
+  const isImg=el.tagName==='IMG';
+  const raw=(el.getAttribute(isImg?'src':'href')||'').trim();
+  const row={kind:isImg?'图片':'链接',source:frame.contains(el)?'预览区':'本页其他',
+   text:((isImg?(el.alt||''):(el.textContent||'')).replace(/\s+/g,' ').trim().slice(0,80)),
+   raw,resolved:'',cat:'',status:'',ok:null};
+  if(!raw||raw==='#'||/^javascript:/i.test(raw)){row.cat='空链接';row.status='空链接（未请求）';}
+  else if(raw.startsWith('#')){row.cat='锚点';row.status='页内锚点（未请求）';
+   row.resolved=location.href.split('#')[0]+raw;}
+  else{try{const u=new URL(raw,location.href);row.resolved=u.href;
+    if(u.protocol==='data:'||u.protocol==='blob:'){row.cat='站内';row.status='内嵌资源（未请求）';row.ok=true;}
+    else if(u.origin===location.origin){row.cat='站内';row.status='待测';}
+    else{row.cat='站外';row.status='站外（未测）';}}
+   catch(e){row.cat='空链接';row.status='地址无法解析（未请求）';}}
+  rows.push(row);});
+ const targets=[...new Set(rows.filter(r=>r.status==='待测')
+  .map(r=>r.resolved.split('#')[0]))];
+ const results=new Map();let ti=0;
+ async function worker(){while(ti<targets.length){const url=targets[ti++];
+   results.set(url,await mxFetchStatus(url));}}
+ await Promise.all([worker(),worker(),worker(),worker(),worker(),worker()]);
+ rows.forEach(r=>{if(r.status==='待测'){
+  const res=results.get(r.resolved.split('#')[0])||{text:'未测得结果',ok:false};
+  r.status=res.text;r.ok=res.ok;}});
+ mxLinkRows=rows;mxLinksRunning=false;btn.disabled=false;$('#mx-links-csv').disabled=false;
+ const count=cat=>rows.filter(r=>r.cat===cat).length;
+ const internalOk=rows.filter(r=>r.cat==='站内'&&r.ok===true).length;
+ const internalBad=rows.filter(r=>r.cat==='站内'&&r.ok===false).length;
+ st.textContent='体检完成：共 '+rows.length+' 条（锚点 '+count('锚点')+'、站内 '+count('站内')
+  +'、站外 '+count('站外')+'、空链接 '+count('空链接')+'）；站内实测正常 '+internalOk
+  +' 条、异常 '+internalBad+' 条（站内唯一地址 '+targets.length+' 个，HEAD 失败降级 GET）；站外 '
+  +count('站外')+' 条未测（只列出不请求，避免跨域误报）。';
+ out.innerHTML=rows.length
+  ?'<div class="kx-table-wrap" style="max-height:360px;overflow:auto"><table class="kx-table"><thead><tr><th>分类</th><th>类型</th><th>来源</th><th>文字</th><th>地址</th><th>状态</th></tr></thead><tbody>'
+   +rows.slice(0,200).map(r=>'<tr><td>'+esc(r.cat)+'</td><td>'+esc(r.kind)+'</td><td>'+esc(r.source)+'</td><td>'+esc(r.text)+'</td><td>'+esc(mxTruncAddr(r.raw))+'</td><td>'+esc(r.status)+'</td></tr>').join('')
+   +'</tbody></table></div>'+(rows.length>200?'<div class="gx-note">明细预览只显示前 200 条，导出 CSV 含全部 '+rows.length+' 条。</div>':'')
+  :'<p style="color:var(--sub);margin:0">本页与预览区没有发现链接或图片。</p>';};
+$('#mx-links-csv').onclick=()=>{if(!mxLinkRows.length)return;
+ const csv='\ufeff分类,类型,来源,文字,原始地址,解析地址,状态\n'
+  +mxLinkRows.map(r=>[r.cat,r.kind,r.source,r.text,mxTruncAddr(r.raw),mxTruncAddr(r.resolved),r.status].map(mxCsvCell).join(',')).join('\n');
+ hxDownload(p.id+'-link-check.csv',csv,'text/csv;charset=utf-8');
+ $('#mx-links-status').textContent='体检 CSV 已导出（'+mxLinkRows.length+' 条）。';toast('体检 CSV 已导出');};
+/* M4 本地存储管理 */
+let mxStorePendingDelete=null;
+const mxEscapeRe=s=>String(s).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function mxKeyHasId(key,id){return new RegExp('(^|[-_])'+mxEscapeRe(id)+'($|[-_])').test(key);}
+function mxStoreEntries(){const entries=[];
+ for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(!key)continue;
+  let scope=null;
+  if(mxKeyHasId(key,p.id))scope='本作';
+  else if(!PROJECTS.some(x=>mxKeyHasId(key,x.id))
+   &&/^(ml_|ml2_|jx-|kx-|lx-|mx-|hx-|ix-|gx-|minilab)/.test(key))scope='全局';
+  if(!scope)continue;
+  const value=localStorage.getItem(key)||'';
+  entries.push({key,scope,value,bytes:mxByteLen(value)});}
+ entries.sort((a,b)=>(a.scope===b.scope?a.key.localeCompare(b.key):a.scope==='本作'?-1:1));
+ return entries;}
+function mxRenderStore(){const box=$('#mx-store-list'),sum=$('#mx-store-summary');
+ if(!box||!sum)return;
+ const entries=mxStoreEntries();
+ const total=entries.reduce((a,e)=>a+mxByteLen(e.key)+e.bytes,0);
+ const own=entries.filter(e=>e.scope==='本作').length;
+ sum.textContent='共 '+entries.length+' 键（本作 '+own+' 键、MiniLab 全局 '+(entries.length-own)
+  +' 键），键名 + 值约 '+total+' 字节（'+(total/1024).toFixed(1)+' KB）。删除只删点选的那一键，需二次确认。';
+ box.innerHTML=entries.length?entries.map(e=>'<div data-mx-store-key="'+esc(e.key)+'" style="border:1px solid var(--line);border-radius:14px;padding:12px">'
+   +'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:baseline"><b style="flex:1;min-width:140px;overflow-wrap:anywhere">'+esc(e.key)+'</b>'
+   +'<span style="color:var(--sub);font-size:13px">'+e.scope+' · 值 '+e.bytes+' 字节</span></div>'
+   +'<div style="color:var(--sub);font-size:13px;line-height:1.6;margin-top:6px;overflow-wrap:anywhere">'
+   +esc(e.value.slice(0,120))+(e.value.length>120?'…（预览截断，共 '+e.value.length+' 字符）':'')+'</div>'
+   +'<div class="btn-row" style="margin-top:10px"><button class="btn gx-btn" data-mx-store-export="'+esc(e.key)+'">导出此键 JSON</button>'
+   +'<button class="btn gx-btn" data-mx-store-del="'+esc(e.key)+'">'
+   +(mxStorePendingDelete===e.key?'确认删除此键？':'删除此键')+'</button></div></div>').join('')
+  :'<p style="color:var(--sub);margin:0">没有找到与本作或 MiniLab 全局相关的存储键。</p>';
+ box.querySelectorAll('[data-mx-store-export]').forEach(b=>b.onclick=()=>{
+  const key=b.dataset.mxStoreExport,value=localStorage.getItem(key),st=$('#mx-store-status');
+  if(value===null){st.textContent='键「'+key+'」已不存在，列表已刷新。';mxRenderStore();return;}
+  let parsed=null,parsedOk=false;
+  try{parsed=JSON.parse(value);parsedOk=true;}catch(e){}
+  hxDownload(p.id+'-storage-'+key.replace(/[^a-z0-9_-]+/gi,'_')+'.json',
+   JSON.stringify({app:'minilab-mx-storage-key',version:1,project:p.id,key,
+    exportedAt:new Date().toISOString(),bytes:mxByteLen(value),value,
+    parsed:parsedOk?parsed:null},null,2),'application/json;charset=utf-8');
+  st.textContent='已导出键「'+key+'」的 JSON（值 '+mxByteLen(value)+' 字节）。';toast('单键 JSON 已导出');});
+ box.querySelectorAll('[data-mx-store-del]').forEach(b=>b.onclick=()=>{
+  const key=b.dataset.mxStoreDel,st=$('#mx-store-status');
+  if(mxStorePendingDelete!==key){mxStorePendingDelete=key;mxRenderStore();
+   st.textContent='确认删除键「'+key+'」？只会删除这一键，其他键不受影响。再点该键的「确认删除此键？」执行，点「刷新存储列表」可取消。';
+   return;}
+  localStorage.removeItem(key);mxStorePendingDelete=null;mxRenderStore();
+  st.textContent='已删除键「'+key+'」，列表已刷新。其他键未受影响。';toast('已删除该存储键');});}
+$('#mx-store-refresh').onclick=()=>{mxStorePendingDelete=null;mxRenderStore();
+ $('#mx-store-status').textContent='存储列表已刷新（'+hxTime(Date.now())+'）。';};
+mxRenderStore();
+/* M5 自定义快捷键 */
+const mxKeysKey='mx-shortcuts-'+p.id;
+const mxActionLabels={random:'随机参数',reset:'重置参数',fav:'收藏 / 取消收藏本作',cmd:'打开命令面板',top:'回到顶部'};
+function mxLoadKeys(){const v=store.get(mxKeysKey,{}),out={};
+ if(v&&typeof v==='object')for(const k of Object.keys(v))
+  if(/^[a-z0-9]$/.test(k)&&mxActionLabels[v[k]])out[k]=v[k];
+ return out;}
+const mxSaveKeys=m=>store.set(mxKeysKey,m);
+function mxRenderKeys(){const map=mxLoadKeys(),box=$('#mx-key-list');if(!box)return;
+ const keys=Object.keys(map).sort();
+ box.innerHTML=keys.length?keys.map(k=>'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'
+   +'<b style="min-width:44px;text-align:center;border:1px solid var(--line);border-radius:10px;padding:8px 0">'+esc(k.toUpperCase())+'</b>'
+   +'<span style="flex:1;min-width:140px;color:var(--sub)">'+esc(mxActionLabels[map[k]])+'</span>'
+   +'<button class="btn gx-btn" data-mx-key-unbind="'+esc(k)+'">解绑</button></div>').join('')
+  :'<p style="color:var(--sub);margin:0">还没有绑定。选一个单键和动作，点「绑定」。</p>';
+ box.querySelectorAll('[data-mx-key-unbind]').forEach(b=>b.onclick=()=>{
+  const m=mxLoadKeys(),k=b.dataset.mxKeyUnbind,removed=m[k];
+  delete m[k];mxSaveKeys(m);mxRenderKeys();
+  $('#mx-key-status').textContent='已解绑单键「'+k+'」（原动作：'+(mxActionLabels[removed]||removed)+'），还剩 '+Object.keys(m).length+' 个绑定。';
+  if(typeof mxRenderStore==='function')mxRenderStore();});
+ const note=$('#mx-key-note');
+ if(note)note.textContent=p.params.length
+  ?'绑定按作品保存在本机。注意：数字键 0 与「键盘调参」的复位键冲突，不能绑定；输入框聚焦时快捷键不触发。'
+  :'本作无外部参数：「随机参数 / 重置参数」不可用（绑定后按下会明示不可用），收藏、命令面板、回到顶部可正常使用。数字键 0 与「键盘调参」复位键冲突，不能绑定。';}
+$('#mx-key-bind').onclick=()=>{const st=$('#mx-key-status');
+ const key=($('#mx-key-input').value||'').trim().toLowerCase();
+ const action=$('#mx-key-action').value;
+ if(!/^[a-z0-9]$/.test(key)){st.textContent='绑定失败：请输入单个字母或数字键（如 g、r、1）。';$('#mx-key-input').focus();return;}
+ if(key==='0'){st.textContent='绑定冲突：数字键 0 已被「键盘调参」用作复位当前参数，请换一个键。';toast('与键盘调参冲突');return;}
+ const map=mxLoadKeys();
+ if(map[key]){st.textContent='绑定冲突：单键「'+key+'」已绑定到「'+mxActionLabels[map[key]]+'」，先解绑再重新绑定，未覆盖原绑定。';toast('该键已绑定');return;}
+ map[key]=action;mxSaveKeys(map);mxRenderKeys();$('#mx-key-input').value='';
+ st.textContent='已绑定：按单键「'+key+'」执行「'+mxActionLabels[action]+'」（按作品保存在本机，输入框聚焦时不触发）。'
+  +(!p.params.length&&(action==='random'||action==='reset')?'提醒：本作无外部参数，该动作当前不可用，按下会明示。':'');
+ toast('快捷键已绑定');
+ if(typeof mxRenderStore==='function')mxRenderStore();};
+$('#mx-key-clear').onclick=()=>{const st=$('#mx-key-status');
+ if(!Object.keys(mxLoadKeys()).length){st.textContent='当前没有绑定，无需清空。';return;}
+ mxSaveKeys({});mxRenderKeys();st.textContent='全部快捷键绑定已清空。';
+ if(typeof mxRenderStore==='function')mxRenderStore();};
+function mxRunAction(action){
+ if(action==='random'){
+  if(!p.params.length)return '不可用：本作无外部参数，随机参数无法执行（收藏 / 命令面板 / 回到顶部仍可用）';
+  const np={};p.params.forEach(x=>{let v=x.min+Math.random()*(x.max-x.min);
+   v=(x.min%1||x.max%1||x.val%1)?Math.round(v*10)/10:Math.round(v);
+   np[x.key]=Math.min(x.max,Math.max(x.min,v));});
+  applyState({params:np});return '已随机 '+p.params.length+' 个参数';}
+ if(action==='reset'){
+  if(!p.params.length)return '不可用：本作无外部参数，重置参数无法执行（收藏 / 命令面板 / 回到顶部仍可用）';
+  const btn=document.getElementById('d-reset');if(btn)btn.click();
+  return '已重置参数到默认值';}
+ if(action==='fav'){const btn=document.getElementById('d-fav');
+  if(btn)btn.click();return favs.has(p.id)?'已收藏本作':'已取消收藏本作';}
+ if(action==='cmd'){kxCmdOpen();return '命令面板已打开';}
+ if(action==='top'){window.scrollTo({top:0,behavior:'smooth'});return '已回到顶部';}
+ return '未知动作';}
+document.addEventListener('keydown',e=>{
+ if(!document.contains(mxPanelEl)||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+ if(mxPicking)return;
+ const key=String(e.key||'').toLowerCase();
+ if(!/^[a-z0-9]$/.test(key))return;
+ const action=mxLoadKeys()[key];if(!action)return;
+ const t=e.target;
+ if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName||'')))return;
+ if(document.getElementById('kx-cmd-overlay'))return;
+ e.preventDefault();
+ const result=mxRunAction(action);
+ const last=$('#mx-key-last'),st=$('#mx-key-status');
+ const msg='最近触发：'+hxTime(Date.now())+' 按单键「'+key+'」→ '+mxActionLabels[action]+'：'+result+'。';
+ if(last)last.textContent=msg;
+ if(st)st.textContent=msg;});
+mxRenderKeys();
 $$('#params input').forEach(inp=>{inp.oninput=()=>{params[inp.dataset.k]=+inp.value;
 document.querySelector('[data-o="'+inp.dataset.k+'"]').textContent=inp.value;
 if(inst&&inst.update)inst.update({...params});paintCodeSoon();renderAB();saveDraftSoon();};
