@@ -1552,4 +1552,42 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
   render();},destroy:function(){}};
 }
 
+
+,'bond-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ var coupon=Math.max(0,Math.min(120,+p.coupon!=null?+p.coupon:32))/10;
+ var yld=Math.max(0,Math.min(120,+p.yield!=null?+p.yield:28))/10;
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px">'
+ +'<div data-role="big" style="font-size:34px;font-weight:900;color:#0f766e;line-height:1.15"></div>'
+ +'<canvas data-role="cv" width="640" height="200" style="width:100%;height:auto;border-radius:14px;border:1px solid rgba(15,118,110,.25);background:#f0fdfa" role="img" aria-label="债券价格收益率曲线预览"></canvas>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><a data-role="direct" href="works/bond-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#ccfbf1;color:#115e59;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(15,118,110,.35)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">10 年期、半年付、面值 100 预览。拖右侧票息/收益率看价格曲线；完整版含久期、凸性、DV01、冲击表误差对照、现金流表与导出。</p></div>';
+ function q(r){return el.querySelector('[data-role="'+r+'"]');}
+ function priceAt(y){var m=2,n=20,c=coupon/m,pr=0;for(var i=1;i<=n;i++){var cf=c+(i===n?100:0);pr+=cf/Math.pow(1+y/100/m,i);}return pr;}
+ function render(){
+  var price=priceAt(yld),m=2,n=20,c=coupon/m,pv=0,weighted=0;
+  for(var i=1;i<=n;i++){var cf=c+(i===n?100:0),df=Math.pow(1+yld/100/m,-i);pv+=cf*df;weighted+=(i/m)*cf*df;}
+  var dmac=weighted/pv,dmod=dmac/(1+yld/100/m);
+  var cv=q('cv'),g=cv.getContext('2d');g.clearRect(0,0,640,200);
+  var ys=[],ps=[];for(var k=0;k<=60;k++){var y=Math.max(0.05,yld-3+6*k/60);ys.push(y);ps.push(priceAt(y));}
+  var pmin=Math.min.apply(null,ps),pmax=Math.max.apply(null,ps),pad=(pmax-pmin)*0.12+0.5;pmin-=pad;pmax+=pad;
+  g.strokeStyle='rgba(15,118,110,.14)';g.lineWidth=1;
+  for(var x=0;x<=640;x+=64){g.beginPath();g.moveTo(x,0);g.lineTo(x,200);g.stroke();}
+  for(var yy=0;yy<=200;yy+=40){g.beginPath();g.moveTo(0,yy);g.lineTo(640,yy);g.stroke();}
+  g.strokeStyle='#0f766e';g.lineWidth=2.6;g.beginPath();
+  for(var j=0;j<ys.length;j++){var px=j/60*600+20,py=185-(ps[j]-pmin)/(pmax-pmin)*165;if(j===0)g.moveTo(px,py);else g.lineTo(px,py);}
+  g.stroke();
+  var cx=20+600/2,cy=185-(price-pmin)/(pmax-pmin)*165;
+  g.fillStyle='#f59e0b';g.beginPath();g.arc(cx,cy,6,0,7);g.fill();
+  q('big').textContent='价格 '+price.toFixed(2);
+  q('status').textContent='票息 '+coupon.toFixed(1)+'% · 收益率 '+yld.toFixed(1)+'% · Macaulay 久期 '+dmac.toFixed(2)+' 年 · 修正久期 '+dmod.toFixed(2)+' · DV01 '+(dmod*price*0.0001).toFixed(4);
+  q('direct').href='works/bond-lab/';}
+ render();
+ return{update:function(np){if(!np)return;
+  if(np.coupon!=null)coupon=Math.max(0,Math.min(120,+np.coupon||0))/10;
+  if(np.yield!=null)yld=Math.max(0,Math.min(120,+np.yield||0))/10;
+  render();},destroy:function(){}};
+}
+
 };

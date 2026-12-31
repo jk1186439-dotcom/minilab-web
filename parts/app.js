@@ -476,6 +476,61 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<textarea id="px-json-out" readonly aria-label="JSON 输出" class="gx-input" style="margin-top:10px;min-height:110px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace" placeholder="格式化结果会出现在这里"></textarea>'
 +'<div id="px-json-status" class="gx-note" aria-live="polite">尚未校验。粘贴 JSON 后点「格式化」或「压缩」。</div>'
 +'</div>'
++'<div class="panel" id="qx-panel"><h3>换算与整理</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">把单位换算清楚、把正则先测明白、把表格整理成 Markdown、把进制与字节算准，再用可复现的种子抽样洗牌。五项都不依赖外部参数，无参数作品同样可用；数据只保存在本机浏览器。</p>'
++'<h3 style="margin-top:6px">单位换算</h3>'
++'<p class="gx-note" style="margin-top:0">与「表格数据透视」（对整张表做统计）不同：这里做的是单个量在不同单位间的精确换算，覆盖长度、重量、温度、面积、体积、速度与数据量；温度按仿射公式换算（不是简单乘系数），如 100°C = 212°F、1 英里 = 1609.344 米。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">类别 <select id="qx-unit-cat" aria-label="换算类别" class="gx-input" style="width:132px;display:inline-block">'
++'<option value="length" selected>长度</option><option value="weight">重量</option><option value="temp">温度</option><option value="area">面积</option><option value="volume">体积</option><option value="speed">速度</option><option value="data">数据量</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">数值 <input id="qx-unit-value" type="number" value="1" step="any" aria-label="要换算的数值" class="gx-input" style="width:132px;display:inline-block"></label></div>'
++'<div class="btn-row" style="align-items:center;margin-top:10px">'
++'<label style="color:var(--sub);font-size:14px">从 <select id="qx-unit-from" aria-label="源单位" class="gx-input" style="width:158px;display:inline-block"></select></label>'
++'<button class="btn gx-btn" id="qx-unit-swap" aria-label="交换源单位与目标单位">⇄ 交换</button>'
++'<label style="color:var(--sub);font-size:14px">到 <select id="qx-unit-to" aria-label="目标单位" class="gx-input" style="width:158px;display:inline-block"></select></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="qx-unit-run">换算</button><button class="btn gx-btn" id="qx-unit-copy" disabled>复制结果</button></div>'
++'<div id="qx-unit-status" class="gx-note" aria-live="polite">尚未换算。选好类别与单位后点「换算」。</div>'
++'<div id="qx-unit-out" class="gx-out" style="margin-top:12px">结果会出现在这里</div>'
++'<h3 style="margin-top:22px">正则表达式测试器</h3>'
++'<p class="gx-note" style="margin-top:0">与「页内查找」（在页面里找关键词）和「文本差异对比」（比两段文本）不同：这里验证你写的正则本身——列出每处匹配的位置、内容与捕获分组，表达式写错会直接报错；模式与文本按作品保存在本机。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px;flex:1;min-width:200px">表达式 <input id="qx-regex-pattern" type="text" placeholder="如 (\\d{4})-(\\d{2})" aria-label="正则表达式" class="gx-input" style="width:100%;display:block;margin-top:6px;font-family:ui-monospace,Menlo,Consolas,monospace"></label>'
++'<label style="color:var(--sub);font-size:14px">标志 <input id="qx-regex-flags" type="text" value="g" aria-label="正则标志，如 g i m s u" class="gx-input" style="width:96px;display:inline-block;font-family:ui-monospace,Menlo,Consolas,monospace"></label></div>'
++'<textarea id="qx-regex-text" class="gx-input" style="margin-top:10px;min-height:80px;resize:vertical" placeholder="粘贴要测试的文本" aria-label="正则测试文本"></textarea>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="qx-regex-run">测试匹配</button><button class="btn gx-btn" id="qx-regex-export" disabled>导出结果 txt</button></div>'
++'<div id="qx-regex-status" class="gx-note" aria-live="polite">尚未测试。填好表达式与文本后点「测试匹配」（自动按全局匹配列出全部结果）。</div>'
++'<div id="qx-regex-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;word-break:break-all">结果会出现在这里</div>'
++'<h3 style="margin-top:22px">Markdown 表格生成器</h3>'
++'<p class="gx-note" style="margin-top:0">与「表格数据透视」（算均值中位数）不同：这里只做格式整理——把 CSV/TSV 转成可直接贴进文档的 Markdown 表格，首行为表头，自动生成对齐行，单元格里的竖线会自动转义；输入按作品保存在本机。</p>'
++'<textarea id="qx-md-input" class="gx-input" style="min-height:96px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace" placeholder="粘贴 CSV 或 TSV，首行为表头，如：&#10;姓名,分数&#10;甲,80&#10;乙,90" aria-label="CSV 或 TSV 表格输入"></textarea>'
++'<div class="btn-row" style="align-items:center;margin-top:10px">'
++'<label style="color:var(--sub);font-size:14px">对齐 <select id="qx-md-align" aria-label="列对齐方式" class="gx-input" style="width:132px;display:inline-block"><option value="left" selected>左对齐</option><option value="center">居中</option><option value="right">右对齐</option></select></label>'
++'<button class="btn primary gx-btn" id="qx-md-run">生成表格</button><button class="btn gx-btn" id="qx-md-copy" disabled>复制 Markdown</button><button class="btn gx-btn" id="qx-md-export" disabled>下载 .md</button></div>'
++'<div id="qx-md-status" class="gx-note" aria-live="polite">尚未生成。粘贴表格后点「生成表格」。</div>'
++'<textarea id="qx-md-out" readonly aria-label="Markdown 表格输出" class="gx-input" style="margin-top:10px;min-height:110px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace" placeholder="Markdown 表格会出现在这里"></textarea>'
++'<h3 style="margin-top:22px">进制与字节换算</h3>'
++'<p class="gx-note" style="margin-top:0">与「校验与工具箱」的哈希（算摘要）和强密码生成不同：这里算的是数本身——整数在二/八/十/十六进制间互转（大整数不丢精度，如 255 = 0xFF），并分析一段文本的 UTF-8 字节数与字节序列（如「你好」占 6 字节）。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px;flex:1;min-width:180px">整数 <input id="qx-base-input" type="text" value="255" aria-label="要转换的整数" class="gx-input" style="width:100%;display:block;margin-top:6px;font-family:ui-monospace,Menlo,Consolas,monospace"></label>'
++'<label style="color:var(--sub);font-size:14px">输入进制 <select id="qx-base-from" aria-label="输入进制" class="gx-input" style="width:132px;display:inline-block"><option value="10" selected>十进制</option><option value="2">二进制</option><option value="8">八进制</option><option value="16">十六进制</option></select></label>'
++'<button class="btn primary gx-btn" id="qx-base-run">转换进制</button></div>'
++'<div id="qx-base-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;word-break:break-all">进制结果会出现在这里</div>'
++'<div class="btn-row" style="align-items:center;margin-top:14px">'
++'<label style="color:var(--sub);font-size:14px;flex:1;min-width:180px">文本 <input id="qx-utf8-text" type="text" value="你好" aria-label="要分析字节的文本" class="gx-input" style="width:100%;display:block;margin-top:6px"></label>'
++'<button class="btn primary gx-btn" id="qx-utf8-run">分析字节</button><button class="btn gx-btn" id="qx-base-export" disabled>导出结果 txt</button></div>'
++'<div id="qx-utf8-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;word-break:break-all">字节分析会出现在这里</div>'
++'<div id="qx-base-status" class="gx-note" aria-live="polite">尚未计算。填好整数点「转换进制」，或填好文本点「分析字节」。</div>'
++'<h3 style="margin-top:22px">随机抽样与洗牌</h3>'
++'<p class="gx-note" style="margin-top:0">与「随机分组」（把名单分成多组）和强密码生成（不可复现）不同：这里从名单里不重复地抽 N 个、或把整份名单洗牌打乱顺序，并用种子保证可复现——同一种子、同一名单，结果永远一致，方便复核抽签过程；名单按作品保存在本机。</p>'
++'<textarea id="qx-sample-list" class="gx-input" style="min-height:96px;resize:vertical" placeholder="每行一个名字或条目" aria-label="抽样名单，每行一个"></textarea>'
++'<div class="btn-row" style="align-items:center;margin-top:10px">'
++'<label style="color:var(--sub);font-size:14px">抽几个 <input id="qx-sample-count" type="number" value="3" min="1" step="1" aria-label="抽样个数" class="gx-input" style="width:96px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">种子 <input id="qx-sample-seed" type="text" value="minilab" aria-label="随机种子，同一种子结果可复现" class="gx-input" style="width:132px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px"><input id="qx-sample-dedupe" type="checkbox" checked aria-label="抽样前先去重"> 先去重</label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="qx-sample-run">抽样</button><button class="btn gx-btn" id="qx-sample-shuffle">洗牌全部</button><button class="btn gx-btn" id="qx-sample-copy" disabled>复制结果</button><button class="btn gx-btn" id="qx-sample-export" disabled>导出结果 txt</button></div>'
++'<div id="qx-sample-status" class="gx-note" aria-live="polite">尚未抽样。每行填一个条目，设好个数与种子后点「抽样」。</div>'
++'<div id="qx-sample-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;word-break:break-all">结果会出现在这里</div>'
++'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
 +'<div class="kv"><span>适用平台</span><b>'+p.platform.join('、')+'</b></div>'
@@ -3420,6 +3475,259 @@ $('#px-json-export').onclick=()=>{
  if(!out.value){$('#px-json-status').textContent='还没有可下载的输出：先点「格式化」或「压缩」。';return;}
  pxDownload('minilab-'+p.id+'.json',out.value,'application/json;charset=utf-8');
  toast('JSON 已下载');};
+
+/* ===== 换算与整理：单位换算/正则测试/Markdown表格/进制字节/种子抽样（2026-12-31 18点轮新增） =====
+   五项均不依赖 p.params，无参数作品同样可用；数据只保存在本机。 */
+const qxDownload=(name,text,type)=>{const blob=new Blob([text],{type:type||'text/plain;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
+const qxFmt=n=>{if(!isFinite(n))return '—';if(n===0)return '0';return String(parseFloat(n.toPrecision(12)));};
+/* Q1 单位换算：线性类别按基准单位系数，温度按仿射公式 */
+const qxUnits={
+ length:{label:'长度',units:{mm:['毫米 mm',0.001],cm:['厘米 cm',0.01],m:['米 m',1],km:['千米 km',1000],in:['英寸 in',0.0254],ft:['英尺 ft',0.3048],yd:['码 yd',0.9144],mile:['英里 mile',1609.344],nmi:['海里 nmi',1852]}},
+ weight:{label:'重量',units:{mg:['毫克 mg',0.001],g:['克 g',1],kg:['千克 kg',1000],t:['吨 t',1000000],jin:['斤',500],oz:['盎司 oz',28.349523125],lb:['磅 lb',453.59237]}},
+ temp:{label:'温度',units:{c:['摄氏度 °C',1],f:['华氏度 °F',1],k:['开尔文 K',1]}},
+ area:{label:'面积',units:{cm2:['平方厘米 cm²',0.0001],m2:['平方米 m²',1],mu:['亩',2000/3],ha:['公顷 ha',10000],km2:['平方千米 km²',1000000],acre:['英亩 acre',4046.8564224]}},
+ volume:{label:'体积',units:{ml:['毫升 mL',0.001],l:['升 L',1],m3:['立方米 m³',1000],gal:['美制加仑 gal',3.785411784]}},
+ speed:{label:'速度',units:{ms:['米/秒 m/s',1],kmh:['千米/时 km/h',1/3.6],mph:['英里/时 mph',0.44704],knot:['节 knot',1852/3600]}},
+ data:{label:'数据量',units:{b:['字节 B',1],kb:['千字节 KB（1000）',1000],mb:['兆字节 MB（1000²）',1000000],gb:['吉字节 GB（1000³）',1000000000],tb:['太字节 TB（1000⁴）',1000000000000],kib:['KiB（1024）',1024],mib:['MiB（1024²）',1048576],gib:['GiB（1024³）',1073741824]}}};
+let qxUnitResult='';
+function qxUnitFill(cat,fromVal,toVal){
+ const units=qxUnits[cat].units;
+ const opts=Object.keys(units).map(k=>'<option value="'+k+'">'+esc(units[k][0])+'</option>').join('');
+ $('#qx-unit-from').innerHTML=opts;$('#qx-unit-to').innerHTML=opts;
+ const keys=Object.keys(units);
+ $('#qx-unit-from').value=units[fromVal]?fromVal:keys[0];
+ $('#qx-unit-to').value=units[toVal]?toVal:(keys[1]||keys[0]);}
+function qxTempConvert(v,from,to){
+ const c=from==='c'?v:from==='f'?(v-32)*5/9:v-273.15;
+ return to==='c'?c:to==='f'?c*9/5+32:c+273.15;}
+(function qxUnitInit(){
+ const saved=store.get('ml2_qx_unit_'+p.id,null);
+ if(saved&&qxUnits[saved.cat]){
+  $('#qx-unit-cat').value=saved.cat;
+  if(saved.value!==undefined)$('#qx-unit-value').value=saved.value;
+  qxUnitFill(saved.cat,saved.from,saved.to);
+ }else qxUnitFill('length','km','m');})();
+$('#qx-unit-cat').onchange=()=>{
+ const cat=$('#qx-unit-cat').value;
+ const defaults={length:['km','m'],weight:['kg','g'],temp:['c','f'],area:['m2','mu'],volume:['l','ml'],speed:['kmh','ms'],data:['mb','kb']};
+ const d=defaults[cat]||[null,null];
+ qxUnitFill(cat,d[0],d[1]);
+ $('#qx-unit-status').textContent='已切换到'+qxUnits[cat].label+'，选好单位后点「换算」。';};
+$('#qx-unit-swap').onclick=()=>{
+ const from=$('#qx-unit-from'),to=$('#qx-unit-to');
+ const tmp=from.value;from.value=to.value;to.value=tmp;
+ $('#qx-unit-status').textContent='已交换源单位与目标单位，点「换算」查看结果。';};
+$('#qx-unit-run').onclick=()=>{
+ const st=$('#qx-unit-status'),out=$('#qx-unit-out');
+ const cat=$('#qx-unit-cat').value,from=$('#qx-unit-from').value,to=$('#qx-unit-to').value;
+ const value=Number($('#qx-unit-value').value);
+ if($('#qx-unit-value').value===''||!isFinite(value)){
+  st.textContent='数值要填一个有限数字（如 1、3.5、-40），再点「换算」。';return;}
+ const units=qxUnits[cat].units;
+ if(!units[from]||!units[to]){st.textContent='单位没有选全：重新选择类别后再换算。';return;}
+ const result=cat==='temp'?qxTempConvert(value,from,to):value*units[from][1]/units[to][1];
+ qxUnitResult=qxFmt(value)+' '+units[from][0]+' = '+qxFmt(result)+' '+units[to][0];
+ out.textContent=qxUnitResult;
+ $('#qx-unit-copy').disabled=false;
+ store.set('ml2_qx_unit_'+p.id,{cat,value:$('#qx-unit-value').value,from,to});
+ st.textContent='换算完成：'+qxUnitResult+'。选择已按本作保存在本机。';
+ toast('单位换算完成');};
+$('#qx-unit-copy').onclick=()=>{
+ if(!qxUnitResult){$('#qx-unit-status').textContent='还没有可复制的结果：先点「换算」。';return;}
+ copyText(qxUnitResult);};
+/* Q2 正则测试器：全局列匹配/分组/命名分组，坏正则报错，零宽匹配防死循环 */
+let qxRegexResult='';
+$('#qx-regex-pattern').value=store.get('ml2_qx_regex_pattern_'+p.id,'');
+$('#qx-regex-text').value=store.get('ml2_qx_regex_text_'+p.id,'');
+$('#qx-regex-run').onclick=()=>{
+ const st=$('#qx-regex-status'),out=$('#qx-regex-out');
+ const pattern=$('#qx-regex-pattern').value;
+ const text=$('#qx-regex-text').value;
+ let flags=($('#qx-regex-flags').value||'').trim();
+ if(!pattern){st.textContent='还没有填正则表达式：先填表达式（如 \\d+），再点「测试匹配」。';return;}
+ if(!text){st.textContent='还没有填测试文本：先粘贴一段文本，再点「测试匹配」。';return;}
+ if(!/^[gimsuy]*$/.test(flags)||new Set(flags).size!==flags.length){
+  st.textContent='标志只能是 g i m s u y 的组合且不重复（如 gi），改好后重新测试。';return;}
+ if(flags.indexOf('g')<0)flags+='g';
+ let re;
+ try{re=new RegExp(pattern,flags);}
+ catch(err){out.textContent='结果会出现在这里';qxRegexResult='';$('#qx-regex-export').disabled=true;
+  st.textContent='❌ 正则表达式不合法：'+err.message+'。改好后重新点「测试匹配」。';return;}
+ store.set('ml2_qx_regex_pattern_'+p.id,pattern);
+ store.set('ml2_qx_regex_text_'+p.id,text);
+ const lines=[];let count=0;
+ for(const m of text.matchAll(re)){
+  count++;
+  if(count>200){lines.push('……匹配超过 200 处，后面的已省略');break;}
+  let line='#'+count+' 位置 '+m.index+'：'+JSON.stringify(m[0]);
+  const groups=m.slice(1);
+  if(groups.length)line+='；分组：'+groups.map((g,i)=>'$'+(i+1)+'='+(g===undefined?'(未参与)':JSON.stringify(g))).join('，');
+  if(m.groups)line+='；命名分组：'+Object.keys(m.groups).map(k=>k+'='+(m.groups[k]===undefined?'(未参与)':JSON.stringify(m.groups[k]))).join('，');
+  lines.push(line);}
+ qxRegexResult=count?lines.join('\n'):'没有匹配：表达式合法，但在这段文本里找不到符合的内容。';
+ out.textContent=qxRegexResult;
+ $('#qx-regex-export').disabled=false;
+ st.textContent=count?('✅ 匹配完成：共 '+Math.min(count,200)+(count>200?'+':'')+' 处（标志 '+flags+'），位置与分组见下方。'):'表达式合法，但没有匹配到任何内容，检查表达式或文本后再试。';
+ toast(count?'正则匹配完成':'正则无匹配');};
+$('#qx-regex-export').onclick=()=>{
+ if(!qxRegexResult){$('#qx-regex-status').textContent='还没有可导出的结果：先点「测试匹配」。';return;}
+ qxDownload('minilab-'+p.id+'-regex.txt','表达式：'+$('#qx-regex-pattern').value+'\n'+qxRegexResult);
+ toast('正则结果已导出');};
+/* Q3 Markdown 表格生成器：CSV 引号解析/TSV 自动识别，首行表头，竖线转义 */
+let qxMdResult='';
+$('#qx-md-input').value=store.get('ml2_qx_md_'+p.id,'');
+function qxParseTable(text){
+ const firstLine=text.split(/\r?\n/)[0]||'';
+ if(firstLine.indexOf('\t')>=0)
+  return text.split(/\r?\n/).filter(r=>r.trim().length).map(r=>r.split('\t').map(c=>c.trim()));
+ const rows=[];let row=[],cell='',quoted=false;
+ for(let i=0;i<text.length;i++){
+  const ch=text[i];
+  if(quoted){
+   if(ch==='"'&&text[i+1]==='"'){cell+='"';i++;}
+   else if(ch==='"')quoted=false;
+   else cell+=ch;
+  }else if(ch==='"'&&cell==='')quoted=true;
+  else if(ch===','){row.push(cell.trim());cell='';}
+  else if(ch==='\n'||ch==='\r'){
+   if(ch==='\r'&&text[i+1]==='\n')i++;
+   row.push(cell.trim());cell='';
+   if(row.some(c=>c.length))rows.push(row);
+   row=[];
+  }else cell+=ch;}
+ row.push(cell.trim());
+ if(row.some(c=>c.length))rows.push(row);
+ return rows;}
+$('#qx-md-run').onclick=()=>{
+ const st=$('#qx-md-status'),out=$('#qx-md-out');
+ const text=$('#qx-md-input').value;
+ if(!text.trim()){st.textContent='还没有可生成的表格：先粘贴 CSV/TSV（首行为表头），再点「生成表格」。';return;}
+ const rows=qxParseTable(text);
+ if(rows.length<2){st.textContent='至少要有表头加一行数据：现在只有 '+rows.length+' 行，补上数据行后再生成。';return;}
+ const width=Math.max.apply(null,rows.map(r=>r.length));
+ const escCell=c=>String(c===undefined?'':c).replace(/\|/g,'\\|').replace(/\s*\n\s*/g,'<br>');
+ const line=r=>'| '+Array.from({length:width},(_,i)=>escCell(r[i])).join(' | ')+' |';
+ const align=$('#qx-md-align').value;
+ const sep=align==='center'?':---:':align==='right'?'---:':'---';
+ qxMdResult=[line(rows[0]),'| '+Array.from({length:width},()=>sep).join(' | ')+' |']
+  .concat(rows.slice(1).map(line)).join('\n');
+ out.value=qxMdResult;
+ $('#qx-md-copy').disabled=false;$('#qx-md-export').disabled=false;
+ store.set('ml2_qx_md_'+p.id,text);
+ st.textContent='✅ 已生成 Markdown 表格：'+width+' 列、'+(rows.length-1)+' 行数据（'+(align==='center'?'居中':align==='right'?'右对齐':'左对齐')+'）。复制或下载后可直接贴进文档。';
+ toast('Markdown 表格已生成');};
+$('#qx-md-copy').onclick=()=>{
+ if(!qxMdResult){$('#qx-md-status').textContent='还没有可复制的表格：先点「生成表格」。';return;}
+ copyText(qxMdResult);};
+$('#qx-md-export').onclick=()=>{
+ if(!qxMdResult){$('#qx-md-status').textContent='还没有可下载的表格：先点「生成表格」。';return;}
+ qxDownload('minilab-'+p.id+'-table.md',qxMdResult,'text/markdown;charset=utf-8');
+ toast('Markdown 表格已下载');};
+/* Q4 进制与字节：BigInt 大整数互转，UTF-8 字节序列分析 */
+let qxBaseResult='',qxUtf8Result='';
+function qxBaseNote(){
+ $('#qx-base-export').disabled=!(qxBaseResult||qxUtf8Result);}
+$('#qx-base-run').onclick=()=>{
+ const st=$('#qx-base-status'),out=$('#qx-base-out');
+ const raw=$('#qx-base-input').value.trim();
+ const base=Number($('#qx-base-from').value);
+ if(!raw){st.textContent='还没有填整数：先填一个整数（如 255），再点「转换进制」。';return;}
+ const digitsByBase={2:/^-?[01]+$/,8:/^-?[0-7]+$/,10:/^-?\d+$/,16:/^-?[0-9a-fA-F]+$/};
+ let body=raw;
+ if(base===16&&/^-?0[xX]/.test(body))body=body.replace(/^(-?)0[xX]/,'$1');
+ if(base===2&&/^-?0[bB]/.test(body))body=body.replace(/^(-?)0[bB]/,'$1');
+ if(base===8&&/^-?0[oO]/.test(body))body=body.replace(/^(-?)0[oO]/,'$1');
+ if(!digitsByBase[base].test(body)){
+  st.textContent='❌ 「'+raw+'」不是合法的'+base+'进制整数：检查有没有超出该进制的数字或小数点，改好后重新转换。';return;}
+ let value;
+ try{
+  const neg=body[0]==='-';const abs=neg?body.slice(1):body;
+  value=BigInt(base===10?abs:base===16?'0x'+abs:base===8?'0o'+abs:'0b'+abs);
+  if(neg)value=-value;
+ }catch(err){st.textContent='❌ 转换失败：'+err.message+'。检查输入后重试。';return;}
+ const bin=value.toString(2),oct=value.toString(8),dec=value.toString(10),hex=value.toString(16).toUpperCase();
+ const grouped=bin.replace('-','').replace(/\B(?=(\d{4})+(?!\d))/g,' ');
+ qxBaseResult='二进制：'+bin+'\n八进制：'+oct+'\n十进制：'+dec+'\n十六进制：'+hex+'（0x'+hex.replace('-','')+'）'
+  +'\n二进制分组（每 4 位）：'+(bin[0]==='-'?'-':'')+grouped;
+ out.textContent=qxBaseResult;
+ qxBaseNote();
+ st.textContent='✅ 转换完成：'+dec+'（十进制）= 0x'+hex.replace('-','')+'（十六进制）。大整数按 BigInt 精确计算，不丢精度。';
+ toast('进制转换完成');};
+$('#qx-utf8-run').onclick=()=>{
+ const st=$('#qx-base-status'),out=$('#qx-utf8-out');
+ const text=$('#qx-utf8-text').value;
+ if(!text){st.textContent='还没有填文本：先填一段文本（如 你好），再点「分析字节」。';return;}
+ const bytes=new TextEncoder().encode(text);
+ const hex=Array.from(bytes).map(b=>b.toString(16).padStart(2,'0')).join(' ');
+ const points=Array.from(text).length;
+ qxUtf8Result='文本：'+text+'\nUTF-8 字节数：'+bytes.length+' 字节\n字节序列（十六进制）：'+hex
+  +'\n字符数（Unicode 码点）：'+points+'，UTF-16 代码单元：'+text.length;
+ out.textContent=qxUtf8Result;
+ qxBaseNote();
+ st.textContent='✅ 字节分析完成：「'+text+'」占 '+bytes.length+' 个 UTF-8 字节，序列见下方。';
+ toast('字节分析完成');};
+$('#qx-base-export').onclick=()=>{
+ if(!qxBaseResult&&!qxUtf8Result){$('#qx-base-status').textContent='还没有可导出的结果：先点「转换进制」或「分析字节」。';return;}
+ qxDownload('minilab-'+p.id+'-base-bytes.txt',[qxBaseResult,qxUtf8Result].filter(Boolean).join('\n\n'));
+ toast('进制与字节结果已导出');};
+/* Q5 随机抽样与洗牌：FNV-1a 种子哈希 + mulberry32，同种子可复现 */
+let qxSampleResult='';
+$('#qx-sample-list').value=store.get('ml2_qx_sample_list_'+p.id,'');
+$('#qx-sample-seed').value=store.get('ml2_qx_sample_seed_'+p.id,'minilab');
+function qxSeededRng(seed){
+ let h=2166136261>>>0;
+ const str=String(seed);
+ for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}
+ let a=h>>>0;
+ return function(){
+  a|=0;a=a+0x6D2B79F5|0;
+  let t=Math.imul(a^a>>>15,1|a);
+  t=t+Math.imul(t^t>>>7,61|t)^t;
+  return ((t^t>>>14)>>>0)/4294967296;};}
+function qxSampleItems(){
+ let items=$('#qx-sample-list').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ const before=items.length;
+ if($('#qx-sample-dedupe').checked)items=Array.from(new Set(items));
+ return{items,before};}
+function qxShuffled(items,seed){
+ const arr=items.slice();const rng=qxSeededRng(seed);
+ for(let i=arr.length-1;i>0;i--){
+  const j=Math.floor(rng()*(i+1));
+  const tmp=arr[i];arr[i]=arr[j];arr[j]=tmp;}
+ return arr;}
+function qxSampleShow(title,picked,total,seed,before){
+ qxSampleResult=title+'（种子「'+seed+'」，名单 '+total+' 项'+(before!==total?'，去重前 '+before+' 项':'')+'）：\n'
+  +picked.map((x,i)=>(i+1)+'. '+x).join('\n');
+ $('#qx-sample-out').textContent=qxSampleResult;
+ $('#qx-sample-copy').disabled=false;$('#qx-sample-export').disabled=false;
+ store.set('ml2_qx_sample_list_'+p.id,$('#qx-sample-list').value);
+ store.set('ml2_qx_sample_seed_'+p.id,seed);
+ $('#qx-sample-status').textContent='✅ '+title+'完成：共 '+picked.length+' 项。同一种子、同一名单再次操作结果完全一致，可复核。';
+ toast(title+'完成');}
+$('#qx-sample-run').onclick=()=>{
+ const st=$('#qx-sample-status');
+ const seed=$('#qx-sample-seed').value;
+ const count=Number($('#qx-sample-count').value);
+ const parsed=qxSampleItems();
+ if(!parsed.items.length){st.textContent='名单还是空的：每行填一个条目，再点「抽样」。';return;}
+ if(!isFinite(count)||count<1||Math.floor(count)!==count){
+  st.textContent='抽几个要填正整数（如 3），再点「抽样」。';return;}
+ if(count>parsed.items.length){
+  st.textContent='抽样个数 '+count+' 超过名单项数 '+parsed.items.length+'（不重复抽样）：减小个数或补齐名单后再抽。';return;}
+ qxSampleShow('抽样结果',qxShuffled(parsed.items,seed).slice(0,count),parsed.items.length,seed,parsed.before);};
+$('#qx-sample-shuffle').onclick=()=>{
+ const st=$('#qx-sample-status');
+ const seed=$('#qx-sample-seed').value;
+ const parsed=qxSampleItems();
+ if(parsed.items.length<2){st.textContent='洗牌至少要 2 项：每行填一个条目，补齐后再点「洗牌全部」。';return;}
+ qxSampleShow('洗牌结果',qxShuffled(parsed.items,seed),parsed.items.length,seed,parsed.before);};
+$('#qx-sample-copy').onclick=()=>{
+ if(!qxSampleResult){$('#qx-sample-status').textContent='还没有可复制的结果：先点「抽样」或「洗牌全部」。';return;}
+ copyText(qxSampleResult);};
+$('#qx-sample-export').onclick=()=>{
+ if(!qxSampleResult){$('#qx-sample-status').textContent='还没有可导出的结果：先点「抽样」或「洗牌全部」。';return;}
+ qxDownload('minilab-'+p.id+'-sample.txt',qxSampleResult);
+ toast('抽样结果已导出');};
 $$('#params input').forEach(inp=>{inp.oninput=()=>{params[inp.dataset.k]=+inp.value;
 document.querySelector('[data-o="'+inp.dataset.k+'"]').textContent=inp.value;
 if(inst&&inst.update)inst.update({...params});paintCodeSoon();renderAB();saveDraftSoon();};

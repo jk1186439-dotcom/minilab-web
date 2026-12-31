@@ -3159,6 +3159,52 @@
    "tech": "原生 HTML/CSS/JavaScript + 高斯波形合成、微分-平方-滑动窗积分、自适应阈值与不应期、HRV 时域指标",
    "license": "MIT（自研实现）",
    "added": "2026-12-31"
+  },
+  {
+   "added": "2026-12-31",
+   "adjustable": true,
+   "api": false,
+   "cat": "tools",
+   "copyable": true,
+   "desc": "付息日估值假设下精确重定价：全价、Macaulay/修正久期、凸性、DV01、当前收益率，-200~+200bp冲击表对比精确价与久期/久期+凸性近似误差，现金流表与价格-收益率曲线，导入JSON恢复参数，导出CSV/JSON/PNG，已知答案自检（平价债100、零息债78.3526）",
+   "difficulty": "进阶",
+   "engine": "bond-lab",
+   "flagship": true,
+   "id": "bond-lab",
+   "license": "MIT（自研实现）",
+   "name": "债券久期凸性诊断台",
+   "params": [
+    {
+     "key": "coupon",
+     "label": "票面利率 %×10",
+     "max": 120,
+     "min": 0,
+     "val": 32
+    },
+    {
+     "key": "yield",
+     "label": "收益率 %×10",
+     "max": 120,
+     "min": 0,
+     "val": 28
+    }
+   ],
+   "platform": [
+    "网页",
+    "移动端"
+   ],
+   "scene": "持有或评估债券时想知道收益率变动会让价格动多少：先用平价/零息已知答案校准，再换自己的票息、期限与收益率看久期凸性近似误差",
+   "score": 94,
+   "sub": "数据处理",
+   "tags": [
+    "债券",
+    "久期",
+    "凸性",
+    "DV01",
+    "固定收益",
+    "金融"
+   ],
+   "tech": "原生 HTML/CSS/JavaScript + 现金流折现、久期凸性解析公式、收益率冲击精确重定价对照"
   }
  ]
 }
