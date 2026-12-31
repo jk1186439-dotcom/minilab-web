@@ -3251,6 +3251,52 @@
     "峰值检测"
    ],
    "tech": "原生 HTML/CSS/JavaScript + 基2迭代FFT、周期窗与相干增益修正、单边幅值谱、峰值检测"
+  },
+  {
+   "added": "2026-12-31",
+   "adjustable": true,
+   "api": false,
+   "cat": "data",
+   "copyable": true,
+   "desc": "输入经纬度在墨卡托/等距圆柱/等积圆柱/方位等距四种投影间切换，算投影坐标与 h/k 比例尺、面积变形比、最大角度变形，Canvas 画 Tissot 变形椭圆与经纬网，四投影并排对比表，CSV 批量导入导出，已知答案自检（墨卡托60°N面积比4、等积面积比恒1）",
+   "difficulty": "进阶",
+   "engine": "map-lab",
+   "flagship": true,
+   "id": "map-lab",
+   "license": "MIT（自研实现）",
+   "name": "地图投影诊断台",
+   "params": [
+    {
+     "key": "lat",
+     "label": "纬度 °N",
+     "max": 75,
+     "min": 0,
+     "val": 45
+    },
+    {
+     "key": "clon",
+     "label": "中心经线 °E",
+     "max": 180,
+     "min": -180,
+     "val": 105
+    }
+   ],
+   "platform": [
+    "网页",
+    "移动端"
+   ],
+   "scene": "做地图/数据可视化时想知道选哪种投影会把面积和形状扭曲多少：先用墨卡托60°N面积4倍已知答案校准，再换自己的经纬度或导入CSV对比四种投影",
+   "score": 94,
+   "sub": "地图可视化",
+   "tags": [
+    "地图投影",
+    "墨卡托",
+    "Tissot",
+    "变形",
+    "GIS",
+    "地理"
+   ],
+   "tech": "原生 HTML/CSS/JavaScript + 球面投影公式、雅可比数值微分求 h/k 与角度变形、Tissot 指示椭圆绘制"
   }
  ]
 }

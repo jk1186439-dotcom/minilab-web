@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>地图投影诊断台 · Map Projection Lab</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%231d6fb8'/%3E%3Ccircle cx='50' cy='50' r='30' fill='none' stroke='white' stroke-width='6'/%3E%3Cpath d='M20 50 H80 M50 20 C66 36 66 64 50 80 C34 64 34 36 50 20' fill='none' stroke='white' stroke-width='5'/%3E%3C/svg%3E">
+<meta name="description" content="四种球面地图投影（墨卡托、等距圆柱、等积圆柱、方位等距）坐标计算与变形诊断：经线/纬线比例尺 h、k，面积变形比，最大角度变形，Tissot 变形椭圆，CSV 批量导入导出，全部本机计算。">
+<style>
+  :root{
+    --bg:#f3f6f8; --card:rgba(255,255,255,.85); --ink:#17242e; --muted:#5b6b7c;
+    --line:#d9e4ec; --accent:#1d6fb8; --accent-ink:#ffffff; --teal:#0e7c86;
+    --ok:#0c7a43; --bad:#b42318; --warn:#9a6200; --radius:16px;
+    --glass-shadow:0 8px 28px rgba(20,50,70,.08), inset 0 1px 0 rgba(255,255,255,.7);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;color:var(--ink);overflow-x:hidden;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-text-size-adjust:100%}
+  body{padding:14px 12px calc(22px + env(safe-area-inset-bottom));
+    background:
+      radial-gradient(560px 320px at 12% -60px, rgba(29,111,184,.12), transparent 65%),
+      radial-gradient(640px 360px at 95% 0, rgba(14,124,134,.10), transparent 65%),
+      var(--bg)}
+  main{max-width:980px;margin:0 auto;display:grid;gap:12px;min-width:0}
+  header h1{font-size:23px;margin:2px 0 4px;letter-spacing:.01em}
+  header p{margin:0;color:var(--muted);font-size:14px;line-height:1.6}
+  section{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px;min-width:0;box-shadow:var(--glass-shadow);
+    backdrop-filter:blur(14px) saturate(1.25);-webkit-backdrop-filter:blur(14px) saturate(1.25)}
+  section h2{font-size:16px;margin:0 0 10px}
+  .hint{color:var(--muted);font-size:13px;line-height:1.65;margin:8px 0 0}
+  .disclaimer{border:1px solid #c3dcf2;background:rgba(238,246,253,.92);color:#14405f;
+    border-radius:var(--radius);padding:11px 14px;font-size:13.5px;line-height:1.65}
+  .disclaimer strong{color:var(--accent)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:10px}
+  label{display:grid;gap:5px;font-size:13px;color:var(--muted);min-width:0}
+  input,select,textarea{width:100%;min-width:0;font:inherit;font-size:16px;color:var(--ink);
+    background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:11px;
+    padding:10px 11px;min-height:44px}
+  input[type="file"]{max-width:100%;padding:8px 11px}
+  textarea{min-height:88px;resize:vertical;font-size:14px;line-height:1.55;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .row{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px;align-items:center}
+  button{font:inherit;font-size:15px;font-weight:600;border-radius:12px;min-height:44px;
+    padding:10px 16px;border:1px solid var(--line);background:rgba(255,255,255,.94);
+    color:var(--ink);cursor:pointer;touch-action:manipulation}
+  button:active{transform:translateY(1px)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);
+    box-shadow:0 6px 18px rgba(29,111,184,.28)}
+  button.preset{font-size:14px;padding:10px 13px}
+  :focus-visible{outline:3px solid rgba(29,111,184,.45);outline-offset:2px}
+  .canvas-wrap{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+  canvas{display:block;width:100%;height:340px}
+  @media (max-width:560px){canvas{height:280px}}
+  .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:9px;margin-top:4px}
+  .metric{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.78);min-width:0}
+  .metric .k{font-size:12.5px;color:var(--muted)}
+  .metric .v{font-size:19px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .metric .u{font-size:12.5px;color:var(--muted);font-weight:400}
+  .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);
+    border-radius:12px;background:rgba(255,255,255,.8)}
+  .table-wrap.scroll-y{max-height:340px;overflow-y:auto}
+  table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px;font-variant-numeric:tabular-nums}
+  th,td{padding:9px 11px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{color:var(--muted);font-weight:600;background:rgba(238,246,248,.9);
+    position:sticky;top:0}
+  th:first-child,td:first-child{text-align:left}
+  tr:last-child td{border-bottom:none}
+  tr.top td{font-weight:800;color:#144a75;background:rgba(29,111,184,.07)}
+  .err{display:none;border:1px solid #f2c6c0;background:#fdf1f0;color:#8c1d12;border-radius:12px;
+    padding:11px 14px;font-size:14px;line-height:1.65;margin-top:12px}
+  .err.show{display:block}
+  .ok-note{display:none;border:1px solid #bfe6cf;background:#effaf2;color:#0b5c33;border-radius:12px;
+    padding:11px 14px;font-size:14px;line-height:1.65;margin-top:12px;overflow-wrap:anywhere}
+  .ok-note.show{display:block}
+  ul.selftest{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  ul.selftest li{border:1px solid var(--line);border-radius:12px;padding:10px 12px;
+    background:rgba(255,255,255,.8);font-size:14px;line-height:1.65;overflow-wrap:anywhere}
+  .badge{display:inline-block;min-width:52px;text-align:center;border-radius:999px;padding:2px 9px;
+    font-size:12.5px;font-weight:800;margin-right:8px;vertical-align:1px}
+  .badge.pass{background:#dcf5e6;color:var(--ok)}
+  .badge.fail{background:#fde3e0;color:var(--bad)}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin:8px 0 0}
+  .swatch{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+  details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;font-size:15px}
+  .formula{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;
+    background:rgba(238,246,248,.9);border:1px solid var(--line);border-radius:12px;
+    padding:11px 13px;line-height:1.8;overflow-x:auto;white-space:pre;margin:10px 0 0}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>地图投影诊断台</h1>
+    <p>把球面摊成平面必然变形——变多少、在哪变，这台机器算给你看：四种经典投影的平面坐标，
+       加上经线/纬线比例尺、面积变形比与最大角度变形，配 Tissot 变形椭圆网格。
+       换你自己的经纬度或导入 CSV 批量诊断，全部在本机浏览器计算。</p>
+  </header>
+
+  <div class="disclaimer"><strong>先说清口径：</strong>球面模型，地球半径 R = 6371 km（不是 WGS84 椭球，
+    与真实 GIS 的椭球公式有系统差异）；坐标 x/y 单位 km，原点在中心经线与赤道（方位等距原点在中心点）。
+    变形量由投影函数的雅可比矩阵数值微分（中心差分 δ=10⁻⁶ rad）统一计算，四种投影同一把尺子。</div>
+
+  <section aria-labelledby="h-input">
+    <h2 id="h-input">地点与投影</h2>
+    <div class="grid">
+      <label>纬度 φ（°，−85 ~ 85，北正南负）<input id="lat" type="number" step="any" value="39.90" inputmode="decimal"></label>
+      <label>经度 λ（°，−180 ~ 180，东正西负）<input id="lon" type="number" step="any" value="116.40" inputmode="decimal"></label>
+      <label>投影
+        <select id="projSel">
+          <option value="mercator" selected>墨卡托 Mercator（等角）</option>
+          <option value="equirect">等距圆柱 Equirectangular</option>
+          <option value="lambert">等积圆柱 Lambert Cylindrical Equal-Area</option>
+          <option value="azimuthal">方位等距 Azimuthal Equidistant</option>
+        </select>
+      </label>
+      <label>中心经度 λ₀（°）<input id="clon" type="number" step="any" value="116.40" inputmode="decimal"></label>
+      <label>中心纬度 φ₀（°，方位等距用）<input id="clat" type="number" step="any" value="39.90" inputmode="decimal"></label>
+      <label>标准纬线 φₛ（°，等距圆柱用，−80 ~ 80）<input id="phiS" type="number" step="any" value="30" inputmode="decimal"></label>
+    </div>
+    <div class="row">
+      <button type="button" class="preset" data-preset="beijing">预设：北京 39.9°N</button>
+      <button type="button" class="preset" data-preset="equator">预设：赤道·本初子午线</button>
+      <button type="button" class="preset" data-preset="north60">预设：60°N（格陵兰南端一带）</button>
+      <button type="button" class="preset" data-preset="sydney">预设：悉尼 33.9°S</button>
+    </div>
+    <div class="err" id="errBox" role="alert"></div>
+    <p class="hint">改任意输入即时重算，参数自动保存在本机（localStorage），也可生成分享链接。
+      纬度限 ±85°：墨卡托在极点发散（y→∞），85° 已是常用网络地图的截断量级。</p>
+  </section>
+
+  <section aria-labelledby="h-metrics">
+    <h2 id="h-metrics">投影坐标与变形诊断</h2>
+    <div class="metrics" id="metrics"></div>
+    <p class="hint"><strong>h</strong> = 经线方向比例尺（沿经线走 1 km，图上画多长），<strong>k</strong> = 纬线方向比例尺，
+      1 表示不变形。<strong>面积变形比</strong> = 图上面积 / 真实面积（主比例尺 a·b）。
+      <strong>最大角度变形</strong> = 2·arcsin((a−b)/(a+b))，a/b 为两个主比例尺（Tissot 椭圆长/短半轴比），
+      0° 表示保角。亲手验证：切到墨卡托、纬度改 60，h 与 k 应同时变成 2.000、面积比 4.000——
+      这就是格陵兰在墨卡托地图上被放大的原因；再切等积圆柱，面积比恒为 1.000，但角度变形明显变大。</p>
+  </section>
+
+  <section aria-labelledby="h-map">
+    <h2 id="h-map">经纬网与 Tissot 变形椭圆</h2>
+    <div class="canvas-wrap"><canvas id="mapCanvas" role="img" aria-label="经纬网与 Tissot 变形椭圆图"></canvas></div>
+    <div class="legend">
+      <span><span class="swatch" style="background:#9db8cc"></span>经纬网（15° 间隔）</span>
+      <span><span class="swatch" style="background:#c2410c"></span>Tissot 椭圆（地面等半径小圆的像）</span>
+      <span><span class="swatch" style="background:#1d6fb8"></span>当前点</span>
+    </div>
+    <p class="hint" id="mapHint">每个椭圆是地面上一个等半径小圆投影后的形状：椭圆越大说明面积放大越多，
+      越扁说明形状/角度变形越重；完美保形保积处它应是与赤道处同大小的圆。切换投影看椭圆网格怎么变。</p>
+  </section>
+
+  <section aria-labelledby="h-compare">
+    <h2 id="h-compare">四种投影同点对比</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>投影</th><th>x (km)</th><th>y (km)</th><th>h 经线</th><th>k 纬线</th>
+          <th>面积比</th><th>最大角度变形</th></tr></thead>
+        <tbody id="compareBody"></tbody>
+      </table>
+    </div>
+    <p class="hint">同一经纬度点、同一组中心参数，四种投影并排算（高亮行为当前选中）。
+      没有一种投影能同时保角、保积、保距——对比表就是取舍的账本：
+      墨卡托保角（角度变形 0）但高纬面积膨胀；等积圆柱保积但形状拉长；
+      方位等距只在中心点全对，离中心越远横向拉伸越重；等距圆柱最简单，标准纬线处 k=1。</p>
+  </section>
+
+  <section aria-labelledby="h-csv">
+    <h2 id="h-csv">导入 CSV 批量诊断（lat,lon 两列）</h2>
+    <div class="grid">
+      <label>选择 CSV 文件（可带表头 lat,lon）<input id="csvFile" type="file" accept=".csv,.txt,text/csv,text/plain"></label>
+    </div>
+    <label style="margin-top:10px">或直接粘贴（每行 lat,lon）
+      <textarea id="csvText" placeholder="lat,lon&#10;39.90,116.40&#10;31.23,121.47&#10;22.54,114.06"></textarea>
+    </label>
+    <div class="row">
+      <button type="button" class="primary" id="csvRun">批量计算粘贴内容</button>
+      <button type="button" id="sampleCsv">下载示例 CSV</button>
+      <button type="button" id="csvClear">清空批量结果</button>
+    </div>
+    <div class="err" id="csvErr" role="alert"></div>
+    <div class="ok-note" id="csvNote" aria-live="polite"></div>
+    <div class="table-wrap scroll-y" id="batchWrap" style="display:none;margin-top:12px">
+      <table>
+        <thead><tr><th>#</th><th>纬度</th><th>经度</th><th>x (km)</th><th>y (km)</th>
+          <th>h</th><th>k</th><th>面积比</th><th>角度变形</th></tr></thead>
+        <tbody id="batchBody"></tbody>
+      </table>
+    </div>
+    <p class="hint">坏行（非数值、缺列、纬度超 ±85、经度超 ±180）逐行计数并列出行号跳过，好行照常计算，不会整批失败。
+      批量结果用当前投影与中心参数计算；切换投影后自动按新投影重算。数据只在本机处理，不上传。</p>
+  </section>
+
+  <section aria-labelledby="h-export">
+    <h2 id="h-export">导出与分享</h2>
+    <div class="row" style="margin-top:0">
+      <button type="button" class="primary" id="expCsv">导出 CSV</button>
+      <button type="button" id="expJson">导出报告 JSON</button>
+      <button type="button" id="expPng">导出 PNG 图</button>
+      <button type="button" id="shareBtn">复制分享链接</button>
+    </div>
+    <div class="ok-note" id="shareNote" aria-live="polite"></div>
+    <p class="hint">CSV/JSON：有批量结果时导出全部批量点，否则导出当前单点（含四投影对比）。
+      PNG：当前经纬网 + Tissot 椭圆图加参数说明。分享链接把全部参数写进 URL，打开即恢复同一状态。</p>
+  </section>
+
+  <section aria-labelledby="h-selftest">
+    <h2 id="h-selftest">已知答案自检</h2>
+    <p class="hint" style="margin:0 0 10px" id="selfSummary">打开页面自动运行，也可点按钮重跑。</p>
+    <ul class="selftest" id="selfList"></ul>
+    <div class="row"><button type="button" id="selfBtn">重新运行自检</button></div>
+  </section>
+
+  <section aria-labelledby="h-how">
+    <details>
+      <summary>原理与公式（球面模型）</summary>
+      <div class="formula">R = 6371 km，φ 纬度，λ 经度，Δλ = λ − λ₀（归一到 [−π, π]），角度先转弧度
+
+墨卡托 Mercator（等角圆柱）:
+  x = R·Δλ
+  y = R·ln tan(π/4 + φ/2)          h = k = sec φ，面积比 = sec²φ
+
+等距圆柱 Equirectangular（标准纬线 φₛ）:
+  x = R·Δλ·cos φₛ
+  y = R·φ                          h = 1，k = cos φₛ / cos φ
+
+等积圆柱 Lambert Cylindrical Equal-Area:
+  x = R·Δλ
+  y = R·sin φ                      h = cos φ，k = sec φ，面积比恒 = 1
+
+方位等距 Azimuthal Equidistant（中心 φ₀, λ₀）:
+  cos c = sinφ₀·sinφ + cosφ₀·cosφ·cosΔλ     （c = 到中心的角距）
+  k′ = c / sin c
+  x = R·k′·cosφ·sinΔλ
+  y = R·k′·(cosφ₀·sinφ − sinφ₀·cosφ·cosΔλ)
+  到中心的图上距离恒 = R·c（保距只对中心成立）
+
+变形诊断（雅可比数值微分，δ = 10⁻⁶ rad 中心差分）:
+  Pφ = ∂(x,y)/∂φ，Pλ = ∂(x,y)/∂λ
+  h = |Pφ| / R，k = |Pλ| / (R·cos φ)
+  A = |Pφ|²/R²，B = (Pφ·Pλ)/(R²·cos φ)，C = |Pλ|²/(R²·cos²φ)
+  a², b² = [[A,B],[B,C]] 的特征值（主比例尺 a ≥ b）
+  面积变形比 = a·b，最大角度变形 = 2·arcsin((a−b)/(a+b))</div>
+      <p class="hint">圆柱投影的经纬网正交，h、k 即主比例尺；方位等距在一般点经纬网不正交，
+        必须走特征值这条路，所以本页四种投影统一用雅可比口径——自检里墨卡托 60°N 的 h=k=2、
+        等积圆柱面积比恒 1，都是这条数值路径算出来的，不是把解析答案抄进显示。</p>
+    </details>
+  </section>
+</main>
+
+<script>
+"use strict";
+/*CORE-BEGIN*/
+/* 纯算法层：无 DOM 依赖，可在 Node 中抽取验证。
+   球面模型 R=6371 km；角度输入为度，坐标输出 km。 */
+var R_EARTH = 6371;
+var DEG = Math.PI / 180;
+var PROJECTIONS = {
+  mercator:  { name: "墨卡托 Mercator" },
+  equirect:  { name: "等距圆柱 Equirectangular" },
+  lambert:   { name: "等积圆柱 Lambert CEA" },
+  azimuthal: { name: "方位等距 Azimuthal Equidistant" }
+};
+
+function normDeltaLon(dLonDeg) {
+  var d = ((dLonDeg + 540) % 360) - 180;
+  return d;
+}
+
+/* opts: {clon, clat, phiS} 度。返回 {x, y} km。
+   方位等距在中心对跖点（c≈π）奇异，返回 null。 */
+function project(type, latDeg, lonDeg, opts) {
+  var phi = latDeg * DEG;
+  var dLam = normDeltaLon(lonDeg - opts.clon) * DEG;
+  if (type === "mercator") {
+    return { x: R_EARTH * dLam,
+             y: R_EARTH * Math.log(Math.tan(Math.PI / 4 + phi / 2)) };
+  }
+  if (type === "equirect") {
+    return { x: R_EARTH * dLam * Math.cos(opts.phiS * DEG),
+             y: R_EARTH * phi };
+  }
+  if (type === "lambert") {
+    return { x: R_EARTH * dLam,
+             y: R_EARTH * Math.sin(phi) };
+  }
+  if (type === "azimuthal") {
+    var phi0 = opts.clat * DEG;
+    var cosC = Math.sin(phi0) * Math.sin(phi) +
+               Math.cos(phi0) * Math.cos(phi) * Math.cos(dLam);
+    cosC = Math.max(-1, Math.min(1, cosC));
+    var c = Math.acos(cosC);
+    if (c > Math.PI - 1e-9) return null; /* 对跖点奇异 */
+    var kp = c < 1e-12 ? 1 : c / Math.sin(c);
+    return {
+      x: R_EARTH * kp * Math.cos(phi) * Math.sin(dLam),
+      y: R_EARTH * kp * (Math.cos(phi0) * Math.sin(phi) -
+                         Math.sin(phi0) * Math.cos(phi) * Math.cos(dLam))
+    };
+  }
+  return null;
+}
+
+/* 到中心点（clat, clon）的大圆距离 km，与投影无关。 */
+function centerDistanceKm(latDeg, lonDeg, opts) {
+  var phi = latDeg * DEG, phi0 = opts.clat * DEG;
+  var dLam = normDeltaLon(lonDeg - opts.clon) * DEG;
+  var cosC = Math.sin(phi0) * Math.sin(phi) +
+             Math.cos(phi0) * Math.cos(phi) * Math.cos(dLam);
+  cosC = Math.max(-1, Math.min(1, cosC));
+  return R_EARTH * Math.acos(cosC);
+}
+
+/* 变形诊断：雅可比中心差分（δ=1e-6 rad）。
+   返回 {x,y,h,k,a,b,area,angleDeg}；奇异/不可算返回 null。 */
+function distortion(type, latDeg, lonDeg, opts) {
+  var p = project(type, latDeg, lonDeg, opts);
+  if (!p) return null;
+  var dDeg = 1e-6 / DEG; /* δ 换算成度 */
+  var pPhiP = project(type, latDeg + dDeg, lonDeg, opts);
+  var pPhiM = project(type, latDeg - dDeg, lonDeg, opts);
+  var pLamP = project(type, latDeg, lonDeg + dDeg, opts);
+  var pLamM = project(type, latDeg, lonDeg - dDeg, opts);
+  if (!pPhiP || !pPhiM || !pLamP || !pLamM) return null;
+  var dPhi = 2e-6, dLam = 2e-6; /* 弧度步长（两倍 δ） */
+  var jxPhi = (pPhiP.x - pPhiM.x) / dPhi, jyPhi = (pPhiP.y - pPhiM.y) / dPhi;
+  var jxLam = (pLamP.x - pLamM.x) / dLam, jyLam = (pLamP.y - pLamM.y) / dLam;
+  var cosPhi = Math.cos(latDeg * DEG);
+  var E = (jxPhi * jxPhi + jyPhi * jyPhi) / (R_EARTH * R_EARTH);
+  var F = (jxPhi * jxLam + jyPhi * jyLam) / (R_EARTH * R_EARTH);
+  var G = (jxLam * jxLam + jyLam * jyLam) / (R_EARTH * R_EARTH);
+  var A = E, B = F / cosPhi, C = G / (cosPhi * cosPhi);
+  var half = (A + C) / 2;
+  var disc = Math.sqrt(Math.max(0, ((A - C) / 2) * ((A - C) / 2) + B * B));
+  var a = Math.sqrt(Math.max(0, half + disc));
+  var b = Math.sqrt(Math.max(0, half - disc));
+  var ratio = (a + b) > 0 ? (a - b) / (a + b) : 0;
+  return {
+    x: p.x, y: p.y,
+    h: Math.sqrt(E),
+    k: Math.sqrt(G) / Math.abs(cosPhi),
+    a: a, b: b,
+    area: a * b,
+    angleDeg: 2 * Math.asin(Math.min(1, ratio)) / DEG
+  };
+}
+
+/* 解析 CSV lat,lon：表头行（首行含 lat/lon 字样）跳过；
+   坏行计数并记录行号与原因，好行返回 points。 */
+function parseCSVPoints(text) {
+  var lines = String(text).split(/\r\n|\r|\n/);
+  var points = [], bad = [];
+  for (var i = 0; i < lines.length; i++) {
+    var raw = lines[i].trim();
+    if (raw === "") continue;
+    var parts = raw.split(/[,\t;]/).map(function (s) { return s.trim(); });
+    if (points.length === 0 && bad.length === 0 &&
+        /lat/i.test(parts[0]) && /lon|lng/i.test(parts[1] || "")) {
+      continue; /* 表头 */
+    }
+    if (parts.length < 2 || parts[0] === "" || parts[1] === "") {
+      bad.push({ line: i + 1, reason: "缺列（需要 lat,lon 两列）" });
+      continue;
+    }
+    var lat = Number(parts[0]), lon = Number(parts[1]);
+    if (!isFinite(lat) || !isFinite(lon)) {
+      bad.push({ line: i + 1, reason: "非数值：" + raw.slice(0, 40) });
+      continue;
+    }
+    if (lat < -85 || lat > 85) {
+      bad.push({ line: i + 1, reason: "纬度 " + lat + " 超出 −85~85" });
+      continue;
+    }
+    if (lon < -180 || lon > 180) {
+      bad.push({ line: i + 1, reason: "经度 " + lon + " 超出 −180~180" });
+      continue;
+    }
+    points.push({ lat: lat, lon: lon });
+  }
+  return { points: points, bad: bad };
+}
+
+function runSelfTest() {
+  var out = [];
+  function near(v, target, tol) { return Math.abs(v - target) <= tol; }
+  var base = { clon: 0, clat: 0, phiS: 30 };
+
+  var d1 = distortion("mercator", 0, 0, base);
+  out.push({ name: "墨卡托赤道：h = k = 1，面积比 = 1",
+    pass: near(d1.h, 1, 1e-6) && near(d1.k, 1, 1e-6) && near(d1.area, 1, 1e-6),
+    detail: "h=" + d1.h.toFixed(6) + "，k=" + d1.k.toFixed(6) + "，面积比=" + d1.area.toFixed(6) });
+
+  var d2 = distortion("mercator", 60, 10, base);
+  out.push({ name: "墨卡托 60°N：h = k = sec60° = 2，面积比 = 4，角度变形 = 0（等角）",
+    pass: near(d2.h, 2, 1e-5) && near(d2.k, 2, 1e-5) && near(d2.area, 4, 1e-5) &&
+          near(d2.angleDeg, 0, 1e-4),
+    detail: "h=" + d2.h.toFixed(6) + "，k=" + d2.k.toFixed(6) + "，面积比=" +
+            d2.area.toFixed(6) + "，角度变形=" + d2.angleDeg.toFixed(6) + "°" });
+
+  var d3a = distortion("lambert", 50, 20, base);
+  var d3b = distortion("lambert", -35, -40, base);
+  out.push({ name: "等积圆柱任意纬度面积比恒 = 1（50°N 与 35°S 两点）",
+    pass: near(d3a.area, 1, 1e-6) && near(d3b.area, 1, 1e-6),
+    detail: "50°N 面积比=" + d3a.area.toFixed(6) + "（h=" + d3a.h.toFixed(4) +
+            "，k=" + d3a.k.toFixed(4) + "）；35°S 面积比=" + d3b.area.toFixed(6) });
+
+  var d4 = distortion("equirect", 30, 15, base); /* φ = φₛ = 30° */
+  out.push({ name: "等距圆柱标准纬线 φ=φₛ=30° 处 k = 1（且 h = 1）",
+    pass: near(d4.k, 1, 1e-6) && near(d4.h, 1, 1e-6),
+    detail: "h=" + d4.h.toFixed(6) + "，k=" + d4.k.toFixed(6) });
+
+  var center = { clon: 116.4, clat: 39.9, phiS: 30 };
+  var d5 = distortion("azimuthal", 39.9, 116.4, center);
+  out.push({ name: "方位等距中心点：坐标 (0, 0)，h = k = 1，面积比 = 1",
+    pass: near(d5.x, 0, 1e-9) && near(d5.y, 0, 1e-9) &&
+          near(d5.h, 1, 1e-5) && near(d5.k, 1, 1e-5) && near(d5.area, 1, 1e-5),
+    detail: "x=" + d5.x.toFixed(6) + " km，y=" + d5.y.toFixed(6) + " km，h=" +
+            d5.h.toFixed(6) + "，k=" + d5.k.toFixed(6) });
+
+  var p6 = project("azimuthal", 30, 0, base); /* 中心在 (0,0)，点在正北 30° */
+  var dist6 = Math.sqrt(p6.x * p6.x + p6.y * p6.y);
+  var expect6 = R_EARTH * Math.PI / 6;
+  out.push({ name: "方位等距保距：距中心 30° 的点图上距离 = R·π/6 ≈ 3335.85 km",
+    pass: near(dist6, expect6, 1e-6),
+    detail: "实测 " + dist6.toFixed(4) + " km，期望 " + expect6.toFixed(4) + " km" });
+
+  var parsed = parseCSVPoints("lat,lon\n39.9,116.4\nabc,xyz\n91,0\n31.23,121.47\n");
+  out.push({ name: "CSV 解析：表头跳过，2 行好数据入选，2 行坏数据（非数值/纬度超限）计数",
+    pass: parsed.points.length === 2 && parsed.bad.length === 2,
+    detail: "好行 " + parsed.points.length + "，坏行 " + parsed.bad.length +
+            "（第 " + parsed.bad.map(function (b) { return b.line; }).join("、") + " 行）" });
+
+  return out;
+}
+/*CORE-END*/
+
+/* ---------- 页面层 ---------- */
+var $ = function (id) { return document.getElementById(id); };
+var state = { lat: 39.90, lon: 116.40, proj: "mercator", clon: 116.40, clat: 39.90, phiS: 30 };
+var batchPoints = [];   /* 导入的好行 {lat, lon} */
+var batchRows = [];     /* 当前投影下算好的批量结果 */
+var lastResult = null;  /* 当前单点 distortion 结果 */
+var lastCompare = [];   /* 四投影对比 */
+
+function fmt(v, digits) {
+  if (!isFinite(v)) return "—";
+  return v.toFixed(digits == null ? 3 : digits);
+}
+
+function readInputs() {
+  var fields = [
+    ["lat", "纬度", -85, 85], ["lon", "经度", -180, 180],
+    ["clon", "中心经度", -180, 180], ["clat", "中心纬度", -85, 85],
+    ["phiS", "标准纬线", -80, 80]
+  ];
+  var vals = {}, errors = [];
+  fields.forEach(function (f) {
+    var raw = $(f[0]).value.trim();
+    if (raw === "") { errors.push(f[1] + "不能为空"); return; }
+    var v = Number(raw);
+    if (!isFinite(v)) { errors.push(f[1] + "不是数值"); return; }
+    if (v < f[2] || v > f[3]) {
+      errors.push(f[1] + " " + v + " 超出范围 " + f[2] + " ~ " + f[3]);
+      return;
+    }
+    vals[f[0]] = v;
+  });
+  vals.proj = $("projSel").value;
+  return { vals: vals, errors: errors };
+}
+
+function opts() { return { clon: state.clon, clat: state.clat, phiS: state.phiS }; }
+
+function saveState() {
+  try { localStorage.setItem("map-lab-state-v1", JSON.stringify(state)); } catch (e) {}
+}
+
+function applyStateToInputs() {
+  $("lat").value = state.lat; $("lon").value = state.lon;
+  $("projSel").value = state.proj;
+  $("clon").value = state.clon; $("clat").value = state.clat;
+  $("phiS").value = state.phiS;
+}
+
+function restoreState() {
+  var q = new URLSearchParams(location.search);
+  var fromUrl = ["lat", "lon", "proj", "clon", "clat", "phiS"].some(function (k) { return q.has(k); });
+  if (!fromUrl) {
+    try {
+      var saved = JSON.parse(localStorage.getItem("map-lab-state-v1") || "null");
+      if (saved) Object.assign(state, saved);
+    } catch (e) {}
+  } else {
+    ["lat", "lon", "clon", "clat", "phiS"].forEach(function (k) {
+      if (q.has(k) && isFinite(Number(q.get(k)))) state[k] = Number(q.get(k));
+    });
+    if (q.has("proj") && PROJECTIONS[q.get("proj")]) state.proj = q.get("proj");
+  }
+  if (!PROJECTIONS[state.proj]) state.proj = "mercator";
+  applyStateToInputs();
+}
+
+function metricCard(k, v, u) {
+  return '<div class="metric"><div class="k">' + k + '</div><div class="v">' + v +
+         (u ? ' <span class="u">' + u + "</span>" : "") + "</div></div>";
+}
+
+function renderMetrics(d) {
+  var dist = centerDistanceKm(state.lat, state.lon, opts());
+  $("metrics").innerHTML =
+    metricCard("投影坐标 x（东为正）", fmt(d.x, 1), "km") +
+    metricCard("投影坐标 y（北为正）", fmt(d.y, 1), "km") +
+    metricCard("h 经线方向比例尺", fmt(d.h, 4)) +
+    metricCard("k 纬线方向比例尺", fmt(d.k, 4)) +
+    metricCard("面积变形比 a·b", fmt(d.area, 4)) +
+    metricCard("最大角度变形", fmt(d.angleDeg, 2), "°") +
+    metricCard("主比例尺 a / b", fmt(d.a, 3) + " / " + fmt(d.b, 3)) +
+    metricCard("到中心点大圆距离", fmt(dist, 1), "km");
+}
+
+function renderCompare() {
+  lastCompare = Object.keys(PROJECTIONS).map(function (type) {
+    return { type: type, d: distortion(type, state.lat, state.lon, opts()) };
+  });
+  $("compareBody").innerHTML = lastCompare.map(function (r) {
+    if (!r.d) return "<tr><td>" + PROJECTIONS[r.type].name +
+      '</td><td colspan="6">该点对此投影奇异（方位等距对跖点）</td></tr>';
+    return '<tr' + (r.type === state.proj ? ' class="top"' : "") + "><td>" +
+      PROJECTIONS[r.type].name + "</td><td>" + fmt(r.d.x, 1) + "</td><td>" + fmt(r.d.y, 1) +
+      "</td><td>" + fmt(r.d.h, 4) + "</td><td>" + fmt(r.d.k, 4) + "</td><td>" +
+      fmt(r.d.area, 4) + "</td><td>" + fmt(r.d.angleDeg, 2) + "°</td></tr>";
+  }).join("");
+}
+
+/* ---------- 画布：经纬网 + Tissot 椭圆 ---------- */
+function drawMap() {
+  var canvas = $("mapCanvas");
+  var cssW = canvas.clientWidth, cssH = canvas.clientHeight;
+  if (!cssW || !cssH) return;
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(cssW * dpr);
+  canvas.height = Math.round(cssH * dpr);
+  var ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = "#fbfdff";
+  ctx.fillRect(0, 0, cssW, cssH);
+
+  var type = state.proj, o = opts();
+  /* 取景范围：采样整个可画区域求包围盒（纬度截到 ±75，避免墨卡托极区撑爆画面；
+     当前点若在范围外则扩包围盒把它包含进来） */
+  var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  var latMax = type === "azimuthal" ? 90 : 75;
+  for (var la = -latMax; la <= latMax; la += 5) {
+    for (var lo = -180; lo <= 180; lo += 5) {
+      var p = project(type, la, o.clon + lo, o);
+      if (!p || !isFinite(p.x) || !isFinite(p.y)) continue;
+      if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
+    }
+  }
+  var curPt = project(type, state.lat, state.lon, o);
+  if (curPt && isFinite(curPt.x) && isFinite(curPt.y)) {
+    if (curPt.x < minX) minX = curPt.x; if (curPt.x > maxX) maxX = curPt.x;
+    if (curPt.y < minY) minY = curPt.y; if (curPt.y > maxY) maxY = curPt.y;
+  }
+  if (!isFinite(minX)) return;
+  var pad = 14;
+  var scale = Math.min((cssW - pad * 2) / (maxX - minX), (cssH - pad * 2) / (maxY - minY));
+  var cx = cssW / 2 - (minX + maxX) / 2 * scale;
+  var cy = cssH / 2 + (minY + maxY) / 2 * scale;
+  function toPx(p) { return [cx + p.x * scale, cy - p.y * scale]; }
+
+  /* 经纬网：每 15° 一条，采样连线，跨接缝/奇异处断开 */
+  ctx.strokeStyle = "#9db8cc"; ctx.lineWidth = 1;
+  function strokePath(points) {
+    ctx.beginPath();
+    var pen = false, prev = null;
+    points.forEach(function (pt) {
+      if (!pt) { pen = false; prev = null; return; }
+      var px = toPx(pt);
+      if (pen && prev && Math.abs(px[0] - prev[0]) > cssW * 0.45) pen = false;
+      if (!pen) { ctx.moveTo(px[0], px[1]); pen = true; }
+      else ctx.lineTo(px[0], px[1]);
+      prev = px;
+    });
+    ctx.stroke();
+  }
+  var la2, lo2, pts;
+  for (la2 = -75; la2 <= 75; la2 += 15) {
+    pts = [];
+    for (lo2 = -180; lo2 <= 180; lo2 += 2) pts.push(project(type, la2, o.clon + lo2, o));
+    strokePath(pts);
+  }
+  for (lo2 = -180; lo2 < 180; lo2 += 15) {
+    pts = [];
+    for (la2 = -latMax; la2 <= latMax; la2 += 2) pts.push(project(type, la2, o.clon + lo2, o));
+    strokePath(pts);
+  }
+
+  /* Tissot 椭圆：地面小圆半径 ε=0.07 rad，逐点投影连成闭合曲线 */
+  var eps = 0.07, skipped = 0;
+  ctx.fillStyle = "rgba(194,65,12,.16)";
+  ctx.strokeStyle = "#c2410c"; ctx.lineWidth = 1.4;
+  for (var tLat = -60; tLat <= 60; tLat += 30) {
+    for (var tLon = -150; tLon <= 150; tLon += 30) {
+      var lonAbs = o.clon + tLon;
+      var d = distortion(type, tLat, lonAbs, o);
+      if (!d || d.a > 5) { skipped++; continue; } /* 奇异/极端拉伸处不画并计数说明 */
+      var cosLat = Math.cos(tLat * DEG);
+      ctx.beginPath();
+      for (var s = 0; s <= 48; s++) {
+        var alpha = s / 48 * Math.PI * 2;
+        var laP = tLat + eps * Math.cos(alpha) / DEG;
+        var loP = lonAbs + eps * Math.sin(alpha) / cosLat / DEG;
+        var pp = project(type, laP, loP, o);
+        if (!pp) continue;
+        var px2 = toPx(pp);
+        if (s === 0) ctx.moveTo(px2[0], px2[1]); else ctx.lineTo(px2[0], px2[1]);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+  }
+
+  /* 当前点 */
+  var cur = project(type, state.lat, state.lon, o);
+  if (cur) {
+    var cpx = toPx(cur);
+    ctx.fillStyle = "#1d6fb8";
+    ctx.beginPath(); ctx.arc(cpx[0], cpx[1], 5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
+  }
+
+  $("mapHint").textContent =
+    "当前投影：" + PROJECTIONS[type].name + "。每个椭圆是地面等半径小圆（半径约 " +
+    Math.round(eps * R_EARTH) + " km）的像：越大面积放大越多，越扁形状变形越重。" +
+    (skipped ? "有 " + skipped + " 个椭圆因靠近奇异点/极端拉伸（主比例尺 a>5）未画出。" : "") +
+    "切换投影看椭圆网格怎么变。";
+}
+
+/* ---------- 批量 ---------- */
+function renderBatch() {
+  var wrap = $("batchWrap");
+  if (!batchPoints.length) { wrap.style.display = "none"; batchRows = []; return; }
+  batchRows = batchPoints.map(function (pt) {
+    return { lat: pt.lat, lon: pt.lon, d: distortion(state.proj, pt.lat, pt.lon, opts()) };
+  });
+  var show = batchRows.slice(0, 500);
+  $("batchBody").innerHTML = show.map(function (r, i) {
+    if (!r.d) return "<tr><td>" + (i + 1) + "</td><td>" + r.lat + "</td><td>" + r.lon +
+      '</td><td colspan="6">奇异点（方位等距对跖点），无法投影</td></tr>';
+    return "<tr><td>" + (i + 1) + "</td><td>" + fmt(r.lat, 4) + "</td><td>" + fmt(r.lon, 4) +
+      "</td><td>" + fmt(r.d.x, 1) + "</td><td>" + fmt(r.d.y, 1) + "</td><td>" + fmt(r.d.h, 4) +
+      "</td><td>" + fmt(r.d.k, 4) + "</td><td>" + fmt(r.d.area, 4) + "</td><td>" +
+      fmt(r.d.angleDeg, 2) + "°</td></tr>";
+  }).join("");
+  wrap.style.display = "";
+  if (batchRows.length > 500 &&
+      $("csvNote").textContent.indexOf("只显示前 500 行") === -1) {
+    $("csvNote").textContent += " 表格只显示前 500 行，导出包含全部 " + batchRows.length + " 行。";
+    $("csvNote").classList.add("show");
+  }
+}
+
+function ingestCSV(text, sourceName) {
+  var err = $("csvErr"), note = $("csvNote");
+  err.classList.remove("show"); note.classList.remove("show");
+  if (!text || text.trim() === "") {
+    err.textContent = "没有内容：请选择 CSV 文件，或在粘贴框里填入 lat,lon 数据后再点「批量计算」。";
+    err.classList.add("show");
+    return;
+  }
+  var parsed = parseCSVPoints(text);
+  if (!parsed.points.length) {
+    err.textContent = "没有可用的数据行（坏行 " + parsed.bad.length + " 行）。" +
+      (parsed.bad.length ? "例如第 " + parsed.bad[0].line + " 行：" + parsed.bad[0].reason + "。" : "") +
+      "格式应为每行 lat,lon，如 39.90,116.40。";
+    err.classList.add("show");
+    batchPoints = []; renderBatch();
+    return;
+  }
+  batchPoints = parsed.points;
+  note.textContent = sourceName + "：成功 " + parsed.points.length + " 行" +
+    (parsed.bad.length
+      ? "，坏行 " + parsed.bad.length + " 行已跳过（" +
+        parsed.bad.slice(0, 8).map(function (b) { return "第" + b.line + "行 " + b.reason; }).join("；") +
+        (parsed.bad.length > 8 ? "；等共 " + parsed.bad.length + " 行" : "") + "）"
+      : "，无坏行") +
+    "。已按当前投影「" + PROJECTIONS[state.proj].name + "」计算。";
+  note.classList.add("show");
+  renderBatch();
+}
+
+/* ---------- 主更新 ---------- */
+function update() {
+  var r = readInputs();
+  var err = $("errBox");
+  if (r.errors.length) {
+    err.textContent = "输入有误：" + r.errors.join("；") + "。修正后自动恢复计算。";
+    err.classList.add("show");
+    return;
+  }
+  err.classList.remove("show");
+  Object.assign(state, r.vals);
+  saveState();
+
+  var d = distortion(state.proj, state.lat, state.lon, opts());
+  if (!d) {
+    err.textContent = "该点对此投影是奇异点（方位等距的中心对跖点，图上距离发散）。" +
+      "请换一个中心点或换投影。";
+    err.classList.add("show");
+    lastResult = null;
+    return;
+  }
+  lastResult = d;
+  renderMetrics(d);
+  renderCompare();
+  drawMap();
+  renderBatch();
+}
+
+/* ---------- 导出 ---------- */
+function download(name, blob) {
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+}
+
+function exportRows() {
+  if (batchRows.length) return batchRows;
+  if (lastResult) return [{ lat: state.lat, lon: state.lon, d: lastResult }];
+  return [];
+}
+
+$("expCsv").addEventListener("click", function () {
+  var rows = exportRows();
+  if (!rows.length) return;
+  var lines = ["lat,lon,projection,x_km,y_km,h,k,area_ratio,max_angle_deform_deg"];
+  rows.forEach(function (r) {
+    if (!r.d) { lines.push([r.lat, r.lon, state.proj, "", "", "", "", "", ""].join(",")); return; }
+    lines.push([r.lat, r.lon, state.proj, r.d.x.toFixed(3), r.d.y.toFixed(3),
+      r.d.h.toFixed(6), r.d.k.toFixed(6), r.d.area.toFixed(6),
+      r.d.angleDeg.toFixed(4)].join(","));
+  });
+  download("map-lab.csv", new Blob(["\ufeff" + lines.join("\n")],
+    { type: "text/csv;charset=utf-8" }));
+});
+
+$("expJson").addEventListener("click", function () {
+  var report = {
+    tool: "地图投影诊断台 Map Projection Lab",
+    model: "球面模型 R=6371 km（非 WGS84 椭球）",
+    params: { lat: state.lat, lon: state.lon, projection: state.proj,
+              centerLon: state.clon, centerLat: state.clat, standardParallel: state.phiS },
+    singlePoint: lastResult,
+    comparison: lastCompare.map(function (r) {
+      return { projection: r.type, result: r.d };
+    }),
+    batch: batchRows.map(function (r) {
+      return { lat: r.lat, lon: r.lon, result: r.d };
+    })
+  };
+  download("map-lab-report.json",
+    new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }));
+});
+
+$("expPng").addEventListener("click", function () {
+  var src = $("mapCanvas");
+  var W = 1000, H = 760;
+  var out = document.createElement("canvas");
+  out.width = W; out.height = H;
+  var ctx = out.getContext("2d");
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#17242e";
+  ctx.font = "700 30px sans-serif";
+  ctx.fillText("地图投影诊断台 · " + PROJECTIONS[state.proj].name, 36, 52);
+  ctx.font = "20px sans-serif"; ctx.fillStyle = "#5b6b7c";
+  var d = lastResult;
+  ctx.fillText("点 (" + state.lat + "°, " + state.lon + "°)　中心经度 " + state.clon +
+    "°　中心纬度 " + state.clat + "°　标准纬线 " + state.phiS + "°　球面 R=6371 km", 36, 88);
+  if (d) {
+    ctx.fillText("x=" + fmt(d.x, 1) + " km　y=" + fmt(d.y, 1) + " km　h=" + fmt(d.h, 4) +
+      "　k=" + fmt(d.k, 4) + "　面积比=" + fmt(d.area, 4) +
+      "　最大角度变形=" + fmt(d.angleDeg, 2) + "°", 36, 120);
+  }
+  ctx.drawImage(src, 36, 140, W - 72, H - 180);
+  out.toBlob(function (blob) { if (blob) download("map-lab.png", blob); }, "image/png");
+});
+
+$("shareBtn").addEventListener("click", function () {
+  var q = new URLSearchParams({
+    lat: state.lat, lon: state.lon, proj: state.proj,
+    clon: state.clon, clat: state.clat, phiS: state.phiS
+  });
+  var url = location.origin + location.pathname + "?" + q.toString();
+  var note = $("shareNote");
+  function show(msg) { note.textContent = msg; note.classList.add("show"); }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(
+      function () { show("分享链接已复制：" + url); },
+      function () { show("复制失败，请手动复制：" + url); });
+  } else {
+    show("请手动复制分享链接：" + url);
+  }
+});
+
+/* ---------- 事件 ---------- */
+["lat", "lon", "clon", "clat", "phiS"].forEach(function (id) {
+  $(id).addEventListener("input", update);
+});
+$("projSel").addEventListener("change", update);
+
+var PRESETS = {
+  beijing: { lat: 39.90, lon: 116.40, clon: 116.40, clat: 39.90 },
+  equator: { lat: 0, lon: 0, clon: 0, clat: 0 },
+  north60: { lat: 60, lon: -45, clon: -45, clat: 60 },
+  sydney:  { lat: -33.86, lon: 151.21, clon: 151.21, clat: -33.86 }
+};
+document.querySelectorAll("[data-preset]").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    Object.assign(state, PRESETS[btn.getAttribute("data-preset")]);
+    applyStateToInputs();
+    update();
+  });
+});
+
+$("csvFile").addEventListener("change", function (e) {
+  var file = e.target.files && e.target.files[0];
+  if (!file) return;
+  file.text().then(function (text) { ingestCSV(text, "文件 " + file.name); },
+    function () {
+      var err = $("csvErr");
+      err.textContent = "文件读取失败，请确认是文本 CSV 后重试。";
+      err.classList.add("show");
+    });
+});
+$("csvRun").addEventListener("click", function () {
+  ingestCSV($("csvText").value, "粘贴内容");
+});
+$("csvClear").addEventListener("click", function () {
+  batchPoints = []; batchRows = [];
+  $("csvText").value = ""; $("csvFile").value = "";
+  $("csvErr").classList.remove("show"); $("csvNote").classList.remove("show");
+  renderBatch();
+});
+$("sampleCsv").addEventListener("click", function () {
+  var sample = "lat,lon\n39.90,116.40\n31.23,121.47\n22.54,114.06\n" +
+    "30.57,104.07\n34.34,108.94\n60.00,-45.00\n0.00,0.00\n-33.86,151.21\n";
+  download("map-lab-sample.csv",
+    new Blob(["\ufeff" + sample], { type: "text/csv;charset=utf-8" }));
+});
+
+function renderSelfTest() {
+  var results = runSelfTest();
+  var passed = results.filter(function (r) { return r.pass; }).length;
+  $("selfSummary").textContent = "自检结果：" + passed + " / " + results.length +
+    " 通过（真实计算，非预置结论）。";
+  $("selfList").innerHTML = results.map(function (r) {
+    return "<li><span class=\"badge " + (r.pass ? "pass" : "fail") + "\">" +
+      (r.pass ? "通过" : "失败") + "</span>" + r.name + "<br>" + r.detail + "</li>";
+  }).join("");
+}
+$("selfBtn").addEventListener("click", renderSelfTest);
+
+var resizeTimer = null;
+window.addEventListener("resize", function () {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(drawMap, 120);
+});
+
+restoreState();
+update();
+renderSelfTest();
+</script>
+</body>
+</html>

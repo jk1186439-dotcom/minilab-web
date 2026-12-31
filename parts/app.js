@@ -587,6 +587,53 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<div id="rx-crop-status" class="gx-note" aria-live="polite">尚未计算。填好原图宽高与目标比例后点「计算裁剪框」（自定义比例选「自定义」后生效）。</div>'
 +'<div id="rx-crop-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;word-break:break-word">裁剪框尺寸与偏移会出现在这里</div>'
 +'</div>'
++'<div class="panel" id="sx-panel"><h3>地理与校验</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">把经纬度在十进制与度分秒之间互转、算两地球面距离与方位角、校验 ISBN 与 ISSN 的校验位、估算密码熵、计算 SHA-256 哈希。五项都不依赖外部参数，无参数作品同样可用；密码只在本机内存中计算，不保存、不外发。</p>'
++'<h3 style="margin-top:6px">经纬度格式转换</h3>'
++'<p class="gx-note" style="margin-top:0">与前面的文本、时间换算不同，这里处理地理坐标本身：十进制度转度分秒（DMS）与度分（DM），也能把 DMS 反算回十进制。如 39.9042° = 39°54′15.12″。填两个数时按「纬度, 经度」理解，纬度范围 ±90、经度范围 ±180；只填一个数按普通角度转换。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px;flex:1;min-width:220px">十进制坐标 <input id="sx-coord-dec" type="text" inputmode="decimal" placeholder="如 39.9042, 116.4074（北京）或单个 39.9042" aria-label="十进制经纬度，纬度在前经度在后" class="gx-input" style="width:100%;display:block;margin-top:6px;font-family:ui-monospace,Menlo,Consolas,monospace"></label>'
++'<button class="btn primary gx-btn" id="sx-coord-dec-run">转 DMS / DM</button></div>'
++'<div class="btn-row" style="align-items:center;margin-top:10px">'
++'<label style="color:var(--sub);font-size:14px;flex:1;min-width:220px">度分秒坐标 <input id="sx-coord-dms" type="text" placeholder="如 39°54′15.12″N; 116°24′26.64″E" aria-label="度分秒经纬度，两组之间用分号分隔" class="gx-input" style="width:100%;display:block;margin-top:6px;font-family:ui-monospace,Menlo,Consolas,monospace"></label>'
++'<button class="btn gx-btn" id="sx-coord-dms-run">转十进制</button><button class="btn gx-btn" id="sx-coord-copy" disabled>复制结果</button></div>'
++'<div id="sx-coord-status" class="gx-note" aria-live="polite">尚未转换。填十进制坐标点「转 DMS / DM」，或填度分秒点「转十进制」。</div>'
++'<div id="sx-coord-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;word-break:break-word">转换结果会出现在这里</div>'
++'<h3 style="margin-top:22px">球面距离与方位角</h3>'
++'<p class="gx-note" style="margin-top:0">与上一项只换格式不同，这里按球面几何算两点间的大圆距离（haversine 公式，地球半径取 6371 km）、出发时的初始方位角与到达后回望的反方位角。如北京（39.9042, 116.4074）到上海（31.2304, 121.4737）约 1067 km。球面模型与真实椭球距离有小幅偏差，适合估算不适合测绘。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">起点纬度 <input id="sx-dist-lat1" type="number" value="39.9042" min="-90" max="90" step="any" aria-label="起点纬度" class="gx-input" style="width:118px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">起点经度 <input id="sx-dist-lon1" type="number" value="116.4074" min="-180" max="180" step="any" aria-label="起点经度" class="gx-input" style="width:118px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">终点纬度 <input id="sx-dist-lat2" type="number" value="31.2304" min="-90" max="90" step="any" aria-label="终点纬度" class="gx-input" style="width:118px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">终点经度 <input id="sx-dist-lon2" type="number" value="121.4737" min="-180" max="180" step="any" aria-label="终点经度" class="gx-input" style="width:118px;display:inline-block"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="sx-dist-run">计算距离与方位角</button><button class="btn gx-btn" id="sx-dist-swap">⇄ 交换起终点</button><button class="btn gx-btn" id="sx-dist-copy" disabled>复制结果</button></div>'
++'<div id="sx-dist-status" class="gx-note" aria-live="polite">尚未计算。默认已填北京到上海，点「计算距离与方位角」即可验证约 1067 km。</div>'
++'<div id="sx-dist-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;word-break:break-word">距离与方位角会出现在这里</div>'
++'<h3 style="margin-top:22px">ISBN / ISSN 校验</h3>'
++'<p class="gx-note" style="margin-top:0">与下面 SHA-256 的密码学哈希不同，这里校验的是出版物编号自带的校验位：ISBN-13 用 1/3 交替权重，ISBN-10 与 ISSN 用递减权重模 11（校验位可为 X）。可填完整号码验真伪，也可只填前段（ISBN-13 前 12 位、ISBN-10 前 9 位、ISSN 前 7 位）算出校验位应为多少。连字符可有可无。如 ISSN 0378-5955 是合法号码。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px;flex:1;min-width:220px">号码 <input id="sx-isbn-input" type="text" placeholder="如 978-7-121-38234-5 或 0378-5955" aria-label="ISBN 或 ISSN 号码" class="gx-input" style="width:100%;display:block;margin-top:6px;font-family:ui-monospace,Menlo,Consolas,monospace"></label>'
++'<label style="color:var(--sub);font-size:14px">类型 <select id="sx-isbn-type" aria-label="号码类型" class="gx-input" style="width:132px;display:inline-block"><option value="auto" selected>自动识别</option><option value="isbn13">ISBN-13</option><option value="isbn10">ISBN-10</option><option value="issn">ISSN</option></select></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="sx-isbn-run">校验 / 算校验位</button><button class="btn gx-btn" id="sx-isbn-copy" disabled>复制结果</button></div>'
++'<div id="sx-isbn-status" class="gx-note" aria-live="polite">尚未校验。填号码后点「校验 / 算校验位」；长度不对会直接报错。</div>'
++'<div id="sx-isbn-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;word-break:break-word">校验结论与应有的校验位会出现在这里</div>'
++'<h3 style="margin-top:22px">密码熵估算</h3>'
++'<p class="gx-note" style="margin-top:0">按字符集大小估算密码熵（bits），并提示连续数字、重复字符、纯数字、键盘序列等弱模式。密码只在你这台设备的浏览器内存里计算，不保存、不外发、不写入本地存储，算完可点「清空」抹掉输入框。如 8 位纯小写字母熵 = 8 × log2(26) ≈ 37.6 bits。破解时间按每秒 100 亿次（1e10 次/秒）暴力尝试、平均尝试半个搜索空间估算；熵是随机生成假设下的上限，弱模式会让实际强度更低。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px;flex:1;min-width:220px">密码 <input id="sx-pw-input" type="password" autocomplete="off" placeholder="在此输入要估算的密码（本地计算）" aria-label="要估算强度的密码，仅本地计算" class="gx-input" style="width:100%;display:block;margin-top:6px"></label>'
++'<label style="color:var(--sub);font-size:14px"><input id="sx-pw-show" type="checkbox" aria-label="显示密码明文"> 显示</label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="sx-pw-run">估算熵</button><button class="btn gx-btn" id="sx-pw-clear">清空</button><button class="btn gx-btn" id="sx-pw-copy" disabled>复制报告（不含密码）</button></div>'
++'<div id="sx-pw-status" class="gx-note" aria-live="polite">尚未估算。输入密码后点「估算熵」；建议先用一个假密码试，如 8 位小写字母应得约 37.6 bits。</div>'
++'<div id="sx-pw-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;word-break:break-word">熵、字符构成与弱模式提示会出现在这里（不回显密码）</div>'
++'<h3 style="margin-top:22px">SHA-256 哈希</h3>'
++'<p class="gx-note" style="margin-top:0">与上面 ISBN 校验位不同，这是密码学摘要：任意文本算出 256 位指纹，改一个字结果全变，且不能反推原文。优先用浏览器 crypto.subtle 计算，非安全上下文（如 file:// 打开）不可用时自动改用内置纯 JS 实现，结果一致。如 SHA-256(abc) = ba7816bf…20015ad。文本按 UTF-8 编码；可填期望值比对一致与否。</p>'
++'<textarea id="sx-hash-input" class="gx-input" style="min-height:80px;resize:vertical" placeholder="输入要计算哈希的文本，如 abc" aria-label="要计算 SHA-256 的文本"></textarea>'
++'<div class="btn-row" style="align-items:center;margin-top:10px">'
++'<label style="color:var(--sub);font-size:14px;flex:1;min-width:220px">期望值（可选） <input id="sx-hash-expect" type="text" placeholder="粘贴期望的十六进制或 Base64 摘要比对" aria-label="期望的 SHA-256 摘要，用于比对" class="gx-input" style="width:100%;display:block;margin-top:6px;font-family:ui-monospace,Menlo,Consolas,monospace"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="sx-hash-run">计算 SHA-256</button><button class="btn gx-btn" id="sx-hash-copy" disabled>复制十六进制</button><button class="btn gx-btn" id="sx-hash-export" disabled>下载结果 .txt</button></div>'
++'<div id="sx-hash-status" class="gx-note" aria-live="polite">尚未计算。输入文本后点「计算 SHA-256」；输入 abc 应得 ba7816bf 开头的摘要。</div>'
++'<div id="sx-hash-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;word-break:break-all">十六进制与 Base64 摘要会出现在这里</div>'
++'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
 +'<div class="kv"><span>适用平台</span><b>'+p.platform.join('、')+'</b></div>'
@@ -4078,6 +4125,454 @@ $('#rx-crop-run').onclick=()=>{
 $('#rx-crop-copy').onclick=()=>{
  if(!rxCropResult){$('#rx-crop-status').textContent='还没有可复制的结果：先点「计算裁剪框」。';return;}
  copyText(rxCropResult);};
+}
+/* ===== 地理与校验五项（2026-12-31 22:00轮） ===== */
+/* ===== 地理与校验：经纬度转换/球面距离方位角/ISBN·ISSN 校验/密码熵/SHA-256（2026-12-31 22点轮新增） =====
+   五项均不依赖 p.params，无参数作品同样可用。密码只在内存计算，不保存不外发；
+   坐标/距离/编号输入按本作保存在本机，哈希文本与密码不保存。
+   纯函数在前（可被 node 直接 require 做等价校验），DOM 接线在后并做存在性守卫。 */
+const sxDownload=(name,text,type)=>{const blob=new Blob([text],{type:type||'text/plain;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
+const sxErr=error=>({ok:false,error});
+const sxNum=(v,d)=>Number(v).toFixed(d===undefined?6:d);
+
+/* S1 经纬度格式转换：十进制度 <-> 度分秒 DMS / 度分 DM。
+   kind: 'lat'（±90，N/S）、'lon'（±180，E/W）、''（普通角度，±180，带符号）。 */
+function sxDecimalToDms(value,kind){
+ const v=Number(value);
+ if(!isFinite(v))return sxErr('不是有效数字：'+value);
+ const limit=kind==='lat'?90:180;
+ if(Math.abs(v)>limit)return sxErr((kind==='lat'?'纬度':'角度')+'超出范围：'+v+'（应在 -'+limit+' 到 '+limit+' 之间）');
+ const hemi=kind==='lat'?(v<0?'S':'N'):kind==='lon'?(v<0?'W':'E'):'';
+ const sign=!kind&&v<0?'-':'';
+ /* 先把总秒数四舍五入到 0.01 秒再拆分，避免 59.999 秒进位出错 */
+ const totalSec=Math.round(Math.abs(v)*3600*100)/100;
+ const deg=Math.floor(totalSec/3600);
+ const min=Math.floor((totalSec-deg*3600)/60);
+ const sec=totalSec-deg*3600-min*60;
+ const totalMin=Math.round(Math.abs(v)*60*10000)/10000;
+ const dmDeg=Math.floor(totalMin/60);
+ const dmMin=totalMin-dmDeg*60;
+ const dms=sign+deg+'°'+String(min).padStart(2,'0')+'′'+sec.toFixed(2).padStart(5,'0')+'″'+hemi;
+ const dm=sign+dmDeg+'°'+dmMin.toFixed(4).padStart(7,'0')+'′'+hemi;
+ return {ok:true,decimal:v,kind:kind||'',deg,min,sec,hemi,dms,dm};
+}
+function sxParseDecimalCoords(text){
+ const t=String(text||'').trim();
+ if(!t)return sxErr('还没有填坐标：填如 39.9042, 116.4074（纬度, 经度），或单个角度如 39.9042。');
+ if(/[°′″'"]|[NSEWnsew]/.test(t))return sxErr('这看起来是度分秒写法：请填到下方「度分秒坐标」框，再点「转十进制」。');
+ const parts=t.split(/[,，;；\s]+/).filter(Boolean);
+ if(parts.length<1||parts.length>2)return sxErr('只能填 1 个角度或 2 个坐标（纬度, 经度），现在填了 '+parts.length+' 个。');
+ const items=[];
+ for(let i=0;i<parts.length;i++){
+  if(!/^[+-]?(\d+(\.\d+)?|\.\d+)$/.test(parts[i]))return sxErr('第 '+(i+1)+' 个值不是数字：「'+parts[i]+'」，应填如 39.9042。');
+  const kind=parts.length===2?(i===0?'lat':'lon'):'';
+  const r=sxDecimalToDms(Number(parts[i]),kind);
+  if(!r.ok)return r;
+  items.push(r);
+ }
+ return {ok:true,items};
+}
+function sxParseDmsCoords(text){
+ const t=String(text||'').trim();
+ if(!t)return sxErr('还没有填度分秒：填如 39°54′15.12″N; 116°24′26.64″E，或单个 39°54′15.12″。');
+ const re=/([+-]?\d+(?:\.\d+)?)\s*[°度]\s*(?:(\d+(?:\.\d+)?)\s*[′'’分]\s*)?(?:(\d+(?:\.\d+)?)\s*[″"”秒]\s*)?([NSEWnsew])?/g;
+ const matches=[...t.matchAll(re)];
+ if(!matches.length||matches.length>2)return sxErr('没认出度分秒格式：应如 39°54′15.12″N，两组之间用分号分隔。');
+ const residual=t.replace(re,'').replace(/[,，;；\s]/g,'');
+ if(residual)return sxErr('有无法识别的内容：「'+residual+'」，请按 39°54′15.12″N 的格式填写。');
+ const items=[];
+ for(let i=0;i<matches.length;i++){
+  const m=matches[i];
+  const deg=Number(m[1]),min=m[2]===undefined?0:Number(m[2]),sec=m[3]===undefined?0:Number(m[3]);
+  const hemi=(m[4]||'').toUpperCase();
+  if(min>=60)return sxErr('第 '+(i+1)+' 组分钟数 '+min+' 不合法：分钟应小于 60。');
+  if(sec>=60)return sxErr('第 '+(i+1)+' 组秒数 '+sec+' 不合法：秒应小于 60。');
+  if(m[3]!==undefined&&m[2]!==undefined&&m[2].indexOf('.')>=0)return sxErr('第 '+(i+1)+' 组分钟带小数时不应再填秒，请二选一。');
+  if(deg<0&&(hemi==='N'||hemi==='E'))return sxErr('第 '+(i+1)+' 组符号与方位字母矛盾：负数不应再标 '+hemi+'。');
+  const kind=hemi==='N'||hemi==='S'?'lat':hemi==='E'||hemi==='W'?'lon':(matches.length===2?(i===0?'lat':'lon'):'');
+  let decimal=Math.abs(deg)+min/60+sec/3600;
+  if(deg<0||hemi==='S'||hemi==='W')decimal=-decimal;
+  const r=sxDecimalToDms(decimal,kind);
+  if(!r.ok)return r;
+  items.push(r);
+ }
+ return {ok:true,items};
+}
+
+/* S2 球面距离与方位角：haversine（R=6371 km）+ 初始/反方位角（正北顺时针）。 */
+function sxCompass(deg){
+ const names=['北','北北东','东北','东北东','东','东南东','东南','南南东','南','南南西','西南','西南西','西','西北西','西北','北北西'];
+ return names[Math.round(((deg%360)+360)%360/22.5)%16];
+}
+function sxBearing(lat1,lon1,lat2,lon2){
+ const p1=lat1*Math.PI/180,p2=lat2*Math.PI/180,dl=(lon2-lon1)*Math.PI/180;
+ const y=Math.sin(dl)*Math.cos(p2);
+ const x=Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl);
+ return (Math.atan2(y,x)*180/Math.PI+360)%360;
+}
+function sxHaversine(lat1,lon1,lat2,lon2){
+ const vals=[lat1,lon1,lat2,lon2].map(Number);
+ if(vals.some(v=>!isFinite(v)))return sxErr('四个坐标都要填数字：纬度如 39.9042、经度如 116.4074。');
+ const [a,b,c,d]=vals;
+ if(Math.abs(a)>90||Math.abs(c)>90)return sxErr('纬度超出范围：应在 -90 到 90 之间（南纬填负数）。');
+ if(Math.abs(b)>180||Math.abs(d)>180)return sxErr('经度超出范围：应在 -180 到 180 之间（西经填负数）。');
+ const p1=a*Math.PI/180,p2=c*Math.PI/180;
+ const dp=(c-a)*Math.PI/180,dl=(d-b)*Math.PI/180;
+ const h=Math.sin(dp/2)*Math.sin(dp/2)+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)*Math.sin(dl/2);
+ const central=2*Math.asin(Math.min(1,Math.sqrt(Math.max(0,h))));
+ const distanceKm=6371*central;
+ const same=distanceKm<1e-9;
+ return {ok:true,distanceKm,centralDeg:central*180/Math.PI,
+  bearing:same?null:sxBearing(a,b,c,d),
+  backBearing:same?null:sxBearing(c,d,a,b)};
+}
+
+/* S3 ISBN/ISSN 校验：完整号码验校验位，只填前段（少最后一位）则算校验位。
+   ISBN-13 权重 1/3 交替模 10；ISBN-10 权重 10..2、ISSN 权重 8..2，模 11，10 记 X。 */
+function sxCheckDigit(body,kind){
+ let sum=0;
+ if(kind==='isbn13'){
+  for(let i=0;i<body.length;i++)sum+=Number(body[i])*(i%2===0?1:3);
+  return String((10-sum%10)%10);
+ }
+ const start=kind==='isbn10'?10:8;
+ for(let i=0;i<body.length;i++)sum+=Number(body[i])*(start-i);
+ const v=(11-sum%11)%11;
+ return v===10?'X':String(v);
+}
+function sxCheckCode(input,type){
+ const raw=String(input||'').trim().toUpperCase().replace(/[\s-]/g,'');
+ if(!raw)return sxErr('还没有填号码：填如 978-7-121-38234-5 或 0378-5955。');
+ let kind=type&&type!=='auto'?type:'';
+ if(!kind){
+  if(raw.length===13||raw.length===12)kind='isbn13';
+  else if(raw.length===10||raw.length===9)kind='isbn10';
+  else if(raw.length===8||raw.length===7)kind='issn';
+  else return sxErr('长度不对：去掉连字符后是 '+raw.length+' 位。ISBN-13 应为 13 位（或前 12 位算校验位），ISBN-10 应为 10 位（或前 9 位），ISSN 应为 8 位（或前 7 位）。');
+ }
+ const fullLen=kind==='isbn13'?13:kind==='isbn10'?10:8;
+ const label=kind==='isbn13'?'ISBN-13':kind==='isbn10'?'ISBN-10':'ISSN';
+ if(raw.length!==fullLen&&raw.length!==fullLen-1)
+  return sxErr(label+' 长度不对：去掉连字符后是 '+raw.length+' 位，应为 '+fullLen+' 位完整号码，或 '+(fullLen-1)+' 位前段算校验位。');
+ const isPrefix=raw.length===fullLen-1;
+ const body=isPrefix?raw:raw.slice(0,-1);
+ const actual=isPrefix?null:raw[raw.length-1];
+ if(!/^\d+$/.test(body))return sxErr(label+' 前段只能是数字（X 只能出现在最后一位校验位），请检查输入。');
+ if(actual!==null&&!/^\d$/.test(actual)&&!(actual==='X'&&kind!=='isbn13'))
+  return sxErr(label+' 最后一位校验位不合法：「'+actual+'」'+(kind==='isbn13'?'，ISBN-13 校验位只能是 0-9。':'，只能是 0-9 或 X。'));
+ const expected=sxCheckDigit(body,kind);
+ const complete=body+expected;
+ const formatted=kind==='issn'?complete.slice(0,4)+'-'+complete.slice(4):complete;
+ const warning=kind==='isbn13'&&!/^97[89]/.test(body)?'注意：ISBN-13 通常以 978 或 979 开头，这个号码不是，请确认没抄错。':'';
+ return {ok:true,kind,label,isPrefix,body,actual,expected,complete,formatted,warning,
+  status:isPrefix?'prefix':(actual===expected?'valid':'invalid')};
+}
+
+/* S4 密码熵估算：熵 = 长度 × log2(字符集大小)。字符集按出现的字符类累加：
+   小写 26 / 大写 26 / 数字 10 / ASCII 标点 32 / 空格 1 / 其他字符按 100 估。
+   破解时间按 1e10 次/秒、平均尝试半个搜索空间估算。仅本地计算，不保存。 */
+function sxFormatDuration(entropyBits){
+ /* 用对数算，避免大熵时 2^entropy 溢出 */
+ const log10Sec=(entropyBits-1)*Math.log10(2)-10;
+ if(log10Sec<0)return '不到 1 秒';
+ const sec=Math.pow(10,log10Sec);
+ const units=[[31557600,'年'],[86400,'天'],[3600,'小时'],[60,'分钟'],[1,'秒']];
+ if(sec<31557600*1e6){
+  for(const [size,name] of units){
+   if(sec>=size){
+    const v=sec/size;
+    return '约 '+(v>=100?Math.round(v).toLocaleString('en-US'):v.toFixed(1))+' '+name;
+   }
+  }
+ }
+ const log10Years=log10Sec-Math.log10(31557600);
+ const exp=Math.floor(log10Years),mantissa=Math.pow(10,log10Years-exp);
+ return '约 '+mantissa.toFixed(2)+'×10^'+exp+' 年';
+}
+function sxPasswordEntropy(pw){
+ const s=String(pw===undefined||pw===null?'':pw);
+ const chars=[...s];
+ if(!chars.length)return sxErr('还没有输入密码：先填一个密码（可先用假密码试），再点「估算熵」。');
+ const classes={lower:0,upper:0,digit:0,symbol:0,space:0,other:0};
+ for(const ch of chars){
+  if(/[a-z]/.test(ch))classes.lower++;
+  else if(/[A-Z]/.test(ch))classes.upper++;
+  else if(/[0-9]/.test(ch))classes.digit++;
+  else if(ch===' ')classes.space++;
+  else if(/[!-/:-@\[-`{-~]/.test(ch))classes.symbol++;
+  else classes.other++;
+ }
+ let pool=0;
+ if(classes.lower)pool+=26;
+ if(classes.upper)pool+=26;
+ if(classes.digit)pool+=10;
+ if(classes.symbol)pool+=32;
+ if(classes.space)pool+=1;
+ if(classes.other)pool+=100;
+ const entropy=chars.length*Math.log2(pool);
+ const warnings=[];
+ const lower=s.toLowerCase();
+ if(/^\d+$/.test(s))warnings.push('纯数字：字符集只有 10，极易被逐个尝试。');
+ const classCount=Object.values(classes).filter(n=>n>0).length;
+ if(classCount===1&&!/^\d+$/.test(s))warnings.push('只用了一种字符类，混入大小写、数字或符号能显著提高熵。');
+ if(/(.)\1{2,}/u.test(s))warnings.push('有同一字符连续重复 3 次以上，重复不增加实际强度。');
+ let seq=false;
+ for(let i=0;i+3<lower.length;i++){
+  const d1=lower.charCodeAt(i+1)-lower.charCodeAt(i);
+  const d2=lower.charCodeAt(i+2)-lower.charCodeAt(i+1);
+  const d3=lower.charCodeAt(i+3)-lower.charCodeAt(i+2);
+  if(/^[a-z0-9]{4}$/.test(lower.slice(i,i+4))&&d1===d2&&d2===d3&&(d1===1||d1===-1))seq=true;
+ }
+ if(seq)warnings.push('含连续递增/递减序列（如 abcd、4321），是破解字典的优先尝试对象。');
+ const rows=['qwertyuiop','asdfghjkl','zxcvbnm','1234567890'];
+ let kb=false;
+ for(const row of rows){
+  const rev=[...row].reverse().join('');
+  for(let i=0;i+4<=row.length;i++){
+   if(lower.indexOf(row.slice(i,i+4))>=0||lower.indexOf(rev.slice(i,i+4))>=0)kb=true;
+  }
+ }
+ if(kb&&!seq)warnings.push('含键盘相邻序列（如 qwer、asdf），是破解字典的优先尝试对象。');
+ const common=['password','admin','letmein','iloveyou','123456','qwerty','abc123','111111','000000','woaini','5201314'];
+ if(common.some(w=>lower.indexOf(w)>=0))warnings.push('含常见弱口令片段（如 password、123456），实际强度远低于熵的估算。');
+ if(/(19|20)\d{2}/.test(s))warnings.push('含疑似年份的四位数字，生日/年份类信息容易被针对性猜测。');
+ if(chars.length<8)warnings.push('长度不足 8 位，加长比换复杂符号更有效。');
+ const strength=entropy<28?'极弱':entropy<36?'弱':entropy<60?'中等':entropy<80?'强':'极强';
+ return {ok:true,length:chars.length,pool,entropy,classes,classCount,warnings,strength,
+  crackText:sxFormatDuration(entropy)};
+}
+
+/* S5 SHA-256：纯 JS 实现（FIPS 180-4），保证 file:// 等非安全上下文也可用；
+   DOM 层优先 crypto.subtle，不可用或失败时回退到这里，结果一致。 */
+function sxUtf8Bytes(str){
+ const bytes=[];
+ for(const ch of String(str)){
+  let cp=ch.codePointAt(0);
+  if(cp<0x80)bytes.push(cp);
+  else if(cp<0x800)bytes.push(0xc0|(cp>>6),0x80|(cp&0x3f));
+  else if(cp<0x10000)bytes.push(0xe0|(cp>>12),0x80|((cp>>6)&0x3f),0x80|(cp&0x3f));
+  else bytes.push(0xf0|(cp>>18),0x80|((cp>>12)&0x3f),0x80|((cp>>6)&0x3f),0x80|(cp&0x3f));
+ }
+ return bytes;
+}
+function sxSha256Bytes(input){
+ const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+ let H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+ const rotr=(x,n)=>((x>>>n)|(x<<(32-n)))>>>0;
+ const bytes=input.slice();
+ const bitLen=input.length*8;
+ bytes.push(0x80);
+ while(bytes.length%64!==56)bytes.push(0);
+ const hi=Math.floor(bitLen/4294967296),lo=bitLen>>>0;
+ bytes.push((hi>>>24)&255,(hi>>>16)&255,(hi>>>8)&255,hi&255,(lo>>>24)&255,(lo>>>16)&255,(lo>>>8)&255,lo&255);
+ const w=new Array(64);
+ for(let block=0;block<bytes.length;block+=64){
+  for(let i=0;i<16;i++){
+   const j=block+i*4;
+   w[i]=((bytes[j]<<24)|(bytes[j+1]<<16)|(bytes[j+2]<<8)|bytes[j+3])>>>0;
+  }
+  for(let i=16;i<64;i++){
+   const s0=(rotr(w[i-15],7)^rotr(w[i-15],18)^(w[i-15]>>>3))>>>0;
+   const s1=(rotr(w[i-2],17)^rotr(w[i-2],19)^(w[i-2]>>>10))>>>0;
+   w[i]=(w[i-16]+s0+w[i-7]+s1)>>>0;
+  }
+  let [a,b,c,d,e,f,g,h]=H;
+  for(let i=0;i<64;i++){
+   const S1=(rotr(e,6)^rotr(e,11)^rotr(e,25))>>>0;
+   const ch=((e&f)^(~e&g))>>>0;
+   const t1=(h+S1+ch+K[i]+w[i])>>>0;
+   const S0=(rotr(a,2)^rotr(a,13)^rotr(a,22))>>>0;
+   const maj=((a&b)^(a&c)^(b&c))>>>0;
+   const t2=(S0+maj)>>>0;
+   h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;
+  }
+  H=[(H[0]+a)>>>0,(H[1]+b)>>>0,(H[2]+c)>>>0,(H[3]+d)>>>0,(H[4]+e)>>>0,(H[5]+f)>>>0,(H[6]+g)>>>0,(H[7]+h)>>>0];
+ }
+ const out=[];
+ for(const x of H)out.push((x>>>24)&255,(x>>>16)&255,(x>>>8)&255,x&255);
+ return out;
+}
+function sxBytesToHex(bytes){return bytes.map(b=>b.toString(16).padStart(2,'0')).join('');}
+function sxBytesToBase64(bytes){
+ const ABC='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+ let out='';
+ for(let i=0;i<bytes.length;i+=3){
+  const b0=bytes[i],b1=bytes[i+1],b2=bytes[i+2];
+  out+=ABC[b0>>2]+ABC[((b0&3)<<4)|((b1||0)>>4)];
+  out+=b1===undefined?'=':ABC[((b1&15)<<2)|((b2||0)>>6)];
+  out+=b2===undefined?'=':ABC[b2&63];
+ }
+ return out;
+}
+function sxSha256Text(text){
+ const bytes=sxUtf8Bytes(text===undefined||text===null?'':text);
+ const digest=sxSha256Bytes(bytes);
+ return {ok:true,byteLength:bytes.length,hex:sxBytesToHex(digest),base64:sxBytesToBase64(digest)};
+}
+function sxHashCompare(hex,base64,expected){
+ const exp=String(expected||'').replace(/\s/g,'');
+ if(!exp)return {provided:false};
+ if(/^[0-9a-fA-F]{64}$/.test(exp))return {provided:true,format:'十六进制',match:exp.toLowerCase()===hex};
+ if(/^[A-Za-z0-9+/]{43}=$/.test(exp))return {provided:true,format:'Base64',match:exp===base64};
+ return {provided:true,format:'无法识别',match:false,invalid:true};
+}
+
+if(typeof module!=='undefined'&&module.exports){
+ module.exports={sxDecimalToDms,sxParseDecimalCoords,sxParseDmsCoords,sxCompass,sxBearing,sxHaversine,sxCheckDigit,sxCheckCode,sxFormatDuration,sxPasswordEntropy,sxUtf8Bytes,sxSha256Bytes,sxBytesToHex,sxBytesToBase64,sxSha256Text,sxHashCompare};
+}
+
+if(typeof document!=='undefined'&&typeof $!=='undefined'&&$('#sx-panel')){
+/* S1 接线 */
+let sxCoordResult='';
+try{
+ const saved=store.get('ml2_sx_coord_'+p.id,null);
+ if(saved){$('#sx-coord-dec').value=saved.dec||'';$('#sx-coord-dms').value=saved.dms||'';}
+}catch(e){}
+function sxCoordShow(r,how){
+ const names=r.items.length===2?['纬度','经度']:['角度'];
+ sxCoordResult=r.items.map((it,i)=>names[i]+'：'+sxNum(it.decimal,6)+'° = '+it.dms+'（DMS）= '+it.dm+'（DM）').join('\n');
+ $('#sx-coord-out').textContent=sxCoordResult;
+ $('#sx-coord-copy').disabled=false;
+ try{store.set('ml2_sx_coord_'+p.id,{dec:$('#sx-coord-dec').value,dms:$('#sx-coord-dms').value});}catch(e){}
+ $('#sx-coord-status').textContent='转换完成（'+how+'）：'+sxCoordResult.split('\n')[0]+'。输入已按本作保存在本机。';
+ toast('坐标转换完成');}
+$('#sx-coord-dec-run').onclick=()=>{
+ const r=sxParseDecimalCoords($('#sx-coord-dec').value);
+ if(!r.ok){$('#sx-coord-status').textContent='❌ '+r.error;return;}
+ sxCoordShow(r,'十进制转 DMS / DM');};
+$('#sx-coord-dms-run').onclick=()=>{
+ const r=sxParseDmsCoords($('#sx-coord-dms').value);
+ if(!r.ok){$('#sx-coord-status').textContent='❌ '+r.error;return;}
+ sxCoordShow(r,'DMS 转十进制');};
+$('#sx-coord-copy').onclick=()=>{
+ if(!sxCoordResult){$('#sx-coord-status').textContent='还没有可复制的结果：先完成一次转换。';return;}
+ copyText(sxCoordResult);};
+/* S2 接线 */
+let sxDistResult='';
+try{
+ const saved=store.get('ml2_sx_dist_'+p.id,null);
+ if(saved){$('#sx-dist-lat1').value=saved.lat1;$('#sx-dist-lon1').value=saved.lon1;
+  $('#sx-dist-lat2').value=saved.lat2;$('#sx-dist-lon2').value=saved.lon2;}
+}catch(e){}
+$('#sx-dist-swap').onclick=()=>{
+ const la1=$('#sx-dist-lat1'),lo1=$('#sx-dist-lon1'),la2=$('#sx-dist-lat2'),lo2=$('#sx-dist-lon2');
+ const t1=la1.value,t2=lo1.value;la1.value=la2.value;lo1.value=lo2.value;la2.value=t1;lo2.value=t2;
+ $('#sx-dist-status').textContent='已交换起点与终点，点「计算距离与方位角」查看反向结果。';};
+$('#sx-dist-run').onclick=()=>{
+ const st=$('#sx-dist-status'),out=$('#sx-dist-out');
+ const lat1=$('#sx-dist-lat1').value,lon1=$('#sx-dist-lon1').value;
+ const lat2=$('#sx-dist-lat2').value,lon2=$('#sx-dist-lon2').value;
+ if(!lat1||!lon1||!lat2||!lon2){st.textContent='四个坐标都要填：默认北京（39.9042, 116.4074）到上海（31.2304, 121.4737）。';return;}
+ const r=sxHaversine(lat1,lon1,lat2,lon2);
+ if(!r.ok){st.textContent='❌ '+r.error;return;}
+ const fmtB=b=>b===null?'—（同一点无方向）':b.toFixed(1)+'°（'+sxCompass(b)+'）';
+ sxDistResult='起点 ('+lat1+', '+lon1+') → 终点 ('+lat2+', '+lon2+')\n'
+  +'大圆距离：'+r.distanceKm.toFixed(1)+' km（球面 R=6371 km，圆心角 '+r.centralDeg.toFixed(3)+'°）\n'
+  +'初始方位角：'+fmtB(r.bearing)+'（正北顺时针）\n'
+  +'反方位角：'+fmtB(r.backBearing)+'（到达后回望起点的方向）';
+ out.textContent=sxDistResult;
+ $('#sx-dist-copy').disabled=false;
+ try{store.set('ml2_sx_dist_'+p.id,{lat1,lon1,lat2,lon2});}catch(e){}
+ st.textContent='计算完成：距离 '+r.distanceKm.toFixed(1)+' km，初始方位角 '+(r.bearing===null?'无（同一点）':r.bearing.toFixed(1)+'°')+'。坐标已按本作保存在本机。';
+ toast('距离计算完成');};
+$('#sx-dist-copy').onclick=()=>{
+ if(!sxDistResult){$('#sx-dist-status').textContent='还没有可复制的结果：先点「计算距离与方位角」。';return;}
+ copyText(sxDistResult);};
+/* S3 接线 */
+let sxIsbnResult='';
+try{
+ const saved=store.get('ml2_sx_isbn_'+p.id,null);
+ if(saved){$('#sx-isbn-input').value=saved.input||'';if(saved.type)$('#sx-isbn-type').value=saved.type;}
+}catch(e){}
+$('#sx-isbn-run').onclick=()=>{
+ const st=$('#sx-isbn-status'),out=$('#sx-isbn-out');
+ const input=$('#sx-isbn-input').value,type=$('#sx-isbn-type').value;
+ const r=sxCheckCode(input,type);
+ if(!r.ok){st.textContent='❌ '+r.error;return;}
+ const head=r.status==='prefix'
+  ?'🧮 这是 '+r.label+' 前段，校验位应为：'+r.expected+'，完整号码：'+r.formatted
+  :r.status==='valid'
+   ?'✅ '+r.label+' 校验通过：'+r.formatted+'，校验位 '+r.actual+' 正确。'
+   :'❌ '+r.label+' 校验不通过：'+r.body+r.actual+' 的校验位应为 '+r.expected+'，正确号码应为 '+r.formatted+'，请核对是否抄错一位。';
+ sxIsbnResult=head+(r.warning?'\n'+r.warning:'');
+ out.textContent=sxIsbnResult;
+ $('#sx-isbn-copy').disabled=false;
+ try{store.set('ml2_sx_isbn_'+p.id,{input,type});}catch(e){}
+ st.textContent=(r.status==='invalid'?'校验不通过，正确校验位是 '+r.expected+'。':r.status==='prefix'?'已算出校验位：'+r.expected+'。':'校验通过。')+'输入已按本作保存在本机。';
+ toast('校验完成');};
+$('#sx-isbn-copy').onclick=()=>{
+ if(!sxIsbnResult){$('#sx-isbn-status').textContent='还没有可复制的结果：先点「校验 / 算校验位」。';return;}
+ copyText(sxIsbnResult);};
+/* S4 接线（密码不保存、不外发、不回显） */
+let sxPwResult='';
+$('#sx-pw-show').onchange=()=>{$('#sx-pw-input').type=$('#sx-pw-show').checked?'text':'password';};
+$('#sx-pw-clear').onclick=()=>{
+ $('#sx-pw-input').value='';sxPwResult='';
+ $('#sx-pw-out').textContent='熵、字符构成与弱模式提示会出现在这里（不回显密码）';
+ $('#sx-pw-copy').disabled=true;
+ $('#sx-pw-status').textContent='已清空密码输入与报告。';};
+$('#sx-pw-run').onclick=()=>{
+ const st=$('#sx-pw-status'),out=$('#sx-pw-out');
+ const r=sxPasswordEntropy($('#sx-pw-input').value);
+ if(!r.ok){st.textContent='❌ '+r.error;return;}
+ const c=r.classes;
+ const parts=[];
+ if(c.lower)parts.push('小写 '+c.lower+' 个');
+ if(c.upper)parts.push('大写 '+c.upper+' 个');
+ if(c.digit)parts.push('数字 '+c.digit+' 个');
+ if(c.symbol)parts.push('符号 '+c.symbol+' 个');
+ if(c.space)parts.push('空格 '+c.space+' 个');
+ if(c.other)parts.push('其他字符 '+c.other+' 个');
+ sxPwResult='密码熵报告（不含密码本身）\n'
+  +'长度：'+r.length+' 位，字符构成：'+parts.join('、')+'（共 '+r.classCount+' 类）\n'
+  +'字符集大小：'+r.pool+'，熵 = '+r.length+' × log2('+r.pool+') ≈ '+r.entropy.toFixed(1)+' bits（强度：'+r.strength+'）\n'
+  +'暴力破解估算：按 1e10 次/秒、平均尝试半个搜索空间，'+r.crackText+'\n'
+  +(r.warnings.length?'弱模式提示：\n'+r.warnings.map(w=>'· '+w).join('\n'):'弱模式提示：未发现连续序列、重复、键盘序列等常见弱模式。')
+  +'\n注：熵按随机生成假设估算，是上限；含个人信息或词典词时实际强度更低。';
+ out.textContent=sxPwResult;
+ $('#sx-pw-copy').disabled=false;
+ st.textContent='估算完成：熵约 '+r.entropy.toFixed(1)+' bits（'+r.strength+'），弱模式 '+r.warnings.length+' 项。密码未保存，可点「清空」抹掉输入。';
+ toast('熵估算完成');};
+$('#sx-pw-copy').onclick=()=>{
+ if(!sxPwResult){$('#sx-pw-status').textContent='还没有可复制的报告：先点「估算熵」。';return;}
+ copyText(sxPwResult);};
+/* S5 接线（优先 crypto.subtle，非安全上下文回退纯 JS；文本不保存） */
+let sxHashResult='',sxHashHex='';
+$('#sx-hash-run').onclick=async()=>{
+ const st=$('#sx-hash-status'),out=$('#sx-hash-out');
+ const text=$('#sx-hash-input').value;
+ let hex='',base64='',byteLength=0,method='';
+ try{
+  if(typeof crypto!=='undefined'&&crypto.subtle&&typeof TextEncoder!=='undefined'){
+   const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
+   const digest=[...new Uint8Array(buf)];
+   hex=sxBytesToHex(digest);base64=sxBytesToBase64(digest);
+   byteLength=sxUtf8Bytes(text).length;method='浏览器 crypto.subtle';
+  }
+ }catch(e){hex='';}
+ if(!hex){
+  const r=sxSha256Text(text);
+  hex=r.hex;base64=r.base64;byteLength=r.byteLength;
+  method='内置纯 JS 实现（当前环境 crypto.subtle 不可用，如 file:// 非安全上下文）';
+ }
+ sxHashHex=hex;
+ const cmp=sxHashCompare(hex,base64,$('#sx-hash-expect').value);
+ const cmpLine=!cmp.provided?'未填期望值，未做比对。'
+  :cmp.invalid?'⚠️ 期望值格式无法识别：应为 64 位十六进制或 44 位 Base64 摘要。'
+  :cmp.match?'✅ 与期望值一致（'+cmp.format+'）。':'❌ 与期望值不一致（按 '+cmp.format+' 比对），文本或期望值有一处不同。';
+ sxHashResult='SHA-256（UTF-8，'+byteLength+' 字节'+(text===''?'，空字符串':'')+'）\n'
+  +'十六进制：'+hex+'\nBase64：'+base64+'\n比对：'+cmpLine;
+ out.textContent=sxHashResult;
+ $('#sx-hash-copy').disabled=false;$('#sx-hash-export').disabled=false;
+ st.textContent='计算完成（'+method+'）：'+hex.slice(0,16)+'…'+(cmp.provided?(cmp.match?' 与期望值一致。':' 与期望值不一致或格式不对。'):'');
+ toast('SHA-256 计算完成');};
+$('#sx-hash-copy').onclick=()=>{
+ if(!sxHashHex){$('#sx-hash-status').textContent='还没有可复制的摘要：先点「计算 SHA-256」。';return;}
+ copyText(sxHashHex);};
+$('#sx-hash-export').onclick=()=>{
+ if(!sxHashResult){$('#sx-hash-status').textContent='还没有可下载的结果：先点「计算 SHA-256」。';return;}
+ sxDownload('minilab-'+p.id+'-sha256.txt',sxHashResult);
+ toast('哈希结果已下载');};
 }
 $$('#params input').forEach(inp=>{inp.oninput=()=>{params[inp.dataset.k]=+inp.value;
 document.querySelector('[data-o="'+inp.dataset.k+'"]').textContent=inp.value;

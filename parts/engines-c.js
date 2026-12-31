@@ -1644,4 +1644,45 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
   render();},destroy:function(){}};
 }
 
+
+,'map-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ function clampV(v,d,lo,hi){v=+v;if(!isFinite(v))v=d;return Math.max(lo,Math.min(hi,v));}
+ var lat=clampV(p.lat,45,0,75), clon=clampV(p.clon,105,-180,180);
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px">'
+ +'<div data-role="big" style="font-size:32px;font-weight:900;color:#166534;line-height:1.15"></div>'
+ +'<canvas data-role="cv" width="640" height="240" style="width:100%;height:auto;border-radius:14px;border:1px solid rgba(22,101,52,.25);background:#f0fdf4" role="img" aria-label="墨卡托投影 Tissot 变形椭圆预览"></canvas>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><a data-role="direct" href="works/map-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#dcfce7;color:#166534;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(22,101,52,.35)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">墨卡托投影预览：圆圈是地面上等大的圆（Tissot 指示椭圆），纬度越高被放大得越夸张——60°N 面积放大 4 倍。拖右侧纬度看变形；完整版含四种投影对比、h/k/面积/角度变形诊断、CSV 批量导入与导出。</p></div>';
+ function q(r){return el.querySelector('[data-role="'+r+'"]');}
+ function mercY(la){var r=la*Math.PI/180;return Math.log(Math.tan(Math.PI/4+r/2));}
+ function render(){
+  var cv=q('cv'),g=cv.getContext('2d');g.clearRect(0,0,640,240);
+  var sx=640/(2*Math.PI), sy=240/(2*mercY(75));
+  function X(lon){return 320+(lon-clon)*Math.PI/180*sx;}
+  function Y(la){return 120-mercY(la)*sy;}
+  g.strokeStyle='rgba(22,101,52,.16)';g.lineWidth=1;
+  for(var lon=-180;lon<=180;lon+=30){g.beginPath();g.moveTo(X(lon),0);g.lineTo(X(lon),240);g.stroke();}
+  for(var la=-60;la<=75;la+=15){g.beginPath();g.moveTo(0,Y(la));g.lineTo(640,Y(la));g.stroke();}
+  [-60,-30,0,30,60].forEach(function(la2){
+   for(var dlon=-150;dlon<=150;dlon+=50){
+    var lon2=clon+dlon; if(lon2<-180||lon2>180)continue;
+    var k=1/Math.cos(la2*Math.PI/180), r=13*k;
+    g.beginPath();g.arc(X(lon2),Y(la2),r,0,7);
+    g.fillStyle=(la2===Math.round(lat/15)*15)?'rgba(245,158,11,.35)':'rgba(22,163,74,.18)';g.fill();
+    g.strokeStyle='#15803d';g.lineWidth=1.6;g.stroke();}});
+  var kk=1/Math.cos(lat*Math.PI/180);
+  g.beginPath();g.arc(320,Y(lat),13*kk,0,7);g.strokeStyle='#d97706';g.lineWidth=3;g.stroke();
+  q('big').textContent=lat.toFixed(0)+'°N 面积放大 '+(kk*kk).toFixed(2)+' 倍';
+  q('status').textContent='墨卡托 h=k=sec φ='+kk.toFixed(3)+' · 面积比 '+(kk*kk).toFixed(3)
+   +' · 角度变形 0°（等角）· 中心经线 '+clon.toFixed(0)+'°';
+  q('direct').href='works/map-lab/';}
+ render();
+ return{update:function(np){if(!np)return;
+  if(np.lat!=null)lat=clampV(np.lat,45,0,75);
+  if(np.clon!=null)clon=clampV(np.clon,105,-180,180);
+  render();},destroy:function(){}};
+}
+
 };
