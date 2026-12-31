@@ -531,6 +531,62 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<div id="qx-sample-status" class="gx-note" aria-live="polite">尚未抽样。每行填一个条目，设好个数与种子后点「抽样」。</div>'
 +'<div id="qx-sample-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;word-break:break-all">结果会出现在这里</div>'
 +'</div>'
++'<div class="panel" id="rx-panel"><h3>校对与排版</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">把中文标点校对干净、把文献引用生成三种格式、把时间戳换算到五个时区、把颜色对比度按 WCAG 判定达标、把图片裁剪比例算出最大内接框。五项都不依赖外部参数，无参数作品同样可用；数据只保存在本机浏览器。</p>'
++'<h3 style="margin-top:6px">中文标点校对</h3>'
++'<p class="gx-note" style="margin-top:0">检测中文语境里的半角标点（, . ! ? ; :）、重复标点与多余空格，给出问题计数和修正版，如「你好,世界!!」修正为「你好，世界！」。数字里的小数点与千分位（如 3.14、1,000）、时间里的冒号（如 12:30）不会被改；中文与英文之间的单个空格保留，连续多个空格压缩为一个。</p>'
++'<textarea id="rx-punct-input" class="gx-input" style="min-height:96px;resize:vertical" placeholder="粘贴要校对的中文文本，如：你好,世界!! 今天  天气不错 ;我们去公园吧?" aria-label="要校对的中文文本"></textarea>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="rx-punct-run">校对标点</button><button class="btn gx-btn" id="rx-punct-copy" disabled>复制修正版</button><button class="btn gx-btn" id="rx-punct-export" disabled>下载 .txt</button></div>'
++'<div id="rx-punct-status" class="gx-note" aria-live="polite">尚未校对。粘贴文本后点「校对标点」。</div>'
++'<div id="rx-punct-counts" class="gx-out" style="margin-top:12px">问题计数会出现在这里</div>'
++'<textarea id="rx-punct-out" readonly aria-label="标点修正版文本" class="gx-input" style="margin-top:10px;min-height:96px;resize:vertical" placeholder="修正版文本会出现在这里"></textarea>'
++'<h3 style="margin-top:22px">文献引用生成</h3>'
++'<p class="gx-note" style="margin-top:0">填作者、标题、年份、来源与类型，一次生成 GB/T 7714、APA、MLA 三种格式。期刊的来源填期刊名，专著的来源填出版社，网页的来源填网站名或网址；作者按输入原样排入（英文作者请按「姓, 名首字母」自行填写）。未填卷、期、页码，正式投稿前请按期刊要求补全。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px;flex:1;min-width:180px">作者 <input id="rx-cite-author" type="text" placeholder="如 张三；或 Smith, J." aria-label="文献作者" class="gx-input" style="width:100%;display:block;margin-top:6px"></label>'
++'<label style="color:var(--sub);font-size:14px;flex:2;min-width:200px">标题 <input id="rx-cite-title" type="text" placeholder="如 液态玻璃界面的可用性研究" aria-label="文献标题" class="gx-input" style="width:100%;display:block;margin-top:6px"></label></div>'
++'<div class="btn-row" style="align-items:center;margin-top:10px">'
++'<label style="color:var(--sub);font-size:14px">年份 <input id="rx-cite-year" type="number" placeholder="如 2024" min="1000" max="9999" step="1" aria-label="出版年份" class="gx-input" style="width:118px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px;flex:1;min-width:180px">来源 <input id="rx-cite-source" type="text" placeholder="期刊名 / 出版社 / 网站名或网址" aria-label="文献来源" class="gx-input" style="width:100%;display:block;margin-top:6px"></label>'
++'<label style="color:var(--sub);font-size:14px">类型 <select id="rx-cite-type" aria-label="文献类型" class="gx-input" style="width:118px;display:inline-block"><option value="journal" selected>期刊</option><option value="book">专著</option><option value="web">网页</option></select></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="rx-cite-run">生成引用</button><button class="btn gx-btn" id="rx-cite-copy" disabled>复制全部三格式</button></div>'
++'<div id="rx-cite-status" class="gx-note" aria-live="polite">尚未生成。填好作者、标题与年份后点「生成引用」。</div>'
++'<div id="rx-cite-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;word-break:break-word">三种格式的引用会出现在这里</div>'
++'<h3 style="margin-top:22px">时间戳与时区换算</h3>'
++'<p class="gx-note" style="margin-top:0">输入 Unix 时间戳（自动识别秒或毫秒，如 1700000000）或本地日期时间，输出 UTC、北京时间、纽约、伦敦、东京时间，并显示相对现在的时间差。时区换算按浏览器内置的 IANA 时区规则计算（含夏令时）；本地日期时间按你设备当前时区解读。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px;flex:1;min-width:200px">Unix 时间戳 <input id="rx-time-input" type="text" inputmode="numeric" placeholder="如 1700000000 或 1700000000000" aria-label="Unix 时间戳，秒或毫秒" class="gx-input" style="width:100%;display:block;margin-top:6px;font-family:ui-monospace,Menlo,Consolas,monospace"></label>'
++'<button class="btn primary gx-btn" id="rx-time-run">按时间戳换算</button><button class="btn gx-btn" id="rx-time-now">现在</button></div>'
++'<div class="btn-row" style="align-items:center;margin-top:10px">'
++'<label style="color:var(--sub);font-size:14px;flex:1;min-width:220px">本地日期时间 <input id="rx-time-local" type="datetime-local" step="1" aria-label="本地日期时间" class="gx-input" style="width:100%;display:block;margin-top:6px"></label>'
++'<button class="btn gx-btn" id="rx-time-local-run">按本地时间换算</button><button class="btn gx-btn" id="rx-time-copy" disabled>复制结果</button></div>'
++'<div id="rx-time-status" class="gx-note" aria-live="polite">尚未换算。填时间戳点「按时间戳换算」，或选本地时间点「按本地时间换算」。</div>'
++'<div id="rx-time-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;word-break:break-word">各时区时间会出现在这里</div>'
++'<h3 style="margin-top:22px">颜色对比度 WCAG</h3>'
++'<p class="gx-note" style="margin-top:0">按 WCAG 相对亮度公式算前景与背景的对比度比值，并判定 AA / AAA 是否达标（正文与大字标准不同，大字指 18pt 以上或 14pt 以上粗体）。黑白对比为 21.00:1，是最大值；正文 AA 需 ≥4.5:1。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">前景色 <input id="rx-contrast-fg-color" type="color" value="#000000" aria-label="前景色取色" class="gx-input" style="width:72px;display:inline-block;padding:4px;vertical-align:middle"></label>'
++'<input id="rx-contrast-fg-hex" type="text" value="#000000" aria-label="前景色十六进制值" class="gx-input" style="width:118px;display:inline-block;font-family:ui-monospace,Menlo,Consolas,monospace">'
++'<button class="btn gx-btn" id="rx-contrast-swap" aria-label="交换前景色与背景色">⇄ 交换</button>'
++'<label style="color:var(--sub);font-size:14px">背景色 <input id="rx-contrast-bg-color" type="color" value="#ffffff" aria-label="背景色取色" class="gx-input" style="width:72px;display:inline-block;padding:4px;vertical-align:middle"></label>'
++'<input id="rx-contrast-bg-hex" type="text" value="#ffffff" aria-label="背景色十六进制值" class="gx-input" style="width:118px;display:inline-block;font-family:ui-monospace,Menlo,Consolas,monospace"></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="rx-contrast-run">计算对比度</button><button class="btn gx-btn" id="rx-contrast-copy" disabled>复制结果</button></div>'
++'<div id="rx-contrast-status" class="gx-note" aria-live="polite">尚未计算。选好前景色与背景色后点「计算对比度」。</div>'
++'<div id="rx-contrast-preview" style="margin-top:12px;border:1px solid var(--line);border-radius:14px;padding:14px;line-height:1.7;background:#ffffff;color:#000000">预览：这段正文就是前景色写在背景色上的样子。<span style="font-size:22px;font-weight:700">大字标题示例</span></div>'
++'<div id="rx-contrast-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;word-break:break-word">对比度与达标判定会出现在这里</div>'
++'<h3 style="margin-top:22px">图片裁剪比例计算</h3>'
++'<p class="gx-note" style="margin-top:0">填原图宽高与目标比例，算最大内接裁剪框（不拉伸、居中裁剪）的尺寸、偏移、裁后像素量与保留百分比。如 1920×1080 裁成 1:1 得 1080×1080，横向偏移 420 像素。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">原图宽 <input id="rx-crop-w" type="number" value="1920" min="1" step="1" aria-label="原图宽度，像素" class="gx-input" style="width:118px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">原图高 <input id="rx-crop-h" type="number" value="1080" min="1" step="1" aria-label="原图高度，像素" class="gx-input" style="width:118px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">目标比例 <select id="rx-crop-ratio" aria-label="目标裁剪比例" class="gx-input" style="width:132px;display:inline-block"><option value="1:1" selected>1:1 方图</option><option value="4:3">4:3</option><option value="16:9">16:9</option><option value="3:4">3:4</option><option value="9:16">9:16 竖屏</option><option value="custom">自定义</option></select></label></div>'
++'<div class="btn-row" style="align-items:center;margin-top:10px">'
++'<label style="color:var(--sub);font-size:14px">自定义宽比 <input id="rx-crop-rw" type="number" value="21" min="0.01" step="any" aria-label="自定义比例宽" class="gx-input" style="width:96px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">自定义高比 <input id="rx-crop-rh" type="number" value="9" min="0.01" step="any" aria-label="自定义比例高" class="gx-input" style="width:96px;display:inline-block"></label>'
++'<button class="btn primary gx-btn" id="rx-crop-run">计算裁剪框</button><button class="btn gx-btn" id="rx-crop-copy" disabled>复制结果</button></div>'
++'<div id="rx-crop-status" class="gx-note" aria-live="polite">尚未计算。填好原图宽高与目标比例后点「计算裁剪框」（自定义比例选「自定义」后生效）。</div>'
++'<div id="rx-crop-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;word-break:break-word">裁剪框尺寸与偏移会出现在这里</div>'
++'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
 +'<div class="kv"><span>适用平台</span><b>'+p.platform.join('、')+'</b></div>'
@@ -3728,6 +3784,301 @@ $('#qx-sample-export').onclick=()=>{
  if(!qxSampleResult){$('#qx-sample-status').textContent='还没有可导出的结果：先点「抽样」或「洗牌全部」。';return;}
  qxDownload('minilab-'+p.id+'-sample.txt',qxSampleResult);
  toast('抽样结果已导出');};
+/* ===== 校对与排版五项（2026-12-31 20:00轮） ===== */
+/* ===== 校对与排版：中文标点校对/文献引用/时间戳时区/颜色对比度/图片裁剪比例（2026-12-31 20点轮新增） =====
+   五项均不依赖 p.params，无参数作品同样可用；数据只保存在本机。
+   纯函数在前（可被 node 直接 require 做等价校验），DOM 接线在后并做存在性守卫。 */
+const rxDownload=(name,text,type)=>{const blob=new Blob([text],{type:type||'text/plain;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
+
+/* R1 中文标点校对：半角转全角（仅中文语境）/重复标点折叠/多余空格清理，分别计数。
+   数字内的小数点、千分位逗号、时间冒号（两侧皆数字）不改；英文句末标点（前为字母）不改；
+   中文与英文间单个空格保留，连续 2 个以上压缩为 1 个。 */
+function rxPunctFix(text){
+ const CJK='\\u3400-\\u4dbf\\u4e00-\\u9fff';
+ const isCJK=ch=>!!ch&&new RegExp('['+CJK+']').test(ch);
+ const FULL={',':'，','.':'。','!':'！','?':'？',';':'；',':':'：'};
+ let half=0,repeat=0,space=0;
+ let s=String(text);
+ /* 多余空格（一）：中文与中文、全角标点之间不应有空格 */
+ s=s.replace(new RegExp('(['+CJK+']) +(?=['+CJK+'，。！？；：、）】》」』])','g'),(m,a)=>{space++;return a;});
+ s=s.replace(new RegExp('([，。！？；：、（【《「『]) +(?=['+CJK+'])','g'),(m,a)=>{space++;return a;});
+ /* 多余空格（二）：中文与英文/数字之间连续多个空格压缩为一个 */
+ s=s.replace(new RegExp('(['+CJK+']) {2,}(?=[A-Za-z0-9])','g'),(m,a)=>{space++;return a+' ';});
+ s=s.replace(new RegExp('([A-Za-z0-9]) {2,}(?=['+CJK+'])','g'),(m,a)=>{space++;return a+' ';});
+ /* 半角标点转全角：逐字判断语境，前一输出字为中文/全角标点，或后一非空格字为中文 */
+ const chars=[...s];const out=[];
+ for(let i=0;i<chars.length;i++){
+  const ch=chars[i];
+  if(FULL[ch]){
+   let prev='';for(let j=out.length-1;j>=0;j--){if(out[j]!==' '){prev=out[j];break;}}
+   let next='';for(let j=i+1;j<chars.length;j++){if(chars[j]!==' '){next=chars[j];break;}}
+   const digitBoth=/[0-9]/.test(prev)&&/[0-9]/.test(next);
+   const prevCN=isCJK(prev)||'，。！？；：、）】》」』…'.indexOf(prev)>=0;
+   const nextCN=isCJK(next);
+   const convert=!digitBoth&&(prevCN||(nextCN&&(ch===','||ch===';'||ch===':')));
+   if(convert){out.push(FULL[ch]);half++;continue;}
+  }
+  out.push(ch);
+ }
+ s=out.join('');
+ /* 转换后清理全角标点前残留空格（如「你好 ，世界」） */
+ s=s.replace(/ +(?=[，。！？；：、])/g,()=>{space++;return '';});
+ s=s.replace(new RegExp('([，。！？；：、]) +(?=['+CJK+'])','g'),(m,a)=>{space++;return a;});
+ /* 重复标点：同一全角标点连续出现折叠为一个，多出的计入 repeat（？！混排保留） */
+ s=s.replace(/([，。！？；：、])\1+/g,(m,a)=>{repeat+=m.length-1;return a;});
+ return {fixed:s,half,repeat,space,total:half+repeat+space};
+}
+
+/* R2 文献引用生成：GB/T 7714 / APA / MLA 三种格式（简化版，作者按输入原样） */
+function rxCiteMake(author,title,year,source,type){
+ author=String(author||'').trim();title=String(title||'').trim();
+ year=String(year||'').trim();source=String(source||'').trim();
+ const mark=type==='book'?'[M]':type==='web'?'[EB/OL]':'[J]';
+ const srcGB=source?(type==='journal'?'. '+source+', '+year:'. '+source+', '+year):', '+year;
+ const gbt=author+'. '+title+mark+srcGB+'.';
+ const apa=author+'. ('+year+'). '+title+'.'+(source?' '+source+'.':'');
+ const mlaTitle=type==='book'?title+'.':'"'+title+'."';
+ const mla=author+'. '+mlaTitle+(source?' '+source+',':'')+' '+year+'.';
+ return {gbt,apa,mla};
+}
+
+/* R3 时间戳与时区换算：秒/毫秒自动识别，Intl 按 IANA 时区格式化，相对时间差 */
+function rxParseTimestamp(raw){
+ const t=String(raw||'').trim();
+ if(!/^-?\d+(\.\d+)?$/.test(t))return null;
+ const n=Number(t);
+ if(!isFinite(n))return null;
+ const unit=Math.abs(n)<1e11?'秒':'毫秒';
+ const ms=unit==='秒'?Math.round(n*1000):Math.round(n);
+ const d=new Date(ms);
+ if(isNaN(d.getTime()))return null;
+ return {ms,unit,date:d};
+}
+function rxFmtZone(date,timeZone){
+ const parts=new Intl.DateTimeFormat('en-US',{timeZone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(date);
+ const get=k=>{const f=parts.find(x=>x.type===k);return f?f.value:'';};
+ return get('year')+'-'+get('month')+'-'+get('day')+' '+get('hour')+':'+get('minute')+':'+get('second');
+}
+function rxRelTime(ms,nowMs){
+ const diff=ms-nowMs;const abs=Math.abs(diff);
+ if(abs<1000)return '就在现在';
+ const suffix=diff<0?'前':'后';
+ const units=[[31536000000,'年'],[2592000000,'个月'],[86400000,'天'],[3600000,'小时'],[60000,'分钟'],[1000,'秒']];
+ for(const [size,label] of units){
+  if(abs>=size)return Math.round(abs/size)+' '+label+suffix;
+ }
+ return '不到 1 秒'+suffix;
+}
+function rxTimeLines(ms,nowMs){
+ const d=new Date(ms);
+ const zones=[['UTC','UTC'],['北京时间','Asia/Shanghai'],['纽约','America/New_York'],['伦敦','Europe/London'],['东京','Asia/Tokyo']];
+ const lines=zones.map(([label,tz])=>label+'：'+rxFmtZone(d,tz));
+ lines.push('Unix 时间戳：'+Math.floor(ms/1000)+' 秒 / '+ms+' 毫秒');
+ lines.push('相对现在：'+rxRelTime(ms,nowMs));
+ return lines;
+}
+
+/* R4 颜色对比度 WCAG：相对亮度与对比度比值，AA/AAA 正文与大字判定 */
+function rxParseHex(raw){
+ let t=String(raw||'').trim().replace(/^#/,'');
+ if(/^[0-9a-fA-F]{3}$/.test(t))t=t.split('').map(c=>c+c).join('');
+ if(!/^[0-9a-fA-F]{6}$/.test(t))return null;
+ const n=parseInt(t,16);
+ return {r:(n>>16)&255,g:(n>>8)&255,b:n&255,hex:'#'+t.toLowerCase()};
+}
+function rxLuminance(c){
+ const f=v=>{const x=v/255;return x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4);};
+ return 0.2126*f(c.r)+0.7152*f(c.g)+0.0722*f(c.b);
+}
+function rxContrast(fg,bg){
+ const l1=rxLuminance(fg),l2=rxLuminance(bg);
+ const ratio=(Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05);
+ return {ratio,fgLum:l1,bgLum:l2,
+  aaNormal:ratio>=4.5,aaLarge:ratio>=3,aaaNormal:ratio>=7,aaaLarge:ratio>=4.5};
+}
+
+/* R5 图片裁剪比例计算：最大内接、居中裁剪框 */
+function rxCrop(w,h,rw,rh){
+ w=Math.floor(w);h=Math.floor(h);
+ if(!(w>0&&h>0&&rw>0&&rh>0)||!isFinite(w+h+rw+rh))return null;
+ const r=rw/rh;let cw,ch;
+ if(w/h>r){ch=h;cw=Math.floor(h*r);}else{cw=w;ch=Math.floor(w/r);}
+ cw=Math.max(1,cw);ch=Math.max(1,ch);
+ const x=Math.floor((w-cw)/2),y=Math.floor((h-ch)/2);
+ const pixels=cw*ch,keep=pixels/(w*h)*100;
+ return {cw,ch,x,y,pixels,keep};
+}
+
+if(typeof module!=='undefined'&&module.exports){
+ module.exports={rxPunctFix,rxCiteMake,rxParseTimestamp,rxFmtZone,rxRelTime,rxTimeLines,rxParseHex,rxLuminance,rxContrast,rxCrop};
+}
+
+if(typeof document!=='undefined'&&typeof $!=='undefined'&&$('#rx-panel')){
+/* R1 接线 */
+let rxPunctResult='';
+try{$('#rx-punct-input').value=store.get('ml2_rx_punct_'+p.id,'');}catch(e){}
+$('#rx-punct-run').onclick=()=>{
+ const st=$('#rx-punct-status'),out=$('#rx-punct-out'),counts=$('#rx-punct-counts');
+ const text=$('#rx-punct-input').value;
+ if(!text.trim()){st.textContent='还没有填文本：先粘贴一段中文，再点「校对标点」。';return;}
+ const r=rxPunctFix(text);
+ rxPunctResult=r.fixed;out.value=r.fixed;
+ counts.textContent='共发现 '+r.total+' 处问题：半角标点混排 '+r.half+' 处、重复标点 '+r.repeat+' 处、多余空格 '+r.space+' 处。'
+  +(r.total===0?'这段文本标点已经规范，无需修正。':'修正版在下方，可复制或下载。');
+ $('#rx-punct-copy').disabled=false;$('#rx-punct-export').disabled=false;
+ try{store.set('ml2_rx_punct_'+p.id,text);}catch(e){}
+ st.textContent='校对完成：共 '+r.total+' 处问题已修正，输入已按本作保存在本机。';
+ toast('标点校对完成');};
+$('#rx-punct-copy').onclick=()=>{
+ if(!rxPunctResult){$('#rx-punct-status').textContent='还没有可复制的修正版：先点「校对标点」。';return;}
+ copyText(rxPunctResult);};
+$('#rx-punct-export').onclick=()=>{
+ if(!rxPunctResult){$('#rx-punct-status').textContent='还没有可下载的修正版：先点「校对标点」。';return;}
+ rxDownload('minilab-'+p.id+'-punct.txt',rxPunctResult);
+ toast('修正版已下载');};
+/* R2 接线 */
+let rxCiteResult='';
+try{
+ const saved=store.get('ml2_rx_cite_'+p.id,null);
+ if(saved){$('#rx-cite-author').value=saved.author||'';$('#rx-cite-title').value=saved.title||'';
+  $('#rx-cite-year').value=saved.year||'';$('#rx-cite-source').value=saved.source||'';
+  if(saved.type)$('#rx-cite-type').value=saved.type;}
+}catch(e){}
+$('#rx-cite-run').onclick=()=>{
+ const st=$('#rx-cite-status'),out=$('#rx-cite-out');
+ const author=$('#rx-cite-author').value.trim(),title=$('#rx-cite-title').value.trim();
+ const year=$('#rx-cite-year').value.trim(),source=$('#rx-cite-source').value.trim();
+ const type=$('#rx-cite-type').value;
+ if(!author||!title){st.textContent='作者和标题都要填（如作者「张三」、标题「液态玻璃界面的可用性研究」），再点「生成引用」。';return;}
+ if(!/^\d{4}$/.test(year)){st.textContent='年份要填四位数字（如 2024），改好后重新生成。';return;}
+ const r=rxCiteMake(author,title,year,source,type);
+ rxCiteResult='GB/T 7714：'+r.gbt+'\nAPA：'+r.apa+'\nMLA：'+r.mla;
+ out.textContent=rxCiteResult;
+ $('#rx-cite-copy').disabled=false;
+ try{store.set('ml2_rx_cite_'+p.id,{author,title,year,source,type});}catch(e){}
+ st.textContent='已生成三种格式'+(source?'':'（未填来源，引用中已省略来源一段）')+'。输入已按本作保存在本机，正式投稿前请补卷、期、页码。';
+ toast('引用已生成');};
+$('#rx-cite-copy').onclick=()=>{
+ if(!rxCiteResult){$('#rx-cite-status').textContent='还没有可复制的引用：先点「生成引用」。';return;}
+ copyText(rxCiteResult);};
+/* R3 接线 */
+let rxTimeResult='';
+function rxTimeShow(ms,how){
+ const lines=rxTimeLines(ms,Date.now());
+ rxTimeResult=lines.join('\n');
+ $('#rx-time-out').textContent=rxTimeResult;
+ $('#rx-time-copy').disabled=false;
+ $('#rx-time-status').textContent='换算完成（'+how+'）。北京时间为 '+rxFmtZone(new Date(ms),'Asia/Shanghai')+'。';
+ toast('时区换算完成');}
+$('#rx-time-run').onclick=()=>{
+ const st=$('#rx-time-status');
+ const raw=$('#rx-time-input').value;
+ if(!raw.trim()){st.textContent='还没有填时间戳：填如 1700000000（秒）或 1700000000000（毫秒），再点「按时间戳换算」。';return;}
+ const parsed=rxParseTimestamp(raw);
+ if(!parsed){st.textContent='❌ 时间戳不合法：只能填数字（如 1700000000），不要带字母、空格或日期分隔符。';return;}
+ rxTimeShow(parsed.ms,'输入按'+parsed.unit+'识别');};
+$('#rx-time-now').onclick=()=>{
+ const now=Date.now();
+ $('#rx-time-input').value=String(Math.floor(now/1000));
+ rxTimeShow(now,'当前时刻');};
+$('#rx-time-local-run').onclick=()=>{
+ const st=$('#rx-time-status');
+ const v=$('#rx-time-local').value;
+ if(!v){st.textContent='还没有选本地日期时间：先在上方选择日期时间，再点「按本地时间换算」。';return;}
+ const d=new Date(v);
+ if(isNaN(d.getTime())){st.textContent='❌ 本地日期时间不合法：重新选择一个有效日期时间。';return;}
+ rxTimeShow(d.getTime(),'按设备本地时区解读');};
+$('#rx-time-copy').onclick=()=>{
+ if(!rxTimeResult){$('#rx-time-status').textContent='还没有可复制的结果：先完成一次换算。';return;}
+ copyText(rxTimeResult);};
+/* R4 接线 */
+let rxContrastResult='';
+function rxContrastPaint(fg,bg){
+ const pv=$('#rx-contrast-preview');
+ pv.style.background=bg.hex;pv.style.color=fg.hex;}
+function rxContrastSync(fromColor){
+ const fgC=$('#rx-contrast-fg-color'),fgH=$('#rx-contrast-fg-hex');
+ const bgC=$('#rx-contrast-bg-color'),bgH=$('#rx-contrast-bg-hex');
+ if(fromColor){fgH.value=fgC.value;bgH.value=bgC.value;}
+ else{
+  const fg=rxParseHex(fgH.value),bg=rxParseHex(bgH.value);
+  if(fg)fgC.value=fg.hex;if(bg)bgC.value=bg.hex;
+ }
+ const fg=rxParseHex(fgH.value),bg=rxParseHex(bgH.value);
+ if(fg&&bg)rxContrastPaint(fg,bg);}
+try{
+ const saved=store.get('ml2_rx_contrast_'+p.id,null);
+ if(saved&&rxParseHex(saved.fg)&&rxParseHex(saved.bg)){
+  $('#rx-contrast-fg-hex').value=saved.fg;$('#rx-contrast-bg-hex').value=saved.bg;
+  rxContrastSync(false);}
+}catch(e){}
+$('#rx-contrast-fg-color').oninput=()=>rxContrastSync(true);
+$('#rx-contrast-bg-color').oninput=()=>rxContrastSync(true);
+$('#rx-contrast-fg-hex').oninput=()=>rxContrastSync(false);
+$('#rx-contrast-bg-hex').oninput=()=>rxContrastSync(false);
+$('#rx-contrast-swap').onclick=()=>{
+ const fgH=$('#rx-contrast-fg-hex'),bgH=$('#rx-contrast-bg-hex');
+ const tmp=fgH.value;fgH.value=bgH.value;bgH.value=tmp;
+ rxContrastSync(false);
+ $('#rx-contrast-status').textContent='已交换前景色与背景色，点「计算对比度」查看结果。';};
+$('#rx-contrast-run').onclick=()=>{
+ const st=$('#rx-contrast-status'),out=$('#rx-contrast-out');
+ const fg=rxParseHex($('#rx-contrast-fg-hex').value);
+ const bg=rxParseHex($('#rx-contrast-bg-hex').value);
+ if(!fg||!bg){st.textContent='❌ 颜色值不合法：填十六进制如 #000000 或 #fff，或用取色器选择。';return;}
+ rxContrastSync(false);rxContrastPaint(fg,bg);
+ const r=rxContrast(fg,bg);
+ const yn=b=>b?'✅ 达标':'❌ 不达标';
+ rxContrastResult='前景 '+fg.hex+'（相对亮度 '+r.fgLum.toFixed(4)+'）/ 背景 '+bg.hex+'（相对亮度 '+r.bgLum.toFixed(4)+'）\n'
+  +'对比度比值：'+r.ratio.toFixed(2)+':1\n'
+  +'AA 正文（≥4.5:1）：'+yn(r.aaNormal)+'　AA 大字（≥3:1）：'+yn(r.aaLarge)+'\n'
+  +'AAA 正文（≥7:1）：'+yn(r.aaaNormal)+'　AAA 大字（≥4.5:1）：'+yn(r.aaaLarge);
+ out.textContent=rxContrastResult;
+ $('#rx-contrast-copy').disabled=false;
+ try{store.set('ml2_rx_contrast_'+p.id,{fg:fg.hex,bg:bg.hex});}catch(e){}
+ st.textContent='计算完成：对比度 '+r.ratio.toFixed(2)+':1，正文 AA '+(r.aaNormal?'达标':'不达标')+'。颜色已按本作保存在本机。';
+ toast('对比度计算完成');};
+$('#rx-contrast-copy').onclick=()=>{
+ if(!rxContrastResult){$('#rx-contrast-status').textContent='还没有可复制的结果：先点「计算对比度」。';return;}
+ copyText(rxContrastResult);};
+/* R5 接线 */
+let rxCropResult='';
+try{
+ const saved=store.get('ml2_rx_crop_'+p.id,null);
+ if(saved){if(saved.w)$('#rx-crop-w').value=saved.w;if(saved.h)$('#rx-crop-h').value=saved.h;
+  if(saved.ratio)$('#rx-crop-ratio').value=saved.ratio;
+  if(saved.rw)$('#rx-crop-rw').value=saved.rw;if(saved.rh)$('#rx-crop-rh').value=saved.rh;}
+}catch(e){}
+$('#rx-crop-run').onclick=()=>{
+ const st=$('#rx-crop-status'),out=$('#rx-crop-out');
+ const w=Number($('#rx-crop-w').value),h=Number($('#rx-crop-h').value);
+ const ratioSel=$('#rx-crop-ratio').value;
+ let rw,rh,ratioLabel;
+ if(ratioSel==='custom'){
+  rw=Number($('#rx-crop-rw').value);rh=Number($('#rx-crop-rh').value);
+  ratioLabel=rw+':'+rh;
+ }else{
+  const seg=ratioSel.split(':');rw=Number(seg[0]);rh=Number(seg[1]);ratioLabel=ratioSel;
+ }
+ if(!($('#rx-crop-w').value&&$('#rx-crop-h').value)||!(w>0&&h>0)){
+  st.textContent='原图宽高要填正数像素（如 1920 和 1080），再点「计算裁剪框」。';return;}
+ if(!(rw>0&&rh>0)||!isFinite(rw+rh)){
+  st.textContent='自定义比例要填正数（如宽比 21、高比 9），改好后重新计算。';return;}
+ const r=rxCrop(w,h,rw,rh);
+ if(!r){st.textContent='❌ 无法计算：检查原图宽高与比例都是正数。';return;}
+ rxCropResult='原图 '+Math.floor(w)+'×'+Math.floor(h)+' → 目标比例 '+ratioLabel+'（最大内接、居中裁剪）\n'
+  +'裁剪框尺寸：'+r.cw+'×'+r.ch+' 像素\n'
+  +'居中偏移：x = '+r.x+' 像素，y = '+r.y+' 像素（左上角起点）\n'
+  +'裁后像素量：'+r.pixels.toLocaleString('en-US')+' 像素，保留原图 '+r.keep.toFixed(1)+'%';
+ out.textContent=rxCropResult;
+ $('#rx-crop-copy').disabled=false;
+ try{store.set('ml2_rx_crop_'+p.id,{w:$('#rx-crop-w').value,h:$('#rx-crop-h').value,ratio:ratioSel,rw:$('#rx-crop-rw').value,rh:$('#rx-crop-rh').value});}catch(e){}
+ st.textContent='计算完成：裁剪框 '+r.cw+'×'+r.ch+'，偏移 x='+r.x+'、y='+r.y+'。输入已按本作保存在本机。';
+ toast('裁剪框计算完成');};
+$('#rx-crop-copy').onclick=()=>{
+ if(!rxCropResult){$('#rx-crop-status').textContent='还没有可复制的结果：先点「计算裁剪框」。';return;}
+ copyText(rxCropResult);};
+}
 $$('#params input').forEach(inp=>{inp.oninput=()=>{params[inp.dataset.k]=+inp.value;
 document.querySelector('[data-o="'+inp.dataset.k+'"]').textContent=inp.value;
 if(inst&&inst.update)inst.update({...params});paintCodeSoon();renderAB();saveDraftSoon();};

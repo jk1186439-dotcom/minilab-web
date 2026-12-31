@@ -1589,5 +1589,59 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
   if(np.yield!=null)yld=Math.max(0,Math.min(120,+np.yield||0))/10;
   render();},destroy:function(){}};
 }
+,'signal-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ function clampF(v,d){v=+v;if(!isFinite(v))v=d;return Math.max(2,Math.min(480,v));}
+ var f1=clampF(p.freq!=null?p.freq:p.f1,50);
+ var f2=clampF(p.freq2!=null?p.freq2:p.f2,120);
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px">'
+ +'<div data-role="big" style="font-size:34px;font-weight:900;color:#0e7c86;line-height:1.15"></div>'
+ +'<canvas data-role="cv" width="640" height="200" style="width:100%;height:auto;border-radius:14px;border:1px solid rgba(14,124,134,.25);background:#effafa" role="img" aria-label="FFT 幅值谱预览"></canvas>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><a data-role="direct" href="works/signal-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#cffafe;color:#155e63;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(14,124,134,.35)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">fs=1024 Hz、N=512、Hann 窗预览：双正弦 幅值 1 / 0.6 的单边幅值谱（相干增益修正）。拖右侧频率看峰移动；完整版含窗函数切换、泄漏对照、峰值表、CSV 导入与导出。</p></div>';
+ function q(r){return el.querySelector('[data-role="'+r+'"]');}
+ function spectrum(){
+  var N=512,fs=1024,re=new Float64Array(N),im=new Float64Array(N),n,k,len;
+  for(n=0;n<N;n++){var w=0.5-0.5*Math.cos(2*Math.PI*n/N);
+   re[n]=(Math.sin(2*Math.PI*f1*n/fs)+0.6*Math.sin(2*Math.PI*f2*n/fs))*w;}
+  for(var i=1,j=0;i<N;i++){var bit=N>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;
+   if(i<j){var tr=re[i];re[i]=re[j];re[j]=tr;var ti=im[i];im[i]=im[j];im[j]=ti;}}
+  for(len=2;len<=N;len<<=1){var ang=-2*Math.PI/len,wr=Math.cos(ang),wi=Math.sin(ang);
+   for(var s=0;s<N;s+=len){var cwr=1,cwi=0;
+    for(k=0;k<len/2;k++){var ur=re[s+k],ui=im[s+k];
+     var vr=re[s+k+len/2]*cwr-im[s+k+len/2]*cwi,vi=re[s+k+len/2]*cwi+im[s+k+len/2]*cwr;
+     re[s+k]=ur+vr;im[s+k]=ui+vi;re[s+k+len/2]=ur-vr;im[s+k+len/2]=ui-vi;
+     var nwr=cwr*wr-cwi*wi;cwi=cwr*wi+cwi*wr;cwr=nwr;}}}
+  var amps=[];
+  for(k=0;k<=N/2;k++)amps.push(Math.hypot(re[k],im[k])/(N*0.5)*((k===0||k===N/2)?1:2));
+  return amps;
+ }
+ function render(){
+  var amps=spectrum(),fs=1024,N=512;
+  var cv=q('cv'),g=cv.getContext('2d');g.clearRect(0,0,640,200);
+  g.strokeStyle='rgba(14,124,134,.14)';g.lineWidth=1;
+  for(var x=0;x<=640;x+=64){g.beginPath();g.moveTo(x,0);g.lineTo(x,200);g.stroke();}
+  for(var yy=0;yy<=200;yy+=40){g.beginPath();g.moveTo(0,yy);g.lineTo(640,yy);g.stroke();}
+  g.strokeStyle='#0e7c86';g.lineWidth=2.6;g.beginPath();
+  for(var k=0;k<amps.length;k++){var px=20+k/(amps.length-1)*600,py=185-Math.min(amps[k],1.25)/1.25*165;
+   if(k===0)g.moveTo(px,py);else g.lineTo(px,py);}
+  g.stroke();
+  function peakNear(f){var b=Math.round(f/(fs/N)),best=b;
+   for(var k2=Math.max(0,b-3);k2<=Math.min(amps.length-1,b+3);k2++)if(amps[k2]>amps[best])best=k2;
+   return{bin:best,amp:amps[best]};}
+  var pA=peakNear(f1),pB=peakNear(f2);
+  [pA,pB].forEach(function(pk){var px=20+pk.bin/(amps.length-1)*600,py=185-Math.min(pk.amp,1.25)/1.25*165;
+   g.fillStyle='#f59e0b';g.beginPath();g.arc(px,py,6,0,7);g.fill();});
+  q('big').textContent='峰值 '+(pA.bin*fs/N)+' Hz · '+pA.amp.toFixed(2);
+  q('status').textContent='f₁ '+f1+' Hz 峰幅值 '+pA.amp.toFixed(3)+' · f₂ '+f2+' Hz 峰幅值 '+pB.amp.toFixed(3)
+   +' · Δf='+(fs/N)+' Hz · 奈奎斯特 '+(fs/2)+' Hz';
+  q('direct').href='works/signal-lab/';}
+ render();
+ return{update:function(np){if(!np)return;
+  if(np.freq!=null||np.f1!=null)f1=clampF(np.freq!=null?np.freq:np.f1,50);
+  if(np.freq2!=null||np.f2!=null)f2=clampF(np.freq2!=null?np.freq2:np.f2,120);
+  render();},destroy:function(){}};
+}
 
 };

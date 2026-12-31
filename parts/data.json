@@ -3205,6 +3205,52 @@
     "金融"
    ],
    "tech": "原生 HTML/CSS/JavaScript + 现金流折现、久期凸性解析公式、收益率冲击精确重定价对照"
+  },
+  {
+   "added": "2026-12-31",
+   "adjustable": true,
+   "api": false,
+   "cat": "tools",
+   "copyable": true,
+   "desc": "双正弦+种子噪声合成或导入CSV一列数值，基2 FFT幅值谱（相干增益修正）、时域/频谱双图、峰值表、矩形与Hann窗泄漏对照（50.5Hz旁瓣-19.5dB vs -47.3dB）、导出频谱CSV/报告JSON/PNG，已知答案自检（50Hz幅值1.0000、Parseval守恒）",
+   "difficulty": "进阶",
+   "engine": "signal-lab",
+   "flagship": true,
+   "id": "signal-lab",
+   "license": "MIT（自研实现）",
+   "name": "频谱诊断台 FFT",
+   "params": [
+    {
+     "key": "freq",
+     "label": "分量1频率 Hz",
+     "max": 400,
+     "min": 5,
+     "val": 50
+    },
+    {
+     "key": "freq2",
+     "label": "分量2频率 Hz",
+     "max": 480,
+     "min": 5,
+     "val": 120
+    }
+   ],
+   "platform": [
+    "网页",
+    "移动端"
+   ],
+   "scene": "测振动/音频/传感器信号时想知道里面有哪些频率成分、窗函数选错会漏多少：先用50Hz已知答案校准，再换自己的频率或导入CSV看峰值与泄漏",
+   "score": 94,
+   "sub": "数据处理",
+   "tags": [
+    "FFT",
+    "频谱",
+    "信号处理",
+    "窗函数",
+    "频谱泄漏",
+    "峰值检测"
+   ],
+   "tech": "原生 HTML/CSS/JavaScript + 基2迭代FFT、周期窗与相干增益修正、单边幅值谱、峰值检测"
   }
  ]
 }
