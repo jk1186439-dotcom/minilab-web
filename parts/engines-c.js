@@ -1684,5 +1684,29 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
   if(np.clon!=null)clon=clampV(np.clon,105,-180,180);
   render();},destroy:function(){}};
 }
-
+,'genetics-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ function clampV(v,d,lo,hi){v=+v;if(!isFinite(v))v=d;return Math.max(lo,Math.min(hi,v));}
+ var pf=clampV(p.pfreq,55,5,95);
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px">'
+ +'<div data-role="big" style="font-size:32px;font-weight:900;color:#7c3aed;line-height:1.15"></div>'
+ +'<canvas data-role="cv" width="640" height="240" style="width:100%;height:auto;border-radius:14px;border:1px solid rgba(124,58,237,.25);background:#f5f3ff" role="img" aria-label="Hardy-Weinberg 基因型比例预览"></canvas>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><a data-role="direct" href="works/genetics-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#ede9fe;color:#5b21b6;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(124,58,237,.35)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">Hardy–Weinberg 平衡预览：三根柱是 AA / Aa / aa 的期望比例 p² / 2pq / q²，杂合子 Aa 在 p=0.5 时最高（50%）。拖右侧 p 看比例变化；完整版含卡方检验与 p 值、ABO 频率估计、连锁不平衡、选择模拟与 CSV 批量。</p></div>';
+ function q(r){return el.querySelector('[data-role="'+r+'"]');}
+ function render(){
+  var pp=pf/100, qq=1-pp, vals=[pp*pp,2*pp*qq,qq*qq], names=['AA','Aa','aa'], cols=['#7c3aed','#a78bfa','#ddd6fe'];
+  var cv=q('cv'),g=cv.getContext('2d');g.clearRect(0,0,640,240);
+  vals.forEach(function(v,i){var h=v*180,x=110+i*170;g.fillStyle=cols[i];g.beginPath();g.roundRect(x,205-h,110,h,10);g.fill();
+   g.fillStyle='#4c1d95';g.font='bold 22px sans-serif';g.textAlign='center';
+   g.fillText(names[i]+' '+(v*100).toFixed(1)+'%',x+55,232);});
+  q('big').textContent='p='+pp.toFixed(2)+' 时杂合子 Aa '+(vals[1]*100).toFixed(1)+'%';
+  q('status').textContent='期望比例 AA : Aa : aa = '+vals.map(function(v){return (v*100).toFixed(1)+'%';}).join(' : ')+' · p=0.55 对应计数 30/50/20 的校准样例';
+  q('direct').href='works/genetics-lab/';}
+ render();
+ return{update:function(np){if(!np)return;
+  if(np.pfreq!=null)pf=clampV(np.pfreq,55,5,95);
+  render();},destroy:function(){}};
+}
 };

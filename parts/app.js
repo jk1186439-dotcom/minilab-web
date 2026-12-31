@@ -633,6 +633,48 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="sx-hash-run">计算 SHA-256</button><button class="btn gx-btn" id="sx-hash-copy" disabled>复制十六进制</button><button class="btn gx-btn" id="sx-hash-export" disabled>下载结果 .txt</button></div>'
 +'<div id="sx-hash-status" class="gx-note" aria-live="polite">尚未计算。输入文本后点「计算 SHA-256」；输入 abc 应得 ba7816bf 开头的摘要。</div>'
 +'<div id="sx-hash-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;word-break:break-all">十六进制与 Base64 摘要会出现在这里</div>'
++'<div class="panel" id="tx-panel"><h3>数理与生命</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">罗马数字互转、复数四则与模/辐角、已知三边解三角形、DNA 互补链与遗传密码翻译、化学式摩尔质量与元素质量分数。五项都不依赖外部参数，无参数作品同样可用；输入按本作保存在本机。</p>'
++'<h3 style="margin-top:6px">罗马数字互转</h3>'
++'<p class="gx-note" style="margin-top:0">与普通进制换算不同，罗马数字没有 0、没有位值，靠符号相加与六种减法记法（IV/IX/XL/XC/CD/CM）拼数，只表示 1–3999。填阿拉伯数字转罗马，填罗马转阿拉伯并严格校验：IIII、IC、VV 这类常见错写会报错并说明应怎么写。如 2026 = MMXXVI。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px;flex:1;min-width:220px">数字（阿拉伯或罗马） <input id="tx-roman-input" type="text" placeholder="如 2026 或 MMXXVI" aria-label="阿拉伯数字或罗马数字" class="gx-input" style="width:100%;display:block;margin-top:6px;font-family:ui-monospace,Menlo,Consolas,monospace"></label>'
++'<button class="btn primary gx-btn" id="tx-roman-run">互转</button><button class="btn gx-btn" id="tx-roman-copy" disabled>复制结果</button></div>'
++'<div id="tx-roman-status" class="gx-note" aria-live="polite">尚未转换。填 2026 应得 MMXXVI；填 MMXXVI 应得 2026。</div>'
++'<div id="tx-roman-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;word-break:break-word">转换结果会出现在这里</div>'
++'<h3 style="margin-top:22px">复数运算</h3>'
++'<p class="gx-note" style="margin-top:0">与实数计算器不同，这里按 i²=-1 做复数代数：z1=a+bi、z2=c+di，一次算和、差、积、商，并给出模 |z|、辐角 arg(z)（度，-180° 到 180°）与共轭。商用分母实数化（乘共轭）求得，z2 为 0 时报错。如 (3+4i)(1-2i)=11-2i，|3+4i|=5，arg(3+4i)≈53.13°。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">a（z1 实部） <input id="tx-cx-a" type="number" value="3" step="any" aria-label="z1 实部 a" class="gx-input" style="width:92px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">b（z1 虚部） <input id="tx-cx-b" type="number" value="4" step="any" aria-label="z1 虚部 b" class="gx-input" style="width:92px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">c（z2 实部） <input id="tx-cx-c" type="number" value="1" step="any" aria-label="z2 实部 c" class="gx-input" style="width:92px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">d（z2 虚部） <input id="tx-cx-d" type="number" value="-2" step="any" aria-label="z2 虚部 d" class="gx-input" style="width:92px;display:inline-block"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="tx-cx-run">计算复数</button><button class="btn gx-btn" id="tx-cx-copy" disabled>复制结果</button></div>'
++'<div id="tx-cx-status" class="gx-note" aria-live="polite">尚未计算。默认已填 z1=3+4i、z2=1-2i，点「计算复数」应得积 11-2i。</div>'
++'<div id="tx-cx-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;word-break:break-word">和、差、积、商、模、辐角与共轭会出现在这里</div>'
++'<h3 style="margin-top:22px">三角形求解（SSS）</h3>'
++'<p class="gx-note" style="margin-top:0">与只算面积的工具不同，这里由三边完整解三角形：余弦定理求三角、海伦公式求面积，并给出周长、外接圆半径 R=abc/(4Δ)、内切圆半径 r=Δ/s（s 为半周长）与锐角/直角/钝角判定。不满足三角不等式（两边和 ≤ 第三边）直接报错。如 3-4-5：面积 6、R=2.5、r=1、直角在边 5 的对面。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">边 a <input id="tx-tri-a" type="number" value="3" min="0" step="any" aria-label="边 a" class="gx-input" style="width:100px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">边 b <input id="tx-tri-b" type="number" value="4" min="0" step="any" aria-label="边 b" class="gx-input" style="width:100px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">边 c <input id="tx-tri-c" type="number" value="5" min="0" step="any" aria-label="边 c" class="gx-input" style="width:100px;display:inline-block"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="tx-tri-run">求解三角形</button><button class="btn gx-btn" id="tx-tri-copy" disabled>复制结果</button></div>'
++'<div id="tx-tri-status" class="gx-note" aria-live="polite">尚未求解。默认已填 3、4、5，点「求解三角形」应得面积 6、R=2.5、r=1。</div>'
++'<div id="tx-tri-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;word-break:break-word">三角、面积、周长与内外接圆半径会出现在这里</div>'
++'<h3 style="margin-top:22px">DNA 互补链与翻译</h3>'
++'<p class="gx-note" style="margin-top:0">与文本反转/大小写工具不同，这里按碱基配对（A↔T、C↔G）求互补链与反向互补链（5′→3′ 方向），算 GC 含量，并按标准遗传密码表从第一个碱基起三联体翻译为氨基酸（单字母+三字母），终止密码子标 * 并提示其位置。允许小写与空白；非法字符会指出位置。如 ATGGCTTAA → 互补 TACCGAATT，翻译 M A *（ATG=M、GCT=A、TAA=终止）。</p>'
++'<textarea id="tx-dna-input" class="gx-input" style="min-height:80px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace" placeholder="输入 DNA 序列，如 ATGGCTTAA" aria-label="DNA 序列，仅 A C G T">ATGGCTTAA</textarea>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="tx-dna-run">分析 DNA</button><button class="btn gx-btn" id="tx-dna-copy" disabled>复制结果</button></div>'
++'<div id="tx-dna-status" class="gx-note" aria-live="polite">尚未分析。默认已填 ATGGCTTAA，点「分析 DNA」应得互补链 TACCGAATT、翻译 M A *。</div>'
++'<div id="tx-dna-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;word-break:break-all">互补链、反向互补链、GC 含量与氨基酸序列会出现在这里</div>'
++'<h3 style="margin-top:22px">摩尔质量计算</h3>'
++'<p class="gx-note" style="margin-top:0">与按单个元素查原子量不同，这里解析完整化学式（支持括号与下标数字，可嵌套），用内置 36 种常用元素原子量（IUPAC 2021 常规原子量）算摩尔质量与各元素质量分数。未知元素、括号不配平、大小写写错（如 CO 与 Co）会报错。如 H2O≈18.015 g/mol、H2SO4≈98.07 g/mol、Ca(OH)2≈74.09 g/mol。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px;flex:1;min-width:220px">化学式 <input id="tx-molar-input" type="text" placeholder="如 H2SO4、Ca(OH)2、C6H12O6" aria-label="化学式，元素首字母大写" class="gx-input" style="width:100%;display:block;margin-top:6px;font-family:ui-monospace,Menlo,Consolas,monospace"></label>'
++'<button class="btn primary gx-btn" id="tx-molar-run">算摩尔质量</button><button class="btn gx-btn" id="tx-molar-copy" disabled>复制结果</button></div>'
++'<div id="tx-molar-status" class="gx-note" aria-live="polite">尚未计算。填 H2O 应得约 18.015 g/mol；填 Ca(OH)2 应得约 74.09 g/mol。</div>'
++'<div id="tx-molar-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;word-break:break-word">摩尔质量与各元素质量分数会出现在这里</div>'
++'</div>'
 +'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
@@ -2227,6 +2269,257 @@ window.addEventListener('pagehide',()=>{lxStatSettle();});
 const lxStatTick=setInterval(()=>{if(!document.contains(lxPanelEl)){clearInterval(lxStatTick);return;}
  lxRenderStats();},5000);
 let lxParamChangeTimer=null;
+/* ===== 数理与生命：罗马数字/复数/三角形/DNA/摩尔质量（2027-01-01 00点轮新增） =====
+   五项均不依赖 p.params。纯函数在前（node 可 require），DOM 接线在后并做存在性守卫。
+   原子量：IUPAC 2021 常规原子量（conventional atomic weights）。 */
+const txErr=error=>({ok:false,error});
+const txDownload=(name,text,type)=>{const blob=new Blob([text],{type:type||'text/plain;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);};
+function txTrim(n,d){const v=Number(n);if(!isFinite(v))return String(n);let s=v.toFixed(d===undefined?6:d);if(s.indexOf('.')>=0)s=s.replace(/0+$/,'').replace(/\.$/,'');return s==='-0'?'0':s;}
+
+/* T1 罗马数字 */
+const TX_ROMAN_TABLE=[[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];
+function txToRoman(n){
+ const v=Number(n);
+ if(!Number.isInteger(v))return txErr('阿拉伯数字须为整数，如 2026；现在填的是「'+n+'」。');
+ if(v<1||v>3999)return txErr('超出范围：标准罗马数字只表示 1–3999（无 0、无负数、M 最多三个），'+v+' 不在范围内。');
+ let x=v,out='';
+ for(const [val,sym] of TX_ROMAN_TABLE){while(x>=val){out+=sym;x-=val;}}
+ return {ok:true,value:v,roman:out};
+}
+function txFromRoman(input){
+ const s=String(input||'').trim().toUpperCase();
+ if(!s)return txErr('还没有填罗马数字：填如 MMXXVI，或填阿拉伯数字 2026。');
+ if(/[^IVXLCDM]/.test(s))return txErr('含非法字符：罗马数字只能用 I V X L C D M，检查「'+s+'」。');
+ if(/(.)\1{3,}/.test(s))return txErr('不合法：「'+s+'」中同一符号连续出现 4 次以上。I/X/C/M 最多连写 3 次（如 4 应写 IV 而非 IIII，40 应写 XL 而非 XXXX）。');
+ if(/[VLD].*[VLD]/.test(s)&&/(V.*V|L.*L|D.*D)/.test(s))return txErr('不合法：V、L、D 不能重复（如 VV 应写 X，LL 应写 C，DD 应写 M）。');
+ if(!/^M{0,3}(CM|CD|D?C{0,3})(XC|XL|L?X{0,3})(IX|IV|V?I{0,3})$/.test(s))
+  return txErr('不合法的罗马数字：「'+s+'」。减法记法只允许 IV/IX、XL/XC、CD/CM 六种（如 99 应写 XCIX 而非 IC，49 应写 XLIX 而非 IL），且符号须从大到小排列。');
+ const val={I:1,V:5,X:10,L:50,C:100,D:500,M:1000};
+ let total=0;
+ for(let i=0;i<s.length;i++){const cur=val[s[i]],next=i+1<s.length?val[s[i+1]]:0;total+=cur<next?-cur:cur;}
+ return {ok:true,value:total,roman:s};
+}
+function txRomanConvert(input){
+ const s=String(input||'').trim();
+ if(!s)return txErr('还没有填内容：填阿拉伯数字 2026 转罗马，或填 MMXXVI 转阿拉伯。');
+ if(/^[+-]?\d+$/.test(s))return txToRoman(Number(s));
+ if(/^[+-]?[\d.]+$/.test(s))return txErr('阿拉伯数字须为 1–3999 的整数，如 2026；小数/负数/0 没有标准罗马写法。');
+ return txFromRoman(s);
+}
+
+/* T2 复数 */
+function txFormatComplex(re,im){
+ const r=Math.abs(re)<1e-12?0:re,i=Math.abs(im)<1e-12?0:im;
+ if(i===0)return txTrim(r);
+ if(r===0)return (i===1?'i':i===-1?'-i':txTrim(i)+'i');
+ const imag=Math.abs(i)===1?'i':txTrim(Math.abs(i))+'i';
+ return txTrim(r)+(i>0?'+':'-')+imag;
+}
+function txComplex(a,b,c,d){
+ const v=[a,b,c,d].map(Number);
+ if(v.some(x=>!isFinite(x)))return txErr('四个数都要填数字：z1=a+bi、z2=c+di，如 a=3、b=4、c=1、d=-2。');
+ const [A,B,C,D]=v;
+ const den=C*C+D*D;
+ if(den===0)return txErr('除数 z2 不能为 0+0i：除以零无意义，请改 c、d 后再算（和/差/积仍可单独看，但本工具一次算全套）。');
+ const prod={re:A*C-B*D,im:A*D+B*C};
+ const quot={re:(A*C+B*D)/den,im:(B*C-A*D)/den};
+ const mod1=Math.hypot(A,B),mod2=Math.hypot(C,D);
+ const arg1=Math.atan2(B,A)*180/Math.PI,arg2=Math.atan2(D,C)*180/Math.PI;
+ return {ok:true,a:A,b:B,c:C,d:D,
+  sum:{re:A+C,im:B+D},diff:{re:A-C,im:B-D},prod,quot,
+  mod1,mod2,arg1,arg2,conj1:{re:A,im:-B},conj2:{re:C,im:-D}};
+}
+
+/* T3 三角形 SSS */
+function txTriangle(a,b,c){
+ const v=[a,b,c].map(Number);
+ if(v.some(x=>!isFinite(x)))return txErr('三条边都要填数字，如 3、4、5。');
+ const [A,B,C]=v;
+ if(A<=0||B<=0||C<=0)return txErr('边长须大于 0：现在是 '+A+'、'+B+'、'+C+'。');
+ if(A+B<=C||A+C<=B||B+C<=A)return txErr('不满足三角不等式：任意两边之和须大于第三边（'+A+'+'+B+(A+B<=C?' ≤ '+C:'')+(A+C<=B?'; '+A+'+'+C+' ≤ '+B:'')+(B+C<=A?'; '+B+'+'+C+' ≤ '+A:'')+'），构不成三角形'+(A+B===C||A+C===B||B+C===A?'（等号时退化为线段）':'')+'。');
+ const s=(A+B+C)/2;
+ const area=Math.sqrt(s*(s-A)*(s-B)*(s-C));
+ const ang=(x,y,z)=>Math.acos(Math.min(1,Math.max(-1,(y*y+z*z-x*x)/(2*y*z))))*180/Math.PI;
+ const angA=ang(A,B,C),angB=ang(B,A,C),angC=180-angA-angB;
+ const R=A*B*C/(4*area),r=area/s;
+ const sides=[A,B,C].sort((x,y)=>x-y);
+ const type=Math.abs(sides[0]*sides[0]+sides[1]*sides[1]-sides[2]*sides[2])<1e-9*Math.max(1,sides[2]*sides[2])?'直角三角形'
+  :(sides[0]*sides[0]+sides[1]*sides[1]>sides[2]*sides[2]?'锐角三角形':'钝角三角形');
+ const shape=A===B&&B===C?'等边':(A===B||B===C||A===C?'等腰':'不等边');
+ return {ok:true,a:A,b:B,c:C,perimeter:A+B+C,s,area,angA,angB,angC,R,r,type,shape};
+}
+
+/* T4 DNA */
+const TX_CODON={TTT:['F','Phe'],TTC:['F','Phe'],TTA:['L','Leu'],TTG:['L','Leu'],
+ CTT:['L','Leu'],CTC:['L','Leu'],CTA:['L','Leu'],CTG:['L','Leu'],
+ ATT:['I','Ile'],ATC:['I','Ile'],ATA:['I','Ile'],ATG:['M','Met'],
+ GTT:['V','Val'],GTC:['V','Val'],GTA:['V','Val'],GTG:['V','Val'],
+ TCT:['S','Ser'],TCC:['S','Ser'],TCA:['S','Ser'],TCG:['S','Ser'],
+ CCT:['P','Pro'],CCC:['P','Pro'],CCA:['P','Pro'],CCG:['P','Pro'],
+ ACT:['T','Thr'],ACC:['T','Thr'],ACA:['T','Thr'],ACG:['T','Thr'],
+ GCT:['A','Ala'],GCC:['A','Ala'],GCA:['A','Ala'],GCG:['A','Ala'],
+ TAT:['Y','Tyr'],TAC:['Y','Tyr'],TAA:['*','Ter'],TAG:['*','Ter'],
+ CAT:['H','His'],CAC:['H','His'],CAA:['Q','Gln'],CAG:['Q','Gln'],
+ AAT:['N','Asn'],AAC:['N','Asn'],AAA:['K','Lys'],AAG:['K','Lys'],
+ GAT:['D','Asp'],GAC:['D','Asp'],GAA:['E','Glu'],GAG:['E','Glu'],
+ TGT:['C','Cys'],TGC:['C','Cys'],TGA:['*','Ter'],TGG:['W','Trp'],
+ CGT:['R','Arg'],CGC:['R','Arg'],CGA:['R','Arg'],CGG:['R','Arg'],
+ AGT:['S','Ser'],AGC:['S','Ser'],AGA:['R','Arg'],AGG:['R','Arg'],
+ GGT:['G','Gly'],GGC:['G','Gly'],GGA:['G','Gly'],GGG:['G','Gly']};
+function txDna(input){
+ const raw=String(input||'');
+ const seq=raw.replace(/\s+/g,'').toUpperCase();
+ if(!seq)return txErr('还没有填 DNA 序列：填如 ATGGCTTAA（允许小写与空白）。');
+ for(let i=0;i<seq.length;i++){
+  if('ACGT'.indexOf(seq[i])<0)
+   return txErr('非法字符「'+seq[i]+'」在第 '+(i+1)+' 位（去除空白后计数）：DNA 只含 A/C/G/T'+(seq[i]==='U'?'；U 是 RNA 的碱基，这里请把 U 换成 T 再填':'')+'。');
+ }
+ const compMap={A:'T',T:'A',C:'G',G:'C'};
+ const complement=[...seq].map(ch=>compMap[ch]).join('');
+ const reverseComplement=[...complement].reverse().join('');
+ const gc=[...seq].filter(ch=>ch==='G'||ch==='C').length;
+ const codons=[],aa1=[],aa3=[];
+ for(let i=0;i+3<=seq.length;i+=3){
+  const codon=seq.slice(i,i+3),hit=TX_CODON[codon];
+  codons.push(codon);aa1.push(hit[0]);aa3.push(hit[1]);
+ }
+ const stopIndex=aa1.indexOf('*');
+ return {ok:true,seq,length:seq.length,complement,reverseComplement,
+  gcCount:gc,gcPercent:gc/seq.length*100,
+  mrna:seq.replace(/T/g,'U'),codons,aa1,aa3,
+  trailing:seq.length%3,stopIndex};
+}
+
+/* T5 摩尔质量：IUPAC 2021 常规原子量 */
+const TX_ATOMIC={H:1.008,He:4.003,Li:6.94,Be:9.012,B:10.81,C:12.011,N:14.007,O:15.999,F:18.998,Ne:20.180,
+ Na:22.990,Mg:24.305,Al:26.982,Si:28.085,P:30.974,S:32.06,Cl:35.45,Ar:39.95,K:39.098,Ca:40.078,
+ Cr:52.00,Mn:54.938,Fe:55.845,Co:58.933,Ni:58.693,Cu:63.546,Zn:65.38,Br:79.904,Ag:107.87,
+ Sn:118.71,I:126.90,Ba:137.33,Pt:195.08,Au:196.97,Hg:200.59,Pb:207.2};
+function txMolar(input){
+ const s=String(input||'').replace(/\s+/g,'');
+ if(!s)return txErr('还没有填化学式：填如 H2O、H2SO4、Ca(OH)2、C6H12O6。');
+ let pos=0;
+ function parseGroup(endChar){
+  const counts={};
+  while(pos<s.length&&s[pos]!==endChar){
+   const ch=s[pos];
+   if(ch==='('){
+    pos++;
+    const inner=parseGroup(')');
+    if(inner.error)return inner;
+    if(pos>=s.length||s[pos]!==')')return {error:'括号不配平：缺少右括号「)」，检查「'+s+'」。'};
+    pos++;
+    let num='';
+    while(pos<s.length&&/\d/.test(s[pos]))num+=s[pos++];
+    const mult=num?parseInt(num,10):1;
+    if(mult===0)return {error:'括号后下标不能为 0：检查「'+s+'」。'};
+    for(const el in inner)counts[el]=(counts[el]||0)+inner[el]*mult;
+   }else if(ch===')'){
+    return {error:'括号不配平：多出右括号「)」（第 '+(pos+1)+' 个字符），检查「'+s+'」。'};
+   }else if(/[A-Z]/.test(ch)){
+    let el=ch;pos++;
+    if(pos<s.length&&/[a-z]/.test(s[pos]))el+=s[pos++];
+    if(!(el in TX_ATOMIC))return {error:'未知元素「'+el+'」：不在内置常用元素表中（'+Object.keys(TX_ATOMIC).length+' 种），或大小写写错（如 CO 是一氧化碳、Co 是钴）。'};
+    let num='';
+    while(pos<s.length&&/\d/.test(s[pos]))num+=s[pos++];
+    const n=num?parseInt(num,10):1;
+    if(n===0)return {error:'元素 '+el+' 的下标不能为 0：检查「'+s+'」。'};
+    counts[el]=(counts[el]||0)+n;
+   }else{
+    return {error:'无法识别的字符「'+ch+'」（第 '+(pos+1)+' 个字符）：化学式只含元素符号、数字与括号，元素首字母须大写，如 H2O。'};
+   }
+  }
+  return counts;
+ }
+ const counts=parseGroup(null);
+ if(counts.error)return txErr(counts.error);
+ if(pos<s.length)return txErr('括号不配平：检查「'+s+'」。');
+ const els=Object.keys(counts);
+ if(!els.length)return txErr('化学式为空：填如 H2O。');
+ let total=0;const rows=[];
+ for(const el of els){
+  const mass=TX_ATOMIC[el]*counts[el];total+=mass;
+  rows.push({el,count:counts[el],atomic:TX_ATOMIC[el],mass});
+ }
+ for(const r of rows)r.percent=r.mass/total*100;
+ rows.sort((x,y)=>y.mass-x.mass);
+ return {ok:true,formula:s,counts,rows,total};
+}
+
+if(typeof module!=='undefined'&&module.exports){
+ module.exports={txToRoman,txFromRoman,txRomanConvert,txFormatComplex,txComplex,txTriangle,txDna,TX_CODON,txMolar,TX_ATOMIC,txTrim};
+}
+
+if(typeof document!=='undefined'&&typeof $!=='undefined'&&$('#tx-panel')){
+function txWire(key,ids,runBtn,copyBtn,statusId,outId,compute,okMsg){
+ let result='';
+ try{const saved=store.get('ml2_tx_'+key+'_'+p.id,null);
+  if(saved)ids.forEach(id=>{if(saved[id]!==undefined)$('#'+id).value=saved[id];});}catch(e){}
+ $('#'+runBtn).onclick=()=>{
+  const r=compute();
+  if(r&&typeof r==='object'){$('#'+statusId).textContent='❌ '+r.error;return;}
+  result=r;$('#'+outId).textContent=result;$('#'+copyBtn).disabled=false;
+  try{const o={};ids.forEach(id=>o[id]=$('#'+id).value);store.set('ml2_tx_'+key+'_'+p.id,o);}catch(e){}
+  $('#'+statusId).textContent=okMsg+' 输入已按本作保存在本机。';toast(okMsg);};
+ $('#'+copyBtn).onclick=()=>{
+  if(!result){$('#'+statusId).textContent='还没有可复制的结果：先完成一次计算。';return;}
+  copyText(result);};
+ return ()=>result;
+}
+/* T1 */
+txWire('roman',['tx-roman-input'],'tx-roman-run','tx-roman-copy','tx-roman-status','tx-roman-out',()=>{
+ const r=txRomanConvert($('#tx-roman-input').value);
+ if(!r.ok)return {error:r.error};
+ return r.value+' = '+r.roman+'\n阿拉伯数字：'+r.value+'\n罗马数字：'+r.roman;
+},'罗马数字转换完成。');
+/* T2 */
+txWire('cx',['tx-cx-a','tx-cx-b','tx-cx-c','tx-cx-d'],'tx-cx-run','tx-cx-copy','tx-cx-status','tx-cx-out',()=>{
+ const g=id=>$('#'+id).value;
+ if([g('tx-cx-a'),g('tx-cx-b'),g('tx-cx-c'),g('tx-cx-d')].some(x=>String(x).trim()===''))
+  return {error:'四个数都要填：z1=a+bi、z2=c+di，如 3、4、1、-2。'};
+ const r=txComplex(g('tx-cx-a'),g('tx-cx-b'),g('tx-cx-c'),g('tx-cx-d'));
+ if(!r.ok)return {error:r.error};
+ const f=o=>txFormatComplex(o.re,o.im);
+ return 'z1 = '+txFormatComplex(r.a,r.b)+'，z2 = '+txFormatComplex(r.c,r.d)+'\n'
+  +'和 z1+z2 = '+f(r.sum)+'\n差 z1-z2 = '+f(r.diff)+'\n积 z1×z2 = '+f(r.prod)+'\n商 z1÷z2 = '+f(r.quot)+'\n'
+  +'|z1| = '+txTrim(r.mod1)+'，辐角 arg(z1) = '+txTrim(r.arg1,4)+'°，共轭 z̄1 = '+f(r.conj1)+'\n'
+  +'|z2| = '+txTrim(r.mod2)+'，辐角 arg(z2) = '+txTrim(r.arg2,4)+'°，共轭 z̄2 = '+f(r.conj2);
+},'复数运算完成。');
+/* T3 */
+txWire('tri',['tx-tri-a','tx-tri-b','tx-tri-c'],'tx-tri-run','tx-tri-copy','tx-tri-status','tx-tri-out',()=>{
+ const g=id=>$('#'+id).value;
+ if([g('tx-tri-a'),g('tx-tri-b'),g('tx-tri-c')].some(x=>String(x).trim()===''))
+  return {error:'三条边都要填：如 3、4、5。'};
+ const r=txTriangle(g('tx-tri-a'),g('tx-tri-b'),g('tx-tri-c'));
+ if(!r.ok)return {error:r.error};
+ return '边 a='+txTrim(r.a)+'，b='+txTrim(r.b)+'，c='+txTrim(r.c)+'（'+r.shape+r.type+'）\n'
+  +'角 A（对边 a）= '+txTrim(r.angA,4)+'°，B = '+txTrim(r.angB,4)+'°，C = '+txTrim(r.angC,4)+'°（和 180°）\n'
+  +'周长 = '+txTrim(r.perimeter)+'，半周长 s = '+txTrim(r.s)+'\n'
+  +'面积 Δ（海伦公式）= '+txTrim(r.area)+'\n'
+  +'外接圆半径 R = abc/(4Δ) = '+txTrim(r.R)+'\n'
+  +'内切圆半径 r = Δ/s = '+txTrim(r.r);
+},'三角形求解完成。');
+/* T4 */
+txWire('dna',['tx-dna-input'],'tx-dna-run','tx-dna-copy','tx-dna-status','tx-dna-out',()=>{
+ const r=txDna($('#tx-dna-input').value);
+ if(!r.ok)return {error:r.error};
+ return '原序列（'+r.length+' bp）：'+r.seq+'\n'
+  +'互补链：'+r.complement+'\n反向互补链：'+r.reverseComplement+'\n'
+  +'GC 含量：'+r.gcCount+'/'+r.length+' = '+txTrim(r.gcPercent,2)+'%\n'
+  +'mRNA（T→U）：'+r.mrna+'\n'
+  +'密码子：'+(r.codons.join(' ')||'（不足 3 个碱基）')+(r.trailing?'（末尾剩 '+r.trailing+' 个碱基，不构成完整密码子，未翻译）':'')+'\n'
+  +'氨基酸（单字母）：'+(r.aa1.join(' ')||'—')+'\n'
+  +'氨基酸（三字母）：'+(r.aa3.join('-')||'—')
+  +(r.stopIndex>=0?'\n⚠️ 第 '+(r.stopIndex+1)+' 个密码子 '+r.codons[r.stopIndex]+' 是终止密码子（* / Ter），翻译到此停止；其后密码子仅列出供核对。':'\n未出现终止密码子。');
+},'DNA 分析完成。');
+/* T5 */
+txWire('molar',['tx-molar-input'],'tx-molar-run','tx-molar-copy','tx-molar-status','tx-molar-out',()=>{
+ const r=txMolar($('#tx-molar-input').value);
+ if(!r.ok)return {error:r.error};
+ return '化学式：'+r.formula+'\n摩尔质量 M = '+txTrim(r.total,4)+' g/mol（原子量：IUPAC 2021 常规原子量）\n'
+  +r.rows.map(x=>x.el+' × '+x.count+'：'+txTrim(x.atomic,4)+' × '+x.count+' = '+txTrim(x.mass,4)+' g/mol，占 '+txTrim(x.percent,2)+'%').join('\n');
+},'摩尔质量计算完成。');
+}
 $$('#params input').forEach(inp=>inp.addEventListener('input',()=>{
  lxGuardSoon();
  clearTimeout(lxParamChangeTimer);

@@ -3297,6 +3297,45 @@
     "地理"
    ],
    "tech": "原生 HTML/CSS/JavaScript + 球面投影公式、雅可比数值微分求 h/k 与角度变形、Tissot 指示椭圆绘制"
+  },
+  {
+   "added": "2027-01-01",
+   "adjustable": true,
+   "api": false,
+   "cat": "data",
+   "copyable": true,
+   "desc": "输入 AA/Aa/aa 计数做 Hardy–Weinberg 平衡检验（卡方、p 值、近交系数 F），ABO 血型 Bernstein+EM 估计等位基因频率，连锁不平衡 D/D′/r²，选择压力逐代模拟，CSV 多位点批量检验与导出，已知答案自检（30/50/20 时 p=0.55、χ²≈0.0102）",
+   "difficulty": "进阶",
+   "engine": "genetics-lab",
+   "flagship": true,
+   "id": "genetics-lab",
+   "license": "MIT（自研实现）",
+   "name": "遗传平衡与连锁诊断台",
+   "params": [
+    {
+     "key": "pfreq",
+     "label": "等位基因频率 p %",
+     "max": 95,
+     "min": 5,
+     "val": 55
+    }
+   ],
+   "platform": [
+    "网页",
+    "移动端"
+   ],
+   "scene": "做群体遗传作业或实验数据分析时想判断基因型分布是否偏离平衡：先用 30/50/20 已知答案校准，再换自己的计数、ABO 表型或单倍型数据",
+   "score": 94,
+   "sub": "数据分析",
+   "tags": [
+    "遗传学",
+    "Hardy-Weinberg",
+    "ABO",
+    "连锁不平衡",
+    "卡方检验",
+    "生物"
+   ],
+   "tech": "原生 HTML/CSS/JavaScript + 不完全伽马函数求卡方 p 值、Bernstein 与 EM 迭代、LD 系数与确定性选择递推"
   }
  ]
 }

@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,"><title>遗传平衡与连锁诊断台 · Genetics Lab</title>
+<meta name="description" content="Hardy-Weinberg 平衡检验、ABO 等位基因频率估计、连锁不平衡与选择压力模拟的本地计算工具。">
+<style>
+  :root{
+    --bg:#eef3f8; --card:rgba(255,255,255,.86); --ink:#17202b; --muted:#5b6b7d;
+    --line:#d8e2ee; --accent:#0b6bcb; --accent2:#0a8a6a; --warn:#9a5b00; --warnbg:#fff4e0;
+    --err:#b42318; --errbg:#fdecea; --ok:#0a7a55; --radius:18px;
+    --shadow:0 10px 30px rgba(23,43,77,.08);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; color:var(--ink); font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    background:
+      radial-gradient(900px 420px at 12% -80px, rgba(11,107,203,.16), transparent 60%),
+      radial-gradient(760px 380px at 96% 0, rgba(10,138,106,.14), transparent 60%),
+      var(--bg);
+    padding:max(14px, env(safe-area-inset-top)) 14px max(28px, env(safe-area-inset-bottom));
+  }
+  .wrap{max-width:1120px;margin:0 auto}
+  header{padding:10px 2px 4px}
+  h1{font-size:clamp(24px,5.4vw,38px);line-height:1.2;margin:0 0 6px;letter-spacing:.2px}
+  .sub{color:var(--muted);margin:0;max-width:72ch}
+  .badges{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+  .badge{background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--muted)}
+  .badge b{color:var(--accent)}
+  .grid{display:grid;grid-template-columns:1fr;gap:16px;margin-top:16px}
+  @media(min-width:900px){ .grid{grid-template-columns:1fr 1fr} .span2{grid-column:span 2} }
+  section.card{
+    background:var(--card);border:1px solid rgba(255,255,255,.9);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:18px;backdrop-filter:blur(14px);min-width:0;
+  }
+  h2{font-size:20px;margin:0 0 4px}
+  h3{font-size:16px;margin:18px 0 8px}
+  .hint{color:var(--muted);font-size:14px;margin:0 0 14px}
+  .inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr));gap:10px}
+  label{display:block;font-size:14px;color:var(--muted);font-weight:600}
+  input,textarea,select{
+    width:100%;min-height:44px;margin-top:5px;padding:10px 12px;font-size:16px;color:var(--ink);
+    border:1px solid var(--line);border-radius:12px;background:#fff;outline:none;
+  }
+  input:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(11,107,203,.18)}
+  textarea{min-height:132px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;line-height:1.5}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+  button{
+    min-height:44px;padding:10px 18px;border:0;border-radius:12px;cursor:pointer;
+    background:var(--accent);color:#fff;font-size:15px;font-weight:700;
+  }
+  button.secondary{background:#e7eff8;color:var(--accent);border:1px solid var(--line)}
+  button:active{transform:translateY(1px)}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,118px),1fr));gap:10px;margin-top:16px}
+  .stat{background:#f6f9fc;border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-width:0}
+  .stat .k{font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.4px}
+  .stat .v{font-size:20px;font-weight:800;word-break:break-word}
+  .stat .u{font-size:12px;color:var(--muted)}
+  .conclusion{margin-top:14px;background:#eef7f2;border:1px solid #cde9da;border-radius:14px;padding:12px 14px}
+  .conclusion.reject{background:#fdf0ec;border-color:#f3cfc6}
+  .warn{margin-top:10px;background:var(--warnbg);border:1px solid #f0d9ae;color:var(--warn);border-radius:14px;padding:10px 14px;font-size:14px}
+  #errBox{display:none;margin-top:16px;background:var(--errbg);border:1px solid #f3c2bd;color:var(--err);border-radius:14px;padding:12px 16px;font-weight:600}
+  #errBox.show{display:block}
+  .tableWrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:12px;border:1px solid var(--line);border-radius:14px;background:#fff}
+  .tableWrap.scrollY{max-height:340px;overflow-y:auto}
+  table{border-collapse:collapse;width:100%;min-width:520px;font-size:14px}
+  th,td{padding:9px 12px;text-align:right;border-bottom:1px solid #e8eef5;white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  thead th{background:#f2f6fb;color:var(--muted);font-size:13px;position:sticky;top:0}
+  tbody tr:last-child td{border-bottom:0}
+  canvas#selCanvas{width:100%;height:280px;display:block;background:#fff;border:1px solid var(--line);border-radius:14px;margin-top:14px}
+  .formula{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#f6f9fc;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13.5px;overflow-x:auto;white-space:nowrap}
+  ul{margin:8px 0;padding-left:22px}
+  li{margin:5px 0}
+  .selfList{list-style:none;padding:0;margin:12px 0 0}
+  .selfList li{display:flex;gap:10px;align-items:flex-start;background:#f6f9fc;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .mark{flex:0 0 auto;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:var(--ok);font-size:14px}
+  .mark.fail{background:var(--err)}
+  .selfList .detail{color:var(--muted);font-size:13.5px;word-break:break-word}
+  #selfSummary{font-size:18px;font-weight:800;margin-top:6px}
+  .small{font-size:13.5px;color:var(--muted)}
+  .errList{color:var(--err);font-size:14px;margin-top:10px;white-space:pre-wrap;word-break:break-word}
+  footer{color:var(--muted);font-size:13px;margin-top:20px;text-align:center}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#eef2f7;padding:1px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>遗传平衡与连锁诊断台</h1>
+    <p class="sub">Hardy–Weinberg 平衡检验 · ABO 等位基因频率估计（Bernstein 法 + EM 迭代）· 连锁不平衡 LD · 选择压力逐代模拟。全部在本机浏览器内真实计算，不上传数据。</p>
+    <div class="badges">
+      <span class="badge"><b>示例数据</b> 已预填，可直接改成你的真实计数</span>
+      <span class="badge">单文件 · 无外部依赖 · 可离线打开</span>
+      <span class="badge">默认浅色 · 手机优先</span>
+    </div>
+  </header>
+
+  <div id="errBox" role="alert" aria-live="polite"></div>
+
+  <main class="grid">
+    <!-- 1. Hardy-Weinberg -->
+    <section class="card" aria-labelledby="hwTitle">
+      <h2 id="hwTitle">1 · Hardy–Weinberg 平衡检验</h2>
+      <p class="hint">输入二等位基因位点的基因型计数（示例：AA=30、Aa=50、aa=20）。等位基因频率由基因计数法估计，自由度 df=1（3 类 − 1 − 估计的 1 个参数）。</p>
+      <div class="formula">p = (2·AA + Aa) / 2N，期望 AA=p²N、Aa=2pqN、aa=q²N，χ²=Σ(O−E)²/E，F=1−Ho/He</div>
+      <div class="inputs" style="margin-top:14px">
+        <label for="hwAA">AA 计数<input id="hwAA" inputmode="numeric" value="30"></label>
+        <label for="hwAa">Aa 计数<input id="hwAa" inputmode="numeric" value="50"></label>
+        <label for="hwaa">aa 计数<input id="hwaa" inputmode="numeric" value="20"></label>
+      </div>
+      <div class="actions"><button id="hwRun" type="button">计算 HW 平衡</button></div>
+      <div id="metrics" aria-live="polite"></div>
+    </section>
+
+    <!-- 2. ABO -->
+    <section class="card" aria-labelledby="aboTitle">
+      <h2 id="aboTitle">2 · ABO 血型等位基因频率估计</h2>
+      <p class="hint">共显性三等位基因 I<sup>A</sup>/I<sup>B</sup>/i，表型掩盖基因型（A 型含 I<sup>A</sup>I<sup>A</sup> 与 I<sup>A</sup>i）。先用 Bernstein 法得初值并迭代校正，再用 EM 算法求最大似然估计，迭代过程完整显示。示例：O=396、A=378、B=166、AB=60。</p>
+      <div class="formula">r₀=√(O/N)，p₀=1−√((O+B)/N)，q₀=1−√((O+A)/N)，D=1−(p+q+r) 后 Bernstein 校正</div>
+      <div class="inputs" style="margin-top:14px">
+        <label for="aboO">O 型人数<input id="aboO" inputmode="numeric" value="396"></label>
+        <label for="aboA">A 型人数<input id="aboA" inputmode="numeric" value="378"></label>
+        <label for="aboB">B 型人数<input id="aboB" inputmode="numeric" value="166"></label>
+        <label for="aboAB">AB 型人数<input id="aboAB" inputmode="numeric" value="60"></label>
+      </div>
+      <div class="actions"><button id="aboRun" type="button">估计 p / q / r</button></div>
+      <div id="aboResult" aria-live="polite"></div>
+    </section>
+
+    <!-- 3. LD -->
+    <section class="card" aria-labelledby="ldTitle">
+      <h2 id="ldTitle">3 · 连锁不平衡（LD）</h2>
+      <p class="hint">输入两个位点的单倍型计数（示例：AB=40、Ab=10、aB=10、ab=40）。D 为配子型不平衡系数，D′ 为其标准化值，r² 反映两标记的相关程度与可替代性。</p>
+      <div class="formula">D = f(AB) − p<sub>A</sub>p<sub>B</sub>，r² = D² / (p<sub>A</sub>q<sub>A</sub>p<sub>B</sub>q<sub>B</sub>)，χ² = N·r²（N 为单倍型总数）</div>
+      <div class="inputs" style="margin-top:14px">
+        <label for="ldAB">AB 单倍型<input id="ldAB" inputmode="numeric" value="40"></label>
+        <label for="ldAb">Ab 单倍型<input id="ldAb" inputmode="numeric" value="10"></label>
+        <label for="ldaB">aB 单倍型<input id="ldaB" inputmode="numeric" value="10"></label>
+        <label for="ldab">ab 单倍型<input id="ldab" inputmode="numeric" value="40"></label>
+      </div>
+      <div class="actions"><button id="ldRun" type="button">计算 D / D′ / r²</button></div>
+      <div id="ldResult" aria-live="polite"></div>
+    </section>
+
+    <!-- 4. Selection -->
+    <section class="card" aria-labelledby="selTitle">
+      <h2 id="selTitle">4 · 选择压力模拟</h2>
+      <p class="hint">给定初始等位基因频率 p 与三种基因型适合度，逐代递推（确定性模型，无漂变）。示例为杂合子优势（w<sub>Aa</sub> 最高），p 将趋向内部平衡点。</p>
+      <div class="formula">w̄ = p²w<sub>11</sub>+2pqw<sub>12</sub>+q²w<sub>22</sub>，p′ = (p²w<sub>11</sub>+pqw<sub>12</sub>) / w̄</div>
+      <div class="inputs" style="margin-top:14px">
+        <label for="selP0">初始 p（0–1）<input id="selP0" inputmode="decimal" value="0.2"></label>
+        <label for="selW11">w₁₁（AA）<input id="selW11" inputmode="decimal" value="0.8"></label>
+        <label for="selW12">w₁₂（Aa）<input id="selW12" inputmode="decimal" value="1"></label>
+        <label for="selW22">w₂₂（aa）<input id="selW22" inputmode="decimal" value="0.6"></label>
+        <label for="selGens">代数（1–500）<input id="selGens" inputmode="numeric" value="30"></label>
+      </div>
+      <div class="actions">
+        <button id="selRun" type="button">运行模拟</button>
+        <button id="selCsv" type="button" class="secondary">导出逐代 CSV</button>
+      </div>
+      <div id="selSummary" aria-live="polite"></div>
+      <canvas id="selCanvas" role="img" aria-label="等位基因频率 p 逐代变化曲线"></canvas>
+      <div class="tableWrap scrollY">
+        <table>
+          <thead><tr><th>代</th><th>p</th><th>q</th><th>平均适合度 w̄</th><th>Δp（本代→下一代）</th></tr></thead>
+          <tbody id="selBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. CSV batch -->
+    <section class="card span2" aria-labelledby="csvTitle">
+      <h2 id="csvTitle">5 · CSV 批量导入（多位点 HW 检验）</h2>
+      <p id="csvNote" class="hint">格式：每行一个位点 <code>位点名,AA,Aa,aa</code>，可带表头，支持逗号/分号/制表符分隔，<code>#</code> 开头为注释行。坏行会被计数并列出原因，不中断其余行计算。下方预填为<b>示例数据</b>，请替换为你的真实计数。导出：CSV / JSON 为批量结果，PNG 为上方选择模拟曲线图。</p>
+      <label for="csvText">CSV 内容
+        <textarea id="csvText" spellcheck="false">locus,AA,Aa,aa
+示例位点1,30,50,20
+示例位点2,25,50,25
+示例位点3,45,10,45
+示例位点4,60,30,10</textarea>
+      </label>
+      <div class="actions">
+        <button id="csvRun" type="button">批量计算</button>
+        <button id="expCsv" type="button" class="secondary">导出 CSV</button>
+        <button id="expJson" type="button" class="secondary">导出 JSON</button>
+        <button id="expPng" type="button" class="secondary">导出曲线 PNG</button>
+      </div>
+      <div id="csvErr" class="errList" aria-live="polite"></div>
+      <div class="tableWrap">
+        <table>
+          <thead><tr><th>位点</th><th>N</th><th>p</th><th>q</th><th>χ² (df=1)</th><th>p 值</th><th>F</th><th>警告</th></tr></thead>
+          <tbody id="batchBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 6. Self-check -->
+    <section class="card span2" aria-labelledby="selfTitle">
+      <h2 id="selfTitle">6 · 内置自检（已知样例断言）</h2>
+      <p class="hint">以下断言在页面打开时用同一套计算函数真实运行，覆盖已知样例、边界（p=0/1 固定、适合度相等）与错误输入。全部通过才说明核心数值可信。</p>
+      <div id="selfSummary" aria-live="polite">自检运行中…</div>
+      <ul id="selfList" class="selfList"></ul>
+    </section>
+
+    <!-- 7. Assumptions -->
+    <section class="card span2" aria-labelledby="assumeTitle">
+      <h2 id="assumeTitle">模型假设与限制</h2>
+      <ul>
+        <li><b>Hardy–Weinberg</b>：假设随机交配、种群足够大、无选择/迁移/突变/遗传漂变、世代不重叠。偏离平衡只说明至少一条假设不成立，不能单独归因。</li>
+        <li><b>卡方近似</b>：期望计数 &lt; 5 时 χ² 近似不可靠，本页会给出警告；小样本应改用 HW 精确检验（本页未实现），结论需谨慎。</li>
+        <li><b>ABO 估计</b>：假设表型判定无误、群体处于 HW 平衡；Bernstein 法为近似，EM 给出该模型下的最大似然估计。稀有表型（如孟买型）不在模型内。</li>
+        <li><b>LD</b>：输入须为已定相的单倍型计数；χ²=N·r² 以单倍型总数 N 为样本量。D′ 在小样本/稀有等位基因时易被高估，应结合 r² 与 p 值判读。</li>
+        <li><b>选择模拟</b>：确定性递推，忽略遗传漂变、突变与迁移；适合度为相对值。p=0 或 1 时等位基因已固定/丢失，无突变则永不改变；适合度全相等时 p 恒定。</li>
+        <li><b>数据区分</b>：页面预填与 CSV 中的「示例位点」均为演示用示例数据，不是真实调查结果；改成你的计数后所有结果即按真实输入重算。</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>遗传平衡与连锁诊断台 · 本地计算，数据不离开你的设备 · 原理与来源见 README.md</footer>
+</div>
+
+<script>
+"use strict";
+/*PURE_START*/
+/* ===== 纯函数核心（无 DOM 依赖，可被 Node 抽取测试） ===== */
+
+function logGamma(z){
+  // Lanczos 近似
+  var c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,
+         -176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+  if(z<0.5) return Math.log(Math.PI/Math.sin(Math.PI*z))-logGamma(1-z);
+  z-=1;
+  var x=c[0],i,t;
+  for(i=1;i<c.length;i++) x+=c[i]/(z+i);
+  t=z+c.length-1.5;
+  return 0.5*Math.log(2*Math.PI)+(z+0.5)*Math.log(t)-t+Math.log(x);
+}
+
+function gammaQ(a,x){
+  // 正则化上不完全伽马函数 Q(a,x)=Γ(a,x)/Γ(a)
+  if(x<0||a<=0) return NaN;
+  if(x===0) return 1;
+  var gln=logGamma(a), i, sum, del, ap;
+  if(x<a+1){
+    // 级数展开求 P，再取 1-P
+    ap=a; sum=1/a; del=sum;
+    for(i=0;i<1000;i++){ ap+=1; del*=x/ap; sum+=del; if(Math.abs(del)<Math.abs(sum)*1e-15) break; }
+    return 1-sum*Math.exp(-x+a*Math.log(x)-gln);
+  }
+  // 连分式求 Q
+  var tiny=1e-300, b=x+1-a, c=1/tiny, d=1/b, h=d, an;
+  for(i=1;i<1000;i++){
+    an=-i*(i-a); b+=2; d=an*d+b; if(Math.abs(d)<tiny)d=tiny;
+    c=b+an/c; if(Math.abs(c)<tiny)c=tiny;
+    d=1/d; del=d*c; h*=del;
+    if(Math.abs(del-1)<1e-15) break;
+  }
+  return Math.exp(-x+a*Math.log(x)-gln)*h;
+}
+
+function chiSquarePValue(chi2,df){
+  if(!(chi2>=0)||!(df>0)) return NaN;
+  if(chi2===0) return 1;
+  var p=gammaQ(df/2,chi2/2);
+  return Math.min(1,Math.max(0,p));
+}
+
+function checkCount(value,label){
+  if(typeof value!=="number"||!isFinite(value)) throw new Error(label+" 必须是数字，收到："+value);
+  if(value<0) throw new Error(label+" 不能为负数（收到 "+value+"），计数必须 ≥ 0。");
+  if(!Number.isInteger(value)) throw new Error(label+" 必须是整数计数（收到 "+value+"），不能有小数。");
+  return value;
+}
+
+function hwCalc(AA,Aa,aa){
+  checkCount(AA,"AA 计数"); checkCount(Aa,"Aa 计数"); checkCount(aa,"aa 计数");
+  var N=AA+Aa+aa;
+  if(N===0) throw new Error("总数为 0：AA+Aa+aa 必须大于 0，无法估计等位基因频率。");
+  var p=(2*AA+Aa)/(2*N), q=1-p;
+  var expAA=p*p*N, expAa=2*p*q*N, expaa=q*q*N;
+  function term(o,e){ return e>0 ? (o-e)*(o-e)/e : 0; }
+  var chi2=term(AA,expAA)+term(Aa,expAa)+term(aa,expaa);
+  var Ho=Aa/N, He=2*p*q;
+  var F=He>0 ? 1-Ho/He : null;
+  var warnings=[];
+  var small=[];
+  if(expAA<5)small.push("AA 期望 "+expAA.toFixed(2));
+  if(expAa<5)small.push("Aa 期望 "+expAa.toFixed(2));
+  if(expaa<5)small.push("aa 期望 "+expaa.toFixed(2));
+  if(small.length) warnings.push("期望计数 < 5（"+small.join("、")+"），卡方近似不可靠，建议改用 HW 精确检验。");
+  if(p===0||p===1) warnings.push("位点为单态（只有一个等位基因），F 无定义，平衡检验无信息量。");
+  return {N:N,p:p,q:q,expAA:expAA,expAa:expAa,expaa:expaa,chi2:chi2,df:1,
+          pValue:chiSquarePValue(chi2,1),Ho:Ho,He:He,F:F,warnings:warnings};
+}
+
+function aboEstimate(nO,nA,nB,nAB){
+  checkCount(nO,"O 型人数"); checkCount(nA,"A 型人数"); checkCount(nB,"B 型人数"); checkCount(nAB,"AB 型人数");
+  var N=nO+nA+nB+nAB;
+  if(N===0) throw new Error("总数为 0：O+A+B+AB 必须大于 0。");
+  // Bernstein 初值
+  var r=Math.sqrt(nO/N);
+  var p=1-Math.sqrt((nO+nB)/N);
+  var q=1-Math.sqrt((nO+nA)/N);
+  var initial={p:p,q:q,r:r};
+  // Bernstein 迭代校正
+  var bernstein=[{step:0,p:p,q:q,r:r,sum:p+q+r,D:1-(p+q+r)}];
+  for(var i=1;i<=50;i++){
+    var D=1-(p+q+r);
+    if(Math.abs(D)<1e-12) break;
+    var f=1+D/2;
+    p=p*f; q=q*f; r=(r+D/2)*f;
+    if(r<0)r=0; if(p<0)p=0; if(q<0)q=0;
+    var s=p+q+r;
+    if(s>0 && Math.abs(s-1)>1e-9){ p/=s; q/=s; r/=s; } // 极端边界归一化
+    bernstein.push({step:i,p:p,q:q,r:r,sum:p+q+r,D:1-(p+q+r)});
+  }
+  var bernsteinEst={p:p,q:q,r:r};
+  // EM 最大似然迭代（基因型为隐变量）
+  var em=[{step:0,p:p,q:q,r:r,delta:0}];
+  var finalDelta=0;
+  for(var k=1;k<=200;k++){
+    var denomA=p*p+2*p*r, denomB=q*q+2*q*r;
+    var cIA=nAB + (denomA>0 ? nA*(2*p*p+2*p*r)/denomA : 0);
+    var cIB=nAB + (denomB>0 ? nB*(2*q*q+2*q*r)/denomB : 0);
+    var ci=2*nO + (denomA>0 ? nA*(2*p*r)/denomA : 0) + (denomB>0 ? nB*(2*q*r)/denomB : 0);
+    var np=cIA/(2*N), nq=cIB/(2*N), nr=ci/(2*N);
+    finalDelta=Math.max(Math.abs(np-p),Math.abs(nq-q),Math.abs(nr-r));
+    p=np; q=nq; r=nr;
+    em.push({step:k,p:p,q:q,r:r,delta:finalDelta});
+    if(finalDelta<1e-10) break;
+  }
+  var expO=N*r*r, expA=N*(p*p+2*p*r), expB=N*(q*q+2*q*r), expAB=N*2*p*q;
+  function term(o,e){ return e>0 ? (o-e)*(o-e)/e : (o>0?Infinity:0); }
+  var chi2=term(nO,expO)+term(nA,expA)+term(nB,expB)+term(nAB,expAB);
+  var warnings=[];
+  [["O",expO],["A",expA],["B",expB],["AB",expAB]].forEach(function(pair){
+    if(pair[1]<5) warnings.push(pair[0]+" 型期望计数 "+pair[1].toFixed(2)+" < 5，拟合优度卡方近似不可靠。");
+  });
+  return {N:N,initial:initial,bernstein:bernstein,bernsteinEst:bernsteinEst,em:em,
+          p:p,q:q,r:r,finalDelta:finalDelta,
+          expO:expO,expA:expA,expB:expB,expAB:expAB,
+          chi2:chi2,df:1,pValue:isFinite(chi2)?chiSquarePValue(chi2,1):0,warnings:warnings};
+}
+
+function ldCalc(AB,Ab,aB,ab){
+  checkCount(AB,"AB 单倍型"); checkCount(Ab,"Ab 单倍型"); checkCount(aB,"aB 单倍型"); checkCount(ab,"ab 单倍型");
+  var N=AB+Ab+aB+ab;
+  if(N===0) throw new Error("总数为 0：单倍型计数之和必须大于 0。");
+  var fAB=AB/N, fAb=Ab/N, faB=aB/N, fab=ab/N;
+  var pA=fAB+fAb, qA=1-pA, pB=fAB+faB, qB=1-pB;
+  var D=fAB-pA*pB;
+  var warnings=[];
+  var Dprime=null,r2=null,chi2=null,pValue=null;
+  if(pA===0||pA===1||pB===0||pB===1){
+    warnings.push("至少一个位点为单态，D′ 与 r² 无定义（分母为 0）。");
+  }else{
+    var dmax=D>0 ? Math.min(pA*qB,qA*pB) : -Math.min(pA*pB,qA*qB);
+    Dprime=dmax!==0 ? D/dmax : null;
+    r2=(D*D)/(pA*qA*pB*qB);
+    chi2=N*r2;
+    pValue=chiSquarePValue(chi2,1);
+  }
+  var oddsRatio=(Ab*aB)>0 ? (AB*ab)/(Ab*aB) : (AB*ab>0?Infinity:null);
+  return {N:N,fAB:fAB,fAb:fAb,faB:faB,fab:fab,pA:pA,qA:qA,pB:pB,qB:qB,
+          D:D,Dprime:Dprime,r2:r2,chi2:chi2,df:1,pValue:pValue,oddsRatio:oddsRatio,warnings:warnings};
+}
+
+function selectionSim(p0,w11,w12,w22,gens){
+  if(typeof p0!=="number"||!isFinite(p0)||p0<0||p0>1)
+    throw new Error("初始 p 必须在 0–1 之间（收到 "+p0+"）。");
+  [["w₁₁",w11],["w₁₂",w12],["w₂₂",w22]].forEach(function(pair){
+    if(typeof pair[1]!=="number"||!isFinite(pair[1])||pair[1]<0)
+      throw new Error("适合度 "+pair[0]+" 必须是 ≥ 0 的数字（收到 "+pair[1]+"）。");
+  });
+  if(!Number.isInteger(gens)||gens<0||gens>500)
+    throw new Error("代数必须是 0–500 的整数（收到 "+gens+"）。");
+  var rows=[], p=p0;
+  for(var g=0;g<=gens;g++){
+    var q=1-p;
+    var wbar=p*p*w11+2*p*q*w12+q*q*w22;
+    var pNext=null;
+    if(g<gens){
+      if(p===0||p===1){
+        pNext=p; // 已固定/丢失，无突变不改变
+      }else{
+        if(wbar<=0) throw new Error("平均适合度 w̄=0（三种基因型适合度使种群无法存续），无法递推。");
+        pNext=(p*p*w11+p*q*w12)/wbar;
+        pNext=Math.min(1,Math.max(0,pNext));
+      }
+    }
+    rows.push({gen:g,p:p,q:q,wbar:wbar,delta:pNext===null?null:pNext-p});
+    if(pNext!==null)p=pNext;
+  }
+  return rows;
+}
+
+function selectionEquilibrium(w11,w12,w22){
+  var denom=2*w12-w11-w22;
+  if(w12>w11&&w12>w22&&denom!==0){
+    var pStar=(w12-w22)/denom;
+    if(pStar>0&&pStar<1) return {type:"杂合子优势（稳定内部平衡）",pStar:pStar};
+  }
+  if(w12<w11&&w12<w22&&denom!==0){
+    var pU=(w12-w22)/denom;
+    if(pU>0&&pU<1) return {type:"杂合子劣势（不稳定内部平衡，趋向固定）",pStar:pU};
+  }
+  if(w11===w12&&w12===w22) return {type:"适合度全相等（中性，p 恒定）",pStar:null};
+  return {type:"方向选择（趋向某一等位基因固定）",pStar:null};
+}
+
+function parseCountToken(token,label){
+  var t=String(token).trim();
+  if(t==="") throw new Error(label+" 为空");
+  if(/^-\d+$/.test(t)) throw new Error(label+" 不能为负数（"+t+"）");
+  if(!/^\d+$/.test(t)) throw new Error(label+" 必须是整数计数（收到「"+t+"」）");
+  return parseInt(t,10);
+}
+
+function parseBatchCsv(text){
+  var lines=String(text).split(/\r?\n/);
+  var rows=[], errors=[], firstContent=true;
+  for(var i=0;i<lines.length;i++){
+    var raw=lines[i];
+    var lineNo=i+1;
+    if(raw.trim()===""||raw.trim().charAt(0)==="#") continue;
+    var parts=raw.split(/[,;\t]/).map(function(s){return s.trim().replace(/^"|"$/g,"");});
+    if(parts.length===1) parts=raw.trim().split(/\s+/);
+    if(firstContent){
+      firstContent=false;
+      var joined=parts.join(",");
+      if(/AA/.test(joined)&&/Aa/.test(joined)) continue; // 表头
+      if(parts.length>=2&&!/^\d+$/.test(parts[1])&&/locus|位点|name|名称/i.test(parts[0])) continue;
+    }
+    try{
+      if(parts.length!==4) throw new Error("列数应为 4（位点,AA,Aa,aa），实际 "+parts.length+" 列");
+      var locus=parts[0];
+      if(locus==="") throw new Error("位点名为空");
+      var AA=parseCountToken(parts[1],"AA");
+      var Aa=parseCountToken(parts[2],"Aa");
+      var aa=parseCountToken(parts[3],"aa");
+      var hw=hwCalc(AA,Aa,aa);
+      rows.push({line:lineNo,locus:locus,AA:AA,Aa:Aa,aa:aa,
+                 N:hw.N,p:hw.p,q:hw.q,expAA:hw.expAA,expAa:hw.expAa,expaa:hw.expaa,
+                 chi2:hw.chi2,pValue:hw.pValue,F:hw.F,warnings:hw.warnings});
+    }catch(e){
+      errors.push({line:lineNo,raw:raw,message:e.message});
+    }
+  }
+  return {rows:rows,errors:errors};
+}
+
+function approx(a,b,tol){ return Math.abs(a-b)<=tol; }
+
+function runSelfChecks(){
+  var checks=[];
+  function add(name,pass,detail){ checks.push({name:name,pass:!!pass,detail:detail}); }
+  // 1 HW 已知样例
+  var h=hwCalc(30,50,20);
+  add("HW 样例 AA=30,Aa=50,aa=20",
+      approx(h.p,0.55,1e-12)&&approx(h.expAA,30.25,1e-9)&&approx(h.expAa,49.5,1e-9)&&
+      approx(h.expaa,20.25,1e-9)&&approx(h.chi2,0.010203,1e-6)&&approx(h.pValue,0.9195,0.001),
+      "p="+h.p.toFixed(4)+"，期望 "+h.expAA.toFixed(2)+"/"+h.expAa.toFixed(2)+"/"+h.expaa.toFixed(2)+
+      "，χ²="+h.chi2.toFixed(4)+"，p 值="+h.pValue.toFixed(4)+"，F="+h.F.toFixed(4));
+  // 2 HW 完全平衡
+  var h2=hwCalc(25,50,25);
+  add("HW 完全平衡 AA=25,Aa=50,aa=25",
+      approx(h2.chi2,0,1e-12)&&approx(h2.pValue,1,1e-12)&&approx(h2.F,0,1e-12),
+      "χ²="+h2.chi2.toFixed(6)+"，p 值="+h2.pValue.toFixed(4)+"，F="+h2.F.toFixed(4));
+  // 3 卡方分布临界值（不完全伽马实现）
+  var pv=chiSquarePValue(3.841458820694124,1);
+  add("卡方分布 χ²=3.8415, df=1 → p≈0.05", approx(pv,0.05,1e-6), "p="+pv.toFixed(6));
+  // 4 ABO 完全样例：p=0.2,q=0.1,r=0.7 → O490 A320 B150 AB40 (N=1000)
+  var a=aboEstimate(490,320,150,40);
+  add("ABO 完全样例 O490/A320/B150/AB40 → p=0.2,q=0.1,r=0.7",
+      approx(a.p,0.2,1e-9)&&approx(a.q,0.1,1e-9)&&approx(a.r,0.7,1e-9)&&approx(a.chi2,0,1e-6),
+      "p="+a.p.toFixed(4)+"，q="+a.q.toFixed(4)+"，r="+a.r.toFixed(4)+"，拟合 χ²="+a.chi2.toFixed(6));
+  // 5 ABO 一般样例迭代收敛
+  var a2=aboEstimate(396,378,166,60);
+  add("ABO 示例 O396/A378/B166/AB60 迭代收敛且 p+q+r=1",
+      approx(a2.p+a2.q+a2.r,1,1e-9)&&a2.finalDelta<1e-9&&a2.em.length>2,
+      "Bernstein 初值 p="+a2.initial.p.toFixed(4)+"/q="+a2.initial.q.toFixed(4)+"/r="+a2.initial.r.toFixed(4)+
+      " → EM p="+a2.p.toFixed(4)+"/q="+a2.q.toFixed(4)+"/r="+a2.r.toFixed(4)+"（EM "+(a2.em.length-1)+" 步）");
+  // 6 LD 已知样例
+  var ld=ldCalc(40,10,10,40);
+  add("LD 样例 AB40/Ab10/aB10/ab40 → D=0.15, D′=0.6, r²=0.36",
+      approx(ld.D,0.15,1e-12)&&approx(ld.Dprime,0.6,1e-12)&&approx(ld.r2,0.36,1e-12)&&approx(ld.chi2,36,1e-9),
+      "D="+ld.D.toFixed(4)+"，D′="+ld.Dprime.toFixed(4)+"，r²="+ld.r2.toFixed(4)+"，χ²="+ld.chi2.toFixed(2));
+  // 7 LD 无连锁
+  var ld2=ldCalc(25,25,25,25);
+  add("LD 无连锁 25/25/25/25 → D=0, r²=0, p=1",
+      approx(ld2.D,0,1e-12)&&approx(ld2.r2,0,1e-12)&&approx(ld2.pValue,1,1e-12),
+      "D="+ld2.D.toFixed(4)+"，r²="+ld2.r2.toFixed(4)+"，p 值="+ld2.pValue.toFixed(4));
+  // 8 选择一代已知值
+  var s1=selectionSim(0.5,1,1,0,1);
+  add("选择一代 p₀=0.5, w=(1,1,0) → p₁=2/3",
+      approx(s1[1].p,2/3,1e-12), "p₁="+s1[1].p.toFixed(6)+"，w̄₀="+s1[0].wbar.toFixed(4));
+  // 9 选择边界：等适合度不变 + p=0/1 固定
+  var sEq=selectionSim(0.37,0.9,0.9,0.9,20);
+  var s0=selectionSim(0,1,0.5,0.2,10);
+  var s1f=selectionSim(1,0.2,0.5,1,10);
+  add("选择边界：适合度相等 p 不变；p=0 与 p=1 固定",
+      approx(sEq[20].p,0.37,1e-12)&&s0[10].p===0&&s1f[10].p===1,
+      "等适合度 20 代后 p="+sEq[20].p.toFixed(6)+"；p=0→"+s0[10].p+"；p=1→"+s1f[10].p);
+  // 10 杂合子优势平衡点
+  var eq=selectionEquilibrium(0.8,1,0.6);
+  var sOd=selectionSim(0.2,0.8,1,0.6,200);
+  add("杂合子优势 w=(0.8,1,0.6) 平衡点 p*=2/3 且模拟趋近",
+      approx(eq.pStar,2/3,1e-12)&&approx(sOd[200].p,2/3,1e-6),
+      "p*="+eq.pStar.toFixed(6)+"，200 代后 p="+sOd[200].p.toFixed(6));
+  // 11 错误输入
+  var errCount=0;
+  [function(){hwCalc(-1,50,20);},function(){hwCalc(0,0,0);},function(){hwCalc(30.5,50,20);}].forEach(function(fn){
+    try{ fn(); }catch(e){ errCount++; }
+  });
+  add("错误输入被拦截：负数 / 总数为 0 / 非整数", errCount===3, "3 类错误均抛出中文提示（"+errCount+"/3）");
+  // 12 CSV 批处理坏行不中断
+  var batch=parseBatchCsv("locus,AA,Aa,aa\n位点甲,30,50,20\n位点乙,-3,50,20\n位点丙,25,50,25\n坏行,1,2");
+  add("CSV 批处理：2 行成功、2 行报错且不中断",
+      batch.rows.length===2&&batch.errors.length===2,
+      "成功 "+batch.rows.length+" 行，失败 "+batch.errors.length+" 行（第 "+batch.errors.map(function(e){return e.line;}).join("、")+" 行）");
+  return checks;
+}
+/*PURE_END*/
+
+if(typeof window!=="undefined"){
+  window.GeneticsLab={hwCalc:hwCalc,aboEstimate:aboEstimate,ldCalc:ldCalc,
+    selectionSim:selectionSim,selectionEquilibrium:selectionEquilibrium,
+    parseBatchCsv:parseBatchCsv,chiSquarePValue:chiSquarePValue,runSelfChecks:runSelfChecks};
+}
+</script>
+
+<script>
+"use strict";
+/* ===== UI 层 ===== */
+var $=function(id){return document.getElementById(id);};
+var lastBatch=null, lastSelection=null, lastSelParams=null;
+
+function fmt(x,d){
+  if(x===null||x===undefined) return "—";
+  if(!isFinite(x)) return x>0?"∞":"-∞";
+  return Number(x).toFixed(d===undefined?4:d);
+}
+function fmtP(p){
+  if(p===null||p===undefined) return "—";
+  if(p<0.0001) return p.toExponential(2);
+  return p.toFixed(4);
+}
+function showError(msg){
+  var box=$("errBox"); box.textContent="⚠ "+msg; box.classList.add("show");
+  box.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function clearError(){ var box=$("errBox"); box.textContent=""; box.classList.remove("show"); }
+
+function readCount(id,label){
+  var t=$(id).value.trim();
+  if(t==="") throw new Error(label+" 不能为空，请输入整数计数。");
+  if(/^-\d+$/.test(t)) throw new Error(label+" 不能为负数（收到 "+t+"），计数必须 ≥ 0。");
+  if(!/^\d+$/.test(t)) throw new Error(label+" 必须是整数计数（收到「"+t+"」），不能有小数或文字。");
+  return parseInt(t,10);
+}
+function readFloat(id,label){
+  var t=$(id).value.trim();
+  var v=Number(t);
+  if(t===""||!isFinite(v)) throw new Error(label+" 必须是数字（收到「"+t+"」）。");
+  return v;
+}
+function stat(k,v,u){
+  return '<div class="stat"><div class="k">'+k+'</div><div class="v">'+v+'</div>'+(u?'<div class="u">'+u+'</div>':"")+"</div>";
+}
+function warnHtml(warnings){
+  return warnings&&warnings.length?'<div class="warn">⚠ '+warnings.join("<br>⚠ ")+"</div>":"";
+}
+function esc(s){
+  return String(s).replace(/[&<>"']/g,function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+
+/* --- HW --- */
+function runHW(){
+  try{
+    var AA=readCount("hwAA","AA 计数"), Aa=readCount("hwAa","Aa 计数"), aa=readCount("hwaa","aa 计数");
+    var r=hwCalc(AA,Aa,aa);
+    clearError();
+    var reject=r.pValue<0.05;
+    var fText=r.F===null?"单态，F 无定义":
+      (r.F>0.02?"杂合子不足（F>0），常见于近交/群体亚结构（Wahlund 效应）":
+       r.F<-0.02?"杂合子过剩（F<0），可能与杂合子优势或取样有关":"F≈0，杂合子比例接近期望");
+    $("metrics").innerHTML=
+      '<div class="stats">'+
+        stat("样本量 N",r.N,"个个体")+
+        stat("p（A 频率）",fmt(r.p))+
+        stat("q（a 频率）",fmt(r.q))+
+        stat("χ²（df=1）",fmt(r.chi2))+
+        stat("p 值",fmtP(r.pValue),reject?"< 0.05":"≥ 0.05")+
+        stat("近交系数 F",fmt(r.F),esc(fText))+
+        stat("观测杂合度 Ho",fmt(r.Ho))+
+        stat("期望杂合度 He",fmt(r.He))+
+      "</div>"+
+      '<div class="tableWrap"><table><thead><tr><th>基因型</th><th>观测</th><th>HW 期望</th><th>差值</th></tr></thead><tbody>'+
+        "<tr><td>AA</td><td>"+AA+"</td><td>"+fmt(r.expAA,2)+"</td><td>"+fmt(AA-r.expAA,2)+"</td></tr>"+
+        "<tr><td>Aa</td><td>"+Aa+"</td><td>"+fmt(r.expAa,2)+"</td><td>"+fmt(Aa-r.expAa,2)+"</td></tr>"+
+        "<tr><td>aa</td><td>"+aa+"</td><td>"+fmt(r.expaa,2)+"</td><td>"+fmt(aa-r.expaa,2)+"</td></tr>"+
+      "</tbody></table></div>"+
+      '<div class="conclusion'+(reject?" reject":"")+'"><b>判读：</b>'+
+        (reject
+          ? "p = "+fmtP(r.pValue)+" < 0.05，拒绝 Hardy–Weinberg 平衡假设，该位点显著偏离平衡。"+esc(fText)+"。"
+          : "p = "+fmtP(r.pValue)+" ≥ 0.05，未拒绝 Hardy–Weinberg 平衡假设（不等于证明处于平衡）。"+esc(fText)+"。")+
+      "</div>"+warnHtml(r.warnings);
+  }catch(e){ showError(e.message); }
+}
+
+/* --- ABO --- */
+function runABO(){
+  try{
+    var nO=readCount("aboO","O 型人数"), nA=readCount("aboA","A 型人数"),
+        nB=readCount("aboB","B 型人数"), nAB=readCount("aboAB","AB 型人数");
+    var r=aboEstimate(nO,nA,nB,nAB);
+    clearError();
+    var iterRows="";
+    r.bernstein.forEach(function(s){
+      iterRows+="<tr><td>Bernstein "+(s.step===0?"初值":"校正 "+s.step)+"</td><td>"+fmt(s.p,6)+"</td><td>"+fmt(s.q,6)+"</td><td>"+fmt(s.r,6)+"</td><td>"+fmt(s.sum,6)+"</td></tr>";
+    });
+    var emShow=r.em.slice(0,7);
+    var emTail=r.em.length>8?r.em.slice(-1):[];
+    emShow.forEach(function(s){
+      iterRows+="<tr><td>EM "+s.step+(s.step===0?"（Bernstein 结果）":"")+"</td><td>"+fmt(s.p,6)+"</td><td>"+fmt(s.q,6)+"</td><td>"+fmt(s.r,6)+"</td><td>"+fmt(s.p+s.q+s.r,6)+"</td></tr>";
+    });
+    if(emTail.length){
+      iterRows+='<tr><td colspan="5" style="text-align:center;color:var(--muted)">… 中间 '+(r.em.length-8)+' 步省略 …</td></tr>';
+      emTail.forEach(function(s){
+        iterRows+="<tr><td>EM "+s.step+"（收敛）</td><td>"+fmt(s.p,6)+"</td><td>"+fmt(s.q,6)+"</td><td>"+fmt(s.r,6)+"</td><td>"+fmt(s.p+s.q+s.r,6)+"</td></tr>";
+      });
+    }
+    $("aboResult").innerHTML=
+      '<div class="stats">'+
+        stat("样本量 N",r.N,"人")+
+        stat("p（Iᴬ 频率）",fmt(r.p))+
+        stat("q（Iᴮ 频率）",fmt(r.q))+
+        stat("r（i 频率）",fmt(r.r))+
+        stat("拟合 χ²（df=1）",fmt(r.chi2))+
+        stat("拟合 p 值",fmtP(r.pValue))+
+      "</div>"+
+      '<div class="tableWrap"><table><thead><tr><th>表型</th><th>观测</th><th>模型期望</th></tr></thead><tbody>'+
+        "<tr><td>O</td><td>"+nO+"</td><td>"+fmt(r.expO,2)+"</td></tr>"+
+        "<tr><td>A</td><td>"+nA+"</td><td>"+fmt(r.expA,2)+"</td></tr>"+
+        "<tr><td>B</td><td>"+nB+"</td><td>"+fmt(r.expB,2)+"</td></tr>"+
+        "<tr><td>AB</td><td>"+nAB+"</td><td>"+fmt(r.expAB,2)+"</td></tr>"+
+      "</tbody></table></div>"+
+      "<h3>迭代过程（Bernstein 校正 → EM 最大似然）</h3>"+
+      '<div class="tableWrap scrollY"><table><thead><tr><th>步骤</th><th>p</th><th>q</th><th>r</th><th>p+q+r</th></tr></thead><tbody>'+
+        iterRows+"</tbody></table></div>"+
+      '<div class="conclusion"><b>判读：</b>EM 收敛于 p='+fmt(r.p)+"、q="+fmt(r.q)+"、r="+fmt(r.r)+
+        "（共 "+(r.em.length-1)+" 步，末步变化 "+r.finalDelta.toExponential(1)+"）。拟合优度 p="+fmtP(r.pValue)+
+        (r.pValue<0.05?" < 0.05，表型分布与 HW 模型拟合不佳，检查表型判定与群体结构。":" ≥ 0.05，表型分布与 HW 模型相容。")+"</div>"+
+      warnHtml(r.warnings);
+  }catch(e){ showError(e.message); }
+}
+
+/* --- LD --- */
+function runLD(){
+  try{
+    var AB=readCount("ldAB","AB 单倍型"), Ab=readCount("ldAb","Ab 单倍型"),
+        aB=readCount("ldaB","aB 单倍型"), ab=readCount("ldab","ab 单倍型");
+    var r=ldCalc(AB,Ab,aB,ab);
+    clearError();
+    var strength=r.r2===null?"—":(r.r2>=0.8?"强 LD，两标记高度可替代":r.r2>=0.3?"中等 LD":r.r2>=0.1?"弱 LD":"极弱/无 LD");
+    $("ldResult").innerHTML=
+      '<div class="stats">'+
+        stat("单倍型总数 N",r.N)+
+        stat("pA / qA",fmt(r.pA)+" / "+fmt(r.qA))+
+        stat("pB / qB",fmt(r.pB)+" / "+fmt(r.qB))+
+        stat("D",fmt(r.D))+
+        stat("D′",fmt(r.Dprime))+
+        stat("r²",fmt(r.r2),esc(strength))+
+        stat("χ²（df=1）",fmt(r.chi2,2))+
+        stat("p 值",fmtP(r.pValue))+
+        stat("比值比 OR",fmt(r.oddsRatio,2))+
+      "</div>"+
+      '<div class="tableWrap"><table><thead><tr><th>单倍型</th><th>计数</th><th>频率</th><th>连锁平衡期望频率</th></tr></thead><tbody>'+
+        "<tr><td>AB</td><td>"+AB+"</td><td>"+fmt(r.fAB)+"</td><td>"+fmt(r.pA*r.pB)+"</td></tr>"+
+        "<tr><td>Ab</td><td>"+Ab+"</td><td>"+fmt(r.fAb)+"</td><td>"+fmt(r.pA*r.qB)+"</td></tr>"+
+        "<tr><td>aB</td><td>"+aB+"</td><td>"+fmt(r.faB)+"</td><td>"+fmt(r.qA*r.pB)+"</td></tr>"+
+        "<tr><td>ab</td><td>"+ab+"</td><td>"+fmt(r.fab)+"</td><td>"+fmt(r.qA*r.qB)+"</td></tr>"+
+      "</tbody></table></div>"+
+      '<div class="conclusion"><b>判读：</b>'+
+        (r.pValue===null?"位点单态，无法判读 LD。":
+          "D="+fmt(r.D)+"（"+(r.D>0?"AB/ab 耦合相占优":r.D<0?"Ab/aB 排斥相占优":"无偏离")+"），D′="+fmt(r.Dprime)+
+          "，r²="+fmt(r.r2)+"，"+strength+"；χ² 检验 p="+fmtP(r.pValue)+
+          (r.pValue<0.05?" < 0.05，LD 显著。":" ≥ 0.05，未检出显著 LD。"))+"</div>"+
+      warnHtml(r.warnings);
+  }catch(e){ showError(e.message); }
+}
+
+/* --- Selection --- */
+function drawSelection(rows){
+  var canvas=$("selCanvas");
+  var cssW=canvas.clientWidth||320, cssH=280;
+  var dpr=window.devicePixelRatio||1;
+  canvas.width=Math.round(cssW*dpr); canvas.height=Math.round(cssH*dpr);
+  var ctx=canvas.getContext("2d");
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle="#ffffff"; ctx.fillRect(0,0,cssW,cssH);
+  var padL=44,padR=16,padT=18,padB=36;
+  var plotW=cssW-padL-padR, plotH=cssH-padT-padB;
+  var maxGen=rows[rows.length-1].gen||1;
+  function X(g){ return padL+plotW*(g/maxGen); }
+  function Y(p){ return padT+plotH*(1-p); }
+  ctx.font="12px -apple-system,'PingFang SC','Microsoft YaHei',sans-serif";
+  ctx.strokeStyle="#e3ebf4"; ctx.fillStyle="#5b6b7d"; ctx.lineWidth=1;
+  [0,0.25,0.5,0.75,1].forEach(function(v){
+    ctx.beginPath(); ctx.moveTo(padL,Y(v)); ctx.lineTo(padL+plotW,Y(v)); ctx.stroke();
+    ctx.textAlign="right"; ctx.fillText(v.toFixed(2),padL-6,Y(v)+4);
+  });
+  ctx.textAlign="center";
+  [0,Math.round(maxGen/2),maxGen].forEach(function(g){
+    ctx.fillText("第 "+g+" 代",X(g),cssH-12);
+  });
+  ctx.save();
+  ctx.translate(14,padT+plotH/2); ctx.rotate(-Math.PI/2);
+  ctx.fillText("等位基因频率 p",0,0);
+  ctx.restore();
+  // 曲线
+  ctx.strokeStyle="#0b6bcb"; ctx.lineWidth=2.5; ctx.lineJoin="round";
+  ctx.beginPath();
+  rows.forEach(function(row,i){
+    if(i===0)ctx.moveTo(X(row.gen),Y(row.p)); else ctx.lineTo(X(row.gen),Y(row.p));
+  });
+  ctx.stroke();
+  if(rows.length<=61){
+    ctx.fillStyle="#0b6bcb";
+    rows.forEach(function(row){
+      ctx.beginPath(); ctx.arc(X(row.gen),Y(row.p),3,0,Math.PI*2); ctx.fill();
+    });
+  }
+  var last=rows[rows.length-1];
+  ctx.fillStyle="#0a8a6a";
+  ctx.beginPath(); ctx.arc(X(last.gen),Y(last.p),5,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle="#17202b"; ctx.textAlign="right";
+  ctx.fillText("终点 p="+last.p.toFixed(4),padL+plotW,Y(last.p)-10);
+  ctx.textAlign="left";
+  ctx.fillText("起点 p="+rows[0].p.toFixed(4),padL+2,Y(rows[0].p)-10);
+}
+
+function runSelection(){
+  try{
+    var p0=readFloat("selP0","初始 p");
+    var w11=readFloat("selW11","适合度 w₁₁");
+    var w12=readFloat("selW12","适合度 w₁₂");
+    var w22=readFloat("selW22","适合度 w₂₂");
+    var gens=readCount("selGens","代数");
+    if(gens<1||gens>500) throw new Error("代数必须在 1–500 之间（收到 "+gens+"）。");
+    var rows=selectionSim(p0,w11,w12,w22,gens);
+    clearError();
+    lastSelection=rows;
+    lastSelParams={p0:p0,w11:w11,w12:w12,w22:w22,gens:gens};
+    var eq=selectionEquilibrium(w11,w12,w22);
+    var last=rows[rows.length-1];
+    $("selSummary").innerHTML=
+      '<div class="stats">'+
+        stat("起点 p₀",fmt(p0))+
+        stat("终点 p（第 "+gens+" 代）",fmt(last.p))+
+        stat("总变化 Δp",fmt(last.p-p0))+
+        stat("平衡类型",esc(eq.type),eq.pStar!==null?"p* = "+fmt(eq.pStar):"")+
+      "</div>"+
+      (p0===0||p0===1?'<div class="warn">⚠ p 已'+(p0===1?"固定":"丢失")+"，无突变/迁移时选择无法改变频率，曲线为水平线。</div>":"");
+    $("selBody").innerHTML=rows.map(function(row){
+      return "<tr><td>"+row.gen+"</td><td>"+fmt(row.p,6)+"</td><td>"+fmt(row.q,6)+"</td><td>"+
+             fmt(row.wbar,6)+"</td><td>"+(row.delta===null?"—":fmt(row.delta,6))+"</td></tr>";
+    }).join("");
+    drawSelection(rows);
+  }catch(e){ showError(e.message); }
+}
+
+/* --- CSV batch & export --- */
+function runBatch(){
+  var result=parseBatchCsv($("csvText").value);
+  lastBatch=result;
+  $("batchBody").innerHTML=result.rows.map(function(row){
+    return "<tr><td>"+esc(row.locus)+"</td><td>"+row.N+"</td><td>"+fmt(row.p)+"</td><td>"+fmt(row.q)+
+           "</td><td>"+fmt(row.chi2)+"</td><td>"+fmtP(row.pValue)+"</td><td>"+fmt(row.F)+"</td><td>"+
+           (row.warnings.length?"期望<5":"—")+"</td></tr>";
+  }).join("");
+  var msg="成功 "+result.rows.length+" 行，失败 "+result.errors.length+" 行。";
+  if(result.errors.length){
+    msg+="\n"+result.errors.map(function(e){
+      return "第 "+e.line+" 行「"+e.raw+"」："+e.message;
+    }).join("\n");
+  }
+  $("csvErr").textContent=msg;
+  if(result.rows.length===0&&result.errors.length===0){
+    $("csvErr").textContent="没有可计算的数据行，请按格式输入：位点名,AA,Aa,aa";
+  }
+  return result;
+}
+
+function download(filename,content,mime){
+  var blob=content instanceof Blob?content:new Blob([content],{type:mime||"text/plain;charset=utf-8"});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement("a");
+  a.href=url; a.download=filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){URL.revokeObjectURL(url);},2000);
+}
+function csvCell(v){
+  var s=String(v===null||v===undefined?"":v);
+  return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+}
+function ensureBatch(){
+  if(!lastBatch) runBatch();
+  if(!lastBatch.rows.length) throw new Error("没有可导出的批量结果，请先修正 CSV 并点击「批量计算」。");
+  return lastBatch;
+}
+function exportBatchCsv(){
+  try{
+    var r=ensureBatch(); clearError();
+    var head=["locus","AA","Aa","aa","N","p","q","expAA","expAa","expaa","chi2_df1","pValue","F","warnings"];
+    var lines=[head.join(",")];
+    r.rows.forEach(function(row){
+      lines.push([row.locus,row.AA,row.Aa,row.aa,row.N,row.p,row.q,row.expAA,row.expAa,row.expaa,
+                  row.chi2,row.pValue,row.F===null?"":row.F,row.warnings.join("; ")].map(csvCell).join(","));
+    });
+    download("genetics-hw-batch.csv","\ufeff"+lines.join("\n"),"text/csv;charset=utf-8");
+  }catch(e){ showError(e.message); }
+}
+function exportBatchJson(){
+  try{
+    var r=ensureBatch(); clearError();
+    download("genetics-hw-batch.json",JSON.stringify({
+      exportedAt:new Date().toISOString(),
+      note:"HW 平衡批量检验结果；示例位点为演示数据",
+      rows:r.rows,errors:r.errors
+    },null,2),"application/json;charset=utf-8");
+  }catch(e){ showError(e.message); }
+}
+function exportPng(){
+  try{
+    if(!lastSelection) runSelection();
+    if(!lastSelection) throw new Error("选择模拟尚未成功运行，无法导出曲线 PNG。");
+    clearError();
+    drawSelection(lastSelection);
+    var canvas=$("selCanvas");
+    if(canvas.toBlob){
+      canvas.toBlob(function(blob){
+        if(blob) download("genetics-selection-curve.png",blob);
+        else showError("PNG 生成失败，请重试。");
+      },"image/png");
+    }else{
+      var a=document.createElement("a");
+      a.href=canvas.toDataURL("image/png"); a.download="genetics-selection-curve.png";
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+  }catch(e){ showError(e.message); }
+}
+function exportSelectionCsv(){
+  try{
+    if(!lastSelection) runSelection();
+    if(!lastSelection) throw new Error("选择模拟尚未成功运行，无法导出 CSV。");
+    clearError();
+    var lines=["generation,p,q,wbar,delta_p_next"];
+    lastSelection.forEach(function(row){
+      lines.push([row.gen,row.p,row.q,row.wbar,row.delta===null?"":row.delta].join(","));
+    });
+    download("genetics-selection.csv","\ufeff"+lines.join("\n"),"text/csv;charset=utf-8");
+  }catch(e){ showError(e.message); }
+}
+
+/* --- Self-check render --- */
+function renderSelfChecks(){
+  var checks=runSelfChecks();
+  var passed=checks.filter(function(c){return c.pass;}).length;
+  $("selfSummary").textContent="自检："+passed+" / "+checks.length+" 通过"+(passed===checks.length?" ✓":"（有失败项，结果不可信）");
+  $("selfSummary").style.color=passed===checks.length?"var(--ok)":"var(--err)";
+  $("selfList").innerHTML=checks.map(function(c){
+    return '<li><span class="mark'+(c.pass?"":" fail")+'">'+(c.pass?"✓":"✗")+"</span><span><b>"+
+           esc(c.name)+'</b><br><span class="detail">'+esc(c.detail)+"</span></span></li>";
+  }).join("");
+}
+
+/* --- Bind & init: 预填示例并自动计算，首屏有结果 --- */
+$("hwRun").addEventListener("click",runHW);
+$("aboRun").addEventListener("click",runABO);
+$("ldRun").addEventListener("click",runLD);
+$("selRun").addEventListener("click",runSelection);
+$("selCsv").addEventListener("click",exportSelectionCsv);
+$("csvRun").addEventListener("click",function(){ clearError(); runBatch(); });
+$("expCsv").addEventListener("click",exportBatchCsv);
+$("expJson").addEventListener("click",exportBatchJson);
+$("expPng").addEventListener("click",exportPng);
+["hwAA","hwAa","hwaa"].forEach(function(id){
+  $(id).addEventListener("keydown",function(e){ if(e.key==="Enter")runHW(); });
+});
+var resizeTimer=null;
+window.addEventListener("resize",function(){
+  clearTimeout(resizeTimer);
+  resizeTimer=setTimeout(function(){ if(lastSelection)drawSelection(lastSelection); },150);
+});
+
+runHW();
+runABO();
+runLD();
+runSelection();
+runBatch();
+renderSelfChecks();
+</script>
+</body>
+</html>
