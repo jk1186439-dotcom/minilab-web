@@ -3421,6 +3421,46 @@
     "语言"
    ],
    "tech": "原生 HTML/CSS/JavaScript + 中文分句规则、字频与 bigram 统计、常用字表覆盖率、公开权重可读性评分模型"
+  },
+  {
+   "added": "2027-01-01",
+   "adjustable": true,
+   "api": false,
+   "cat": "tools",
+   "copyable": true,
+   "desc": "库存订货一次算清：EOQ 经济订货批量（H 直接填或单价×持有率互斥二选一）、订货/持有/总成本 U 形曲线与偏离敏感性表、安全库存与再订货点（正态假设、含提前期波动版）、数量折扣逐档选优、CSV 多物料批量逐行报错，导出 JSON/CSV/PNG，已知答案自检",
+   "difficulty": "进阶",
+   "engine": "eoq-lab",
+   "flagship": true,
+   "id": "eoq-lab",
+   "license": "MIT（自研实现）",
+   "name": "库存订货诊断台",
+   "params": [
+    {
+     "key": "annualDemand",
+     "label": "年需求量 件",
+     "max": 100000,
+     "min": 1000,
+     "val": 12000
+    }
+   ],
+   "platform": [
+    "网页",
+    "移动端"
+   ],
+   "scene": "开店、做采购或管仓库时纠结每次订多少、库存降到多少该下单、供应商数量折扣值不值得凑档：先用示例看曲线，再换自己的 D/S/H 算",
+   "score": 93,
+   "sub": "数据处理",
+   "tags": [
+    "EOQ",
+    "库存",
+    "订货批量",
+    "安全库存",
+    "再订货点",
+    "数量折扣",
+    "运筹学"
+   ],
+   "tech": "原生 HTML/CSS/JavaScript + EOQ/安全库存/数量折扣运筹学模型、Canvas 成本曲线、CSV 批量解析"
   }
  ]
 }

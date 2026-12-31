@@ -1776,4 +1776,61 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
   if(np.avglen!=null)avg=clampV(np.avglen,24,8,60);
   render();},destroy:function(){}};
 }
+,'eoq-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ function clampV(v,d,lo,hi){v=+v;if(!isFinite(v))v=d;return Math.max(lo,Math.min(hi,v));}
+ var D=clampV(p.annualDemand,12000,1000,100000);
+ var S=60,H=3;
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;max-width:100%">'
+ +'<div data-role="big" style="font-size:32px;font-weight:900;color:#0f766e;line-height:1.15;overflow-wrap:anywhere"></div>'
+ +'<canvas data-role="cv" width="640" height="300" style="width:100%;height:auto;border-radius:14px;border:1px solid rgba(15,118,110,.25);background:#f0fdfa" role="img" aria-label="订货成本与持有成本曲线预览"></canvas>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><a data-role="direct" href="works/eoq-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#ccfbf1;color:#115e59;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(15,118,110,.35)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">成本曲线预览：预览固定单次订货成本 S=60 元、单位年持有成本 H=3 元，只拖年需求量 D。蓝线订货成本随订货量 Q 下降、橙线持有成本上升、绿线总成本呈 U 形，虚线为经济订货批量 EOQ=√(2DS/H)；完整版可改全部参数，做安全库存、数量折扣与 CSV 批量。</p></div>';
+ function q(r){return el.querySelector('[data-role="'+r+'"]');}
+ function render(){
+  var eoq=Math.sqrt(2*D*S/H);
+  var orders=D/eoq, ordCost=D/eoq*S, holdCost=eoq/2*H, total=ordCost+holdCost;
+  var cv=q('cv'),g=cv.getContext('2d');g.clearRect(0,0,640,300);
+  var qMin=eoq/4,qMax=eoq*4,padL=58,padR=16,padT=34,padB=42;
+  var pw=640-padL-padR,ph=300-padT-padB;
+  function cost(Q){return{ordering:D/Q*S,holding:Q/2*H,total:D/Q*S+Q/2*H};}
+  var yMax=cost(qMin).total*1.05;
+  function X(Q){return padL+pw*(Q-qMin)/(qMax-qMin);}
+  function Y(c){return padT+ph*(1-c/yMax);}
+  g.font='15px sans-serif';
+  for(var i=0;i<=4;i++){var y=padT+ph*i/4;
+   g.strokeStyle='#d7ece8';g.beginPath();g.moveTo(padL,y);g.lineTo(padL+pw,y);g.stroke();
+   g.fillStyle='#52706b';g.textAlign='right';
+   g.fillText(Math.round(yMax*(1-i/4)).toLocaleString(),padL-6,y+5);}
+  [qMin,eoq/2,eoq,eoq*2,qMax].forEach(function(Q){
+   g.fillStyle='#52706b';g.textAlign='center';
+   g.fillText(Math.round(Q).toLocaleString(),X(Q),padT+ph+22);});
+  g.fillStyle='#52706b';g.textAlign='center';
+  g.fillText('订货量 Q（件）',padL+pw/2,padT+ph+40);
+  var series=[['ordering','#2563eb','订货成本'],['holding','#ea580c','持有成本'],['total','#0f766e','总成本']];
+  series.forEach(function(s,si){
+   g.strokeStyle=s[1];g.lineWidth=s[0]==='total'?4:3;g.beginPath();
+   for(var j=0;j<=120;j++){var Q=qMin+(qMax-qMin)*j/120;
+    var x=X(Q),yy=Math.max(padT-4,Y(cost(Q)[s[0]]));
+    if(j===0)g.moveTo(x,yy);else g.lineTo(x,yy);}
+   g.stroke();
+   g.fillStyle=s[1];g.textAlign='left';g.font='bold 16px sans-serif';
+   g.fillText('— '+s[2],padL+8+si*118,22);g.font='15px sans-serif';});
+  g.strokeStyle='#0f766e';g.lineWidth=2;g.setLineDash([6,5]);
+  g.beginPath();g.moveTo(X(eoq),padT);g.lineTo(X(eoq),padT+ph);g.stroke();
+  g.setLineDash([]);
+  g.fillStyle='#0f766e';g.beginPath();g.arc(X(eoq),Y(total),6,0,Math.PI*2);g.fill();
+  g.font='bold 16px sans-serif';g.textAlign='left';
+  g.fillText('EOQ='+Math.round(eoq).toLocaleString(),X(eoq)+10,Y(total)-10);
+  q('big').textContent='EOQ ≈ '+eoq.toFixed(0)+' 件/次 · 年订 '+orders.toFixed(1)+' 次';
+  q('status').textContent='年需求 D='+Math.round(D).toLocaleString()+' 件（S=60 元、H=3 元固定）：年订货成本 '+
+   Math.round(ordCost).toLocaleString()+' 元 = 年持有成本 '+Math.round(holdCost).toLocaleString()+
+   ' 元，年相关总成本 '+Math.round(total).toLocaleString()+' 元；订货量偏离 ±20% 只多花约 2%。';
+  q('direct').href='works/eoq-lab/';}
+ render();
+ return{update:function(np){if(!np)return;
+  if(np.annualDemand!=null)D=clampV(np.annualDemand,12000,1000,100000);
+  render();},destroy:function(){}};
+}
 };

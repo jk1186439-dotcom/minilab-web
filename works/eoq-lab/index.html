@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>库存订货诊断台 · EOQ Lab</title>
+<meta name="description" content="纯本地库存订货计算：经济订货批量 EOQ、成本曲线与敏感性、安全库存与再订货点、数量折扣、CSV 批量">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Cpath d='M10 14c10 26 16 34 22 34s12-8 22-34' stroke='%23fff' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#f2f7f6;--card:#ffffff;--ink:#12312e;--muted:#52706b;--line:#d5e6e2;--teal:#0f766e;--blue:#2563eb;--orange:#ea580c;--red:#dc2626;--radius:16px}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(180deg,#d9f2ec,var(--bg) 220px);color:var(--ink);line-height:1.55}
+.wrap{max-width:960px;margin:0 auto;padding:16px 14px 40px}
+header{padding:10px 2px 4px}
+h1{font-size:clamp(22px,6vw,32px);margin:0 0 4px;letter-spacing:.02em;overflow-wrap:anywhere}
+.sub{color:var(--muted);font-size:14px;margin:0;overflow-wrap:anywhere}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-top:14px;box-shadow:0 6px 24px rgba(15,118,110,.07)}
+.card h2{font-size:17px;margin:0 0 10px}
+.card h3{font-size:15px;margin:16px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.field input,.field select{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fbfefd;color:var(--ink);font-family:inherit}
+.field input:focus,.field select:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--teal)}
+textarea{width:100%;min-height:130px;margin-top:4px;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:15px;line-height:1.6;background:#fbfefd;color:var(--ink);resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace}
+textarea:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--teal)}
+.btnrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;position:relative}
+button{min-height:44px;padding:10px 18px;border:0;border-radius:12px;font-size:15px;cursor:pointer;background:var(--teal);color:#fff;font-weight:600;touch-action:manipulation}
+button.secondary{background:#d9f2ec;color:var(--teal)}
+button.ghost{background:#fff;color:var(--muted);border:1px solid var(--line)}
+button:active{transform:scale(.98)}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.seg button{background:#eef6f4;color:var(--muted);border:1px solid var(--line)}
+.seg button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.err{display:none;margin-top:12px;padding:10px 12px;border-radius:10px;background:#fef2f2;color:var(--red);font-size:14px;border:1px solid #fecaca;overflow-wrap:anywhere}
+.err.show{display:block}
+.ok{display:none;margin-top:12px;padding:10px 12px;border-radius:10px;background:#ecfdf5;color:#065f46;font-size:14px;border:1px solid #a7f3d0;overflow-wrap:anywhere}
+.ok.show{display:block}
+.note{font-size:13px;color:var(--muted);margin:10px 0 0;overflow-wrap:anywhere}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;margin-top:14px}
+.kpi{background:#f2faf8;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.kpi .k{font-size:12px;color:var(--muted)}
+.kpi .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi .u{font-size:12px;color:var(--muted);font-weight:400}
+.formula{font-family:ui-monospace,Menlo,Consolas,monospace;background:#f2faf8;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;overflow-wrap:anywhere;white-space:pre-wrap;margin-top:12px}
+canvas.chart{width:100%;height:280px;display:block;border:1px solid var(--line);border-radius:12px;background:#fff;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;overflow-wrap:anywhere;vertical-align:top}
+th{color:var(--muted);font-weight:600;white-space:nowrap}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:10px}
+tr.best td{background:#ecfdf5;font-weight:600}
+tr.badrow td{background:#fef2f2;color:var(--red)}
+.tierrow{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-top:10px}
+.tierrow .del{min-height:44px;padding:10px 14px}
+ul.tests{list-style:none;margin:0;padding:0;font-size:14px}
+ul.tests li{padding:7px 0;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:flex-start;overflow-wrap:anywhere}
+.pass{color:var(--teal);font-weight:700;flex:none}
+.fail{color:var(--red);font-weight:700;flex:none}
+#selfSummary{font-size:16px;font-weight:700;margin:0 0 8px}
+.filelabel{display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:12px;background:#d9f2ec;color:var(--teal);font-weight:600;font-size:15px;cursor:pointer}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+footer{color:var(--muted);font-size:12px;margin-top:18px;padding:0 2px;overflow-wrap:anywhere}
+@media (max-width:380px){canvas.chart{height:230px}.card{padding:13px}.kpis{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr 1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}button:active{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>📦 库存订货诊断台</h1>
+  <p class="sub">纯本地计算：经济订货批量 EOQ、订货/持有成本曲线与敏感性、安全库存与再订货点、数量折扣选档、CSV 批量。数据不上传，刷新自动恢复上次输入。</p>
+</header>
+
+<section class="card" aria-label="EOQ 基本模型">
+  <h2>① EOQ 基本模型</h2>
+  <div class="grid">
+    <div class="field"><label for="inD">年需求量 D（件/年）</label><input id="inD" type="number" inputmode="decimal" min="0" step="any" value="12000"></div>
+    <div class="field"><label for="inS">单次订货成本 S（元/次）</label><input id="inS" type="number" inputmode="decimal" min="0" step="any" value="60"></div>
+  </div>
+  <h3>单位年持有成本 H 的填法（二选一，互斥）</h3>
+  <div class="seg" role="group" aria-label="H 填法">
+    <button id="modeDirect" type="button" class="on">直接填 H</button>
+    <button id="modeRate" type="button">单价 × 持有率</button>
+  </div>
+  <div class="grid" id="hDirectBox">
+    <div class="field"><label for="inH">单位年持有成本 H（元/件·年）</label><input id="inH" type="number" inputmode="decimal" min="0" step="any" value="3"></div>
+  </div>
+  <div class="grid" id="hRateBox" hidden>
+    <div class="field"><label for="inPrice">单价（元/件）</label><input id="inPrice" type="number" inputmode="decimal" min="0" step="any" value="10"></div>
+    <div class="field"><label for="inRate">年持有率（%，如 30 表示 30%）</label><input id="inRate" type="number" inputmode="decimal" min="0" step="any" value="30"></div>
+  </div>
+  <p class="note" id="hNote">当前按「直接填 H」计算；切到「单价 × 持有率」后 H = 单价 × 持有率，两组输入互斥、只生效一组。</p>
+  <div class="err" id="errBasic" role="alert"></div>
+  <div class="btnrow">
+    <button id="btnCalc" type="button">计算 EOQ</button>
+    <button id="btnSample" type="button" class="secondary">恢复示例数据</button>
+  </div>
+  <p class="note">页面预填的是<strong>示例数据</strong>（D=12000、S=60、H=3，自写样例），可直接改成你自己的。模型假设：需求均匀恒定、提前期固定、不允许缺货、整批到货；相关总成本只含订货+持有成本，不含采购成本（采购成本在数量折扣一节计入）。</p>
+  <div class="kpis" id="kpisBasic"></div>
+  <div class="ok" id="equalBox" role="status"></div>
+  <div class="formula">EOQ = √(2DS/H)；年订货次数 = D/EOQ；订货周期 = 365 ÷ 年订货次数（天）
+年订货成本 = (D/Q)·S；年持有成本 = (Q/2)·H；年相关总成本 = 两者之和
+最优点 Q=EOQ 处，年订货成本 = 年持有成本（页面上方实时验证）</div>
+</section>
+
+<section class="card" aria-label="成本曲线与敏感性">
+  <h2>② 成本曲线与敏感性</h2>
+  <canvas class="chart" id="costChart" aria-label="订货成本、持有成本与总成本随订货量变化的曲线"></canvas>
+  <p class="note" id="chartNote"></p>
+  <h3>订货量偏离 EOQ 时的总成本增幅</h3>
+  <div class="scroll"><table id="sensTable" aria-label="敏感性表"></table></div>
+  <div class="formula">增幅 = 0.5×(k + 1/k) − 1，其中 k = Q/EOQ（与 D、S、H 的具体取值无关）</div>
+  <p class="note">读法：总成本曲线在 EOQ 附近很平——订货量偏离 ±20% 只多花约 1.7%–2.5%，凑整箱、凑车次通常划算；偏离一倍（k=2 或 k=0.5）才多花 25%。</p>
+</section>
+
+<section class="card" aria-label="安全库存与再订货点">
+  <h2>③ 安全库存与再订货点</h2>
+  <div class="grid">
+    <div class="field"><label for="inMu">日均需求 μd（件/天）</label><input id="inMu" type="number" inputmode="decimal" min="0" step="any" value="40"></div>
+    <div class="field"><label for="inSigma">日需求标准差 σd（件）</label><input id="inSigma" type="number" inputmode="decimal" min="0" step="any" value="8"></div>
+    <div class="field"><label for="inL">提前期 L（天）</label><input id="inL" type="number" inputmode="decimal" min="0" step="any" value="5"></div>
+    <div class="field"><label for="inService">服务水平（不缺货概率）</label>
+      <select id="inService">
+        <option value="0.90">90%（z=1.2816）</option>
+        <option value="0.95" selected>95%（z=1.6449）</option>
+        <option value="0.975">97.5%（z=1.9600）</option>
+        <option value="0.99">99%（z=2.3263）</option>
+      </select>
+    </div>
+    <div class="field"><label for="inSigmaL">提前期标准差 σL（天，可选，留空=不计）</label><input id="inSigmaL" type="number" inputmode="decimal" min="0" step="any" placeholder="如 1"></div>
+  </div>
+  <div class="err" id="errSafety" role="alert"></div>
+  <div class="btnrow"><button id="btnSafety" type="button">计算安全库存</button></div>
+  <p class="note">预填为<strong>示例数据</strong>（μd=40、σd=8、L=5、95%）。<strong>正态假设</strong>：提前期内需求近似正态分布，z 为标准正态分位数；需求偏态明显或间歇性需求时结果仅供参考。</p>
+  <div class="kpis" id="kpisSafety"></div>
+  <div class="formula">安全库存 SS = z·σd·√L；再订货点 ROP = μd·L + SS（库存降到 ROP 就下单）
+计提前期波动版：SS = z·√(L·σd² + μd²·σL²)（填了 σL 时同时给出）</div>
+</section>
+
+<section class="card" aria-label="数量折扣">
+  <h2>④ 数量折扣选档</h2>
+  <p class="note" style="margin-top:0">沿用 ① 的 D、S、H。逐档算可行最优订货量：EOQ 落在档内取 EOQ，EOQ 低于该档起订量取起订量；年总成本 = 采购成本 D×单价 + 订货成本 + 持有成本，推荐最低档。预填为<strong>示例档位</strong>，可改、可增删（至少 1 档）。</p>
+  <div id="tierBox"></div>
+  <div class="err" id="errTier" role="alert"></div>
+  <div class="btnrow">
+    <button id="btnTierAdd" type="button" class="secondary">＋ 加一档</button>
+    <button id="btnTierCalc" type="button">计算推荐档</button>
+  </div>
+  <div class="scroll"><table id="tierTable" aria-label="数量折扣逐档结果"></table></div>
+  <div class="ok" id="tierAdvice" role="status"></div>
+</section>
+
+<section class="card" aria-label="CSV 批量">
+  <h2>⑤ CSV 批量（多物料）</h2>
+  <textarea id="csvInput" aria-label="CSV 输入" placeholder="名称,D,S,H&#10;螺丝 M4,12000,60,3&#10;纸箱,10000,50,2"></textarea>
+  <div class="err" id="errCsv" role="alert"></div>
+  <div class="btnrow">
+    <button id="btnCsv" type="button">批量计算</button>
+    <label class="filelabel" for="csvFile">导入 .csv 文件</label>
+    <input type="file" id="csvFile" accept=".csv,text/csv,text/plain">
+    <button id="btnCsvSample" type="button" class="secondary">填入示例 CSV</button>
+    <button id="btnCsvExport" type="button" class="secondary">导出结果 CSV</button>
+  </div>
+  <p class="note">列格式：<strong>名称,D,S,H</strong>（首行表头可有可无；名称含逗号请用双引号包住）。错误行逐行报错、不中断其余行。上限 1 MB / 5000 行，超出报错并保留旧结果。预填示例为自写样例。</p>
+  <div class="scroll"><table id="batchTable" aria-label="批量计算结果"></table></div>
+  <p class="note" id="batchNote"></p>
+</section>
+
+<section class="card" aria-label="导出">
+  <h2>导出报告</h2>
+  <div class="btnrow" style="margin-top:0">
+    <button id="btnJson" type="button" class="secondary">导出报告 JSON</button>
+    <button id="btnCsvMain" type="button" class="secondary">导出汇总 CSV</button>
+    <button id="btnPng" type="button" class="secondary">导出报告卡 PNG</button>
+  </div>
+  <p class="note">汇总含 EOQ 基本模型、安全库存、数量折扣推荐与批量结果（已算过的部分）；CSV 带 BOM，Excel 可直接打开；PNG 为 960×600 报告卡。</p>
+</section>
+
+<section class="card" aria-label="自检">
+  <h2>页面自检（已知答案断言）</h2>
+  <p id="selfSummary">自检运行中…</p>
+  <ul class="tests" id="selfList"></ul>
+  <div class="btnrow"><button id="btnTest" type="button" class="secondary">重新运行自检</button></div>
+  <p class="note">断言的预期值由 Node 独立脚本预先算准并人工复核（见 README / test-notes），页面打开时自动运行一次。</p>
+</section>
+
+<footer>公式为运筹学公开模型（EOQ / 安全库存 / 数量折扣），示例数据均为自写样例并已标注。全部计算在本机浏览器完成，不联网、不上传；输入仅保存在本机浏览器 localStorage。</footer>
+</div>
+
+<script>
+/*CORE_START*/
+"use strict";
+/* ===== 库存订货诊断台 · 纯计算层（无 DOM 依赖，可被 Node 抽取验证） =====
+公式来源：运筹学公开模型（EOQ 经济订货批量、安全库存、数量折扣），
+示例数据为自写样例。金额单位：元；数量单位：件。 */
+
+var SERVICE_Z = { "0.90": 1.2816, "0.95": 1.6449, "0.975": 1.9600, "0.99": 2.3263 };
+var MAX_CSV_BYTES = 1024 * 1024; // CSV 上限 1 MB
+var MAX_CSV_ROWS = 5000;         // CSV 上限 5000 行
+
+function isPosNum(x){ return typeof x === "number" && isFinite(x) && x > 0; }
+function isNonNegNum(x){ return typeof x === "number" && isFinite(x) && x >= 0; }
+
+/* 校验一个必填正数，返回错误文案或 null */
+function checkPositive(label, x){
+if (x === null || x === undefined || x === "" || (typeof x === "number" && isNaN(x)))
+return label + "未填写或不是数字，请填一个大于 0 的数。";
+if (!isFinite(x)) return label + "不是有限数字，请检查输入。";
+if (x <= 0) return label + "必须大于 0（当前 " + x + "），请改后再算。";
+return null;
+}
+
+/* H 的两种填法：直接填 H，或单价×持有率（rate 为小数，如 0.30） */
+function holdingFromPrice(price, rate){
+var e = checkPositive("单价", price) || checkPositive("持有率", rate);
+if (e) return { error: e };
+return { H: price * rate };
+}
+
+/* EOQ 基本模型。假设：需求均匀恒定、提前期固定、不缺货、整批到货。
+返回 eoq / 年订货次数 / 周期天数 / 年订货成本 / 年持有成本 / 年相关总成本。 */
+function eoqCalc(D, S, H){
+var e = checkPositive("年需求量 D", D) || checkPositive("单次订货成本 S", S) ||
+checkPositive("单位年持有成本 H", H);
+if (e) return { error: e };
+var q = Math.sqrt(2 * D * S / H);
+var c = costAtQ(D, S, H, q);
+return {
+D: D, S: S, H: H, eoq: q,
+ordersPerYear: D / q,
+cycleDays: 365 / (D / q),
+orderingCost: c.ordering, holdingCost: c.holding, totalCost: c.total
+};
+}
+
+/* 任意订货量 Q 下的年订货/持有/相关总成本（不含采购成本） */
+function costAtQ(D, S, H, Q){
+var ordering = D / Q * S;
+var holding = Q / 2 * H;
+return { ordering: ordering, holding: holding, total: ordering + holding };
+}
+
+/* 敏感性：k=Q/EOQ 时相关总成本相对最优值的增幅（小数）= 0.5(k+1/k)−1 */
+function sensitivity(k){
+return 0.5 * (k + 1 / k) - 1;
+}
+var SENS_DELTAS = [-0.5, -0.2, 0, 0.2, 0.5, 1.0]; // 偏离比例
+function sensitivityTable(D, S, H){
+var r = eoqCalc(D, S, H);
+if (r.error) return r;
+return SENS_DELTAS.map(function(d){
+var k = 1 + d, q = r.eoq * k;
+return { delta: d, k: k, q: q, total: costAtQ(D, S, H, q).total,
+increase: sensitivity(k) };
+});
+}
+
+/* 安全库存与再订货点（正态假设）。
+muD 日均需求、sigmaD 日需求标准差、L 提前期天数、service 服务水平（0.90/0.95/0.975/0.99）、
+sigmaL 提前期标准差（可选，null/undefined 表示不计）。
+SS = z·σd·√L；ROP = μd·L + SS；计波动版 SS2 = z·√(Lσd² + μd²σL²)。 */
+function safetyStock(muD, sigmaD, L, service, sigmaL){
+var e = checkPositive("日均需求 μd", muD);
+if (!e && !isNonNegNum(sigmaD))
+e = "日需求标准差 σd 未填写、不是数字或为负数，请填 0 或正数。";
+if (!e) e = checkPositive("提前期 L", L);
+if (e) return { error: e };
+var z = SERVICE_Z[String(service)];
+if (z === undefined)
+return { error: "服务水平只支持 90% / 95% / 97.5% / 99% 四档。" };
+var ss = z * sigmaD * Math.sqrt(L);
+var out = { muD: muD, sigmaD: sigmaD, L: L, service: Number(service), z: z,
+ss: ss, rop: muD * L + ss, leadDemand: muD * L, ssLeadVar: null, ropLeadVar: null };
+if (sigmaL !== null && sigmaL !== undefined && sigmaL !== ""){
+if (!isNonNegNum(sigmaL))
+return { error: "提前期标准差 σL 不是数字或为负数，请填 0 或正数，或留空不计。" };
+out.sigmaL = sigmaL;
+out.ssLeadVar = z * Math.sqrt(L * sigmaD * sigmaD + muD * muD * sigmaL * sigmaL);
+out.ropLeadVar = muD * L + out.ssLeadVar;
+}
+return out;
+}
+
+/* 数量折扣：tiers = [{minQ 起订量, price 单价}, …]，沿用同一 D/S/H。
+逐档可行最优 Q = max(EOQ, minQ)（EOQ 落档内取 EOQ，低于档下限取下限）；
+年总成本 = D·price + (D/Q)·S + (Q/2)·H。推荐总成本最低档（并列取靠前档）。
+校验：至少 1 档；minQ ≥ 0、price > 0；按 minQ 升序后单价不得递增（折扣档单价应随量下降）。 */
+function discountAnalysis(D, S, H, tiers){
+var base = eoqCalc(D, S, H);
+if (base.error) return base;
+if (!Array.isArray(tiers) || !tiers.length)
+return { error: "至少保留一档折扣（起订量 + 单价）。" };
+var sorted = tiers.slice().sort(function(a, b){ return a.minQ - b.minQ; });
+for (var i = 0; i < sorted.length; i++){
+var t = sorted[i];
+if (!isNonNegNum(t.minQ))
+return { error: "第 " + (i + 1) + " 档起订量未填写、不是数字或为负数。" };
+if (!isPosNum(t.price))
+return { error: "第 " + (i + 1) + " 档单价未填写、不是数字或不大于 0。" };
+if (i > 0 && t.minQ === sorted[i - 1].minQ)
+return { error: "有两档起订量相同（" + t.minQ + " 件），请合并或改开。" };
+if (i > 0 && t.price > sorted[i - 1].price)
+return { error: "折扣档异常：起订量 " + t.minQ + " 件的单价 " + t.price +
+" 元反而高于上一档 " + sorted[i - 1].price + " 元，数量折扣单价应随订货量下降，请检查。" };
+}
+var rows = sorted.map(function(t, idx){
+var q = Math.max(base.eoq, t.minQ);
+var c = costAtQ(D, S, H, q);
+var purchase = D * t.price;
+return { index: idx, minQ: t.minQ, price: t.price, q: q,
+qFromLowerBound: base.eoq < t.minQ,
+purchase: purchase, ordering: c.ordering, holding: c.holding,
+total: purchase + c.total };
+});
+var best = 0;
+rows.forEach(function(r, idx){ if (r.total < rows[best].total) best = idx; });
+return { eoq: base.eoq, rows: rows, recommended: best };
+}
+
+/* CSV 一行拆分：支持双引号包裹（含逗号、"" 转义） */
+function splitCsvLine(line){
+var cells = [], cur = "", inQ = false;
+for (var i = 0; i < line.length; i++){
+var ch = line[i];
+if (inQ){
+if (ch === '"'){
+if (line[i + 1] === '"'){ cur += '"'; i++; }
+else inQ = false;
+} else cur += ch;
+} else if (ch === '"') inQ = true;
+else if (ch === ","){ cells.push(cur); cur = ""; }
+else cur += ch;
+}
+cells.push(cur);
+return cells.map(function(c){ return c.trim(); });
+}
+
+/* CSV 批量：列 名称,D,S,H；首行表头（D 列非数字）自动跳过。
+错误行逐行收集不中断。超 1 MB 或超 5000 行整体报错。 */
+function parseBatchCSV(text){
+var s = String(text == null ? "" : text);
+if (!s.trim()) return { error: "CSV 为空，请粘贴或导入 名称,D,S,H 格式的数据。" };
+if (s.length > MAX_CSV_BYTES)
+return { error: "CSV 过大（约 " + (s.length / 1024 / 1024).toFixed(2) +
+" MB），上限 1 MB，请拆分后再算。旧结果已保留。" };
+var lines = s.split(/\r?\n/);
+if (lines.length > MAX_CSV_ROWS)
+return { error: "CSV 行数过多（" + lines.length + " 行），上限 5000 行，请拆分后再算。旧结果已保留。" };
+var rows = [], errors = [], headerSkipped = false;
+lines.forEach(function(line, idx){
+var lineNo = idx + 1;
+if (!line.trim()) return;
+var cells = splitCsvLine(line);
+if (idx === 0 && cells.length >= 2 && isNaN(Number(cells[1]))){
+headerSkipped = true; return; // 表头行
+}
+if (cells.length < 4){
+errors.push({ line: lineNo, message: "列数不足（需 名称,D,S,H 四列，实际 " +
+cells.length + " 列）：" + line.trim().slice(0, 60) });
+return;
+}
+var name = cells[0] || ("第" + lineNo + "行");
+var D = Number(cells[1]), S = Number(cells[2]), H = Number(cells[3]);
+var bad = [];
+if (!isPosNum(D)) bad.push("D「" + cells[1] + "」");
+if (!isPosNum(S)) bad.push("S「" + cells[2] + "」");
+if (!isPosNum(H)) bad.push("H「" + cells[3] + "」");
+if (bad.length){
+errors.push({ line: lineNo, message: "「" + name + "」的 " + bad.join("、") +
+" 不是大于 0 的数字，已跳过该行。" });
+return;
+}
+var r = eoqCalc(D, S, H);
+rows.push({ line: lineNo, name: name, D: D, S: S, H: H, eoq: r.eoq,
+ordersPerYear: r.ordersPerYear, cycleDays: r.cycleDays, totalCost: r.totalCost });
+});
+if (!rows.length && !errors.length)
+return { error: "CSV 里没有可计算的数据行（只有表头或空行）。" };
+return { rows: rows, errors: errors, headerSkipped: headerSkipped };
+}
+/*CORE_END*/
+
+/* ============ 自检：预期值经 Node 独立脚本算准 + 人工复核 ============ */
+function runSelfTests(){
+  var out = [];
+  function check(name, ok, detail){ out.push({name:name, ok:!!ok, detail:detail}); }
+  function near(a, b, eps){ return Math.abs(a - b) <= (eps == null ? 0.01 : eps); }
+
+  var r1 = eoqCalc(12000, 60, 3);
+  check("EOQ 已知答案：D=12000,S=60,H=3 → EOQ≈692.82",
+    near(r1.eoq, 692.82), "EOQ=" + r1.eoq.toFixed(2));
+  check("年订货次数 ≈17.32、周期 ≈21.07 天",
+    near(r1.ordersPerYear, 17.32) && near(r1.cycleDays, 21.07),
+    r1.ordersPerYear.toFixed(2) + " 次/年，" + r1.cycleDays.toFixed(2) + " 天");
+  check("最优点年订货成本 = 年持有成本 ≈1039.23",
+    near(r1.orderingCost, 1039.23) && near(r1.holdingCost, 1039.23) &&
+    near(r1.orderingCost, r1.holdingCost, 1e-9),
+    r1.orderingCost.toFixed(2) + " / " + r1.holdingCost.toFixed(2));
+  check("年相关总成本 ≈2078.46", near(r1.totalCost, 2078.46),
+    r1.totalCost.toFixed(2));
+  var r2 = eoqCalc(10000, 50, 2);
+  check("EOQ 已知答案：D=10000,S=50,H=2 → EOQ≈707.11",
+    near(r2.eoq, 707.11), "EOQ=" + r2.eoq.toFixed(2));
+  var hp = holdingFromPrice(10, 0.30);
+  check("单价×持有率：10 元 × 30% → H=3，与直接填 H 等价",
+    near(hp.H, 3, 1e-9) && near(eoqCalc(12000, 60, hp.H).eoq, r1.eoq, 1e-9),
+    "H=" + hp.H);
+  check("敏感性 k=1.2（多订 20%）→ 增幅 ≈1.67%",
+    near(sensitivity(1.2) * 100, 1.67), (sensitivity(1.2) * 100).toFixed(2) + "%");
+  check("敏感性 k=2（订一倍）→ 增幅 25%",
+    near(sensitivity(2) * 100, 25, 1e-9), (sensitivity(2) * 100).toFixed(2) + "%");
+  check("敏感性 k=0.5（订一半）→ 增幅 25%，与 k=2 对称",
+    near(sensitivity(0.5) * 100, 25, 1e-9), (sensitivity(0.5) * 100).toFixed(2) + "%");
+  check("敏感性 k=1 → 增幅 0", near(sensitivity(1), 0, 1e-12),
+    (sensitivity(1) * 100).toFixed(4) + "%");
+  var c2 = costAtQ(12000, 60, 3, r1.eoq * 2);
+  check("Q=2×EOQ 时总成本 = 最优值 ×1.25（与敏感性公式一致）",
+    near(c2.total, r1.totalCost * 1.25, 0.01),
+    c2.total.toFixed(2) + " vs " + (r1.totalCost * 1.25).toFixed(2));
+  var ss = safetyStock(40, 8, 5, 0.95);
+  check("安全库存已知答案：μd=40,σd=8,L=5,95% → SS≈29.42",
+    near(ss.ss, 29.42), "SS=" + ss.ss.toFixed(2));
+  check("再订货点 ROP = 40×5 + SS ≈229.42",
+    near(ss.rop, 229.42), "ROP=" + ss.rop.toFixed(2));
+  var ssL = safetyStock(40, 8, 5, 0.95, 1);
+  check("计提前期波动 σL=1：SS=z·√(5·64+1600·1)≈72.08",
+    near(ssL.ssLeadVar, 72.08), "SS=" + ssL.ssLeadVar.toFixed(2));
+  check("z 值表：90/95/97.5/99% = 1.2816/1.6449/1.9600/2.3263",
+    SERVICE_Z["0.90"] === 1.2816 && SERVICE_Z["0.95"] === 1.6449 &&
+    SERVICE_Z["0.975"] === 1.96 && SERVICE_Z["0.99"] === 2.3263,
+    "四档齐全");
+  var disc = discountAnalysis(12000, 60, 3, [
+    {minQ: 0, price: 10}, {minQ: 500, price: 9.5}, {minQ: 1000, price: 9}]);
+  check("数量折扣：EOQ 692.82 落入第 2 档（≥500）→ 该档 Q 取 EOQ",
+    near(disc.rows[1].q, 692.82) && !disc.rows[1].qFromLowerBound,
+    "Q=" + disc.rows[1].q.toFixed(2));
+  check("数量折扣：EOQ 低于第 3 档下限 1000 → 该档 Q 取下限 1000",
+    disc.rows[2].q === 1000 && disc.rows[2].qFromLowerBound,
+    "Q=" + disc.rows[2].q);
+  check("数量折扣推荐第 3 档，年总成本（含采购）=110220.00",
+    disc.recommended === 2 && near(disc.rows[2].total, 110220, 0.01),
+    "推荐档 " + (disc.recommended + 1) + "，总成本 " + disc.rows[2].total.toFixed(2));
+  check("折扣档单价递增 → 报错",
+    !!discountAnalysis(12000, 60, 3, [{minQ: 0, price: 9}, {minQ: 500, price: 10}]).error,
+    "已拦截");
+  check("D≤0 / H 为空 / S 非数字 → 中文报错",
+    !!eoqCalc(0, 60, 3).error && !!eoqCalc(12000, 60, NaN).error &&
+    !!eoqCalc(12000, "abc", 3).error, "三类均拦截");
+  var batch = parseBatchCSV("名称,D,S,H\n螺丝,12000,60,3\n坏行,abc,60,3\n纸箱,10000,50,2");
+  check("CSV 批量：表头跳过、2 行算出、1 行报错不中断",
+    batch.rows.length === 2 && batch.errors.length === 1 &&
+    near(batch.rows[0].eoq, 692.82) && near(batch.rows[1].eoq, 707.11),
+    "成功 " + batch.rows.length + " 行，错误 " + batch.errors.length + " 行");
+  var big = "名称,D,S,H\n" + new Array(5002).join("x,1,1,1\n");
+  check("CSV 超 5000 行 → 整体报错", !!parseBatchCSV(big).error, "已拦截");
+  var quoted = parseBatchCSV('"螺丝, M4",12000,60,3');
+  check("CSV 引号名称含逗号可解析",
+    quoted.rows.length === 1 && quoted.rows[0].name === "螺丝, M4",
+    quoted.rows.length ? quoted.rows[0].name : "解析失败");
+  return out;
+}
+
+/*PAGE_START*/
+/* ============ 页面层 ============ */
+var LS_KEY = "ml_eoq_lab_v1";
+var SAMPLE = { D: 12000, S: 60, H: 3, price: 10, rate: 30, hMode: "direct",
+  mu: 40, sigma: 8, L: 5, service: "0.95", sigmaL: "",
+  tiers: [{minQ: 0, price: 10}, {minQ: 500, price: 9.5}, {minQ: 1000, price: 9}],
+  csv: "名称,D,S,H\n螺丝 M4（示例）,12000,60,3\n纸箱（示例）,10000,50,2\n标签纸（示例）,30000,45,1.2" };
+var state = { basic: null, safety: null, discount: null, batch: null, hMode: "direct" };
+var $ = function(id){ return document.getElementById(id); };
+
+function esc(s){
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function fmt(x, d){ return isFinite(x) ? Number(x).toFixed(d == null ? 2 : d) : "—"; }
+function money(x){ return isFinite(x) ? x.toLocaleString("zh-CN",
+  {minimumFractionDigits: 2, maximumFractionDigits: 2}) : "—"; }
+function num(id){
+  var v = $(id).value.trim();
+  return v === "" ? NaN : Number(v);
+}
+function showErr(id, msg){
+  var box = $(id);
+  if (msg){ box.textContent = "⚠️ " + msg; box.classList.add("show"); }
+  else box.classList.remove("show");
+}
+function kpiHtml(items){
+  return items.map(function(k){
+    return '<div class="kpi"><div class="k">' + k[0] + '</div><div class="v">' +
+      k[1] + ' <span class="u">' + k[2] + "</span></div></div>";
+  }).join("");
+}
+
+/* 当前 H（按互斥模式取一组输入），返回 {H} 或 {error} */
+function currentH(){
+  if (state.hMode === "rate"){
+    var price = num("inPrice"), ratePct = num("inRate");
+    if (isNaN(price)) return { error: "单价未填写或不是数字，请填一个大于 0 的数。" };
+    if (isNaN(ratePct)) return { error: "持有率未填写或不是数字，请填百分数（如 30 表示 30%）。" };
+    return holdingFromPrice(price, ratePct / 100);
+  }
+  var H = num("inH");
+  var e = checkPositive("单位年持有成本 H", isNaN(H) ? NaN : H);
+  return e ? { error: e } : { H: H };
+}
+function currentDSH(){
+  var D = num("inD"), S = num("inS");
+  var e = checkPositive("年需求量 D", isNaN(D) ? NaN : D) ||
+          checkPositive("单次订货成本 S", isNaN(S) ? NaN : S);
+  if (e) return { error: e };
+  var h = currentH();
+  if (h.error) return h;
+  return { D: D, S: S, H: h.H };
+}
+
+function calcBasic(){
+  var inp = currentDSH();
+  if (inp.error){ showErr("errBasic", inp.error + "（旧结果已保留）"); return false; }
+  var r = eoqCalc(inp.D, inp.S, inp.H);
+  if (r.error){ showErr("errBasic", r.error + "（旧结果已保留）"); return false; }
+  showErr("errBasic", null);
+  state.basic = r;
+  $("kpisBasic").innerHTML = kpiHtml([
+    ["经济订货批量 EOQ", fmt(r.eoq), "件/次"],
+    ["年订货次数", fmt(r.ordersPerYear), "次/年"],
+    ["订货周期", fmt(r.cycleDays), "天"],
+    ["年订货成本", money(r.orderingCost), "元"],
+    ["年持有成本", money(r.holdingCost), "元"],
+    ["年相关总成本", money(r.totalCost), "元"],
+    ["实际采用 H", fmt(r.H, 4), "元/件·年"]
+  ]);
+  var eq = $("equalBox");
+  eq.textContent = "✓ 最优点验证：年订货成本 " + money(r.orderingCost) +
+    " 元 = 年持有成本 " + money(r.holdingCost) + " 元（差 " +
+    Math.abs(r.orderingCost - r.holdingCost).toFixed(4) + " 元，浮点误差内相等）。" +
+    "实际下单可取整为 " + Math.round(r.eoq) + " 件，成本增幅可忽略（见敏感性）。";
+  eq.classList.add("show");
+  drawCostChart(r);
+  renderSensitivity(r);
+  saveInputs();
+  return true;
+}
+
+function drawCostChart(r){
+  var cv = $("costChart");
+  var dpr = window.devicePixelRatio || 1;
+  var W = cv.clientWidth, Hpx = cv.clientHeight;
+  if (!W) return;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(Hpx * dpr);
+  var ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, Hpx);
+  var qMin = r.eoq / 4, qMax = r.eoq * 4;
+  var padL = 52, padR = 14, padT = 26, padB = 40;
+  var pw = W - padL - padR, ph = Hpx - padT - padB;
+  var yMax = costAtQ(r.D, r.S, r.H, qMin).total * 1.05;
+  function X(q){ return padL + pw * (q - qMin) / (qMax - qMin); }
+  function Y(c){ return padT + ph * (1 - c / yMax); }
+  ctx.font = "12px sans-serif";
+  for (var g = 0; g <= 4; g++){
+    var y = padT + ph * g / 4;
+    ctx.strokeStyle = "#e3efec"; ctx.beginPath();
+    ctx.moveTo(padL, y); ctx.lineTo(padL + pw, y); ctx.stroke();
+    ctx.fillStyle = "#52706b"; ctx.textAlign = "right";
+    ctx.fillText(Math.round(yMax * (1 - g / 4)).toLocaleString(), padL - 5, y + 4);
+  }
+  [qMin, r.eoq / 2, r.eoq, r.eoq * 2, qMax].forEach(function(q){
+    ctx.fillStyle = "#52706b"; ctx.textAlign = "center";
+    ctx.fillText(Math.round(q).toLocaleString(), X(q), padT + ph + 18);
+  });
+  ctx.fillStyle = "#52706b"; ctx.textAlign = "right";
+  ctx.fillText("元/年", padL + pw, 14);
+  ctx.textAlign = "center";
+  ctx.fillText("订货量 Q（件）", padL + pw / 2, padT + ph + 36);
+  var series = [
+    { key: "ordering", color: "#2563eb", label: "订货成本" },
+    { key: "holding", color: "#ea580c", label: "持有成本" },
+    { key: "total", color: "#0f766e", label: "总成本" }
+  ];
+  series.forEach(function(s, si){
+    ctx.strokeStyle = s.color; ctx.lineWidth = s.key === "total" ? 3 : 2;
+    ctx.beginPath();
+    for (var i = 0; i <= 120; i++){
+      var q = qMin + (qMax - qMin) * i / 120;
+      var c = costAtQ(r.D, r.S, r.H, q)[s.key];
+      var x = X(q), y = Math.max(padT - 4, Y(c));
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.fillStyle = s.color; ctx.textAlign = "left"; ctx.font = "bold 12px sans-serif";
+    ctx.fillText("— " + s.label, padL + 6 + si * 92, 16);
+    ctx.font = "12px sans-serif";
+  });
+  /* EOQ 竖线 + 最低点 */
+  ctx.strokeStyle = "#0f766e"; ctx.lineWidth = 1.5;
+  ctx.setLineDash([5, 4]);
+  ctx.beginPath(); ctx.moveTo(X(r.eoq), padT); ctx.lineTo(X(r.eoq), padT + ph); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = "#0f766e";
+  ctx.beginPath(); ctx.arc(X(r.eoq), Y(r.totalCost), 5, 0, Math.PI * 2); ctx.fill();
+  ctx.font = "bold 12px sans-serif"; ctx.textAlign = "left";
+  ctx.fillText("EOQ=" + fmt(r.eoq, 0), X(r.eoq) + 8, Y(r.totalCost) - 8);
+  $("chartNote").textContent = "横轴为订货量 Q（线性刻度，范围 EOQ/4 ≈ " +
+    fmt(qMin, 0) + " 件到 EOQ×4 ≈ " + fmt(qMax, 0) + " 件）；蓝=订货成本（Q 越大订得越少）、" +
+    "橙=持有成本（Q 越大压货越多）、绿=总成本 U 形曲线，虚线为 EOQ=" + fmt(r.eoq) +
+    " 件，两成本曲线交点正落在总成本最低点。";
+}
+
+function renderSensitivity(r){
+  var rows = sensitivityTable(r.D, r.S, r.H);
+  $("sensTable").innerHTML =
+    "<tr><th>订货量偏离</th><th>Q（件）</th><th>年相关总成本（元）</th><th>增幅</th></tr>" +
+    rows.map(function(x){
+      var label = x.delta === 0 ? "EOQ 本身" :
+        (x.delta > 0 ? "+" : "") + Math.round(x.delta * 100) + "%";
+      return "<tr" + (x.delta === 0 ? ' class="best"' : "") + "><td>" + label +
+        "</td><td>" + fmt(x.q, 0) + "</td><td>" + money(x.total) + "</td><td>" +
+        (x.increase * 100).toFixed(2) + "%</td></tr>";
+    }).join("");
+}
+
+function calcSafety(){
+  var sigmaLRaw = $("inSigmaL").value.trim();
+  var r = safetyStock(num("inMu"), num("inSigma"), num("inL"),
+    Number($("inService").value), sigmaLRaw === "" ? null : Number(sigmaLRaw));
+  if (r.error){ showErr("errSafety", r.error + "（旧结果已保留）"); return false; }
+  showErr("errSafety", null);
+  state.safety = r;
+  var items = [
+    ["服务水平 z 值", fmt(r.z, 4), ""],
+    ["提前期平均需求 μd·L", fmt(r.leadDemand), "件"],
+    ["安全库存 SS", fmt(r.ss), "件"],
+    ["再订货点 ROP", fmt(r.rop), "件"]
+  ];
+  if (r.ssLeadVar != null){
+    items.push(["安全库存（含提前期波动）", fmt(r.ssLeadVar), "件"]);
+    items.push(["再订货点（含波动）", fmt(r.ropLeadVar), "件"]);
+  }
+  $("kpisSafety").innerHTML = kpiHtml(items);
+  saveInputs();
+  return true;
+}
+
+/* ---- 数量折扣档位编辑 ---- */
+function tierRowHtml(t, idx){
+  return '<div class="tierrow" data-tier="' + idx + '">' +
+    '<div class="field"><label>第 ' + (idx + 1) + ' 档起订量（件）</label>' +
+    '<input type="number" inputmode="decimal" min="0" step="any" class="tierMin" value="' +
+    esc(t.minQ) + '" aria-label="第 ' + (idx + 1) + ' 档起订量"></div>' +
+    '<div class="field"><label>单价（元/件）</label>' +
+    '<input type="number" inputmode="decimal" min="0" step="any" class="tierPrice" value="' +
+    esc(t.price) + '" aria-label="第 ' + (idx + 1) + ' 档单价"></div>' +
+    '<button type="button" class="ghost del" data-del="' + idx + '">删档</button></div>';
+}
+function renderTiers(tiers){
+  $("tierBox").innerHTML = tiers.map(tierRowHtml).join("");
+  Array.prototype.forEach.call($("tierBox").querySelectorAll("[data-del]"), function(btn){
+    btn.addEventListener("click", function(){
+      var cur = readTiersRaw();
+      if (cur.length <= 1){ showErr("errTier", "至少保留一档折扣。"); return; }
+      cur.splice(Number(btn.getAttribute("data-del")), 1);
+      renderTiers(cur);
+      showErr("errTier", null);
+    });
+  });
+}
+function readTiersRaw(){
+  var mins = $("tierBox").querySelectorAll(".tierMin");
+  var prices = $("tierBox").querySelectorAll(".tierPrice");
+  var tiers = [];
+  for (var i = 0; i < mins.length; i++){
+    tiers.push({ minQ: mins[i].value.trim() === "" ? NaN : Number(mins[i].value),
+                 price: prices[i].value.trim() === "" ? NaN : Number(prices[i].value) });
+  }
+  return tiers;
+}
+function calcDiscount(){
+  var inp = currentDSH();
+  if (inp.error){ showErr("errTier", "先把 ① 的 D/S/H 填对：" + inp.error + "（旧结果已保留）"); return false; }
+  var r = discountAnalysis(inp.D, inp.S, inp.H, readTiersRaw());
+  if (r.error){ showErr("errTier", r.error + "（旧结果已保留）"); return false; }
+  showErr("errTier", null);
+  state.discount = r;
+  $("tierTable").innerHTML =
+    "<tr><th>档</th><th>起订量</th><th>单价</th><th>采用 Q</th><th>采购成本</th><th>订货+持有</th><th>年总成本</th></tr>" +
+    r.rows.map(function(x){
+      return "<tr" + (x.index === r.recommended ? ' class="best"' : "") + "><td>第 " +
+        (x.index + 1) + " 档" + (x.index === r.recommended ? " ★推荐" : "") + "</td><td>" +
+        fmt(x.minQ, 0) + " 件</td><td>" + fmt(x.price) + " 元</td><td>" + fmt(x.q, 0) +
+        " 件" + (x.qFromLowerBound ? "（取下限）" : "（=EOQ）") + "</td><td>" +
+        money(x.purchase) + "</td><td>" + money(x.ordering + x.holding) + "</td><td>" +
+        money(x.total) + " 元</td></tr>";
+    }).join("");
+  var best = r.rows[r.recommended];
+  var advice = $("tierAdvice");
+  advice.textContent = "★ 推荐第 " + (r.recommended + 1) + " 档：每次订 " + fmt(best.q, 0) +
+    " 件（单价 " + fmt(best.price) + " 元" +
+    (best.qFromLowerBound ? "，EOQ=" + fmt(r.eoq, 0) + " 低于该档起订量，故取下限" : "，即 EOQ") +
+    "），年总成本 " + money(best.total) + " 元（含采购成本）。" +
+    (r.rows.length > 1 ? "比最贵档每年省 " +
+      money(Math.max.apply(null, r.rows.map(function(x){ return x.total; })) - best.total) + " 元。" : "");
+  advice.classList.add("show");
+  saveInputs();
+  return true;
+}
+
+/* ---- CSV 批量 ---- */
+function calcBatch(){
+  var r = parseBatchCSV($("csvInput").value);
+  if (r.error){ showErr("errCsv", r.error); return false; }
+  showErr("errCsv", null);
+  state.batch = r;
+  var html = "<tr><th>行</th><th>名称</th><th>D</th><th>S</th><th>H</th><th>EOQ（件）</th><th>次/年</th><th>周期（天）</th><th>年相关总成本（元）</th></tr>";
+  html += r.rows.map(function(x){
+    return "<tr><td>" + x.line + "</td><td>" + esc(x.name) + "</td><td>" + x.D +
+      "</td><td>" + x.S + "</td><td>" + x.H + "</td><td>" + fmt(x.eoq) + "</td><td>" +
+      fmt(x.ordersPerYear) + "</td><td>" + fmt(x.cycleDays) + "</td><td>" +
+      money(x.totalCost) + "</td></tr>";
+  }).join("");
+  html += r.errors.map(function(e){
+    return '<tr class="badrow"><td>' + e.line + '</td><td colspan="8">⚠️ ' +
+      esc(e.message) + "</td></tr>";
+  }).join("");
+  $("batchTable").innerHTML = html;
+  $("batchNote").textContent = "成功 " + r.rows.length + " 行，错误 " + r.errors.length +
+    " 行（错误行已跳过，其余照常计算）。" + (r.headerSkipped ? "首行识别为表头，已跳过。" : "");
+  saveInputs();
+  return true;
+}
+
+/* ---- 导出 ---- */
+function download(name, blob){
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+}
+function csvCell(v){
+  var s = String(v);
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function reportData(){
+  return {
+    tool: "库存订货诊断台 eoq-lab",
+    note: "公式为运筹学公开模型（EOQ/安全库存/数量折扣）；安全库存基于正态假设；示例数据为自写样例",
+    exportedAt: new Date().toISOString(),
+    basic: state.basic, safety: state.safety,
+    discount: state.discount, batch: state.batch
+  };
+}
+function exportJSON(){
+  download("eoq-report.json",
+    new Blob([JSON.stringify(reportData(), null, 2)], {type: "application/json"}));
+}
+function exportSummaryCSV(){
+  var lines = ["项目,数值,单位/说明"];
+  var b = state.basic, s = state.safety, d = state.discount;
+  if (b){
+    lines.push("年需求量 D," + b.D + ",件/年");
+    lines.push("单次订货成本 S," + b.S + ",元/次");
+    lines.push("单位年持有成本 H," + b.H + ",元/件·年");
+    lines.push("EOQ," + fmt(b.eoq) + ",件/次");
+    lines.push("年订货次数," + fmt(b.ordersPerYear) + ",次/年");
+    lines.push("订货周期," + fmt(b.cycleDays) + ",天");
+    lines.push("年订货成本," + fmt(b.orderingCost) + ",元");
+    lines.push("年持有成本," + fmt(b.holdingCost) + ",元");
+    lines.push("年相关总成本," + fmt(b.totalCost) + ",元");
+  }
+  if (s){
+    lines.push("安全库存 SS," + fmt(s.ss) + ",件（服务水平 " + (s.service * 100) + "%，正态假设）");
+    lines.push("再订货点 ROP," + fmt(s.rop) + ",件");
+    if (s.ssLeadVar != null)
+      lines.push("安全库存（含提前期波动）," + fmt(s.ssLeadVar) + ",件");
+  }
+  if (d){
+    var best = d.rows[d.recommended];
+    lines.push("数量折扣推荐档,第 " + (d.recommended + 1) + " 档,每次订 " + fmt(best.q, 0) + " 件");
+    lines.push("推荐档年总成本（含采购）," + fmt(best.total) + ",元");
+  }
+  if (state.batch)
+    lines.push("CSV 批量成功行数," + state.batch.rows.length + ",行（明细见批量结果 CSV）");
+  download("eoq-summary.csv",
+    new Blob(["\ufeff" + lines.join("\n")], {type: "text/csv;charset=utf-8"}));
+}
+function exportBatchCSV(){
+  if (!state.batch){ showErr("errCsv", "还没有批量结果，先点「批量计算」再导出。"); return; }
+  var lines = ["行号,名称,D,S,H,EOQ(件),年订货次数,订货周期(天),年相关总成本(元)"];
+  state.batch.rows.forEach(function(x){
+    lines.push([x.line, csvCell(x.name), x.D, x.S, x.H, fmt(x.eoq),
+      fmt(x.ordersPerYear), fmt(x.cycleDays), fmt(x.totalCost)].join(","));
+  });
+  state.batch.errors.forEach(function(e){
+    lines.push([e.line, csvCell("错误：" + e.message), "", "", "", "", "", "", ""].join(","));
+  });
+  download("eoq-batch.csv",
+    new Blob(["\ufeff" + lines.join("\n")], {type: "text/csv;charset=utf-8"}));
+}
+function exportPNG(){
+  var b = state.basic;
+  if (!b){ showErr("errBasic", "先算出 EOQ 再导出报告卡。"); return; }
+  var cv = document.createElement("canvas");
+  cv.width = 960; cv.height = 600;
+  var ctx = cv.getContext("2d");
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, 960, 600);
+  ctx.fillStyle = "#0f766e"; ctx.fillRect(0, 0, 960, 96);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 34px sans-serif"; ctx.textAlign = "left";
+  ctx.fillText("库存订货诊断台", 40, 58);
+  ctx.font = "18px sans-serif";
+  ctx.fillText("EOQ 报告卡 · 运筹学公开模型", 40, 84);
+  ctx.font = "bold 96px sans-serif"; ctx.fillStyle = "#0f766e";
+  ctx.fillText(fmt(b.eoq, 0) + " 件", 40, 228);
+  ctx.font = "bold 26px sans-serif"; ctx.fillStyle = "#12312e";
+  ctx.fillText("经济订货批量 EOQ（D=" + b.D + "，S=" + b.S + " 元，H=" + fmt(b.H, 4) + " 元/件·年）", 40, 272);
+  ctx.font = "22px sans-serif";
+  var lines = [
+    "年订货次数 " + fmt(b.ordersPerYear) + " 次 · 订货周期 " + fmt(b.cycleDays) + " 天",
+    "年订货成本 " + money(b.orderingCost) + " 元 = 年持有成本 " + money(b.holdingCost) + " 元",
+    "年相关总成本 " + money(b.totalCost) + " 元（不含采购成本）"
+  ];
+  if (state.safety)
+    lines.push("安全库存 " + fmt(state.safety.ss) + " 件 · 再订货点 " +
+      fmt(state.safety.rop) + " 件（服务水平 " + (state.safety.service * 100) + "%）");
+  if (state.discount){
+    var best = state.discount.rows[state.discount.recommended];
+    lines.push("数量折扣推荐第 " + (state.discount.recommended + 1) + " 档：订 " +
+      fmt(best.q, 0) + " 件，年总成本 " + money(best.total) + " 元（含采购）");
+  }
+  lines.forEach(function(line, i){ ctx.fillText(line, 40, 340 + i * 40); });
+  ctx.font = "16px sans-serif"; ctx.fillStyle = "#52706b";
+  ctx.fillText("纯本地计算生成 · 安全库存基于正态假设 · 示例数据为自写样例", 40, 572);
+  cv.toBlob(function(blob){
+    if (blob) download("eoq-report.png", blob);
+  }, "image/png");
+}
+
+/* ---- 自检渲染 ---- */
+function renderTests(){
+  var tests = runSelfTests();
+  var passed = tests.filter(function(t){ return t.ok; }).length;
+  $("selfSummary").textContent = passed === tests.length
+    ? "✓ 全部通过（" + passed + "/" + tests.length + "）"
+    : "✗ " + passed + "/" + tests.length + " 通过，有失败项见下";
+  $("selfList").innerHTML = tests.map(function(t){
+    return '<li><span class="' + (t.ok ? "pass" : "fail") + '">' +
+      (t.ok ? "✓ 通过" : "✗ 失败") + "</span><span>" + esc(t.name) +
+      ' <span style="color:var(--muted)">（' + esc(t.detail) + "）</span></span></li>";
+  }).join("");
+  return tests;
+}
+
+/* ---- 输入保存 / 恢复 ---- */
+function collectInputs(){
+  return {
+    D: $("inD").value, S: $("inS").value, H: $("inH").value,
+    price: $("inPrice").value, rate: $("inRate").value, hMode: state.hMode,
+    mu: $("inMu").value, sigma: $("inSigma").value, L: $("inL").value,
+    service: $("inService").value, sigmaL: $("inSigmaL").value,
+    tiers: readTiersRaw(), csv: $("csvInput").value
+  };
+}
+function saveInputs(){
+  try { localStorage.setItem(LS_KEY, JSON.stringify(collectInputs())); }
+  catch (e) { /* 存储空间不足时静默跳过 */ }
+}
+function setHMode(mode){
+  state.hMode = mode;
+  $("modeDirect").classList.toggle("on", mode === "direct");
+  $("modeRate").classList.toggle("on", mode === "rate");
+  $("hDirectBox").hidden = mode !== "direct";
+  $("hRateBox").hidden = mode !== "rate";
+  $("hNote").textContent = mode === "direct"
+    ? "当前按「直接填 H」计算；切到「单价 × 持有率」后 H = 单价 × 持有率，两组输入互斥、只生效一组。"
+    : "当前按 H = 单价 × 持有率 计算（持有率填百分数，30 表示 30%）；直接填的 H 不生效，两组输入互斥。";
+}
+function applyInputs(v){
+  $("inD").value = v.D; $("inS").value = v.S; $("inH").value = v.H;
+  $("inPrice").value = v.price; $("inRate").value = v.rate;
+  setHMode(v.hMode === "rate" ? "rate" : "direct");
+  $("inMu").value = v.mu; $("inSigma").value = v.sigma; $("inL").value = v.L;
+  $("inService").value = v.service; $("inSigmaL").value = v.sigmaL || "";
+  renderTiers(v.tiers && v.tiers.length ? v.tiers : SAMPLE.tiers);
+  $("csvInput").value = v.csv || "";
+}
+function calcAll(){
+  calcBasic(); calcSafety(); calcDiscount(); calcBatch();
+}
+
+/* ---- 初始化 ---- */
+(function init(){
+  var restored = null;
+  try {
+    var saved = JSON.parse(localStorage.getItem(LS_KEY) || "null");
+    if (saved && typeof saved === "object" && saved.D !== undefined) restored = saved;
+  } catch (e) {}
+  applyInputs(restored || SAMPLE);
+  calcAll();
+  renderTests();
+})();
+$("btnCalc").addEventListener("click", function(){ calcBasic(); calcDiscount(); });
+$("btnSafety").addEventListener("click", calcSafety);
+$("btnTierCalc").addEventListener("click", calcDiscount);
+$("btnTierAdd").addEventListener("click", function(){
+  var cur = readTiersRaw();
+  var last = cur[cur.length - 1] || {minQ: 0, price: 10};
+  cur.push({ minQ: (isFinite(last.minQ) ? last.minQ : 0) + 500,
+             price: isFinite(last.price) ? Math.max(0.01, last.price - 0.5) : 9 });
+  renderTiers(cur);
+});
+$("btnSample").addEventListener("click", function(){
+  applyInputs(JSON.parse(JSON.stringify(SAMPLE)));
+  calcAll();
+});
+$("modeDirect").addEventListener("click", function(){ setHMode("direct"); calcBasic(); calcDiscount(); });
+$("modeRate").addEventListener("click", function(){ setHMode("rate"); calcBasic(); calcDiscount(); });
+$("btnCsv").addEventListener("click", calcBatch);
+$("btnCsvSample").addEventListener("click", function(){
+  $("csvInput").value = SAMPLE.csv;
+  calcBatch();
+});
+$("btnCsvExport").addEventListener("click", exportBatchCSV);
+$("csvFile").addEventListener("change", function(ev){
+  var file = ev.target.files && ev.target.files[0];
+  ev.target.value = "";
+  if (!file) return;
+  if (file.size > MAX_CSV_BYTES){
+    showErr("errCsv", "文件过大（" + (file.size / 1024 / 1024).toFixed(2) +
+      " MB），上限 1 MB，请拆分后再导入。旧结果已保留。");
+    return;
+  }
+  var reader = new FileReader();
+  reader.onerror = function(){ showErr("errCsv", "文件读取失败，请确认文件未损坏后重试。"); };
+  reader.onload = function(){
+    var text = String(reader.result || "");
+    if (!text.trim()){ showErr("errCsv", "导入的文件是空的。"); return; }
+    $("csvInput").value = text;
+    calcBatch();
+  };
+  reader.readAsText(file, "UTF-8");
+});
+$("btnJson").addEventListener("click", exportJSON);
+$("btnCsvMain").addEventListener("click", exportSummaryCSV);
+$("btnPng").addEventListener("click", exportPNG);
+$("btnTest").addEventListener("click", renderTests);
+var resizeTimer = null;
+window.addEventListener("resize", function(){
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(function(){
+    if (state.basic) drawCostChart(state.basic);
+  }, 150);
+});
+</script>
+</body>
+</html>

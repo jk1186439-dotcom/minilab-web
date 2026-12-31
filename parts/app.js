@@ -770,6 +770,49 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<div id="vz-sleep-status" class="gx-note" aria-live="polite">尚未规划。默认已填 7:00 起床，点「规划睡眠」应得 6 周期前日 21:46 上床。</div>'
 +'<div id="vz-sleep-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">4/5/6 个周期的建议时刻会出现在这里</div>'
 +'</div>'
++'<div class="panel" id="wa-panel"><h3>统计与概率</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">定投与复利终值、生日碰撞概率、一组数据的统计量、最小二乘线性回归、排列组合。五项都是公开公式的计算，假设与边界写在每项说明里；输入按本作保存在本机。</p>'
++'<h3 style="margin-top:6px">定投与复利终值</h3>'
++'<p class="gx-note" style="margin-top:0">月利率 = 名义年化收益率 ÷ 12（名义年化口径，非有效年化），每月末投入（期末年金）：FV = P(1+r)^n + PMT·((1+r)^n − 1)/r，r 为月利率、n 为月数；年化为 0 时退化为 P + PMT·n。未计税费与通胀，不构成收益承诺。已知答案：本金 0、每月 1000 元、年化 6%、10 年 → 终值约 163,879.35 元（总投入 120,000 元）。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">初始本金（元） <input id="wa-invest-principal" type="number" value="0" min="0" step="any" aria-label="初始本金，元" class="gx-input" style="width:110px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">每月定投（元） <input id="wa-invest-monthly" type="number" value="1000" min="0" step="any" aria-label="每月定投，元" class="gx-input" style="width:110px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">年化收益率（%） <input id="wa-invest-annual" type="number" value="6" step="any" aria-label="年化收益率，百分数" class="gx-input" style="width:100px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">年限（年） <input id="wa-invest-years" type="number" value="10" min="0" step="any" aria-label="年限，年" class="gx-input" style="width:90px;display:inline-block"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="wa-invest-run">算终值</button><button class="btn gx-btn" id="wa-invest-copy" disabled>复制结果</button></div>'
++'<div id="wa-invest-status" class="gx-note" aria-live="polite">尚未计算。默认已填本金 0、每月 1000 元、年化 6%、10 年，点「算终值」应得约 163,879.35 元。</div>'
++'<div id="wa-invest-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">终值、总投入、收益与收益占比会出现在这里</div>'
++'<h3 style="margin-top:22px">生日碰撞概率</h3>'
++'<p class="gx-note" style="margin-top:0">n 人中至少两人同生日的概率 P = 1 − ∏(365−i)/365（i=0..n−1）。忽略闰年 2 月 29 日，假设生日在 365 天均匀分布，真实出生分布并不完全均匀，结果为近似；n 超过 365 时由抽屉原理必然有人同生日。已知答案：23 人 → 约 50.73%（刚过半），50 人 → 约 97.04%。结果另给「至少一人与你同生日」= 1 − (364/365)^n 作对照。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">人数 n <input id="wa-birthday-n" type="number" value="23" min="1" step="1" aria-label="人数，正整数" class="gx-input" style="width:100px;display:inline-block"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="wa-birthday-run">算概率</button><button class="btn gx-btn" id="wa-birthday-copy" disabled>复制结果</button></div>'
++'<div id="wa-birthday-status" class="gx-note" aria-live="polite">尚未计算。默认已填 23 人，点「算概率」应得约 50.73%。</div>'
++'<div id="wa-birthday-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">至少两人同生日的概率与对照概率会出现在这里</div>'
++'<h3 style="margin-top:22px">一组数据的统计量</h3>'
++'<p class="gx-note" style="margin-top:0">粘贴一组数字，逗号、空格或换行分隔。输出个数、均值、中位数、众数（可多个，无重复时为无）、极差、样本标准差（除以 n−1，用样本估计总体）与总体标准差（除以 n，描述数据本身）、四分位数 Q1/Q3（线性插值 type-7 法，位置 h=(n−1)p，与 Excel QUARTILE.INC、numpy 默认同法）。已知答案：2,4,4,4,5,5,7,9 → 均值 5、中位数 4.5、众数 4、总体标准差 2、样本标准差约 2.138、Q1=4、Q3=5.5。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px;display:block;width:100%">数据列表 <textarea id="wa-stats-data" rows="3" placeholder="如 2,4,4,4,5,5,7,9" aria-label="数据列表，逗号空格或换行分隔" class="gx-input" style="width:100%;max-width:100%;box-sizing:border-box;display:block;margin-top:6px">2,4,4,4,5,5,7,9</textarea></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="wa-stats-run">算统计量</button><button class="btn gx-btn" id="wa-stats-copy" disabled>复制结果</button></div>'
++'<div id="wa-stats-status" class="gx-note" aria-live="polite">尚未计算。默认已填 2,4,4,4,5,5,7,9，点「算统计量」应得均值 5、总体标准差 2。</div>'
++'<div id="wa-stats-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">个数、均值、中位数、众数、标准差与四分位数会出现在这里</div>'
++'<h3 style="margin-top:22px">最小二乘线性回归</h3>'
++'<p class="gx-note" style="margin-top:0">每行一对 x,y（逗号或空格分隔），用最小二乘法拟合 y = a·x + b，输出斜率、截距、相关系数 r、决定系数 R²，并可填新 x 预测 y。相关不等于因果；预测的 x 超出数据范围属外推，越远越不可靠。已知答案：(1,2)(2,4)(3,6)(4,8) → 斜率 2、截距 0、R²=1，x=5 时预测 y=10。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px;display:block;width:100%">数据对（每行一对 x,y） <textarea id="wa-regress-data" rows="4" placeholder="每行一对，如 1,2" aria-label="数据对，每行一对 x 与 y" class="gx-input" style="width:100%;max-width:100%;box-sizing:border-box;display:block;margin-top:6px">1,2\n2,4\n3,6\n4,8</textarea></label>'
++'<label style="color:var(--sub);font-size:14px">预测新 x（可空） <input id="wa-regress-predict" type="number" value="5" step="any" aria-label="预测用的新 x，可空" class="gx-input" style="width:110px;display:inline-block"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="wa-regress-run">拟合直线</button><button class="btn gx-btn" id="wa-regress-copy" disabled>复制结果</button></div>'
++'<div id="wa-regress-status" class="gx-note" aria-live="polite">尚未拟合。默认已填 (1,2)(2,4)(3,6)(4,8) 与预测 x=5，点「拟合直线」应得斜率 2、截距 0、R²=1、预测 y=10。</div>'
++'<div id="wa-regress-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">斜率、截距、r、R²、回归方程与预测会出现在这里</div>'
++'<h3 style="margin-top:22px">排列组合</h3>'
++'<p class="gx-note" style="margin-top:0">组合 C(n,k) 是从 n 个里选 k 个不计顺序，排列 P(n,k) 选出后再排顺序，且 P(n,k) = C(n,k) × k!。用 BigInt 乘法约分精确计算（非浮点近似），n≤1000 时输出完整整数，超限报错。已知答案：C(10,3)=120、P(10,3)=720；C(52,5)=2,598,960（扑克五张的全部组合数）。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">n（总数） <input id="wa-comb-n" type="number" value="52" min="0" max="1000" step="1" aria-label="n，总数，整数" class="gx-input" style="width:100px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">k（取几个） <input id="wa-comb-k" type="number" value="5" min="0" step="1" aria-label="k，取几个，整数" class="gx-input" style="width:100px;display:inline-block"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="wa-comb-run">算排列组合</button><button class="btn gx-btn" id="wa-comb-copy" disabled>复制结果</button></div>'
++'<div id="wa-comb-status" class="gx-note" aria-live="polite">尚未计算。默认已填 n=52、k=5，点「算排列组合」应得 C(52,5)=2,598,960。</div>'
++'<div id="wa-comb-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">C(n,k) 与 P(n,k) 的精确整数会出现在这里</div>'
++'</div>'
 +'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
@@ -3111,6 +3154,257 @@ vzWire('sleep',['vz-sleep-mode','vz-sleep-time'],'vz-sleep-run','vz-sleep-copy',
   +r.rows.map(x=>x.cycles+' 个周期（睡约 '+vzTrim(x.sleepHours,1)+' 小时）：'+x.text+' '+verb).join('\n')+'\n'
   +'注：按 90 分钟/周期 + 14 分钟入睡潜伏期估算，周期长度个体约 70–120 分钟，仅供参考。';
 },'睡眠规划完成。');
+}
+/* ===== 统计与概率：定投复利/生日碰撞/描述统计/线性回归/排列组合（2027-01-01 06点轮新增，暂存未合入） =====
+   五项均不依赖 p.params。纯函数在前（node 可 require），DOM 接线在后并做存在性守卫。
+   W1 月利率=名义年化/12、期末年金；W2 忽略闰年、生日均匀分布；W3 四分位数用线性插值 type-7；
+   W4 最小二乘；W5 BigInt 精确整数（n≤1000）。 */
+const waErr=error=>({ok:false,error});
+function waTrim(n,d){const v=Number(n);if(!isFinite(v))return String(n);let s=v.toFixed(d===undefined?6:d);if(s.indexOf('.')>=0)s=s.replace(/0+$/,'').replace(/\.$/,'');return s==='-0'?'0':s;}
+function waNum(x){if(x===null||x===undefined||String(x).trim()==='')return NaN;return Number(x);}
+function waGroup(intStr){let s=String(intStr),neg='';if(s.charAt(0)==='-'){neg='-';s=s.slice(1);}let out='';while(s.length>3){out=','+s.slice(-3)+out;s=s.slice(0,-3);}return neg+s+out;}
+function waMoney(n){const v=Number(n);if(!isFinite(v))return String(n);const neg=v<0;const fixed=Math.abs(v).toFixed(2);const parts=fixed.split('.');return (neg?'-':'')+waGroup(parts[0])+'.'+parts[1];}
+function waPct(prob,d){return (prob*100).toFixed(d===undefined?2:d)+'%';}
+
+/* W1 定投与复利终值：期末年金，月利率 = 名义年化/12 */
+function waInvest(principal,monthly,annualPct,years){
+ const P=waNum(principal),PMT=waNum(monthly),A=waNum(annualPct),Y=waNum(years);
+ if(!isFinite(P))return waErr('初始本金要填数字（元），如 0 或 10000。');
+ if(P<0)return waErr('初始本金不能为负数：现在填的是 '+P+' 元。');
+ if(!isFinite(PMT))return waErr('每月定投要填数字（元），如 1000。');
+ if(PMT<0)return waErr('每月定投不能为负数：现在填的是 '+PMT+' 元。');
+ if(P===0&&PMT===0)return waErr('初始本金与每月定投不能同时为 0：至少填一项，如每月定投 1000 元。');
+ if(!isFinite(A))return waErr('年化收益率要填数字（%），如 6 表示 6%。');
+ if(A<-50||A>100)return waErr('年化收益率 '+A+'% 超出可算范围（−50%–100%），请检查是否多填了百分号或小数点。');
+ if(!isFinite(Y))return waErr('年限要填数字（年），如 10。');
+ if(Y<=0)return waErr('年限须大于 0 年：现在填的是 '+Y+'。');
+ if(Y>100)return waErr('年限 '+Y+' 年超出可算范围（≤100 年），请检查输入。');
+ const months=Math.round(Y*12);
+ if(months<1)return waErr('年限 '+Y+' 年不足 1 个月，无法按月定投计算：请填至少约 0.1 年。');
+ const r=A/100/12;
+ let fv;
+ if(r===0)fv=P+PMT*months;
+ else{const g=Math.pow(1+r,months);fv=P*g+PMT*((g-1)/r);}
+ const invested=P+PMT*months;
+ const gain=fv-invested;
+ return {ok:true,principal:P,monthly:PMT,annualPct:A,years:Y,months,monthlyRate:r,
+  fv,invested,gain,gainShare:fv!==0?gain/fv:null,
+  returnOnInvested:invested!==0?gain/invested:null};
+}
+
+/* W2 生日碰撞概率：忽略闰年、生日在 365 天均匀分布 */
+function waBirthday(n){
+ const N=waNum(n);
+ if(!isFinite(N)||!Number.isInteger(N))return waErr('人数须为整数，如 23；现在填的是「'+n+'」。');
+ if(N<1)return waErr('人数须至少为 1：现在填的是 '+N+'。');
+ if(N>100000)return waErr('人数 '+N+' 超出可算范围（≤100000），请检查输入。');
+ let noCollision=1;
+ if(N>365)noCollision=0;
+ else for(let i=0;i<N;i++)noCollision*=(365-i)/365;
+ const sameAsYou=1-Math.pow(364/365,N);
+ return {ok:true,n:N,prob:1-noCollision,noCollision,sameAsYou,
+  pigeonhole:N>365};
+}
+
+/* W3 一组数据的统计量：四分位数用线性插值 type-7（h=(n−1)p） */
+function waQuantile(sorted,p){
+ const h=(sorted.length-1)*p,lo=Math.floor(h),hi=Math.min(lo+1,sorted.length-1);
+ return sorted[lo]+(h-lo)*(sorted[hi]-sorted[lo]);
+}
+function waStats(text){
+ const s=String(text===null||text===undefined?'':text).trim();
+ if(s==='')return waErr('数据还没填：粘贴一组数字，逗号、空格或换行分隔，如 2,4,4,4,5,5,7,9。');
+ const tokens=s.split(/[\s,，;；、]+/).filter(t=>t!=='');
+ if(tokens.length===0)return waErr('数据还没填：粘贴一组数字，逗号、空格或换行分隔，如 2,4,4,4,5,5,7,9。');
+ if(tokens.length>10000)return waErr('数据有 '+tokens.length+' 个，超出可算上限（10000 个），请分批计算。');
+ const values=[];
+ for(const t of tokens){
+  const v=Number(t);
+  if(!isFinite(v))return waErr('「'+t+'」不是数字：请只填数字，用逗号、空格或换行分隔（负数如 -3、小数如 2.5 可以）。');
+  values.push(v);
+ }
+ const sorted=values.slice().sort((a,b)=>a-b);
+ const count=values.length;
+ const sum=values.reduce((acc,x)=>acc+x,0);
+ const mean=sum/count;
+ const ss=values.reduce((acc,x)=>acc+(x-mean)*(x-mean),0);
+ const popVar=ss/count;
+ const sampVar=count>1?ss/(count-1):null;
+ const freq=new Map();
+ for(const v of values)freq.set(v,(freq.get(v)||0)+1);
+ let maxFreq=0;
+ for(const c of freq.values())if(c>maxFreq)maxFreq=c;
+ let modes;
+ if(count===1)modes=[values[0]];
+ else if(maxFreq===1)modes=[];
+ else modes=Array.from(freq.entries()).filter(e=>e[1]===maxFreq).map(e=>e[0]).sort((a,b)=>a-b);
+ const q1=waQuantile(sorted,0.25),median=waQuantile(sorted,0.5),q3=waQuantile(sorted,0.75);
+ return {ok:true,count,sum,mean,median,modes,modeFreq:maxFreq,
+  min:sorted[0],max:sorted[count-1],range:sorted[count-1]-sorted[0],
+  popVar,popSd:Math.sqrt(popVar),
+  sampVar,sampSd:sampVar===null?null:Math.sqrt(sampVar),
+  q1,q3,iqr:q3-q1};
+}
+
+/* W4 最小二乘线性回归：每行一对 x,y */
+function waRegression(text,predictX){
+ const s=String(text===null||text===undefined?'':text).trim();
+ if(s==='')return waErr('数据还没填：每行一对 x,y，如第一行 1,2、第二行 2,4。');
+ const lines=s.split(/\r?\n/);
+ const pairs=[];
+ for(let i=0;i<lines.length;i++){
+  const line=lines[i].trim();
+  if(line==='')continue;
+  const parts=line.split(/[\s,，;；]+/).filter(t=>t!=='');
+  if(parts.length!==2)return waErr('第 '+(i+1)+' 行「'+line+'」不是一对 x,y：每行只填两个数字，逗号或空格分隔，如 1,2。');
+  const x=Number(parts[0]),y=Number(parts[1]);
+  if(!isFinite(x)||!isFinite(y))return waErr('第 '+(i+1)+' 行「'+line+'」含非数字：x 与 y 都要填数字，如 1,2。');
+  pairs.push({x,y});
+ }
+ if(pairs.length<2)return waErr('至少需要 2 对 x,y 才能拟合直线：现在只有 '+pairs.length+' 对。');
+ if(pairs.length>10000)return waErr('数据有 '+pairs.length+' 对，超出可算上限（10000 对），请分批计算。');
+ const n=pairs.length;
+ const meanX=pairs.reduce((acc,d)=>acc+d.x,0)/n;
+ const meanY=pairs.reduce((acc,d)=>acc+d.y,0)/n;
+ let sxx=0,sxy=0,syy=0;
+ for(const d of pairs){const dx=d.x-meanX,dy=d.y-meanY;sxx+=dx*dx;sxy+=dx*dy;syy+=dy*dy;}
+ if(sxx===0)return waErr('所有 x 都相同（'+waTrim(pairs[0].x)+'），斜率无从确定：请让 x 至少有两个不同取值。');
+ const slope=sxy/sxx;
+ const intercept=meanY-slope*meanX;
+ let r=null,r2=null;
+ if(syy>0){r=sxy/Math.sqrt(sxx*syy);if(r>1)r=1;if(r<-1)r=-1;r2=r*r;}
+ const xs=pairs.map(d=>d.x);
+ const xMin=Math.min.apply(null,xs),xMax=Math.max.apply(null,xs);
+ let prediction=null;
+ if(!(predictX===null||predictX===undefined||String(predictX).trim()==='')){
+  const px=waNum(predictX);
+  if(!isFinite(px))return waErr('预测用的新 x 要填数字，如 5；现在填的是「'+predictX+'」。');
+  prediction={x:px,y:slope*px+intercept,extrapolated:px<xMin||px>xMax};
+ }
+ return {ok:true,count:n,meanX,meanY,slope,intercept,r,r2,xMin,xMax,prediction};
+}
+
+/* W5 排列组合：BigInt 精确整数，n≤1000 */
+function waComb(n,k){
+ const N=waNum(n),K=waNum(k);
+ if(!isFinite(N)||!Number.isInteger(N))return waErr('n 须为整数，如 52；现在填的是「'+n+'」。');
+ if(!isFinite(K)||!Number.isInteger(K))return waErr('k 须为整数，如 5；现在填的是「'+k+'」。');
+ if(N<0)return waErr('n 不能为负数：现在填的是 '+N+'。');
+ if(K<0)return waErr('k 不能为负数：现在填的是 '+K+'。');
+ if(N>1000)return waErr('n='+N+' 超出精确计算上限（n≤1000，BigInt 精确输出），请减小 n。');
+ if(K>N)return waErr('k（'+K+'）不能大于 n（'+N+'）：从 '+N+' 个里取 '+K+' 个无从取起。');
+ const kk=Math.min(K,N-K);
+ let c=1n;
+ for(let i=1;i<=kk;i++)c=c*BigInt(N-kk+i)/BigInt(i);
+ let perm=1n;
+ for(let i=0;i<K;i++)perm*=BigInt(N-i);
+ return {ok:true,n:N,k:K,comb:c,perm,
+  combText:waGroup(c.toString()),permText:waGroup(perm.toString()),
+  combDigits:c.toString().length,permDigits:perm.toString().length};
+}
+
+const __wa={waInvest,waBirthday,waStats,waRegression,waComb,waQuantile,
+ waTrim,waMoney,waPct,waGroup};
+if(typeof window!=='undefined')window.__wa=__wa;
+if(typeof module!=='undefined'&&module.exports)module.exports=__wa;
+
+if(typeof document!=='undefined'&&typeof $!=='undefined'&&$('#wa-panel')){
+function waWire(key,ids,runBtn,copyBtn,statusId,outId,compute,okMsg){
+ let result='';
+ try{const saved=store.get('ml2_wa_'+key+'_'+p.id,null);
+  if(saved)ids.forEach(id=>{if(saved[id]!==undefined)$('#'+id).value=saved[id];});}catch(e){}
+ $('#'+runBtn).onclick=()=>{
+  const r=compute();
+  if(r&&typeof r==='object'){$('#'+statusId).textContent='❌ '+r.error;return;}
+  result=r;$('#'+outId).textContent=result;$('#'+copyBtn).disabled=false;
+  try{const o={};ids.forEach(id=>o[id]=$('#'+id).value);store.set('ml2_wa_'+key+'_'+p.id,o);}catch(e){}
+  $('#'+statusId).textContent=okMsg+' 输入已按本作保存在本机。';toast(okMsg);};
+ $('#'+copyBtn).onclick=()=>{
+  if(!result){$('#'+statusId).textContent='还没有可复制的结果：先完成一次计算。';return;}
+  copyText(result);};
+ return ()=>result;
+}
+/* W1 */
+waWire('invest',['wa-invest-principal','wa-invest-monthly','wa-invest-annual','wa-invest-years'],'wa-invest-run','wa-invest-copy','wa-invest-status','wa-invest-out',()=>{
+ const g=id=>$('#'+id).value;
+ if([g('wa-invest-principal'),g('wa-invest-monthly'),g('wa-invest-annual'),g('wa-invest-years')].some(x=>String(x).trim()===''))
+  return {error:'本金、每月定投、年化收益率、年限都要填：如 0 元、每月 1000 元、年化 6%、10 年。'};
+ const r=waInvest(g('wa-invest-principal'),g('wa-invest-monthly'),g('wa-invest-annual'),g('wa-invest-years'));
+ if(!r.ok)return {error:r.error};
+ return '初始本金 '+waMoney(r.principal)+' 元，每月定投 '+waMoney(r.monthly)+' 元，年化 '+waTrim(r.annualPct)+'%（名义年化，月利率 = 年化 ÷ 12 = '+waTrim(r.monthlyRate*100,4)+'%），'+waTrim(r.years)+' 年共 '+r.months+' 期（期末投入）\n'
+  +'终值 FV ≈ '+waMoney(r.fv)+' 元\n'
+  +'总投入 = '+waMoney(r.invested)+' 元（本金 + 每月定投 × '+r.months+' 期）\n'
+  +'收益 = '+waMoney(r.gain)+' 元'
+  +(r.gainShare!==null?'，占终值 '+waPct(r.gainShare):'')
+  +(r.returnOnInvested!==null?'，相当于总投入的 '+waPct(r.returnOnInvested):'')+'\n'
+  +'公式：FV = P(1+r)^n + PMT·((1+r)^n − 1)/r，r 为月利率、n 为期数；r=0 时退化为 P + PMT·n。\n'
+  +'注：按固定收益率复利的数学测算，未计税费、申赎费与通胀，不构成收益承诺或投资建议。';
+},'定投终值计算完成。');
+/* W2 */
+waWire('birthday',['wa-birthday-n'],'wa-birthday-run','wa-birthday-copy','wa-birthday-status','wa-birthday-out',()=>{
+ const g=id=>$('#'+id).value;
+ if(String(g('wa-birthday-n')).trim()==='')
+  return {error:'人数还没填：如 23。'};
+ const r=waBirthday(g('wa-birthday-n'));
+ if(!r.ok)return {error:r.error};
+ return r.n+' 人中，至少两人同生日的概率 ≈ '+waPct(r.prob)
+  +(r.pigeonhole?'（人数超过 365，由抽屉原理必然有人同生日）':'，无人同生日的概率 ≈ '+waPct(r.noCollision))+'\n'
+  +'对照：至少一人与你同生日的概率 ≈ '+waPct(r.sameAsYou)+'（= 1 − (364/365)^'+r.n+'，只和你一人比，所以低得多）\n'
+  +'公式：P = 1 − ∏(365−i)/365，i=0..n−1。23 人即过半（约 50.73%），50 人约 97.04%。\n'
+  +'注：忽略闰年 2 月 29 日，假设生日在 365 天均匀分布；真实出生分布并不完全均匀，结果为近似。';
+},'生日碰撞概率计算完成。');
+/* W3 */
+waWire('stats',['wa-stats-data'],'wa-stats-run','wa-stats-copy','wa-stats-status','wa-stats-out',()=>{
+ const g=id=>$('#'+id).value;
+ if(String(g('wa-stats-data')).trim()==='')
+  return {error:'数据还没填：粘贴一组数字，逗号、空格或换行分隔，如 2,4,4,4,5,5,7,9。'};
+ const r=waStats(g('wa-stats-data'));
+ if(!r.ok)return {error:r.error};
+ return '共 '+r.count+' 个数，合计 '+waTrim(r.sum)+'\n'
+  +'均值 = '+waTrim(r.mean)+'，中位数 = '+waTrim(r.median)+'，'
+  +(r.modes.length?'众数 = '+r.modes.map(x=>waTrim(x)).join('、')+'（各出现 '+r.modeFreq+' 次）':'无众数（每个数只出现一次）')+'\n'
+  +'最小值 '+waTrim(r.min)+'，最大值 '+waTrim(r.max)+'，极差 = '+waTrim(r.range)+'\n'
+  +'总体标准差 = '+waTrim(r.popSd)+'（除以 n，描述这组数据本身）\n'
+  +(r.sampSd!==null
+    ?'样本标准差 = '+waTrim(r.sampSd)+'（除以 n−1，用样本估计总体时用这个）\n'
+    :'样本标准差：只有 1 个数，无法计算（n−1=0）\n')
+  +'四分位数：Q1 = '+waTrim(r.q1)+'，Q3 = '+waTrim(r.q3)+'，四分位距 IQR = '+waTrim(r.iqr)+'\n'
+  +'注：四分位数用线性插值 type-7 法（位置 h=(n−1)p，Excel QUARTILE.INC 与 numpy 默认同法）；不同软件方法可能略有差异。';
+},'统计量计算完成。');
+/* W4 */
+waWire('regress',['wa-regress-data','wa-regress-predict'],'wa-regress-run','wa-regress-copy','wa-regress-status','wa-regress-out',()=>{
+ const g=id=>$('#'+id).value;
+ if(String(g('wa-regress-data')).trim()==='')
+  return {error:'数据还没填：每行一对 x,y，如第一行 1,2、第二行 2,4。'};
+ const r=waRegression(g('wa-regress-data'),g('wa-regress-predict'));
+ if(!r.ok)return {error:r.error};
+ const eq='y = '+waTrim(r.slope)+'·x '+(r.intercept<0?'− '+waTrim(-r.intercept):'+ '+waTrim(r.intercept));
+ return '共 '+r.count+' 对数据，x 范围 '+waTrim(r.xMin)+'–'+waTrim(r.xMax)+'，均值 x̄ = '+waTrim(r.meanX)+'、ȳ = '+waTrim(r.meanY)+'\n'
+  +'回归方程（最小二乘）：'+eq+'\n'
+  +'斜率 = '+waTrim(r.slope)+'（x 每增加 1，y 平均变化 '+waTrim(r.slope)+'），截距 = '+waTrim(r.intercept)+'\n'
+  +(r.r!==null
+    ?'相关系数 r = '+waTrim(r.r)+'，决定系数 R² = '+waTrim(r.r2)+'（直线解释了 y 变异的约 '+waPct(r.r2,1)+'）\n'
+    :'所有 y 都相同，相关系数与 R² 无定义（斜率为 0，直线即 y = '+waTrim(r.intercept)+'）\n')
+  +(r.prediction
+    ?'预测：x = '+waTrim(r.prediction.x)+' 时 ŷ ≈ '+waTrim(r.prediction.y)
+     +(r.prediction.extrapolated?'（该 x 在观测范围 '+waTrim(r.xMin)+'–'+waTrim(r.xMax)+' 之外，属外推，越远越不可靠）':'（在观测范围内）')+'\n'
+    :'')
+  +'注：相关不等于因果；用直线外推到数据范围之外风险大，曲线关系也会让 R² 失真，请结合散点形状判断。';
+},'线性回归完成。');
+/* W5 */
+waWire('comb',['wa-comb-n','wa-comb-k'],'wa-comb-run','wa-comb-copy','wa-comb-status','wa-comb-out',()=>{
+ const g=id=>$('#'+id).value;
+ if([g('wa-comb-n'),g('wa-comb-k')].some(x=>String(x).trim()===''))
+  return {error:'n 与 k 都要填：如 n=52、k=5。'};
+ const r=waComb(g('wa-comb-n'),g('wa-comb-k'));
+ if(!r.ok)return {error:r.error};
+ return '组合 C('+r.n+','+r.k+') = '+r.combText+'（从 '+r.n+' 个里选 '+r.k+' 个、不计顺序'
+  +(r.combDigits>15?'，共 '+r.combDigits+' 位':'')+'）\n'
+  +'排列 P('+r.n+','+r.k+') = '+r.permText+'（选 '+r.k+' 个并排顺序'
+  +(r.permDigits>15?'，共 '+r.permDigits+' 位':'')+'）\n'
+  +'验算关系：P(n,k) = C(n,k) × k!。如 C(10,3)=120、P(10,3)=720；C(52,5)=2,598,960 是扑克五张的全部组合数。\n'
+  +'注：用 BigInt 乘法约分精确计算（非浮点近似），n≤1000 时输出完整整数；超过上限报错。';
+},'排列组合计算完成。');
 }
 $$('#params input').forEach(inp=>inp.addEventListener('input',()=>{
  lxGuardSoon();
