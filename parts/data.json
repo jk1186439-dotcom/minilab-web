@@ -3336,6 +3336,52 @@
     "生物"
    ],
    "tech": "原生 HTML/CSS/JavaScript + 不完全伽马函数求卡方 p 值、Bernstein 与 EM 迭代、LD 系数与确定性选择递推"
+  },
+  {
+   "added": "2027-01-01",
+   "adjustable": true,
+   "api": false,
+   "cat": "data",
+   "copyable": true,
+   "desc": "单二极管模型算光伏组件 IV/PV 曲线：隐式方程牛顿迭代、Voc 二分求解、MPP 黄金分割、辐照度与温度修正、实测 CSV 导入残差 RMSE 诊断、导出 CSV/JSON/PNG，已知答案自检（默认 Isc≈9.985A、Voc≈39.228V、Pmpp≈296.76W）",
+   "difficulty": "进阶",
+   "engine": "pv-lab",
+   "flagship": true,
+   "id": "pv-lab",
+   "license": "MIT（自研实现）",
+   "name": "光伏组件 IV 曲线诊断台",
+   "params": [
+    {
+     "key": "irr",
+     "label": "辐照度 W/m²",
+     "max": 1200,
+     "min": 200,
+     "val": 1000
+    },
+    {
+     "key": "tcell",
+     "label": "电池温度 °C",
+     "max": 75,
+     "min": 0,
+     "val": 25
+    }
+   ],
+   "platform": [
+    "网页",
+    "移动端"
+   ],
+   "scene": "做光伏运维或电力电子实验时想判断组件输出是否衰减：先用默认参数已知答案校准，再导入实测 IV 数据看残差定位异常",
+   "score": 94,
+   "sub": "数据分析",
+   "tags": [
+    "光伏",
+    "IV曲线",
+    "单二极管模型",
+    "MPP",
+    "新能源",
+    "电力电子"
+   ],
+   "tech": "原生 HTML/CSS/JavaScript + 单二极管隐式方程牛顿迭代、二分求 Voc、黄金分割求 MPP、温度/辐照修正模型"
   }
  ]
 }

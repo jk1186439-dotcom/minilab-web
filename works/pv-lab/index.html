@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>光伏组件 IV 曲线诊断台 · PV Lab</title>
+<meta name="description" content="单二极管模型光伏组件 IV/PV 曲线计算、关键点求解与实测点残差诊断">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Cpath d='M10 16h44M10 32h44M10 48h44M25 10v44M40 10v44' stroke='%23fff' stroke-width='4'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#f4f7fb;--card:#ffffff;--ink:#14213d;--muted:#5b6b82;--line:#dbe4f0;--blue:#2563eb;--green:#059669;--orange:#ea580c;--red:#dc2626;--radius:16px}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(180deg,#eaf1fd,var(--bg) 220px);color:var(--ink);line-height:1.55}
+.wrap{max-width:960px;margin:0 auto;padding:16px 14px 40px}
+header{padding:10px 2px 4px}
+h1{font-size:clamp(22px,6vw,32px);margin:0 0 4px;letter-spacing:.02em}
+.sub{color:var(--muted);font-size:14px;margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-top:14px;box-shadow:0 6px 24px rgba(37,99,235,.06)}
+.card h2{font-size:17px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+label{display:block;font-size:13px;color:var(--muted)}
+label b{color:var(--ink);font-weight:600}
+input[type=text],textarea{width:100%;min-height:44px;margin-top:4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fbfdff;color:var(--ink)}
+textarea{min-height:96px;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+input:focus,textarea:focus{outline:2px solid var(--blue);outline-offset:1px;border-color:var(--blue)}
+input.bad{border-color:var(--red);background:#fef2f2}
+.btnrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+button{min-height:44px;padding:10px 18px;border:0;border-radius:12px;font-size:15px;cursor:pointer;background:var(--blue);color:#fff;font-weight:600;touch-action:manipulation}
+button.secondary{background:#e8eefb;color:var(--blue)}
+button.ghost{background:#fff;color:var(--muted);border:1px solid var(--line)}
+button:active{transform:scale(.98)}
+.err{display:none;margin-top:12px;padding:10px 12px;border-radius:10px;background:#fef2f2;color:var(--red);font-size:14px;border:1px solid #fecaca}
+.err.show{display:block}
+.note{font-size:13px;color:var(--muted);margin:10px 0 0;overflow-wrap:anywhere}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px}
+.kpi{background:#f6f9ff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kpi .k{font-size:12px;color:var(--muted)}
+.kpi .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;word-break:break-all}
+.kpi .u{font-size:12px;color:var(--muted);font-weight:400}
+canvas{width:100%;height:340px;display:block;border:1px solid var(--line);border-radius:12px;background:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;word-break:break-word}
+th{color:var(--muted);font-weight:600}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.formula{font-family:ui-monospace,Menlo,Consolas,monospace;background:#f6f9ff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;overflow-x:auto;white-space:nowrap}
+ul.tests{list-style:none;margin:0;padding:0;font-size:14px}
+ul.tests li{padding:7px 0;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:flex-start}
+.pass{color:var(--green);font-weight:700;flex:none}
+.fail{color:var(--red);font-weight:700;flex:none}
+.filelabel{display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:12px;background:#e8eefb;color:var(--blue);font-weight:600;font-size:15px;cursor:pointer}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%)}
+footer{color:var(--muted);font-size:12px;margin-top:18px;padding:0 2px}
+@media (max-width:380px){.grid{grid-template-columns:1fr 1fr}canvas{height:300px}.card{padding:13px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>☀️ 光伏组件 IV 曲线诊断台</h1>
+  <p class="sub">单二极管模型 · 牛顿迭代求 I(V) · 二分求 Voc · 黄金分割求最大功率点 · 实测点残差诊断。改任意参数即时重算，参数自动保存在本机。</p>
+</header>
+
+<section class="card" aria-label="参数输入">
+  <h2>组件与环境参数</h2>
+  <div class="grid" id="paramGrid"></div>
+  <div class="err" id="errBox" role="alert"></div>
+  <div class="btnrow">
+    <button id="btnCalc" type="button">重新计算</button>
+    <button id="btnDefault" type="button" class="secondary">恢复默认参数</button>
+  </div>
+  <p class="note">环境修正（模型估算，非实测认证）：光生电流 Iph 按辐照度 G/1000 线性缩放，并带温度系数 α=+0.05%/℃（相对 25℃）；n·Vt 按绝对温度比例缩放；反向饱和电流 I0 用禁带宽度 Eg=1.12 eV 公式 I0(T)=I0<sub>ref</sub>·(T/T<sub>ref</sub>)³·exp[Eg/k·(1/T<sub>ref</sub>−1/T)] 修正，T<sub>ref</sub>=298.15 K。I0 支持科学计数法，如 1e-10。</p>
+  <p class="formula">I = Iph − I0·(exp((V+I·Rs)/(n·Vt)) − 1) − (V+I·Rs)/Rsh</p>
+  <p class="note">隐式方程用牛顿迭代求 I(V)：初值 I₀=Iph−V/Rsh；迭代 I ← I − f(I)/f′(I)，其中 f′(I)=1+I0·exp((V+I·Rs)/(n·Vt))·Rs/(n·Vt)+Rs/Rsh &gt; 0 恒成立，故单调收敛；|步长| &lt; 1e-12 A 或满 100 次停止。溢出保护：指数自变量钳制在 [−700, 700]，避免 exp 溢出为 Infinity。</p>
+</section>
+
+<section class="card" aria-label="关键点结果">
+  <h2>关键点</h2>
+  <div class="kpis" id="kpis"></div>
+  <div class="scroll" style="margin-top:12px"><table id="keyTable" aria-label="关键点表"></table></div>
+  <p class="note" id="correctedNote"></p>
+</section>
+
+<section class="card" aria-label="曲线图">
+  <h2>IV / PV 双曲线</h2>
+  <canvas id="chart" aria-label="IV 与 PV 曲线图"></canvas>
+  <div class="legend">
+    <span><i style="background:#2563eb"></i>IV 曲线（左轴 A）</span>
+    <span><i style="background:#059669"></i>PV 曲线（右轴 W）</span>
+    <span><i style="background:#ea580c;height:8px;width:8px;border-radius:50%"></i>实测点</span>
+    <span>◆ Isc / Voc / MPP 标注点</span>
+  </div>
+  <div class="btnrow">
+    <button id="btnCsv" type="button" class="secondary">导出曲线 CSV</button>
+    <button id="btnJson" type="button" class="secondary">导出 JSON</button>
+    <button id="btnPng" type="button" class="secondary">导出 PNG 图</button>
+  </div>
+</section>
+
+<section class="card" aria-label="实测点导入与残差">
+  <h2>导入实测点做残差诊断</h2>
+  <p class="note" style="margin:0 0 10px">CSV 两列 V,I（可带表头）。坏行（非数字、列数不足）只计数不中断；残差 = 实测 I − 模型 I(V)。</p>
+  <textarea id="csvText" placeholder="V,I&#10;0,9.98&#10;10,9.85&#10;20,9.62&#10;31.8,9.30&#10;39.2,0.05" aria-label="粘贴 CSV 实测点"></textarea>
+  <div class="btnrow">
+    <button id="btnImport" type="button">分析残差</button>
+    <label class="filelabel" for="csvFile">选择 CSV 文件</label>
+    <input type="file" id="csvFile" accept=".csv,text/csv,text/plain">
+    <button id="btnSample" type="button" class="ghost">填入示例数据</button>
+    <button id="btnClearPts" type="button" class="ghost">清空实测点</button>
+  </div>
+  <div id="residBox"></div>
+</section>
+
+<section class="card" aria-label="自检">
+  <h2>页面自检（已知答案 / 不变量）</h2>
+  <ul class="tests" id="testList"></ul>
+  <div class="btnrow"><button id="btnTest" type="button" class="secondary">重新运行自检</button></div>
+  <p class="note">断言基准值由 Node 独立脚本预先算准（见 README / test-notes），页面打开时自动运行一次。</p>
+</section>
+
+<footer>单二极管模型为工程估算：参数（尤其 I0、n·Vt、Rs、Rsh）需用实测曲线拟合后才贴合具体组件；结果不构成效率认证或发电量承诺。全部计算在本机浏览器完成，不上传数据。</footer>
+</div>
+
+<script>
+"use strict";
+/* ============ 纯计算层（与 Node 校验脚本同一套公式） ============ */
+var K_EV = 8.617333262e-5;      // 玻尔兹曼常数 eV/K
+var T_REF = 298.15;             // 25℃
+var EG = 1.12;                  // 硅禁带宽度 eV
+var ALPHA = 0.0005;             // Iph 温度系数 +0.05%/℃
+
+var DEFAULTS = { Iph:10, I0:1e-10, nVt:1.55, Rs:0.3, Rsh:200, G:1000, T:25, area:1.7 };
+var FIELDS = [
+  {key:"Iph", label:"光生电流 Iph", unit:"A", hint:"标准条件参考值"},
+  {key:"I0",  label:"反向饱和电流 I0", unit:"A", hint:"如 1e-10"},
+  {key:"nVt", label:"n·Vt（整组件）", unit:"V", hint:"25℃ 参考值"},
+  {key:"Rs",  label:"串联电阻 Rs", unit:"Ω", hint:""},
+  {key:"Rsh", label:"并联电阻 Rsh", unit:"Ω", hint:"须 > 0"},
+  {key:"G",   label:"辐照度 G", unit:"W/m²", hint:""},
+  {key:"T",   label:"电池温度 T", unit:"℃", hint:"可为负"},
+  {key:"area",label:"组件面积", unit:"m²", hint:"算效率用"}
+];
+
+function validateParams(p){
+  var errs = [];
+  FIELDS.forEach(function(f){
+    if (typeof p[f.key] !== "number" || !isFinite(p[f.key]))
+      errs.push(f.label + " 不是有效数字，请检查输入。");
+  });
+  if (errs.length) return errs;
+  if (p.Iph < 0) errs.push("光生电流 Iph 不能为负数。");
+  if (p.I0 <= 0) errs.push("反向饱和电流 I0 必须大于 0（可用科学计数法，如 1e-10）。");
+  if (p.nVt <= 0) errs.push("n·Vt 必须大于 0。");
+  if (p.Rs < 0) errs.push("串联电阻 Rs 不能为负数。");
+  if (p.Rsh <= 0) errs.push("并联电阻 Rsh 必须大于 0。");
+  if (p.G < 0) errs.push("辐照度 G 不能为负数。");
+  if (p.area <= 0) errs.push("组件面积必须大于 0。");
+  if (p.T <= -273.15 || p.T > 200) errs.push("电池温度 T 超出合理范围（-273.15 ~ 200℃）。");
+  return errs;
+}
+
+/* 环境修正：返回实际工况下的模型参数（模型估算） */
+function corrected(p){
+  var T = p.T + 273.15;
+  return {
+    Iph: p.Iph * (p.G / 1000) * (1 + ALPHA * (p.T - 25)),
+    I0:  p.I0 * Math.pow(T / T_REF, 3) * Math.exp(EG / K_EV * (1 / T_REF - 1 / T)),
+    nVt: p.nVt * (T / T_REF),
+    Rs: p.Rs, Rsh: p.Rsh, G: p.G, T: p.T, area: p.area
+  };
+}
+
+/* 牛顿迭代求 I(V)：初值 Iph−V/Rsh，|步长|<1e-12 收敛，指数钳制防溢出 */
+function currentAt(V, m){
+  var I = m.Iph - V / m.Rsh;
+  for (var it = 0; it < 100; it++){
+    var arg = (V + I * m.Rs) / m.nVt;
+    if (arg > 700) arg = 700; else if (arg < -700) arg = -700;
+    var e = Math.exp(arg);
+    var f  = I - m.Iph + m.I0 * (e - 1) + (V + I * m.Rs) / m.Rsh;
+    var df = 1 + m.I0 * e * m.Rs / m.nVt + m.Rs / m.Rsh;   // 恒 > 0
+    var step = f / df;
+    I -= step;
+    if (Math.abs(step) < 1e-12) break;
+  }
+  return I;
+}
+
+/* 二分求 Voc：I(V) 单调递减，I(0)=Isc>0，向上扩界找负端 */
+function vocOf(m){
+  if (m.Iph <= 0) return 0;
+  var lo = 0, hi = m.nVt * Math.log(m.Iph / m.I0 + 1) + 1;
+  var guard = 0;
+  while (currentAt(hi, m) > 0 && guard++ < 200) hi *= 1.5;
+  for (var i = 0; i < 200; i++){
+    var mid = (lo + hi) / 2;
+    if (currentAt(mid, m) > 0) lo = mid; else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+/* 黄金分割最大化 P(V)=V·I(V)，区间 [0, Voc] */
+function mppOf(m, Voc){
+  if (Voc <= 0) return { Vmpp:0, Impp:0, Pmpp:0 };
+  function P(V){ var I = currentAt(V, m); return I > 0 ? V * I : 0; }
+  var gr = (Math.sqrt(5) - 1) / 2, a = 0, b = Voc;
+  var c = b - gr * (b - a), d = a + gr * (b - a);
+  for (var i = 0; i < 200; i++){
+    if (P(c) < P(d)){ a = c; c = d; d = a + gr * (b - a); }
+    else { b = d; d = c; c = b - gr * (b - a); }
+  }
+  var Vm = (a + b) / 2, Im = currentAt(Vm, m);
+  return { Vmpp: Vm, Impp: Im, Pmpp: Vm * Im };
+}
+
+function analyze(p){
+  var m = corrected(p);
+  var Isc = currentAt(0, m);
+  var Voc = vocOf(m);
+  var mp = mppOf(m, Voc);
+  var FF = (Voc > 0 && Isc > 0) ? mp.Pmpp / (Voc * Isc) : 0;
+  var eff = (p.G > 0 && p.area > 0) ? mp.Pmpp / (p.G * p.area) * 100 : 0;
+  return { model:m, Isc:Isc, Voc:Voc, Vmpp:mp.Vmpp, Impp:mp.Impp,
+           Pmpp:mp.Pmpp, FF:FF, eff:eff };
+}
+
+/* CSV 解析：坏行计数不中断；首行表头（非数字）不计坏行 */
+function parseCSV(text){
+  var pts = [], bad = 0, lines = String(text).split(/\r?\n/);
+  lines.forEach(function(line, idx){
+    var s = line.trim();
+    if (!s) return;
+    var parts = s.split(/[,;\t ]+/).filter(function(x){ return x !== ""; });
+    var v = Number(parts[0]), i = Number(parts[1]);
+    if (parts.length < 2 || !isFinite(v) || !isFinite(i)){
+      if (idx === 0 && /[a-zA-Z]/.test(s)) return;  // 表头
+      bad++; return;
+    }
+    pts.push({ V:v, I:i });
+  });
+  return { points:pts, bad:bad };
+}
+
+function residuals(points, m){
+  var rows = points.map(function(pt){
+    var model = currentAt(pt.V, m);
+    return { V:pt.V, I:pt.I, model:model, resid:pt.I - model };
+  });
+  var rmse = rows.length
+    ? Math.sqrt(rows.reduce(function(s,r){ return s + r.resid*r.resid; }, 0) / rows.length)
+    : 0;
+  var worst = rows.reduce(function(w,r){
+    return (!w || Math.abs(r.resid) > Math.abs(w.resid)) ? r : w;
+  }, null);
+  return { rows:rows, rmse:rmse, worst:worst };
+}
+
+/* ============ 自检：基准值经 Node 独立脚本算准 ============ */
+function runSelfTests(){
+  var out = [];
+  function check(name, ok, detail){ out.push({name:name, ok:!!ok, detail:detail}); }
+  var base = analyze(DEFAULTS), m = base.model;
+  check("默认参数 Voc ≈ 39.228 V（±0.05）",
+        Math.abs(base.Voc - 39.228) < 0.05, "实测 " + base.Voc.toFixed(3) + " V");
+  check("默认参数 Isc ≈ 9.985 A 且略小于 Iph=10 A",
+        Math.abs(base.Isc - 9.985) < 0.01 && base.Isc < 10,
+        "实测 " + base.Isc.toFixed(3) + " A");
+  check("I(Voc) ≈ 0（|I| < 1e-6 A）",
+        Math.abs(currentAt(base.Voc, m)) < 1e-6,
+        "实测 " + currentAt(base.Voc, m).toExponential(2) + " A");
+  check("Pmpp ≈ 296.76 W（±1），且大于 Vmpp±1 V 处功率",
+        Math.abs(base.Pmpp - 296.76) < 1 &&
+        base.Pmpp > (base.Vmpp-1)*currentAt(base.Vmpp-1, m) &&
+        base.Pmpp > (base.Vmpp+1)*currentAt(base.Vmpp+1, m),
+        "实测 " + base.Pmpp.toFixed(2) + " W @ " + base.Vmpp.toFixed(2) + " V");
+  check("填充因子 FF ∈ (0.70, 0.85)，≈0.758",
+        base.FF > 0.70 && base.FF < 0.85 && Math.abs(base.FF - 0.758) < 0.01,
+        "实测 " + base.FF.toFixed(3));
+  check("效率 ≈ 17.46%（G=1000，面积 1.7 m²）",
+        Math.abs(base.eff - 17.46) < 0.1, "实测 " + base.eff.toFixed(2) + "%");
+  var half = analyze(Object.assign({}, DEFAULTS, {G:500}));
+  check("辐照度减半（500 W/m²）Isc 近似减半（比值 0.50±0.01）",
+        Math.abs(half.Isc / base.Isc - 0.5) < 0.01,
+        "比值 " + (half.Isc / base.Isc).toFixed(3));
+  var hot = analyze(Object.assign({}, DEFAULTS, {T:65}));
+  check("温度升至 65℃ 后 Voc 下降 >3 V（≈34.80 V）",
+        hot.Voc < base.Voc - 3 && Math.abs(hot.Voc - 34.80) < 0.1,
+        "实测 " + hot.Voc.toFixed(2) + " V");
+  var rsBig = analyze(Object.assign({}, DEFAULTS, {Rs:1.0}));
+  check("Rs 增至 1.0 Ω 后 FF 下降（≈0.608 < 0.758）",
+        rsBig.FF < base.FF - 0.1 && Math.abs(rsBig.FF - 0.608) < 0.01,
+        "实测 FF " + rsBig.FF.toFixed(3));
+  var mono = true, prev = Infinity;
+  for (var k = 0; k <= 50; k++){
+    var cur = currentAt(base.Voc * k / 50, m);
+    if (cur > prev + 1e-9) mono = false;
+    prev = cur;
+  }
+  check("I(V) 在 [0, Voc] 单调不增（51 点采样）", mono, mono ? "单调" : "出现回升");
+  var parsed = parseCSV("V,I\n0,9.98\nabc,xyz\n10\n20,9.62\n31.8,9.30");
+  check("CSV 坏行计数：3 个好点、2 个坏行（表头不计）",
+        parsed.points.length === 3 && parsed.bad === 2,
+        "好点 " + parsed.points.length + "，坏行 " + parsed.bad);
+  var synth = [0,10,20].map(function(V){
+    return { V:V, I: currentAt(V, m) + 0.1 };
+  });
+  var res = residuals(synth, m);
+  check("残差 RMSE 已知答案：整体偏移 +0.1 A → RMSE=0.100 A",
+        Math.abs(res.rmse - 0.1) < 1e-9, "实测 " + res.rmse.toFixed(4) + " A");
+  var badInput = validateParams(Object.assign({}, DEFAULTS, {Rsh:0})).length > 0 &&
+                 validateParams(Object.assign({}, DEFAULTS, {I0:0})).length > 0 &&
+                 validateParams(Object.assign({}, DEFAULTS, {G:-1})).length > 0 &&
+                 validateParams(Object.assign({}, DEFAULTS, {Iph:NaN})).length > 0;
+  check("错误输入拦截：Rsh=0 / I0=0 / G=-1 / 非数字均报错", badInput,
+        badInput ? "全部拦截" : "有漏网");
+  return out;
+}
+
+/* ============ 页面层 ============ */
+var LS_KEY = "pv-lab-params-v1";
+var state = { params:Object.assign({}, DEFAULTS), result:null, points:[] };
+var $ = function(id){ return document.getElementById(id); };
+
+function fmt(x, d){ return isFinite(x) ? x.toFixed(d) : "—"; }
+
+function buildInputs(){
+  $("paramGrid").innerHTML = FIELDS.map(function(f){
+    return '<label><b>' + f.label + '</b>（' + f.unit + '）' +
+      (f.hint ? ' <span>' + f.hint + '</span>' : '') +
+      '<input type="text" inputmode="decimal" autocomplete="off" id="in_' + f.key +
+      '" aria-label="' + f.label + '"></label>';
+  }).join("");
+  FIELDS.forEach(function(f){
+    $("in_" + f.key).addEventListener("input", debounce(compute, 250));
+  });
+}
+var timer = null;
+function debounce(fn, ms){
+  return function(){ clearTimeout(timer); timer = setTimeout(fn, ms); };
+}
+function fillInputs(p){
+  FIELDS.forEach(function(f){
+    $("in_" + f.key).value = (f.key === "I0") ? String(p[f.key]) : p[f.key];
+    $("in_" + f.key).classList.remove("bad");
+  });
+}
+function readInputs(){
+  var p = {};
+  FIELDS.forEach(function(f){
+    var raw = $("in_" + f.key).value.trim();
+    p[f.key] = raw === "" ? NaN : Number(raw);
+    $("in_" + f.key).classList.toggle("bad", !isFinite(p[f.key]));
+  });
+  return p;
+}
+
+function compute(){
+  var p = readInputs();
+  var errs = validateParams(p);
+  var box = $("errBox");
+  if (errs.length){
+    box.textContent = "⚠️ " + errs.join(" ");
+    box.classList.add("show");
+    return;
+  }
+  box.classList.remove("show");
+  state.params = p;
+  state.result = analyze(p);
+  try { localStorage.setItem(LS_KEY, JSON.stringify(p)); } catch(e){}
+  renderResults();
+  drawChart();
+  if (state.points.length) renderResiduals();
+}
+
+function renderResults(){
+  var r = state.result, p = state.params;
+  var kpis = [
+    ["短路电流 Isc", fmt(r.Isc,3), "A"], ["开路电压 Voc", fmt(r.Voc,2), "V"],
+    ["最大功率 Pmpp", fmt(r.Pmpp,1), "W"], ["Vmpp", fmt(r.Vmpp,2), "V"],
+    ["Impp", fmt(r.Impp,3), "A"], ["填充因子 FF", fmt(r.FF,3), ""],
+    ["效率 η", fmt(r.eff,2), "%"]
+  ];
+  $("kpis").innerHTML = kpis.map(function(k){
+    return '<div class="kpi"><div class="k">' + k[0] + '</div><div class="v">' +
+           k[1] + ' <span class="u">' + k[2] + '</span></div></div>';
+  }).join("");
+  var rows = [
+    ["短路点", "0 V", fmt(r.Isc,3) + " A", "0 W"],
+    ["最大功率点 MPP", fmt(r.Vmpp,2) + " V", fmt(r.Impp,3) + " A", fmt(r.Pmpp,1) + " W"],
+    ["开路点", fmt(r.Voc,2) + " V", "0 A", "0 W"],
+    ["填充因子 FF = Pmpp/(Voc·Isc)", "—", "—", fmt(r.FF,3)],
+    ["效率 η = Pmpp/(G·面积)", "G=" + p.G + " W/m²", "面积 " + p.area + " m²", fmt(r.eff,2) + "%"]
+  ];
+  $("keyTable").innerHTML =
+    "<tr><th>关键点</th><th>电压</th><th>电流</th><th>功率 / 值</th></tr>" +
+    rows.map(function(row){
+      return "<tr>" + row.map(function(c){ return "<td>" + c + "</td>"; }).join("") + "</tr>";
+    }).join("");
+  var m = r.model;
+  $("correctedNote").textContent =
+    "当前工况修正后模型参数（估算）：Iph=" + fmt(m.Iph,3) + " A，I0=" +
+    m.I0.toExponential(3) + " A，n·Vt=" + fmt(m.nVt,3) + " V，Rs=" + m.Rs +
+    " Ω，Rsh=" + m.Rsh + " Ω。";
+}
+
+/* ---- Canvas 双曲线（HiDPI 自适应） ---- */
+function drawChart(){
+  var cv = $("chart"), r = state.result;
+  if (!r) return;
+  var dpr = window.devicePixelRatio || 1;
+  var W = cv.clientWidth, H = cv.clientHeight;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  var ctx = cv.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  var padL = 44, padR = 48, padT = 16, padB = 34;
+  var pw = W - padL - padR, ph = H - padT - padB;
+  var vmax = Math.max(r.Voc * 1.05, 1);
+  var imax = Math.max(r.Isc * 1.12, 0.1);
+  var pmax = Math.max(r.Pmpp * 1.15, 1);
+  state.points.forEach(function(pt){
+    vmax = Math.max(vmax, pt.V * 1.03);
+    imax = Math.max(imax, pt.I * 1.1);
+  });
+  function X(v){ return padL + pw * v / vmax; }
+  function YI(i){ return padT + ph * (1 - i / imax); }
+  function YP(p){ return padT + ph * (1 - p / pmax); }
+  ctx.font = "11px sans-serif";
+  // 网格 + 轴刻度
+  for (var g = 0; g <= 4; g++){
+    var y = padT + ph * g / 4;
+    ctx.strokeStyle = "#e5ecf6"; ctx.beginPath();
+    ctx.moveTo(padL, y); ctx.lineTo(padL + pw, y); ctx.stroke();
+    ctx.fillStyle = "#2563eb"; ctx.textAlign = "right";
+    ctx.fillText(fmt(imax * (1 - g/4), 1), padL - 5, y + 4);
+    ctx.fillStyle = "#059669"; ctx.textAlign = "left";
+    ctx.fillText(fmt(pmax * (1 - g/4), 0), padL + pw + 5, y + 4);
+    var vx = vmax * g / 4;
+    ctx.fillStyle = "#5b6b82"; ctx.textAlign = "center";
+    ctx.fillText(fmt(vx, 0), X(vx), padT + ph + 16);
+  }
+  ctx.fillStyle = "#5b6b82"; ctx.textAlign = "center";
+  ctx.fillText("电压 V (V)", padL + pw/2, H - 4);
+  ctx.save(); ctx.translate(11, padT + ph/2); ctx.rotate(-Math.PI/2);
+  ctx.fillStyle = "#2563eb"; ctx.fillText("电流 I (A)", 0, 0); ctx.restore();
+  ctx.save(); ctx.translate(W - 11, padT + ph/2); ctx.rotate(Math.PI/2);
+  ctx.fillStyle = "#059669"; ctx.fillText("功率 P (W)", 0, 0); ctx.restore();
+  // 曲线采样
+  var N = 240, i, V, I;
+  ctx.lineWidth = 2.4; ctx.strokeStyle = "#059669"; ctx.beginPath();
+  for (i = 0; i <= N; i++){
+    V = r.Voc * i / N; I = Math.max(0, currentAt(V, r.model));
+    var xp = X(V), yp = YP(V * I);
+    if (i === 0) ctx.moveTo(xp, yp); else ctx.lineTo(xp, yp);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = "#2563eb"; ctx.beginPath();
+  for (i = 0; i <= N; i++){
+    V = r.Voc * i / N; I = currentAt(V, r.model);
+    var xi = X(V), yi = YI(I);
+    if (i === 0) ctx.moveTo(xi, yi); else ctx.lineTo(xi, yi);
+  }
+  ctx.stroke();
+  // 实测点散点
+  ctx.fillStyle = "#ea580c";
+  state.points.forEach(function(pt){
+    ctx.beginPath(); ctx.arc(X(pt.V), YI(pt.I), 4, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.2; ctx.stroke();
+  });
+  // 关键点标注
+  function mark(v, i, label, color, dx, dy){
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(X(v), YI(i), 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.font = "bold 11px sans-serif"; ctx.textAlign = "left";
+    ctx.fillText(label, X(v) + dx, YI(i) + dy);
+    ctx.font = "11px sans-serif";
+  }
+  mark(0, r.Isc, "Isc " + fmt(r.Isc,2) + "A", "#2563eb", 7, -6);
+  mark(r.Voc, 0, "Voc " + fmt(r.Voc,1) + "V", "#2563eb", -64, -8);
+  mark(r.Vmpp, r.Impp, "MPP " + fmt(r.Pmpp,0) + "W", "#b45309", -8, -12);
+}
+
+/* ---- 实测点残差 ---- */
+function renderResiduals(){
+  var res = residuals(state.points, state.result.model);
+  var html = '<p class="note">共 ' + res.rows.length + ' 个实测点，RMSE = <b>' +
+    fmt(res.rmse,4) + ' A</b>';
+  if (res.worst)
+    html += '；最大残差点 V=' + fmt(res.worst.V,2) + ' V，实测 ' +
+      fmt(res.worst.I,3) + ' A，模型 ' + fmt(res.worst.model,3) +
+      ' A，残差 ' + (res.worst.resid >= 0 ? "+" : "") + fmt(res.worst.resid,3) + ' A';
+  html += '。</p><div class="scroll"><table><tr><th>V (V)</th><th>实测 I (A)</th>' +
+    '<th>模型 I (A)</th><th>残差 (A)</th></tr>';
+  res.rows.forEach(function(row){
+    html += "<tr><td>" + fmt(row.V,2) + "</td><td>" + fmt(row.I,3) + "</td><td>" +
+      fmt(row.model,3) + "</td><td>" + (row.resid >= 0 ? "+" : "") +
+      fmt(row.resid,3) + "</td></tr>";
+  });
+  html += "</table></div>";
+  $("residBox").innerHTML = html;
+  return res;
+}
+function importCSV(text){
+  var parsed = parseCSV(text);
+  state.points = parsed.points;
+  if (!parsed.points.length){
+    $("residBox").innerHTML = '<p class="note">⚠️ 没有解析到有效数据点（坏行 ' +
+      parsed.bad + ' 行）。请确认是 V,I 两列数字。</p>';
+    drawChart(); return;
+  }
+  var res = renderResiduals();
+  $("residBox").insertAdjacentHTML("afterbegin",
+    '<p class="note">导入完成：有效点 ' + parsed.points.length + ' 个，坏行 ' +
+    parsed.bad + ' 行（已跳过）。</p>');
+  drawChart();
+  return res;
+}
+
+/* ---- 导出 ---- */
+function download(name, blob){
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+}
+function exportCSV(){
+  var r = state.result, lines = ["V(V),I(A),P(W)"];
+  for (var i = 0; i <= 200; i++){
+    var V = r.Voc * i / 200, I = currentAt(V, r.model);
+    lines.push(V.toFixed(4) + "," + I.toFixed(5) + "," + (V*I).toFixed(3));
+  }
+  download("pv-iv-curve.csv", new Blob(["\ufeff" + lines.join("\n")],
+    {type:"text/csv;charset=utf-8"}));
+}
+function exportJSON(){
+  var r = state.result;
+  var data = {
+    tool: "光伏组件 IV 曲线诊断台 pv-lab",
+    note: "单二极管模型估算，非实测认证",
+    params: state.params,
+    correctedModel: r.model,
+    keyPoints: { Isc_A:r.Isc, Voc_V:r.Voc, Vmpp_V:r.Vmpp, Impp_A:r.Impp,
+                 Pmpp_W:r.Pmpp, FF:r.FF, efficiency_pct:r.eff },
+    measuredPoints: state.points
+  };
+  download("pv-lab.json", new Blob([JSON.stringify(data, null, 2)],
+    {type:"application/json"}));
+}
+function exportPNG(){
+  drawChart();
+  $("chart").toBlob(function(blob){
+    if (blob) download("pv-iv-curve.png", blob);
+  }, "image/png");
+}
+
+/* ---- 自检渲染 ---- */
+function renderTests(){
+  var tests = runSelfTests();
+  var passed = tests.filter(function(t){ return t.ok; }).length;
+  $("testList").innerHTML = tests.map(function(t){
+    return '<li><span class="' + (t.ok ? "pass" : "fail") + '">' +
+      (t.ok ? "✓ 通过" : "✗ 失败") + '</span><span>' + t.name +
+      ' <span style="color:var(--muted)">（' + t.detail + '）</span></span></li>';
+  }).join("") +
+  '<li><span class="' + (passed === tests.length ? "pass" : "fail") + '">合计</span>' +
+  '<span>' + passed + " / " + tests.length + " 项通过</span></li>";
+  return tests;
+}
+
+/* ---- 初始化 ---- */
+buildInputs();
+(function init(){
+  var saved = null;
+  try { saved = JSON.parse(localStorage.getItem(LS_KEY) || "null"); } catch(e){}
+  var p = (saved && !validateParams(Object.assign({}, DEFAULTS, saved)).length)
+    ? Object.assign({}, DEFAULTS, saved) : Object.assign({}, DEFAULTS);
+  fillInputs(p);
+  compute();
+  renderTests();
+})();
+$("btnCalc").addEventListener("click", compute);
+$("btnDefault").addEventListener("click", function(){
+  fillInputs(DEFAULTS); state.points = []; $("residBox").innerHTML = "";
+  $("csvText").value = ""; compute();
+});
+$("btnCsv").addEventListener("click", exportCSV);
+$("btnJson").addEventListener("click", exportJSON);
+$("btnPng").addEventListener("click", exportPNG);
+$("btnTest").addEventListener("click", renderTests);
+$("btnImport").addEventListener("click", function(){ importCSV($("csvText").value); });
+$("btnClearPts").addEventListener("click", function(){
+  state.points = []; $("residBox").innerHTML = ""; drawChart();
+});
+$("btnSample").addEventListener("click", function(){
+  var m = state.result.model;
+  var rows = ["V,I"];
+  [0, 10, 20, 28, 31.8, 35, 38, 39.2].forEach(function(V, i){
+    var offset = [0.01, -0.03, 0.02, -0.05, 0.04, -0.08, 0.06, -0.02][i];
+    rows.push(V + "," + (currentAt(V, m) + offset).toFixed(3));
+  });
+  rows.push("坏行示例"); rows.push("12,abc");
+  $("csvText").value = rows.join("\n");
+  importCSV($("csvText").value);
+});
+$("csvFile").addEventListener("change", function(ev){
+  var file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    $("csvText").value = String(reader.result || "");
+    importCSV($("csvText").value);
+  };
+  reader.readAsText(file);
+});
+var resizeTimer = null;
+window.addEventListener("resize", function(){
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(drawChart, 150);
+});
+</script>
+</body>
+</html>

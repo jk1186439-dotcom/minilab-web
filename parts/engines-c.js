@@ -1709,4 +1709,38 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
   if(np.pfreq!=null)pf=clampV(np.pfreq,55,5,95);
   render();},destroy:function(){}};
 }
+,'pv-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ function clampV(v,d,lo,hi){v=+v;if(!isFinite(v))v=d;return Math.max(lo,Math.min(hi,v));}
+ var irr=clampV(p.irr,1000,200,1200), tc=clampV(p.tcell,25,0,75);
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px">'
+ +'<div data-role="big" style="font-size:32px;font-weight:900;color:#b45309;line-height:1.15"></div>'
+ +'<canvas data-role="cv" width="640" height="240" style="width:100%;height:auto;border-radius:14px;border:1px solid rgba(180,83,9,.25);background:#fffbeb" role="img" aria-label="光伏 IV 曲线预览"></canvas>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><a data-role="direct" href="works/pv-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#fef3c7;color:#92400e;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(180,83,9,.35)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">IV 曲线预览（简化估算）：辐照度主要抬高短路电流 Isc，温度主要拉低开路电压 Voc。拖右侧参数看曲线伸缩；完整版用单二极管模型精确求解，含 MPP、填充因子与实测 CSV 残差诊断。</p></div>';
+ function q(r){return el.querySelector('[data-role="'+r+'"]');}
+ function render(){
+  var isc=9.985*irr/1000, voc=39.228-0.12*(tc-25)+1.5*Math.log(irr/1000);
+  var cv=q('cv'),g=cv.getContext('2d');g.clearRect(0,0,640,240);
+  g.strokeStyle='rgba(180,83,9,.18)';g.lineWidth=1;
+  for(var i=1;i<5;i++){g.beginPath();g.moveTo(50+i*115,15);g.lineTo(50+i*115,205);g.stroke();
+   g.beginPath();g.moveTo(50,15+i*38);g.lineTo(625,15+i*38);g.stroke();}
+  g.strokeStyle='#d97706';g.lineWidth=3.5;g.beginPath();
+  for(var k=0;k<=60;k++){var v=voc*k/60;
+   var cur=isc*(1-Math.pow(v/voc,14));
+   var x=50+575*(v/45), y=205-185*(cur/12);
+   if(k===0)g.moveTo(x,y);else g.lineTo(x,y);}
+  g.stroke();
+  var vmpp=voc*0.81, impp=isc*0.93, pmpp=vmpp*impp;
+  g.fillStyle='#b45309';g.beginPath();g.arc(50+575*(vmpp/45),205-185*(impp/12),7,0,7);g.fill();
+  q('big').textContent='Pmpp ≈ '+pmpp.toFixed(0)+' W（预览估算）';
+  q('status').textContent='Isc≈'+isc.toFixed(2)+' A · Voc≈'+voc.toFixed(2)+' V · MPP≈'+vmpp.toFixed(1)+' V / '+impp.toFixed(2)+' A · 辐照 '+irr.toFixed(0)+' W/m² · 电池温 '+tc.toFixed(0)+'°C';
+  q('direct').href='works/pv-lab/';}
+ render();
+ return{update:function(np){if(!np)return;
+  if(np.irr!=null)irr=clampV(np.irr,1000,200,1200);
+  if(np.tcell!=null)tc=clampV(np.tcell,25,0,75);
+  render();},destroy:function(){}};
+}
 };

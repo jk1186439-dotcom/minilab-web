@@ -675,6 +675,54 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<div id="tx-molar-status" class="gx-note" aria-live="polite">尚未计算。填 H2O 应得约 18.015 g/mol；填 Ca(OH)2 应得约 74.09 g/mol。</div>'
 +'<div id="tx-molar-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;word-break:break-word">摩尔质量与各元素质量分数会出现在这里</div>'
 +'</div>'
++'<div class="panel" id="uy-panel"><h3>生活与工程速算</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">房贷等额本息/等额本金对比、露点与绝对湿度、分贝叠加、坡度换算、电阻色环读数。五项都不依赖外部参数，无参数作品同样可用；输入按本作保存在本机。</p>'
++'<h3 style="margin-top:6px">房贷对比（等额本息 vs 等额本金）</h3>'
++'<p class="gx-note" style="margin-top:0">等额本息每月还款固定；等额本金每月还固定本金、利息逐月递减，总利息更少但前期月供更高。月利率 = 年利率 ÷ 12。已知答案：本金 100 万元、年利率 3.1%、30 年 → 等额本息月供 ≈4270.16 元、总利息 ≈537259 元；等额本金首月 ≈5361.11 元、末月 ≈2784.95 元、总利息 ≈466292 元，两者总利息差 ≈70967 元。年利率填 0 时两种月供都等于本金 ÷ 期数。本金须大于 0，年限须为正整数。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">本金（元） <input id="uy-loan-principal" type="number" value="1000000" min="0" step="any" aria-label="贷款本金，元" class="gx-input" style="width:130px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">年利率（%） <input id="uy-loan-rate" type="number" value="3.1" min="0" step="any" aria-label="年利率，百分比" class="gx-input" style="width:100px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">年限（年） <input id="uy-loan-years" type="number" value="30" min="1" step="1" aria-label="贷款年限，正整数年" class="gx-input" style="width:90px;display:inline-block"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="uy-loan-run">对比两种还法</button><button class="btn gx-btn" id="uy-loan-copy" disabled>复制结果</button></div>'
++'<div id="uy-loan-status" class="gx-note" aria-live="polite">尚未计算。默认已填 100 万元、3.1%、30 年，点「对比两种还法」应得等额本息月供约 4270.16 元。</div>'
++'<div id="uy-loan-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;word-break:break-word">两种还法的月供、总利息与差额会出现在这里</div>'
++'<h3 style="margin-top:22px">露点与湿度</h3>'
++'<p class="gx-note" style="margin-top:0">露点用 Magnus 公式（a=17.625、b=243.04）由温度与相对湿度反算：空气冷却到露点就开始结露/起雾，露点越高体感越闷热，结果里附分级提示；同时给出绝对湿度（g/m³）。已知答案：30℃、相对湿度 60% → 露点 ≈21.39℃、绝对湿度 ≈18.18 g/m³（很闷热）。相对湿度 100% 时露点等于温度；相对湿度须在 0–100% 之间（不含 0）。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">温度（℃） <input id="uy-dew-temp" type="number" value="30" step="any" aria-label="温度，摄氏度" class="gx-input" style="width:110px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">相对湿度（%） <input id="uy-dew-rh" type="number" value="60" min="0" max="100" step="any" aria-label="相对湿度，百分比，0 到 100 之间不含 0" class="gx-input" style="width:110px;display:inline-block"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="uy-dew-run">算露点</button><button class="btn gx-btn" id="uy-dew-copy" disabled>复制结果</button></div>'
++'<div id="uy-dew-status" class="gx-note" aria-live="polite">尚未计算。默认已填 30℃、60%，点「算露点」应得露点约 21.39℃。</div>'
++'<div id="uy-dew-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;word-break:break-word">露点、绝对湿度与体感分级会出现在这里</div>'
++'<h3 style="margin-top:22px">分贝叠加</h3>'
++'<p class="gx-note" style="margin-top:0">声级不能直接相加，要按声强叠加：合成声级 = 10·log10(Σ10^(Li/10))。已知答案：80,80 → 83.01 dB（两个等响声源只高 3.01 dB，不是 160 dB）；80,70 → 80.41 dB，最响单源占总声强约 90.91%。多个声级用逗号分隔，只填数字，如 80,70,65。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px;flex:1;min-width:220px">各声源声级（dB，逗号分隔） <input id="uy-db-input" type="text" value="80,80" placeholder="如 80,70,65" aria-label="多个声级，逗号分隔，单位分贝" class="gx-input" style="width:100%;display:block;margin-top:6px;font-family:ui-monospace,Menlo,Consolas,monospace"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="uy-db-run">合成声级</button><button class="btn gx-btn" id="uy-db-copy" disabled>复制结果</button></div>'
++'<div id="uy-db-status" class="gx-note" aria-live="polite">尚未计算。默认已填 80,80，点「合成声级」应得 83.01 dB；改填 80,70 应得 80.41 dB。</div>'
++'<div id="uy-db-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;word-break:break-word">合成声级、最响单源占比与差值会出现在这里</div>'
++'<h3 style="margin-top:22px">坡度换算</h3>'
++'<p class="gx-note" style="margin-top:0">坡度% = tan(角度) × 100，坡比 1:x 中 x = 水平距离 ÷ 高差，三者互换。已知答案：30° → 57.74%、1:1.732；45° → 100%、1:1。两种填法选一：填角度（可再填水平距离，算实际高差与斜距），或清空角度、填水平距离 + 高差（高差为负表示下坡）。角度须满足 0 ≤ 角度 &lt; 90°，水平距离须大于 0。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">角度（°，可空） <input id="uy-slope-angle" type="number" value="30" min="0" max="90" step="any" aria-label="坡度角度，度，0 到 90 之间不含 90" class="gx-input" style="width:110px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">水平距离（可空） <input id="uy-slope-dist" type="number" placeholder="如 100" min="0" step="any" aria-label="水平距离，大于 0" class="gx-input" style="width:120px;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">高差（可空，负=下坡） <input id="uy-slope-rise" type="number" placeholder="如 10 或 -10" step="any" aria-label="高差，负数表示下坡" class="gx-input" style="width:130px;display:inline-block"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="uy-slope-run">换算坡度</button><button class="btn gx-btn" id="uy-slope-copy" disabled>复制结果</button></div>'
++'<div id="uy-slope-status" class="gx-note" aria-live="polite">尚未换算。默认已填角度 30°，点「换算坡度」应得 57.74%、坡比 1:1.732。</div>'
++'<div id="uy-slope-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;word-break:break-word">角度、坡度%、坡比与斜距会出现在这里</div>'
++'<h3 style="margin-top:22px">电阻色环</h3>'
++'<p class="gx-note" style="margin-top:0">4 环 = 2 位数字 + 倍率 + 误差；5 环 = 3 位数字 + 倍率 + 误差（4 环时第 3 位数字不参与计算）。数字色：黑 0、棕 1、红 2、橙 3、黄 4、绿 5、蓝 6、紫 7、灰 8、白 9；金/银可作倍率（×0.1 / ×0.01）与误差（±5% / ±10%）。已知答案：4 环红红棕金 = 220Ω ±5%（209–231Ω）；5 环棕黑黑红棕 = 10kΩ ±1%（9.9kΩ–10.1kΩ）。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">环数 <select id="uy-res-bands" aria-label="环数，4 环或 5 环" class="gx-input" style="width:auto;display:inline-block"><option value="4" selected>4 环</option><option value="5">5 环</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">第 1 位 <select id="uy-res-d1" aria-label="第 1 位数字环颜色" class="gx-input" style="width:auto;display:inline-block"><option value="black">黑 0</option><option value="brown">棕 1</option><option value="red" selected>红 2</option><option value="orange">橙 3</option><option value="yellow">黄 4</option><option value="green">绿 5</option><option value="blue">蓝 6</option><option value="violet">紫 7</option><option value="grey">灰 8</option><option value="white">白 9</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">第 2 位 <select id="uy-res-d2" aria-label="第 2 位数字环颜色" class="gx-input" style="width:auto;display:inline-block"><option value="black">黑 0</option><option value="brown">棕 1</option><option value="red" selected>红 2</option><option value="orange">橙 3</option><option value="yellow">黄 4</option><option value="green">绿 5</option><option value="blue">蓝 6</option><option value="violet">紫 7</option><option value="grey">灰 8</option><option value="white">白 9</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">第 3 位（仅 5 环） <select id="uy-res-d3" aria-label="第 3 位数字环颜色，仅 5 环使用" class="gx-input" style="width:auto;display:inline-block"><option value="black" selected>黑 0</option><option value="brown">棕 1</option><option value="red">红 2</option><option value="orange">橙 3</option><option value="yellow">黄 4</option><option value="green">绿 5</option><option value="blue">蓝 6</option><option value="violet">紫 7</option><option value="grey">灰 8</option><option value="white">白 9</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">倍率 <select id="uy-res-mult" aria-label="倍率环颜色" class="gx-input" style="width:auto;display:inline-block"><option value="silver">银 ×0.01</option><option value="gold">金 ×0.1</option><option value="black">黑 ×1</option><option value="brown" selected>棕 ×10</option><option value="red">红 ×100</option><option value="orange">橙 ×1k</option><option value="yellow">黄 ×10k</option><option value="green">绿 ×100k</option><option value="blue">蓝 ×1M</option><option value="violet">紫 ×10M</option><option value="grey">灰 ×100M</option><option value="white">白 ×1G</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">误差 <select id="uy-res-tol" aria-label="误差环颜色" class="gx-input" style="width:auto;display:inline-block"><option value="brown">棕 ±1%</option><option value="red">红 ±2%</option><option value="green">绿 ±0.5%</option><option value="blue">蓝 ±0.25%</option><option value="violet">紫 ±0.1%</option><option value="grey">灰 ±0.05%</option><option value="gold" selected>金 ±5%</option><option value="silver">银 ±10%</option></select></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="uy-res-run">读色环</button><button class="btn gx-btn" id="uy-res-copy" disabled>复制结果</button></div>'
++'<div id="uy-res-status" class="gx-note" aria-live="polite">尚未读数。默认已选 4 环红红棕金，点「读色环」应得 220Ω ±5%。</div>'
++'<div id="uy-res-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;word-break:break-word">阻值与误差范围会出现在这里</div>'
++'</div>'
 +'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
@@ -2519,6 +2567,227 @@ txWire('molar',['tx-molar-input'],'tx-molar-run','tx-molar-copy','tx-molar-statu
  return '化学式：'+r.formula+'\n摩尔质量 M = '+txTrim(r.total,4)+' g/mol（原子量：IUPAC 2021 常规原子量）\n'
   +r.rows.map(x=>x.el+' × '+x.count+'：'+txTrim(x.atomic,4)+' × '+x.count+' = '+txTrim(x.mass,4)+' g/mol，占 '+txTrim(x.percent,2)+'%').join('\n');
 },'摩尔质量计算完成。');
+}
+/* ===== 生活与工程速算：房贷对比/露点湿度/分贝叠加/坡度换算/电阻色环（2027-01-01 02点轮新增，暂存于 tx 面板之后） =====
+   五项均不依赖 p.params。纯函数在前（node 可 require），DOM 接线在后并做存在性守卫。
+   露点用 Magnus 公式 a=17.625、b=243.04；房贷月利率=年利率/12。 */
+const uyErr=error=>({ok:false,error});
+function uyTrim(n,d){const v=Number(n);if(!isFinite(v))return String(n);let s=v.toFixed(d===undefined?6:d);if(s.indexOf('.')>=0)s=s.replace(/0+$/,'').replace(/\.$/,'');return s==='-0'?'0':s;}
+function uyNum(x){if(x===null||x===undefined||String(x).trim()==='')return NaN;return Number(x);}
+function uyMoney(n){const v=Number(n);if(!isFinite(v))return String(n);const neg=v<0;const parts=Math.abs(v).toFixed(2).split('.');parts[0]=parts[0].replace(/\B(?=(\d{3})+(?!\d))/g,',');return (neg?'-':'')+parts.join('.');}
+
+/* U1 房贷对比：等额本息 vs 等额本金 */
+function uyMortgage(principal,annualRatePct,years){
+ const P=uyNum(principal),ratePct=uyNum(annualRatePct),Y=uyNum(years);
+ if(!isFinite(P))return uyErr('本金要填数字（元），如 1000000。');
+ if(P<=0)return uyErr('本金须大于 0 元：现在填的是 '+P+'。');
+ if(!isFinite(ratePct))return uyErr('年利率要填数字（%），如 3.1；无息填 0。');
+ if(ratePct<0)return uyErr('年利率不能为负：现在填的是 '+ratePct+'%。');
+ if(!isFinite(Y)||!Number.isInteger(Y)||Y<=0)return uyErr('年限须为正整数（年），如 30；现在填的是「'+years+'」。');
+ const n=Y*12,r=ratePct/100/12;
+ let instMonthly,instInterest;
+ if(r===0){instMonthly=P/n;instInterest=0;}
+ else{const f=Math.pow(1+r,n);instMonthly=P*r*f/(f-1);instInterest=instMonthly*n-P;}
+ const prinPerMonth=P/n;
+ const eqFirst=prinPerMonth+P*r;
+ const eqLast=prinPerMonth+prinPerMonth*r;
+ const eqInterest=r*P*(n+1)/2;
+ const eqDecrement=prinPerMonth*r;
+ return {ok:true,principal:P,annualRatePct:ratePct,years:Y,months:n,monthlyRate:r,
+  installment:{monthly:instMonthly,totalPayment:instMonthly*n,totalInterest:instInterest},
+  equalPrincipal:{principalPerMonth:prinPerMonth,first:eqFirst,last:eqLast,decrement:eqDecrement,totalInterest:eqInterest,totalPayment:P+eqInterest},
+  interestDiff:instInterest-eqInterest,firstDiff:eqFirst-instMonthly};
+}
+
+/* U2 露点与湿度：Magnus a=17.625、b=243.04 */
+const UY_MAGNUS_A=17.625,UY_MAGNUS_B=243.04;
+function uyDewComfort(td){
+ if(td<10)return {level:'干燥舒适',advice:'空气偏干，注意保湿补水。'};
+ if(td<13)return {level:'舒适',advice:'体感干爽，多数人觉得舒服。'};
+ if(td<16)return {level:'略感闷',advice:'湿度开始明显，活动量大时易出汗。'};
+ if(td<18)return {level:'闷热',advice:'出汗蒸发变慢，注意通风。'};
+ if(td<21)return {level:'闷热难受',advice:'空气含水量高，建议开空调或除湿。'};
+ if(td<24)return {level:'很闷热',advice:'出汗不易蒸发，注意降温、补水、防中暑。'};
+ return {level:'极闷热',advice:'接近热带雨林体感，务必降温补水、减少户外活动。'};
+}
+function uyDewPoint(tempC,rhPct){
+ const T=uyNum(tempC),RH=uyNum(rhPct);
+ if(!isFinite(T))return uyErr('温度要填数字（℃），如 30。');
+ if(T<=-UY_MAGNUS_B)return uyErr('温度 '+T+'℃ 超出 Magnus 公式定义域（须大于 -243.04℃）。');
+ if(!isFinite(RH))return uyErr('相对湿度要填数字（%），如 60。');
+ if(RH<=0||RH>100)return uyErr('相对湿度须在 0–100% 之间（不含 0，含 100）：现在填的是 '+RH+'%。');
+ const a=UY_MAGNUS_A,b=UY_MAGNUS_B;
+ const gamma=Math.log(RH/100)+a*T/(b+T);
+ const dew=b*gamma/(a-gamma);
+ const es=6.112*Math.exp(a*T/(b+T)); /* 饱和水汽压 hPa */
+ const e=es*RH/100; /* 实际水汽压 hPa */
+ const absHumidity=216.7*e/(T+273.15); /* g/m³ */
+ return {ok:true,temp:T,rh:RH,dewPoint:dew,absHumidity,saturationVaporPressure:es,vaporPressure:e,
+  spread:T-dew,comfort:uyDewComfort(dew)};
+}
+
+/* U3 分贝叠加：按声强求和 */
+function uyDecibel(input){
+ const tokens=String(input===null||input===undefined?'':input).split(/[,，、;；\s]+/).filter(s=>s!=='');
+ if(!tokens.length)return uyErr('还没有填声级：填如 80,80 或 80,70（逗号分隔，单位 dB，只填数字）。');
+ const levels=[];
+ for(let i=0;i<tokens.length;i++){
+  const v=Number(tokens[i]);
+  if(!isFinite(v))return uyErr('第 '+(i+1)+' 个声级「'+tokens[i]+'」不是数字：只填数字并用逗号分隔，如 80,70。');
+  levels.push(v);
+ }
+ const max=Math.max.apply(null,levels);
+ const shiftedSum=levels.reduce((s,L)=>s+Math.pow(10,(L-max)/10),0);
+ const combined=max+10*Math.log10(shiftedSum);
+ return {ok:true,levels,count:levels.length,combined,max,
+  maxShare:1/shiftedSum*100,diffFromMax:combined-max};
+}
+
+/* U4 坡度换算：角度 ↔ 坡度% ↔ 坡比 1:x；或水平距离+高差 */
+function uySlope(angle,run,rise){
+ const hasA=!(angle===null||angle===undefined||String(angle).trim()==='');
+ const hasRun=!(run===null||run===undefined||String(run).trim()==='');
+ const hasRise=!(rise===null||rise===undefined||String(rise).trim()==='');
+ if(hasA&&hasRise)return uyErr('角度与高差都填了：请只用一种填法——填角度（可再填水平距离算斜距），或清空角度后填水平距离+高差。');
+ if(hasA){
+  const deg=uyNum(angle);
+  if(!isFinite(deg))return uyErr('角度要填数字（°），如 30。');
+  if(deg<0||deg>=90)return uyErr('角度须满足 0 ≤ 角度 < 90°（90° 是竖直面，坡度为无穷大）：现在填的是 '+deg+'°。');
+  const rad=deg*Math.PI/180,tan=Math.tan(rad);
+  let runVal=null,riseVal=null,slopeLen=null;
+  if(hasRun){
+   runVal=uyNum(run);
+   if(!isFinite(runVal))return uyErr('水平距离要填数字，如 100。');
+   if(runVal<=0)return uyErr('水平距离须大于 0：现在填的是 '+runVal+'。');
+   riseVal=runVal*tan;slopeLen=runVal/Math.cos(rad);
+  }
+  return {ok:true,mode:'angle',angleDeg:deg,pct:tan*100,ratioX:tan===0?Infinity:1/tan,
+   run:runVal,rise:riseVal,slopeLen,downhill:false};
+ }
+ if(!hasRun||!hasRise)return uyErr('两种填法选一：填角度（如 30），或不填角度、填水平距离+高差（如 100 与 10，高差为负表示下坡）。');
+ const runVal=uyNum(run),riseVal=uyNum(rise);
+ if(!isFinite(runVal))return uyErr('水平距离要填数字，如 100。');
+ if(runVal<=0)return uyErr('水平距离须大于 0：现在填的是 '+runVal+'。');
+ if(!isFinite(riseVal))return uyErr('高差要填数字，如 10；下坡填负数，如 -10。');
+ const tan=riseVal/runVal;
+ return {ok:true,mode:'distance',angleDeg:Math.atan2(riseVal,runVal)*180/Math.PI,
+  pct:tan*100,ratioX:riseVal===0?Infinity:runVal/riseVal,
+  run:runVal,rise:riseVal,slopeLen:Math.hypot(runVal,riseVal),downhill:riseVal<0};
+}
+
+/* U5 电阻色环：4环/5环 */
+const UY_DIGIT={black:0,brown:1,red:2,orange:3,yellow:4,green:5,blue:6,violet:7,grey:8,white:9};
+const UY_MULT={silver:0.01,gold:0.1,black:1,brown:10,red:100,orange:1e3,yellow:1e4,green:1e5,blue:1e6,violet:1e7,grey:1e8,white:1e9};
+const UY_TOL={brown:1,red:2,green:0.5,blue:0.25,violet:0.1,grey:0.05,gold:5,silver:10};
+const UY_COLOR_CN={black:'黑',brown:'棕',red:'红',orange:'橙',yellow:'黄',green:'绿',blue:'蓝',violet:'紫',grey:'灰',white:'白',gold:'金',silver:'银'};
+function uyFormatOhms(v){
+ const x=Number(v);
+ if(!isFinite(x))return String(v);
+ const ax=Math.abs(x);
+ if(ax>=1e6)return uyTrim(x/1e6,4)+'MΩ';
+ if(ax>=1e3)return uyTrim(x/1e3,4)+'kΩ';
+ return uyTrim(x,4)+'Ω';
+}
+function uyResistor(bands,d1,d2,d3,mult,tol){
+ const B=Number(bands);
+ if(B!==4&&B!==5)return uyErr('环数只能选 4 环或 5 环。');
+ const digitKeys=B===5?[d1,d2,d3]:[d1,d2];
+ for(const k of digitKeys)
+  if(!(k in UY_DIGIT))return uyErr('数字环颜色不合法：「'+k+'」不能作数字环（数字环只能是黑棕红橙黄绿蓝紫灰白，金/银只作倍率或误差）。');
+ if(UY_DIGIT[d1]===0)return uyErr('第 1 位数字不能为黑（0）：色环首位不会是 0，请检查读环方向是否反了。');
+ if(!(mult in UY_MULT))return uyErr('倍率环颜色不合法：「'+mult+'」。');
+ if(!(tol in UY_TOL))return uyErr('误差环颜色不合法：「'+tol+'」（误差环只能是棕红绿蓝紫灰金银）。');
+ const base=B===5?UY_DIGIT[d1]*100+UY_DIGIT[d2]*10+UY_DIGIT[d3]:UY_DIGIT[d1]*10+UY_DIGIT[d2];
+ const multVal=UY_MULT[mult],tolPct=UY_TOL[tol];
+ const value=base*multVal;
+ const keys=B===5?[d1,d2,d3,mult,tol]:[d1,d2,mult,tol];
+ return {ok:true,bands:B,base,mult:multVal,tolPct,value,
+  low:value*(1-tolPct/100),high:value*(1+tolPct/100),
+  colors:keys.map(k=>UY_COLOR_CN[k]),valueText:uyFormatOhms(value),
+  lowText:uyFormatOhms(value*(1-tolPct/100)),highText:uyFormatOhms(value*(1+tolPct/100))};
+}
+
+if(typeof module!=='undefined'&&module.exports){
+ module.exports={uyMortgage,uyDewPoint,uyDewComfort,uyDecibel,uySlope,uyResistor,uyFormatOhms,
+  UY_DIGIT,UY_MULT,UY_TOL,UY_COLOR_CN,uyTrim,uyMoney};
+}
+
+if(typeof document!=='undefined'&&typeof $!=='undefined'&&$('#uy-panel')){
+function uyWire(key,ids,runBtn,copyBtn,statusId,outId,compute,okMsg){
+ let result='';
+ try{const saved=store.get('ml2_uy_'+key+'_'+p.id,null);
+  if(saved)ids.forEach(id=>{if(saved[id]!==undefined)$('#'+id).value=saved[id];});}catch(e){}
+ $('#'+runBtn).onclick=()=>{
+  const r=compute();
+  if(r&&typeof r==='object'){$('#'+statusId).textContent='❌ '+r.error;return;}
+  result=r;$('#'+outId).textContent=result;$('#'+copyBtn).disabled=false;
+  try{const o={};ids.forEach(id=>o[id]=$('#'+id).value);store.set('ml2_uy_'+key+'_'+p.id,o);}catch(e){}
+  $('#'+statusId).textContent=okMsg+' 输入已按本作保存在本机。';toast(okMsg);};
+ $('#'+copyBtn).onclick=()=>{
+  if(!result){$('#'+statusId).textContent='还没有可复制的结果：先完成一次计算。';return;}
+  copyText(result);};
+ return ()=>result;
+}
+/* U1 */
+uyWire('loan',['uy-loan-principal','uy-loan-rate','uy-loan-years'],'uy-loan-run','uy-loan-copy','uy-loan-status','uy-loan-out',()=>{
+ const g=id=>$('#'+id).value;
+ if([g('uy-loan-principal'),g('uy-loan-rate'),g('uy-loan-years')].some(x=>String(x).trim()===''))
+  return {error:'三项都要填：本金（元）、年利率（%）、年限（年），如 1000000、3.1、30。'};
+ const r=uyMortgage(g('uy-loan-principal'),g('uy-loan-rate'),g('uy-loan-years'));
+ if(!r.ok)return {error:r.error};
+ return '本金 '+uyMoney(r.principal)+' 元，年利率 '+uyTrim(r.annualRatePct)+'%（月利率 '+uyTrim(r.monthlyRate*100,4)+'%），'+r.years+' 年共 '+r.months+' 期\n'
+  +'等额本息：月供 '+uyMoney(r.installment.monthly)+' 元（每月相同），总还款 '+uyMoney(r.installment.totalPayment)+' 元，总利息 '+uyMoney(r.installment.totalInterest)+' 元\n'
+  +'等额本金：每月还本金 '+uyMoney(r.equalPrincipal.principalPerMonth)+' 元，首月 '+uyMoney(r.equalPrincipal.first)+' 元，末月 '+uyMoney(r.equalPrincipal.last)+' 元，每月递减 '+uyMoney(r.equalPrincipal.decrement)+' 元，总利息 '+uyMoney(r.equalPrincipal.totalInterest)+' 元\n'
+  +(r.monthlyRate===0?'年利率为 0：两种还法月供都等于本金÷期数，总利息均为 0，差额 0 元。'
+   :'总利息差：等额本息比等额本金多 '+uyMoney(r.interestDiff)+' 元；但等额本金首月比等额本息月供高 '+uyMoney(r.firstDiff)+' 元，前期压力更大。');
+},'房贷对比完成。');
+/* U2 */
+uyWire('dew',['uy-dew-temp','uy-dew-rh'],'uy-dew-run','uy-dew-copy','uy-dew-status','uy-dew-out',()=>{
+ const g=id=>$('#'+id).value;
+ if([g('uy-dew-temp'),g('uy-dew-rh')].some(x=>String(x).trim()===''))
+  return {error:'温度与相对湿度都要填：如 30℃、60%。'};
+ const r=uyDewPoint(g('uy-dew-temp'),g('uy-dew-rh'));
+ if(!r.ok)return {error:r.error};
+ return '温度 '+uyTrim(r.temp)+'℃，相对湿度 '+uyTrim(r.rh)+'%\n'
+  +'露点 ≈ '+uyTrim(r.dewPoint,2)+'℃（Magnus 公式 a=17.625、b=243.04'+(r.rh===100?'；湿度 100% 时露点等于温度':'')+'）\n'
+  +'绝对湿度 ≈ '+uyTrim(r.absHumidity,2)+' g/m³（饱和水汽压约 '+uyTrim(r.saturationVaporPressure,2)+' hPa，实际水汽压约 '+uyTrim(r.vaporPressure,2)+' hPa）\n'
+  +'温度与露点差 '+uyTrim(r.spread,2)+'℃，差值越小越接近结露/起雾\n'
+  +'体感：'+r.comfort.level+'——'+r.comfort.advice;
+},'露点与湿度计算完成。');
+/* U3 */
+uyWire('db',['uy-db-input'],'uy-db-run','uy-db-copy','uy-db-status','uy-db-out',()=>{
+ const r=uyDecibel($('#uy-db-input').value);
+ if(!r.ok)return {error:r.error};
+ return '声级：'+r.levels.map(x=>uyTrim(x)).join('、')+' dB（'+r.count+' 个声源）\n'
+  +'合成声级 = '+uyTrim(r.combined,2)+' dB（按声强叠加 10·log10(Σ10^(Li/10))，不是直接相加）\n'
+  +'最响单源 '+uyTrim(r.max)+' dB，占总声强约 '+uyTrim(r.maxShare,2)+'%\n'
+  +'合成比最响单源高 '+uyTrim(r.diffFromMax,2)+' dB（两个等响声源合成高 3.01 dB；差值越小，其余声源贡献越小）';
+},'分贝叠加计算完成。');
+/* U4 */
+uyWire('slope',['uy-slope-angle','uy-slope-dist','uy-slope-rise'],'uy-slope-run','uy-slope-copy','uy-slope-status','uy-slope-out',()=>{
+ const g=id=>$('#'+id).value;
+ const r=uySlope(g('uy-slope-angle'),g('uy-slope-dist'),g('uy-slope-rise'));
+ if(!r.ok)return {error:r.error};
+ const ratioText=!isFinite(r.ratioX)?'1:∞（水平）':'1:'+uyTrim(Math.abs(r.ratioX),3)+(r.downhill?'（下坡）':'');
+ let distLine;
+ if(r.run!==null)
+  distLine='水平距离 '+uyTrim(r.run)+'，高差 '+uyTrim(r.rise,2)+(r.downhill?'（下坡）':'')+'，斜距 '+uyTrim(r.slopeLen,2)+'（距离单位与输入相同）';
+ else{
+  const tan=r.pct/100;
+  distLine='按水平前进 100 换算：升高 '+uyTrim(r.pct,2)+'，斜距 '+uyTrim(100*Math.sqrt(1+tan*tan),2)+'（再填水平距离可算实际高差与斜距）';
+ }
+ return '角度 '+uyTrim(r.angleDeg,2)+'°'+(r.downhill?'（下坡）':'')+' ↔ 坡度 '+uyTrim(r.pct,2)+'% ↔ 坡比 '+ratioText+'\n'+distLine;
+},'坡度换算完成。');
+/* U5 */
+uyWire('res',['uy-res-bands','uy-res-d1','uy-res-d2','uy-res-d3','uy-res-mult','uy-res-tol'],'uy-res-run','uy-res-copy','uy-res-status','uy-res-out',()=>{
+ const g=id=>$('#'+id).value;
+ const r=uyResistor(g('uy-res-bands'),g('uy-res-d1'),g('uy-res-d2'),g('uy-res-d3'),g('uy-res-mult'),g('uy-res-tol'));
+ if(!r.ok)return {error:r.error};
+ return '色环（'+r.bands+' 环）：'+r.colors.join(' ')+'\n'
+  +'读法：有效数字 '+r.base+' × 倍率 '+uyTrim(r.mult)+' = '+uyTrim(r.value)+'Ω\n'
+  +'阻值 = '+r.valueText+' ±'+uyTrim(r.tolPct)+'%\n'
+  +'误差范围：'+r.lowText+' – '+r.highText;
+},'电阻色环读数完成。');
 }
 $$('#params input').forEach(inp=>inp.addEventListener('input',()=>{
  lxGuardSoon();
