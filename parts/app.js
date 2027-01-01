@@ -1217,6 +1217,64 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<div id="ei-light-status" class="gx-note" aria-live="polite">尚未计算。默认已填 4.2465 光年、v = 30000 km/s，应得光行时 4.2465 年、z 近似 0.100069、相对论式 0.105619；改动输入即自动重算。</div>'
 +'<div id="ei-light-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">光行时与红移会出现在这里</div>'
 +'</div>'
++'<div class="panel" id="fj-panel"><h3>流体与压强</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">静水压强、连续性方程、伯努利方程、雷诺数与流态、沿程水头损失（达西-魏斯巴赫）。五项都按公开流体力学公式计算，公式、常数与边界写在每项说明里；改动任意输入即自动重算，也可点按钮计算。输入按本作保存在本机。</p>'
++'<h3 style="margin-top:6px">静水压强</h3>'
++'<p class="gx-note" style="margin-top:0">静止液体深度 h 处的表压 p = ρgh，绝对压强 p_abs = p0 + ρgh（g = 9.80665 m/s²，标准大气压 p0 = 101.325 kPa）。密度可选淡水 1000、海水 1025、水银 13595 kg/m³ 预设，也可手填（改动即自动切到自定义）。已知答案：淡水 h = 10 m → 表压 98.0665 kPa、绝对压强 199.3915 kPa；海水同深 → 表压 100.5182 kPa。适用于密度近似不变的静止液体。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">液体预设 <select id="fj-hydro-preset" aria-label="液体预设，淡水海水水银或自定义手填密度" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="fresh" selected>淡水 ρ=1000</option><option value="sea">海水 ρ=1025</option><option value="mercury">水银 ρ=13595</option><option value="custom">自定义手填</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">密度 ρ（kg/m³） <input id="fj-hydro-rho" type="number" value="1000" min="0" step="any" aria-label="密度，单位千克每立方米" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">深度 h（m） <input id="fj-hydro-depth" type="number" value="10" min="0" step="any" aria-label="深度，单位米，从液面向下量" class="gx-input" style="width:110px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="fj-hydro-run" style="min-height:48px">算静水压强</button><button class="btn gx-btn" id="fj-hydro-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="fj-hydro-status" class="gx-note" aria-live="polite">尚未计算。默认已填淡水、h = 10 m，应得表压 98.0665 kPa、绝对压强 199.3915 kPa；改动输入即自动重算。</div>'
++'<div id="fj-hydro-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">表压与绝对压强会出现在这里</div>'
++'<h3 style="margin-top:22px">连续性方程</h3>'
++'<p class="gx-note" style="margin-top:0">不可压缩定常流 A1v1 = A2v2，圆管截面积 A = πd²÷4（直径填 mm，流速填 m/s，v 为截面平均流速）。求解目标在下拉里选，不用的输入框会被忽略。已知答案：d1 = 100 mm、v1 = 2 m/s、d2 = 50 mm → v2 = 8 m/s，流量 Q ≈ 0.015708 m³/s（15.708 L/s）；反过来要 v2 = 8 m/s 也正好需要 d2 = 50 mm。气体密度变化明显时不能直接套用。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">求解目标 <select id="fj-cont-mode" aria-label="求解目标，求出口流速或求所需出口直径" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="v2" selected>求出口流速 v2</option><option value="d2">求所需出口直径 d2</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">进口直径 d1（mm） <input id="fj-cont-d1" type="number" value="100" min="0" step="any" aria-label="进口直径 d1，单位毫米" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">进口流速 v1（m/s） <input id="fj-cont-v1" type="number" value="2" min="0" step="any" aria-label="进口流速 v1，单位米每秒" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">出口直径 d2（mm） <input id="fj-cont-d2" type="number" value="50" min="0" step="any" aria-label="出口直径 d2，单位毫米，求直径时忽略此框" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">目标流速 v2（m/s） <input id="fj-cont-v2" type="number" value="8" min="0" step="any" aria-label="目标流速 v2，单位米每秒，求流速时忽略此框" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="fj-cont-run" style="min-height:48px">算连续性</button><button class="btn gx-btn" id="fj-cont-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="fj-cont-status" class="gx-note" aria-live="polite">尚未计算。默认已填求 v2、d1 = 100 mm、v1 = 2 m/s、d2 = 50 mm，应得 v2 = 8 m/s、Q ≈ 15.708 L/s；改动输入即自动重算。</div>'
++'<div id="fj-cont-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">截面积、流量与出口流速或直径会出现在这里</div>'
++'<h3 style="margin-top:22px">伯努利方程</h3>'
++'<p class="gx-note" style="margin-top:0">沿同一流线、定常、不可压缩、忽略黏性损失时 p÷(ρg) + v²÷(2g) + z = 常数，由截面1的 p1、v1、z1 与截面2的 v2、z2 求 p2（压强填 kPa，p1 与 p2 同为表压或同为绝对压强；高程 z 用同一基准面，可为负）。已知答案：水平管 z1 = z2 = 0、p1 = 200 kPa、v1 = 2 m/s、v2 = 8 m/s、ρ = 1000 kg/m³ → p2 = 170 kPa。真实管路有损失，实际 p2 更低。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">p1（kPa） <input id="fj-bern-p1" type="number" value="200" step="any" aria-label="截面1压强 p1，单位千帕" class="gx-input" style="width:110px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">v1（m/s） <input id="fj-bern-v1" type="number" value="2" min="0" step="any" aria-label="截面1流速 v1，单位米每秒" class="gx-input" style="width:100px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">v2（m/s） <input id="fj-bern-v2" type="number" value="8" min="0" step="any" aria-label="截面2流速 v2，单位米每秒" class="gx-input" style="width:100px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">z1（m） <input id="fj-bern-z1" type="number" value="0" step="any" aria-label="截面1高程 z1，单位米" class="gx-input" style="width:100px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">z2（m） <input id="fj-bern-z2" type="number" value="0" step="any" aria-label="截面2高程 z2，单位米，与 z1 同一基准面" class="gx-input" style="width:100px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">密度 ρ（kg/m³） <input id="fj-bern-rho" type="number" value="1000" min="0" step="any" aria-label="密度，单位千克每立方米" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="fj-bern-run" style="min-height:48px">算伯努利</button><button class="btn gx-btn" id="fj-bern-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="fj-bern-status" class="gx-note" aria-live="polite">尚未计算。默认已填 p1 = 200 kPa、v1 = 2 m/s、v2 = 8 m/s、z1 = z2 = 0、ρ = 1000，应得 p2 = 170 kPa；改动输入即自动重算。</div>'
++'<div id="fj-bern-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">p2 与各项水头会出现在这里</div>'
++'<h3 style="margin-top:22px">雷诺数与流态</h3>'
++'<p class="gx-note" style="margin-top:0">雷诺数 Re = vD÷ν = ρvD÷μ（v 流速 m/s，D 管内径 mm，ν 运动黏度 m²/s，μ = ρν）。默认 ν 为水 20°C 约值 1.004×10^-6 m²/s（支持 1.004e-6 写法），温度变了要改 ν。圆管判据：层流 Re &lt; 2300、过渡 2300–4000、湍流 Re &gt; 4000。已知答案：v = 1 m/s、D = 50 mm、水 20°C → Re ≈ 49800.7968，湍流。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">流速 v（m/s） <input id="fj-rey-v" type="number" value="1" min="0" step="any" aria-label="流速 v，单位米每秒" class="gx-input" style="width:110px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">管径 D（mm） <input id="fj-rey-d" type="number" value="50" min="0" step="any" aria-label="管径 D，单位毫米" class="gx-input" style="width:110px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">运动黏度 ν（m²/s） <input id="fj-rey-nu" type="number" value="1.004e-6" min="0" step="any" aria-label="运动黏度，单位平方米每秒，可用科学计数法" class="gx-input" style="width:150px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">密度 ρ（kg/m³） <input id="fj-rey-rho" type="number" value="1000" min="0" step="any" aria-label="密度，单位千克每立方米，只用于换算动力黏度" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="fj-rey-run" style="min-height:48px">算雷诺数</button><button class="btn gx-btn" id="fj-rey-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="fj-rey-status" class="gx-note" aria-live="polite">尚未计算。默认已填 v = 1 m/s、D = 50 mm、ν = 1.004e-6 m²/s，应得 Re ≈ 49800.7968、湍流；改动输入即自动重算。</div>'
++'<div id="fj-rey-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">雷诺数与流态判定会出现在这里</div>'
++'<h3 style="margin-top:22px">沿程水头损失（达西-魏斯巴赫）</h3>'
++'<p class="gx-note" style="margin-top:0">直管沿程损失 hf = f·(L÷D)·v²÷(2g)（L 管长 m，D 管内径 mm，v 流速 m/s），压降 Δp = ρghf。摩擦系数 f 可手填（常见约 0.01–0.05），或选层流公式 f = 64÷Re（仅 Re &lt; 2300）、光滑管 Blasius 公式 f = 0.3164·Re^-0.25（约 4000 &lt; Re &lt; 100000），选公式时要填 Re，超出适用范围页面会警告。不含弯头阀门等局部损失。已知答案：f = 0.02、L = 100 m、D = 100 mm、v = 2 m/s、ρ = 1000 → hf ≈ 4.0789 m、Δp = 40 kPa。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">f 来源 <select id="fj-darcy-source" aria-label="摩擦系数 f 来源，手填或层流公式或光滑管公式" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="manual" selected>手填 f</option><option value="laminar">层流 f=64÷Re</option><option value="blasius">光滑管 Blasius</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">摩擦系数 f <input id="fj-darcy-f" type="number" value="0.02" min="0" step="any" aria-label="摩擦系数 f，无量纲，选公式时忽略此框" class="gx-input" style="width:110px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">雷诺数 Re <input id="fj-darcy-re" type="number" value="100000" min="0" step="any" aria-label="雷诺数 Re，手填 f 时忽略此框" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">管长 L（m） <input id="fj-darcy-l" type="number" value="100" min="0" step="any" aria-label="管长 L，单位米" class="gx-input" style="width:110px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">管径 D（mm） <input id="fj-darcy-d" type="number" value="100" min="0" step="any" aria-label="管径 D，单位毫米" class="gx-input" style="width:110px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">流速 v（m/s） <input id="fj-darcy-v" type="number" value="2" min="0" step="any" aria-label="流速 v，单位米每秒" class="gx-input" style="width:110px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">密度 ρ（kg/m³） <input id="fj-darcy-rho" type="number" value="1000" min="0" step="any" aria-label="密度，单位千克每立方米，只用于换算压降" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="fj-darcy-run" style="min-height:48px">算沿程损失</button><button class="btn gx-btn" id="fj-darcy-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="fj-darcy-status" class="gx-note" aria-live="polite">尚未计算。默认已填手填 f = 0.02、L = 100 m、D = 100 mm、v = 2 m/s，应得 hf ≈ 4.0789 m、Δp = 40 kPa；改动输入即自动重算。</div>'
++'<div id="fj-darcy-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">沿程水头损失与压降会出现在这里</div>'
++'</div>'
 +'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
@@ -5431,6 +5489,262 @@ eiWire('light',['ei-light-dist','ei-light-unit','ei-light-velocity'],'ei-light-r
    :'|v| 小于 0.1c，z≈v÷c 近似可用（与相对论式差约 '+eiFmt(Math.abs(r.zRelativistic-r.zApprox),6)+'）。\n')
   +'注：z 为波长相对增量 Δλ÷λ；宇宙学红移源于空间膨胀，此处相对论式仅作速度对照，不等同于宇宙学距离换算。';
 },'光行时与红移计算完成。');
+}
+/* ===== 流体与压强：静水压强/连续性方程/伯努利方程/雷诺数与流态/
+   沿程水头损失（达西-魏斯巴赫）（2027-01-02 00点轮新增） =====
+   纯函数在前（可 node 直接 require 验证），DOM 绑定在后，仿 ei 面板结构：
+   输入变化即自动重算（input/change 监听，自动重算不弹 toast），手动点按钮才 toast。
+   口径：g=9.80665 m/s²（标准重力），标准大气压 p0=101325 Pa=101.325 kPa；
+   静水表压 p=ρgh、绝对压强 p_abs=p0+ρgh，预设淡水 ρ=1000、海水 ρ=1025、
+   水银 ρ=13595 kg/m³（常用约值）或手填；连续性 A1v1=A2v2（不可压缩定常流，
+   圆管 A=πd²÷4，直径输入 mm）；伯努利沿流线定常不可压缩无黏
+   p÷(ρg)+v²÷(2g)+z=常数，求 p2（p1/p2 同为表压或同为绝对压强，单位 kPa）；
+   雷诺数 Re=vD÷ν=ρvD÷μ，水 20°C 运动黏度 ν≈1.004×10^-6 m²/s，
+   圆管判据层流 Re<2300、过渡 2300–4000、湍流 Re>4000；
+   沿程损失 hf=f·(L÷D)·v²÷(2g)，f 手填或层流 f=64÷Re（Re<2300）或
+   光滑管 Blasius f=0.3164·Re^-0.25（约 4000<Re<10^5），超出适用范围明确警告。
+   与历史 26 组面板不重复：流体此前未覆盖。 */
+const fjErr=error=>({ok:false,error});
+function fjNum(v){if(v===null||v===undefined||String(v).trim()==='')return NaN;return Number(v);}
+function fjFmt(v,dec){return String(parseFloat(v.toFixed(dec===undefined?4:dec)));}
+const FJ_G=9.80665;            /* 标准重力加速度 m/s² */
+const FJ_P0_PA=101325;         /* 标准大气压 Pa */
+const FJ_NU_WATER20=1.004e-6;  /* 水 20°C 运动黏度约值 m²/s */
+const FJ_RHO_PRESETS={
+ fresh:{label:'淡水',rho:1000},
+ sea:{label:'海水',rho:1025},
+ mercury:{label:'水银',rho:13595}};
+/* F1 静水压强：preset fresh/sea/mercury/custom，custom 时用 rhoVal（kg/m³）；
+   depthVal 深度 h（m，不小于 0，液面处为 0） */
+function fjHydro(preset,rhoVal,depthVal){
+ if(preset!=='fresh'&&preset!=='sea'&&preset!=='mercury'&&preset!=='custom')
+  return fjErr('液体预设无效：请从下拉里选淡水、海水、水银或自定义手填密度。');
+ let rho,label;
+ if(preset==='custom'){
+  rho=fjNum(rhoVal);label='自定义液体';
+  if(!isFinite(rho)||rho<=0)
+   return fjErr('密度 ρ 无效：请填大于 0 的密度（单位 kg/m³，如淡水 1000、海水约 1025、水银约 13595；注意不是 g/cm³）。');
+ }else{
+  rho=FJ_RHO_PRESETS[preset].rho;
+  label=FJ_RHO_PRESETS[preset].label;}
+ const h=fjNum(depthVal);
+ if(!isFinite(h)||h<0)
+  return fjErr('深度 h 无效：请填不小于 0 的深度（单位 m，从液面向下量，如 10 表示液面下 10 m；液面处填 0）。');
+ const gaugePa=rho*FJ_G*h;
+ return{ok:true,preset,label,rho,depthM:h,
+  specificWeight:rho*FJ_G,
+  gaugePa,gaugeKpa:gaugePa/1000,
+  absPa:FJ_P0_PA+gaugePa,absKpa:(FJ_P0_PA+gaugePa)/1000,
+  gaugeAtm:gaugePa/FJ_P0_PA};}
+/* F2 连续性方程：mode v2（d1、v1、d2 求 v2）/ d2（d1、v1、目标 v2 求所需 d2）；
+   直径单位 mm，速度单位 m/s，不用的输入框忽略 */
+function fjContinuity(mode,d1Val,v1Val,d2Val,v2Val){
+ if(mode!=='v2'&&mode!=='d2')
+  return fjErr('求解目标无效：请从下拉里选求出口流速 v2，或求所需出口直径 d2。');
+ const d1mm=fjNum(d1Val),v1=fjNum(v1Val),d2mmIn=fjNum(d2Val),v2In=fjNum(v2Val);
+ if(!isFinite(d1mm)||d1mm<=0)
+  return fjErr('进口直径 d1 无效：请填大于 0 的直径（单位 mm，如 100 表示 10 cm 管；注意不是 m）。');
+ if(mode==='v2'&&(!isFinite(v1)||v1<0))
+  return fjErr('进口流速 v1 无效：请填不小于 0 的流速（单位 m/s，如 2；填 0 表示无流动）。');
+ if(mode==='d2'&&(!isFinite(v1)||v1<=0))
+  return fjErr('进口流速 v1 无效：反算直径时请填大于 0 的流速（单位 m/s，如 2；v1 为 0 时没有流量、定不出 d2）。');
+ if(mode==='v2'&&(!isFinite(d2mmIn)||d2mmIn<=0))
+  return fjErr('出口直径 d2 无效：请填大于 0 的直径（单位 mm，如 50；注意不是 m）。');
+ if(mode==='d2'&&(!isFinite(v2In)||v2In<=0))
+  return fjErr('目标流速 v2 无效：请填大于 0 的目标流速（单位 m/s，如 8）。');
+ const d1M=d1mm/1000;
+ const area1=Math.PI*d1M*d1M/4;
+ const flowM3s=area1*v1;
+ let d2mm,v2,area2;
+ if(mode==='v2'){
+  d2mm=d2mmIn;
+  area2=Math.PI*Math.pow(d2mm/1000,2)/4;
+  v2=flowM3s/area2;
+ }else{
+  v2=v2In;
+  area2=flowM3s/v2;
+  d2mm=Math.sqrt(4*area2/Math.PI)*1000;}
+ return{ok:true,mode,d1mm,v1,d2mm,v2,
+  area1M2:area1,area2M2:area2,
+  area1Cm2:area1*1e4,area2Cm2:area2*1e4,
+  flowM3s,flowLs:flowM3s*1000,
+  areaRatio:area1/area2};}
+/* F3 伯努利方程：p1Kpa 截面1压强（kPa，表压或绝对压强均可，p2 同口径），
+   v1/v2 流速（m/s，不小于 0），z1/z2 高程（m，可为负，同一基准面），
+   rhoVal 密度（kg/m³）；求 p2 与各项水头 */
+function fjBernoulli(p1Val,v1Val,v2Val,z1Val,z2Val,rhoVal){
+ const p1Kpa=fjNum(p1Val),v1=fjNum(v1Val),v2=fjNum(v2Val),
+  z1=fjNum(z1Val),z2=fjNum(z2Val),rho=fjNum(rhoVal);
+ if(!isFinite(p1Kpa))
+  return fjErr('截面1压强 p1 无效：请填数字（单位 kPa，如 200；表压或绝对压强都可以，算出的 p2 与它同口径）。');
+ if(!isFinite(v1)||v1<0)
+  return fjErr('截面1流速 v1 无效：请填不小于 0 的流速（单位 m/s，如 2）。');
+ if(!isFinite(v2)||v2<0)
+  return fjErr('截面2流速 v2 无效：请填不小于 0 的流速（单位 m/s，如 8；可先用连续性方程由管径算出）。');
+ if(!isFinite(z1))
+  return fjErr('截面1高程 z1 无效：请填数字（单位 m，如 0；与 z2 用同一基准面，可为负数）。');
+ if(!isFinite(z2))
+  return fjErr('截面2高程 z2 无效：请填数字（单位 m，如 0；比截面1高填正差、低填负差）。');
+ if(!isFinite(rho)||rho<=0)
+  return fjErr('密度 ρ 无效：请填大于 0 的密度（单位 kg/m³，如淡水 1000）。');
+ const p2Kpa=p1Kpa+rho*(v1*v1-v2*v2)/2000+rho*FJ_G*(z1-z2)/1000;
+ const pressureHead1=p1Kpa*1000/(rho*FJ_G);
+ const pressureHead2=p2Kpa*1000/(rho*FJ_G);
+ const velocityHead1=v1*v1/(2*FJ_G);
+ const velocityHead2=v2*v2/(2*FJ_G);
+ return{ok:true,p1Kpa,v1,v2,z1,z2,rho,p2Kpa,
+  pressureHead1,pressureHead2,velocityHead1,velocityHead2,
+  totalHead:pressureHead1+velocityHead1+z1,
+  headDiff:(pressureHead1+velocityHead1+z1)-(pressureHead2+velocityHead2+z2),
+  p2Negative:p2Kpa<0};}
+/* F4 雷诺数与流态：vVal 流速（m/s，不小于 0），dVal 管径 D（mm），
+   nuVal 运动黏度 ν（m²/s，可用科学计数法），rhoVal 密度（kg/m³，用于 μ=ρν） */
+function fjReynolds(vVal,dVal,nuVal,rhoVal){
+ const v=fjNum(vVal),dMm=fjNum(dVal),nu=fjNum(nuVal),rho=fjNum(rhoVal);
+ if(!isFinite(v)||v<0)
+  return fjErr('流速 v 无效：请填不小于 0 的流速（单位 m/s，如 1；填 0 表示静止）。');
+ if(!isFinite(dMm)||dMm<=0)
+  return fjErr('管径 D 无效：请填大于 0 的管内径（单位 mm，如 50 表示 5 cm；注意不是 m）。');
+ if(!isFinite(nu)||nu<=0)
+  return fjErr('运动黏度 ν 无效：请填大于 0 的运动黏度（单位 m²/s，可用科学计数法，水 20°C 约 1.004e-6）。');
+ if(!isFinite(rho)||rho<=0)
+  return fjErr('密度 ρ 无效：请填大于 0 的密度（单位 kg/m³，如淡水 1000；只用于换算动力黏度 μ=ρν）。');
+ const dM=dMm/1000;
+ const re=v*dM/nu;
+ const regime=re<2300?'层流':(re<=4000?'过渡流':'湍流');
+ return{ok:true,v,dMm,dM,nu,rho,re,regime,
+  mu:rho*nu,
+  vAt2300:2300*nu/dM,
+  vAt4000:4000*nu/dM};}
+/* F5 沿程水头损失（达西-魏斯巴赫）：source manual（手填 f）/ laminar（f=64÷Re）/
+   blasius（f=0.3164·Re^-0.25）；lVal 管长 L（m），dVal 管径 D（mm），
+   vVal 流速（m/s），rhoVal 密度（kg/m³，用于压降 Δp=ρghf） */
+function fjDarcy(source,fVal,reVal,lVal,dVal,vVal,rhoVal){
+ if(source!=='manual'&&source!=='laminar'&&source!=='blasius')
+  return fjErr('摩擦系数 f 来源无效：请从下拉里选手填 f、层流公式 64÷Re 或光滑管 Blasius 公式。');
+ const fIn=fjNum(fVal),re=fjNum(reVal),lengthM=fjNum(lVal),
+  dMm=fjNum(dVal),v=fjNum(vVal),rho=fjNum(rhoVal);
+ if(source==='manual'&&(!isFinite(fIn)||fIn<=0))
+  return fjErr('摩擦系数 f 无效：请填大于 0 的无量纲摩擦系数（常见约 0.01–0.05，如光滑管湍流约 0.02）。');
+ if(source!=='manual'&&(!isFinite(re)||re<=0))
+  return fjErr('雷诺数 Re 无效：用公式算 f 时请填大于 0 的雷诺数（如 100000；可先用上一项雷诺数算出）。');
+ if(!isFinite(lengthM)||lengthM<0)
+  return fjErr('管长 L 无效：请填不小于 0 的管长（单位 m，如 100）。');
+ if(!isFinite(dMm)||dMm<=0)
+  return fjErr('管径 D 无效：请填大于 0 的管内径（单位 mm，如 100 表示 10 cm；注意不是 m）。');
+ if(!isFinite(v)||v<0)
+  return fjErr('流速 v 无效：请填不小于 0 的流速（单位 m/s，如 2）。');
+ if(!isFinite(rho)||rho<=0)
+  return fjErr('密度 ρ 无效：请填大于 0 的密度（单位 kg/m³，如淡水 1000；只用于换算压降 Δp）。');
+ let f,warning='';
+ if(source==='manual'){f=fIn;}
+ else if(source==='laminar'){
+  f=64/re;
+  if(re>=2300)warning='Re 已达或超过 2300，不再是层流，f=64÷Re 不适用，结果仅供对照。';
+ }else{
+  f=0.3164*Math.pow(re,-0.25);
+  if(re<=4000||re>=100000)warning='Blasius 公式适用于光滑管湍流约 4000<Re<100000，当前 Re 在范围外，结果仅供对照。';}
+ const dM=dMm/1000;
+ const velocityHead=v*v/(2*FJ_G);
+ const hf=f*(lengthM/dM)*velocityHead;
+ return{ok:true,source,f,re:source==='manual'?null:re,
+  lengthM,dMm,dM,v,rho,warning,
+  lengthOverD:lengthM/dM,velocityHead,hfM:hf,
+  pressureDropKpa:rho*FJ_G*hf/1000,
+  slopePerM:lengthM>0?hf/lengthM:0};}
+const __fj={fjHydro,fjContinuity,fjBernoulli,fjReynolds,fjDarcy,fjFmt,
+ FJ_G,FJ_P0_PA,FJ_NU_WATER20,FJ_RHO_PRESETS};
+if(typeof window!=='undefined')window.__fj=__fj;
+if(typeof module!=='undefined'&&module.exports)module.exports=__fj;
+
+if(typeof document!=='undefined'&&typeof $!=='undefined'&&$('#fj-panel')){
+function fjWire(key,ids,runBtn,copyBtn,statusId,outId,compute,okMsg){
+ let result='';
+ try{const saved=store.get('ml2_fj_'+key+'_'+p.id,null);
+  if(saved)ids.forEach(id=>{if(saved[id]!==undefined)$('#'+id).value=saved[id];});}catch(e){}
+ function run(auto){
+  const r=compute();
+  if(r&&typeof r==='object'&&r.error){
+   result='';$('#'+copyBtn).disabled=true;
+   $('#'+outId).textContent='❌ '+r.error;
+   $('#'+statusId).textContent='❌ '+r.error;return;}
+  result=r;
+  $('#'+outId).textContent=result;
+  $('#'+copyBtn).disabled=false;
+  try{const o={};ids.forEach(id=>o[id]=$('#'+id).value);store.set('ml2_fj_'+key+'_'+p.id,o);}catch(e){}
+  $('#'+statusId).textContent=okMsg+' 输入已按本作保存在本机。';
+  if(!auto)toast(okMsg);}
+ $('#'+runBtn).onclick=()=>run(false);
+ ids.forEach(id=>{
+  const el=$('#'+id);
+  el.addEventListener('input',()=>run(true));
+  el.addEventListener('change',()=>run(true));});
+ $('#'+copyBtn).onclick=()=>{
+  if(!result){$('#'+statusId).textContent='还没有可复制的结果：先完成一次计算。';return;}
+  copyText(result);};
+ return ()=>result;
+}
+const fjG=id=>$('#'+id).value;
+/* F1：手填 ρ 前先把预设切到自定义（监听先于 fjWire 注册，先执行），
+   避免预设值把手填覆盖回去；选预设时把预设 ρ 回填进输入框便于查看修改 */
+['fj-hydro-rho'].forEach(id=>{
+ const el=$('#'+id);
+ if(el)el.addEventListener('input',()=>{const s=$('#fj-hydro-preset');if(s)s.value='custom';});});
+fjWire('hydro',['fj-hydro-preset','fj-hydro-rho','fj-hydro-depth'],'fj-hydro-run','fj-hydro-copy','fj-hydro-status','fj-hydro-out',()=>{
+ const r=fjHydro(fjG('fj-hydro-preset'),fjG('fj-hydro-rho'),fjG('fj-hydro-depth'));
+ if(!r.ok)return{error:r.error};
+ if(r.preset!=='custom')$('#fj-hydro-rho').value=String(r.rho);
+ return r.label+'：密度 ρ = '+fjFmt(r.rho,4)+' kg/m³，深度 h = '+fjFmt(r.depthM,4)+' m（g = 9.80665 m/s²）\n'
+  +'表压 p = ρgh = '+fjFmt(r.gaugeKpa,4)+' kPa（'+fjFmt(r.gaugePa,4)+' Pa，约 '+fjFmt(r.gaugeAtm,4)+' 个标准大气压）\n'
+  +'绝对压强 p_abs = p0+ρgh = 101.325 + '+fjFmt(r.gaugeKpa,4)+' = '+fjFmt(r.absKpa,4)+' kPa\n'
+  +'中间量：重度 ρg = '+fjFmt(r.specificWeight,4)+' N/m³，即每深 1 m 表压约增加 '+fjFmt(r.specificWeight/1000,4)+' kPa\n'
+  +'注：适用于静止、密度近似不变的液体；表压是高出当地大气压的部分，改 ρ 会自动切到自定义。';
+},'静水压强计算完成。');
+/* F2 */
+fjWire('cont',['fj-cont-mode','fj-cont-d1','fj-cont-v1','fj-cont-d2','fj-cont-v2'],'fj-cont-run','fj-cont-copy','fj-cont-status','fj-cont-out',()=>{
+ const r=fjContinuity(fjG('fj-cont-mode'),fjG('fj-cont-d1'),fjG('fj-cont-v1'),fjG('fj-cont-d2'),fjG('fj-cont-v2'));
+ if(!r.ok)return{error:r.error};
+ return '连续性方程 A1v1 = A2v2（不可压缩定常流，圆管 A = πd²÷4）\n'
+  +'截面1：d1 = '+fjFmt(r.d1mm,4)+' mm，A1 = '+fjFmt(r.area1Cm2,4)+' cm²，v1 = '+fjFmt(r.v1,4)+' m/s\n'
+  +'截面2：d2 = '+fjFmt(r.d2mm,4)+' mm，A2 = '+fjFmt(r.area2Cm2,4)+' cm²，v2 = '+fjFmt(r.v2,4)+' m/s\n'
+  +'流量 Q = A1v1 = A2v2 = '+fjFmt(r.flowM3s,6)+' m³/s（'+fjFmt(r.flowLs,4)+' L/s），截面积比 A1÷A2 = '+fjFmt(r.areaRatio,4)+'\n'
+  +'注：v 为截面平均流速；管径减半时截面积变为 1÷4、同流量下流速变为 4 倍。气体密度变化明显时不能直接套用。';
+},'连续性方程计算完成。');
+/* F3 */
+fjWire('bern',['fj-bern-p1','fj-bern-v1','fj-bern-v2','fj-bern-z1','fj-bern-z2','fj-bern-rho'],'fj-bern-run','fj-bern-copy','fj-bern-status','fj-bern-out',()=>{
+ const r=fjBernoulli(fjG('fj-bern-p1'),fjG('fj-bern-v1'),fjG('fj-bern-v2'),fjG('fj-bern-z1'),fjG('fj-bern-z2'),fjG('fj-bern-rho'));
+ if(!r.ok)return{error:r.error};
+ return '伯努利方程 p÷(ρg) + v²÷(2g) + z = 常数（沿同一流线、定常、不可压缩、忽略黏性损失）\n'
+  +'截面1：p1 = '+fjFmt(r.p1Kpa,4)+' kPa，压强水头 '+fjFmt(r.pressureHead1,4)+' m，速度水头 v1²÷(2g) = '+fjFmt(r.velocityHead1,4)+' m，z1 = '+fjFmt(r.z1,4)+' m\n'
+  +'截面2：v2 = '+fjFmt(r.v2,4)+' m/s，速度水头 v2²÷(2g) = '+fjFmt(r.velocityHead2,4)+' m，z2 = '+fjFmt(r.z2,4)+' m\n'
+  +'求得 p2 = '+fjFmt(r.p2Kpa,4)+' kPa（与 p1 同为表压或同为绝对压强），压强水头 '+fjFmt(r.pressureHead2,4)+' m\n'
+  +'总水头 = '+fjFmt(r.totalHead,4)+' m，两截面水头差（应为 0）= '+fjFmt(r.headDiff,6)+' m，ρ = '+fjFmt(r.rho,4)+' kg/m³\n'
+  +(r.p2Negative?'⚠️ p2 为负：若 p1 填的是绝对压强，说明该工况达不到（会汽化/空化），请检查流速与高程；若 p1 是表压则表示低于大气压。\n':'')
+  +'注：真实管路有沿程与局部损失，实际 p2 会比此理想值更低，可用下一项估算沿程损失。';
+},'伯努利方程计算完成。');
+/* F4 */
+fjWire('rey',['fj-rey-v','fj-rey-d','fj-rey-nu','fj-rey-rho'],'fj-rey-run','fj-rey-copy','fj-rey-status','fj-rey-out',()=>{
+ const r=fjReynolds(fjG('fj-rey-v'),fjG('fj-rey-d'),fjG('fj-rey-nu'),fjG('fj-rey-rho'));
+ if(!r.ok)return{error:r.error};
+ return '雷诺数 Re = vD÷ν = '+fjFmt(r.v,4)+' × '+fjFmt(r.dM,4)+' ÷ '+r.nu.toExponential(4)+' = '+fjFmt(r.re,4)+'\n'
+  +'流态判定（圆管）：'+r.regime+'（层流 Re<2300、过渡 2300–4000、湍流 Re>4000）\n'
+  +'中间量：D = '+fjFmt(r.dMm,4)+' mm，动力黏度 μ = ρν = '+r.mu.toExponential(4)+' Pa·s（ρ = '+fjFmt(r.rho,4)+' kg/m³）\n'
+  +'临界流速：Re=2300 时 v ≈ '+fjFmt(r.vAt2300,4)+' m/s，Re=4000 时 v ≈ '+fjFmt(r.vAt4000,4)+' m/s\n'
+  +'注：ν 随温度变化明显（水 20°C 约 1.004×10^-6 m²/s）；过渡区流态不稳定，工程上尽量避开。';
+},'雷诺数计算完成。');
+/* F5 */
+fjWire('darcy',['fj-darcy-source','fj-darcy-f','fj-darcy-re','fj-darcy-l','fj-darcy-d','fj-darcy-v','fj-darcy-rho'],'fj-darcy-run','fj-darcy-copy','fj-darcy-status','fj-darcy-out',()=>{
+ const r=fjDarcy(fjG('fj-darcy-source'),fjG('fj-darcy-f'),fjG('fj-darcy-re'),fjG('fj-darcy-l'),fjG('fj-darcy-d'),fjG('fj-darcy-v'),fjG('fj-darcy-rho'));
+ if(!r.ok)return{error:r.error};
+ const fText=r.source==='manual'?'手填 f':(r.source==='laminar'?'层流公式 f = 64÷Re（Re = '+fjFmt(r.re,4)+'）':'Blasius 公式 f = 0.3164·Re^-0.25（Re = '+fjFmt(r.re,4)+'）');
+ return '沿程水头损失 hf = f·(L÷D)·v²÷(2g)（达西-魏斯巴赫公式）\n'
+  +fText+'，f = '+fjFmt(r.f,6)+'；L = '+fjFmt(r.lengthM,4)+' m，D = '+fjFmt(r.dMm,4)+' mm，L÷D = '+fjFmt(r.lengthOverD,4)+'\n'
+  +'速度水头 v²÷(2g) = '+fjFmt(r.velocityHead,4)+' m（v = '+fjFmt(r.v,4)+' m/s）\n'
+  +'hf = '+fjFmt(r.f,6)+' × '+fjFmt(r.lengthOverD,4)+' × '+fjFmt(r.velocityHead,4)+' = '+fjFmt(r.hfM,4)+' m\n'
+  +'对应压降 Δp = ρghf = '+fjFmt(r.pressureDropKpa,4)+' kPa（ρ = '+fjFmt(r.rho,4)+' kg/m³），单位管长损失约 '+fjFmt(r.slopePerM,6)+' m/m\n'
+  +(r.warning?'⚠️ '+r.warning+'\n':'')
+  +'注：只含直管沿程损失，不含弯头阀门等局部损失；粗糙管湍流 f 还取决于相对粗糙度，手填时请查穆迪图。';
+},'沿程水头损失计算完成。');
 }
 $$('#params input').forEach(inp=>inp.addEventListener('input',()=>{
  lxGuardSoon();

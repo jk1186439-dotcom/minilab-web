@@ -2339,4 +2339,99 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
   if(np.alpha!=null)alphaE5=clampV(np.alpha,10,1,50);
   render();},destroy:function(){}};
 }
+,'kalman-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ function clampV(v,d,lo,hi){v=+v;if(!isFinite(v))v=d;return Math.max(lo,Math.min(hi,v));}
+ var R=clampV(p.R,1,0.01,10);
+ /* 固定场景：常速度模型、种子 42、200 步、真实 q=0.02/R_true=1、140–154 步缺测；
+    拖动的是假定测量噪声 R，R 偏离真值 1 时看 RMSE 与平均 NIS 如何恶化 */
+ function mulberry32(seed){var a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;
+  var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;
+  return((t^t>>>14)>>>0)/4294967296;};}
+ function gauss(rng){var u=0;while(u===0)u=rng();
+  return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*rng());}
+ function run(){
+  var rng=mulberry32(42),N=200,qTrue=0.02,rTrue=1,q=0.02;
+  var truth=[],meas=[],missing=[],pos=0,vel=0.5,k;
+  for(k=0;k<N;k++){
+   if(k>0){var a=gauss(rng)*Math.sqrt(qTrue);pos=pos+vel+0.5*a;vel=vel+a;}
+   truth.push(pos);
+   var miss=k>=140&&k<155;missing.push(miss);
+   meas.push(miss?null:pos+gauss(rng)*Math.sqrt(rTrue));
+  }
+  var x=[3,0],P=[[10,0],[0,1]],est=[],se=0,sm=0,nm=0,snis=0,nn=0,finalK=null;
+  for(k=0;k<N;k++){
+   if(k>0){
+    x=[x[0]+x[1],x[1]];
+    var P00=P[0][0]+2*P[0][1]+P[1][1]+q*0.25;
+    var P01=P[0][1]+P[1][1]+q*0.5;
+    var P11=P[1][1]+q;
+    P=[[P00,P01],[P01,P11]];
+   }
+   if(!missing[k]){
+    var S=P[0][0]+R,K=[P[0][0]/S,P[1][0]/S],nu=meas[k]-x[0];
+    snis+=nu*nu/S;nn++;finalK=K;
+    x=[x[0]+K[0]*nu,x[1]+K[1]*nu];
+    var a2=1-K[0];
+    P=[[a2*P[0][0],a2*P[0][1]],[a2*P[0][1],P[1][1]-K[1]*P[0][1]]];
+    var m=meas[k]-truth[k];sm+=m*m;nm++;
+   }
+   est.push(x[0]);
+   var e=x[0]-truth[k];se+=e*e;
+  }
+  return{truth:truth,meas:meas,est:est,missing:missing,
+   rmseEst:Math.sqrt(se/N),rmseMeas:Math.sqrt(sm/nm),
+   meanNIS:snis/nn,finalK:finalK};
+ }
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;max-width:100%">'
+ +'<div data-role="big" style="font-size:30px;font-weight:900;color:#0f766e;line-height:1.2;overflow-wrap:anywhere"></div>'
+ +'<canvas data-role="cv" width="640" height="420" style="width:100%;height:auto;border-radius:14px;border:1px solid rgba(15,118,110,.3);background:#fbfefd" role="img" aria-label="轨迹图：模拟真值、带噪测量与卡尔曼估计，含缺测区间"></canvas>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><a data-role="direct" href="works/kalman-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#e0f2ee;color:#0b5a52;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(15,118,110,.45)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">预览只拖假定测量噪声 R：常速度模型、种子 42 模拟真值（真实 R=1、q=0.02）、140–154 步缺测，蓝线真值、灰点测量、橙线卡尔曼估计。R=1 与真值匹配时平均 NIS≈1、估计 RMSE 明显低于测量；把 R 拖到 0.01（设小 100 倍）滤波过度自信，NIS 飙到几十、估计贴着噪声走。完整版可调 q/R/初值/缺测、扫 Q/R 五档、导入自己的 CSV 测量、看新息与 NIS 一致性诊断。模拟数据，非实测。</p></div>';
+ function q(role){return el.querySelector('[data-role="'+role+'"]');}
+ function render(){
+  var s=run();
+  var cv=q('cv'),g=cv.getContext('2d');g.clearRect(0,0,640,420);
+  var lo=Infinity,hi=-Infinity;
+  s.truth.concat(s.est).forEach(function(v){if(v<lo)lo=v;if(v>hi)hi=v;});
+  s.meas.forEach(function(v){if(v!=null){if(v<lo)lo=v;if(v>hi)hi=v;}});
+  var pad=(hi-lo)*0.1;lo-=pad;hi+=pad;
+  var L0=56,R0=616,T0=24,B0=368,N=s.truth.length;
+  function X(k){return L0+k/(N-1)*(R0-L0);}
+  function Y(v){return B0-(v-lo)/(hi-lo)*(B0-T0);}
+  g.font='15px sans-serif';g.textAlign='right';
+  for(var i=0;i<=4;i++){
+   var v=lo+(hi-lo)*i/4;
+   g.strokeStyle='#e2efeb';g.lineWidth=1.2;
+   g.beginPath();g.moveTo(L0,Y(v));g.lineTo(R0,Y(v));g.stroke();
+   g.fillStyle='#3d5a53';g.fillText(Math.round(v),L0-8,Y(v)+5);}
+  g.textAlign='center';
+  for(var j=0;j<=4;j++)g.fillText(Math.round((N-1)*j/4),X((N-1)*j/4),B0+24);
+  g.fillStyle='#3d5a53';g.fillText('步 k',(L0+R0)/2,412);
+  g.fillStyle='rgba(220,80,60,.10)';
+  g.fillRect(X(140),T0,X(154)-X(140),B0-T0);
+  function plot(vals,color,width){
+   g.strokeStyle=color;g.lineWidth=width;g.beginPath();
+   vals.forEach(function(v,k){
+    if(k===0)g.moveTo(X(k),Y(v));else g.lineTo(X(k),Y(v));});
+   g.stroke();}
+  plot(s.truth,'#0d5c9e',2.6);
+  g.fillStyle='rgba(100,116,139,.75)';
+  s.meas.forEach(function(z,k){
+   if(z==null)return;
+   g.beginPath();g.arc(X(k),Y(z),3,0,2*Math.PI);g.fill();});
+  plot(s.est,'#d97706',3.2);
+  q('big').textContent='估计 RMSE '+s.rmseEst.toFixed(3)+' vs 测量 '+s.rmseMeas.toFixed(3);
+  var verdict=s.meanNIS>1.21?'NIS 偏高：R 设太小，滤波过度自信':
+   (s.meanNIS<0.79?'NIS 偏低：R 设太大，滤波过度保守迟钝':'NIS 一致：假定 R 与真实噪声相符');
+  q('status').textContent='假定 R='+R.toFixed(2)+'（真值 1）：平均 NIS='+s.meanNIS.toFixed(2)
+   +'（期望 1），稳态增益 K='+s.finalK[0].toFixed(3)+'。'+verdict
+   +'。浅红带为 140–154 步缺测，估计靠预测滑行、P 增长，恢复测量后增益自动拉回。';
+  q('direct').href='works/kalman-lab/';}
+ render();
+ return{update:function(np){if(!np)return;
+  if(np.R!=null)R=clampV(np.R,1,0.01,10);
+  render();},destroy:function(){}};
+}
 };

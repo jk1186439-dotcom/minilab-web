@@ -1,0 +1,851 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📡</text></svg>">
+<title>卡尔曼滤波诊断台 · Kalman Filter Lab</title>
+<meta name="description" content="一维常速度卡尔曼滤波诊断：种子模拟真值与带噪测量、预测/更新递推与卡尔曼增益、RMSE 对比、Q/R 扫描、新息与 NIS 一致性检查及失配演示、缺失测量下协方差增长、CSV 自有数据滤波与导出。">
+<style>
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#e8f4f1,#f4faf8 55%,#eef2fb);color:#17302b;line-height:1.6}
+main{max-width:860px;margin:0 auto;padding:16px 14px 48px}
+h1{font-size:clamp(24px,6vw,36px);margin:8px 0 4px;line-height:1.2}
+.sub{color:#3d5a53;margin:0 0 14px}
+.card{background:rgba(255,255,255,.9);border:1px solid rgba(15,118,110,.2);border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 8px 28px rgba(15,90,80,.08)}
+h2{font-size:19px;margin:0 0 10px}h3{font-size:16px;margin:14px 0 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+label{display:block;font-size:13px;font-weight:700;color:#3d5a53}
+input,select,textarea{width:100%;min-height:48px;margin-top:4px;padding:10px 12px;border:1px solid #b9d6cf;border-radius:12px;font-size:16px;background:#fff;color:#17302b}
+textarea{min-height:130px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+button{min-height:48px;padding:11px 16px;border-radius:999px;border:1px solid rgba(15,118,110,.45);background:#e0f2ee;color:#0b5a52;font-weight:800;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+button:active{transform:scale(.98)}
+.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.big{font-size:clamp(20px,5.2vw,30px);font-weight:900;color:#0f766e;overflow-wrap:anywhere;line-height:1.3}
+.err{color:#b42318;font-weight:800;min-height:1.6em}
+.warn{color:#8a5a08;font-weight:700}
+.bad{color:#b42318;font-weight:900}
+.good{color:#0b7a43;font-weight:900}
+.note{color:#3d5a53;font-size:13.5px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:460px}
+th,td{border-bottom:1px solid #dcebe6;padding:7px 8px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+tr.hl td{background:#e6f4f0;font-weight:800}
+canvas{width:100%;height:auto;border:1px solid rgba(15,118,110,.3);border-radius:14px;background:#fbfefd}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+.kv div{background:#e9f4f1;border-radius:12px;padding:10px}
+.kv b{display:block;font-size:18px;overflow-wrap:anywhere}
+code{background:#e2efec;padding:1px 5px;border-radius:5px}
+#selfSummary{font-weight:900;color:#0b5a52}
+ul{padding-left:20px}li{margin:4px 0}
+.legend{font-size:13px;color:#3d5a53}
+.sw{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin:0 4px 2px 10px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;vertical-align:middle;margin:0 4px 2px 10px}
+</style></head><body><main>
+<h1>📡 卡尔曼滤波诊断台</h1>
+<p class="sub">一维常速度模型状态 <code>[位置, 速度]</code>：种子伪随机生成<b>模拟</b>真值轨迹与带噪测量，卡尔曼滤波逐步预测/更新，再用 RMSE、增益 K、新息与 NIS 诊断 Q/R 是否与真实噪声匹配。默认浅色、离线单文件。<b>真值与测量均为公式生成的模拟数据，不是实测</b>；也可以粘贴自己的 CSV 测量序列来滤波。</p>
+
+<section class="card" aria-label="参数与滤波">
+<h2>1 · 参数与滤波（模拟数据）</h2>
+<div class="grid">
+<label>步数 N<input id="steps" type="number" step="1" value="200"></label>
+<label>随机种子 seed<input id="seed" type="number" step="1" value="42"></label>
+<label>真值初位置<input id="pos0" type="number" step="any" value="0"></label>
+<label>真值初速度（/步）<input id="vel0" type="number" step="any" value="0.5"></label>
+<label>真实过程噪声 q<sub>true</sub><input id="qTrue" type="number" step="any" value="0.02"></label>
+<label>真实测量噪声 R<sub>true</sub><input id="rTrue" type="number" step="any" value="1"></label>
+<label>假定过程噪声 q（滤波用）<input id="q" type="number" step="any" value="0.02"></label>
+<label>假定测量噪声 R（滤波用）<input id="R" type="number" step="any" value="1"></label>
+<label>滤波初值位置 x̂₀<input id="x0" type="number" step="any" value="3"></label>
+<label>滤波初值速度 v̂₀<input id="v0" type="number" step="any" value="0"></label>
+<label>初始协方差 P₀（位置）<input id="P0" type="number" step="any" value="10"></label>
+<label>初始协方差 P₀（速度）<input id="P0v" type="number" step="any" value="1"></label>
+<label>缺测区间起始步<input id="missStart" type="number" step="1" value="140"></label>
+<label>缺测区间长度（步）<input id="missLen" type="number" step="1" value="15"></label>
+<label>随机缺测率（%）<input id="missRate" type="number" step="any" value="0"></label>
+</div>
+<p class="note">模型：每步 dt=1，状态转移 <code>pos′=pos+vel</code>、<code>vel′=vel</code>；过程噪声为白噪声加速度 a~N(0,q)，协方差 <code>Q=q·[[1/4,1/2],[1/2,1]]</code>；测量 <code>z=pos+噪声</code>，噪声方差 R。把「真实」与「假定」分开，正是为了诊断失配：假定 q/R 与真实一致时新息应为白噪声、平均 NIS≈1；假定 R 设小 100 倍时滤波过度自信，NIS 会远大于 1（下方一键演示）。缺测步只预测不更新，协方差 P 持续增长、恢复测量后增益 K 自动变大把估计拉回。</p>
+<div class="row">
+<button id="btnMatch" type="button">Q/R 与真值匹配</button>
+<button id="btnMismatchR" type="button">失配演示：R 设小 100 倍</button>
+<button id="btnMismatchQ" type="button">失配演示：q 设小 100 倍</button>
+<button id="btnMiss" type="button">缺测演示（连续 15 步）</button>
+<button id="btnSeed" type="button">换个种子</button>
+</div>
+<p class="err" id="err1" aria-live="polite"></p>
+<div class="big" id="bigOut">—</div>
+<div class="kv" id="kvOut"></div>
+<p id="verdict" aria-live="polite"></p>
+<canvas id="cvMain" width="720" height="440" role="img" aria-label="轨迹图：真值、带噪测量与卡尔曼估计三线，缺测区间阴影"></canvas>
+<p class="legend">轨迹：<span class="sw" style="background:#0d5c9e"></span>真值（模拟）<span class="dot" style="background:#94a3b8"></span>测量 z<span class="sw" style="background:#d97706"></span>卡尔曼估计；浅红带 = 缺测区间</p>
+<canvas id="cvErr" width="720" height="340" role="img" aria-label="估计误差曲线与正负两倍标准差包络"></canvas>
+<p class="legend" id="errLegend">估计误差（估计−真值）：<span class="sw" style="background:#d97706"></span>误差<span class="sw" style="background:#0d5c9e"></span>±2√P₀₀ 包络（约 95% 应落在带内）</p>
+<canvas id="cvNis" width="720" height="340" role="img" aria-label="累计平均 NIS 曲线与理论期望 1 及 95% 置信带"></canvas>
+<p class="legend">累计平均 NIS：<span class="sw" style="background:#0f766e"></span>累计均值<span class="sw" style="background:#b42318"></span>理论期望 1（测量维数）<span class="sw" style="background:#9aa7a3"></span>95% 置信带 1±1.96√(2/n)</p>
+</section>
+
+<section class="card" aria-label="QR扫描">
+<h2>2 · Q/R 扫描：调错噪声要付出多少</h2>
+<h3>固定 R，扫假定 q（真值 q<sub>true</sub> 的倍数）</h3>
+<div class="scroll"><table><thead><tr><th>q 倍数</th><th>假定 q</th><th>估计 RMSE</th><th>稳态增益 K（位置）</th><th>平均 NIS</th></tr></thead><tbody id="qSweepBody"></tbody></table></div>
+<h3>固定 q，扫假定 R（真值 R<sub>true</sub> 的倍数）</h3>
+<div class="scroll"><table><thead><tr><th>R 倍数</th><th>假定 R</th><th>估计 RMSE</th><th>稳态增益 K（位置）</th><th>平均 NIS</th></tr></thead><tbody id="rSweepBody"></tbody></table></div>
+<p class="note">同一条真值/测量/缺测序列只换假定噪声重跑。q 太小（或 R 太大）→ 增益太小、估计迟钝跟不上机动，RMSE 与 NIS 一起变大；q 太大（或 R 太小）→ 增益接近 1、估计贴着噪声走，RMSE 退回原始测量水平，NIS 却偏小（R 扫表）或偏大（q 扫表需结合新息方差 S=P⁻₀₀+R 理解）。注意卡尔曼滤波只认比值 q/R：两表其实是同一条曲线的两种走法，增益只由比值决定。标量随机游走的稳态增益有解析解 K²+(q/R)K−q/R=0 的正根（见自检），常速度模型无此简单闭式，表中为递推收敛后的末步增益。</p>
+</section>
+
+<section class="card" aria-label="CSV导入">
+<h2>3 · CSV 导入自己的测量序列</h2>
+<p class="note">每行一个数值 <code>z</code>，或两列 <code>t,z</code>（t 须严格递增，滤波按行序、步长仍按 1 处理）；可带表头；两列时 z 留空（如 <code>7,</code>）表示该步缺测。坏行带行号报错并跳过，其余行正常导入并用当前假定 q/R/P₀ 滤波（初值位置取第一个有效测量、速度取 0）。自有数据没有真值，RMSE 显示为不可用，NIS 仍可诊断 q/R 是否失配。</p>
+<label>测量 CSV<textarea id="csvIn" spellcheck="false">t,z
+0,0.42
+1,0.91
+2,1.87
+3,1.32
+4,2.61
+5,3.08
+6,2.74
+7,
+8,4.55
+9,5.21
+10,4.83
+11,6.02
+12,6.47
+13,5.96
+14,7.38
+15,7.91
+16,7.55
+17,8.84
+18,9.37
+19,9.02</textarea></label>
+<div class="row">
+<button id="btnImport" type="button">导入并滤波</button>
+<button id="btnSim" type="button">回到模拟数据</button>
+</div>
+<p class="err" id="errCsv" aria-live="polite"></p>
+</section>
+
+<section class="card" aria-label="导出与自检">
+<h2>4 · 导出 / 分享 / 自检</h2>
+<div class="row">
+<button id="btnJson" type="button">导出 JSON</button>
+<button id="btnCsv" type="button">导出 CSV 明细</button>
+<button id="btnPng" type="button">导出 PNG 轨迹图</button>
+<button id="btnCopy" type="button">复制摘要</button>
+<button id="btnShare" type="button">复制分享链接</button>
+<button id="btnSave" type="button">保存到本机</button>
+<button id="btnLoad" type="button">恢复已保存</button>
+</div>
+<p class="note" id="actionMsg" aria-live="polite"></p>
+<p id="selfSummary">自检运行中…</p>
+<ul class="note" id="selfList"></ul>
+<p class="note">模型假设与适用边界：线性状态转移与线性测量、过程/测量噪声为互不相关的高斯白噪声、q 与 R 已知且恒定——卡尔曼滤波在此假设下是最小方差估计。非线性运动或测量（如极坐标雷达、姿态四元数）需 EKF/UKF/粒子滤波；噪声有色、含野值或机动突变时需自适应 Q、鲁棒更新或 IMM 多模型；本页不做平滑（RTS）、不估计 q/R 本身（可用新息似然/EM 离线辨识）。误差来源：模型失配（真实加速度非白噪声）、q/R 设定错误、初值误差、缺测期间的开环漂移；NIS 只能检出「新息方差与宣称的 S 不一致」，不能单独定位是 q 错还是 R 错。模拟真值由 mulberry32 种子伪随机 + Box-Muller 高斯生成，换种子即换一条轨迹，单条轨迹的 RMSE/NIS 有抽样波动，结论应看大步数或多颗种子。</p>
+</section>
+</main>
+<script>
+/*CORE_START*/
+var KalmanCore=(function(){
+"use strict";
+function mulberry32(seed){
+  var a=seed>>>0;
+  return function(){
+    a|=0;a=a+0x6D2B79F5|0;
+    var t=Math.imul(a^a>>>15,1|a);
+    t=t+Math.imul(t^t>>>7,61|t)^t;
+    return((t^t>>>14)>>>0)/4294967296;
+  };
+}
+function gauss(rng){
+  var u=0;while(u===0)u=rng();
+  return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*rng());
+}
+function clampParams(raw){
+  raw=raw||{};var notes=[],errors=[],p={};
+  function num(key,d,label){
+    var v=+raw[key];
+    if(!isFinite(v)){notes.push(label+"不是数字，已用默认值 "+d);return d;}
+    return v;
+  }
+  function clamp(key,d,lo,hi,label){
+    var v=num(key,d,label);
+    if(v<lo){notes.push(label+"低于下限，已钳制为 "+lo);return lo;}
+    if(v>hi){notes.push(label+"高于上限，已钳制为 "+hi);return hi;}
+    return v;
+  }
+  p.steps=Math.round(clamp("steps",200,10,5000,"步数 "));
+  p.seed=Math.round(num("seed",42,"种子 "));
+  p.pos0=num("pos0",0,"真值初位置 ");
+  p.vel0=num("vel0",0.5,"真值初速度 ");
+  p.qTrue=num("qTrue",0.02,"真实过程噪声 q_true ");
+  p.rTrue=num("rTrue",1,"真实测量噪声 R_true ");
+  p.q=num("q",0.02,"假定过程噪声 q ");
+  p.R=num("R",1,"假定测量噪声 R ");
+  p.x0=num("x0",3,"滤波初值位置 ");
+  p.v0=num("v0",0,"滤波初值速度 ");
+  p.P0=num("P0",10,"初始协方差 P0（位置）");
+  p.P0v=num("P0v",1,"初始协方差 P0（速度）");
+  p.missStart=Math.round(clamp("missStart",140,0,100000,"缺测起始步 "));
+  p.missLen=Math.round(clamp("missLen",15,0,100000,"缺测长度 "));
+  p.missRate=clamp("missRate",0,0,100,"随机缺测率 ");
+  if(p.qTrue<0)errors.push("真实过程噪声 q_true 不能为负（当前 "+p.qTrue+"）");
+  if(p.rTrue<=0)errors.push("真实测量噪声 R_true 必须 > 0（当前 "+p.rTrue+"）");
+  if(p.q<0)errors.push("假定过程噪声 q 不能为负（当前 "+p.q+"）");
+  if(p.R<=0)errors.push("假定测量噪声 R 必须 > 0（当前 "+p.R+"）");
+  if(p.P0<=0)errors.push("初始协方差 P0（位置）必须 > 0（当前 "+p.P0+"）");
+  if(p.P0v<=0)errors.push("初始协方差 P0（速度）必须 > 0（当前 "+p.P0v+"）");
+  return{params:p,notes:notes,errors:errors};
+}
+function simulate(p){
+  var rng=mulberry32(p.seed);
+  var truth=[],meas=[],missing=[];
+  var pos=p.pos0,vel=p.vel0,k;
+  for(k=0;k<p.steps;k++){
+    if(k>0){
+      var a=gauss(rng)*Math.sqrt(p.qTrue);
+      pos=pos+vel+0.5*a;vel=vel+a;
+    }
+    truth.push({pos:pos,vel:vel});
+    var miss=(p.missLen>0&&k>=p.missStart&&k<p.missStart+p.missLen)||
+      (p.missRate>0&&rng()<p.missRate/100);
+    missing.push(miss);
+    meas.push(miss?null:pos+gauss(rng)*Math.sqrt(p.rTrue));
+  }
+  return{truth:truth,meas:meas,missing:missing};
+}
+function runFilter(meas,missing,o){
+  var x=[o.x0,o.v0],P=[[o.P0,0],[0,o.P0v]];
+  var est=[],Ks=[],P00s=[],P11s=[],innovs=[],niss=[],Ss=[],minDet=Infinity;
+  for(var k=0;k<meas.length;k++){
+    if(k>0){
+      x=[x[0]+x[1],x[1]];
+      var P00=P[0][0]+2*P[0][1]+P[1][1]+o.q*0.25;
+      var P01=P[0][1]+P[1][1]+o.q*0.5;
+      var P11=P[1][1]+o.q;
+      P=[[P00,P01],[P01,P11]];
+    }
+    var K=null,nu=null,nis=null,S=null;
+    if(!missing[k]&&meas[k]!=null){
+      S=P[0][0]+o.R;
+      K=[P[0][0]/S,P[1][0]/S];
+      nu=meas[k]-x[0];
+      nis=nu*nu/S;
+      x=[x[0]+K[0]*nu,x[1]+K[1]*nu];
+      var a=1-K[0];
+      var nP00=a*P[0][0],nP01=a*P[0][1],nP11=P[1][1]-K[1]*P[0][1];
+      P=[[nP00,nP01],[nP01,nP11]];
+    }
+    est.push({pos:x[0],vel:x[1]});
+    Ks.push(K);P00s.push(P[0][0]);P11s.push(P[1][1]);
+    innovs.push(nu);niss.push(nis);Ss.push(S);
+    var det=P[0][0]*P[1][1]-P[0][1]*P[0][1];
+    if(det<minDet)minDet=det;
+  }
+  return{est:est,Ks:Ks,P00s:P00s,P11s:P11s,innovs:innovs,niss:niss,Ss:Ss,
+    Pfinal:P,minDet:minDet};
+}
+function stats(truth,meas,filt){
+  var se=0,sm=0,nm=0,snis=0,nn=0,cov=0,si=0,n=meas.length,k;
+  var innovList=[];
+  for(k=0;k<n;k++){
+    if(truth){
+      var e=filt.est[k].pos-truth[k].pos;se+=e*e;
+      if(Math.abs(e)<=2*Math.sqrt(Math.max(filt.P00s[k],0)))cov++;
+      if(meas[k]!=null){var m=meas[k]-truth[k].pos;sm+=m*m;nm++;}
+    }
+    if(filt.niss[k]!=null){snis+=filt.niss[k];nn++;si+=filt.innovs[k];innovList.push(filt.innovs[k]);}
+  }
+  var meanNIS=nn?snis/nn:null;
+  var half=nn?1.96*Math.sqrt(2/nn):null;
+  var innovMean=nn?si/nn:null,innovStd=null;
+  if(nn>1){
+    var sv=0;innovList.forEach(function(v){sv+=(v-innovMean)*(v-innovMean);});
+    innovStd=Math.sqrt(sv/(nn-1));
+  }
+  var finalK=null;
+  for(k=n-1;k>=0;k--)if(filt.Ks[k]){finalK=filt.Ks[k];break;}
+  var verdict;
+  if(!nn)verdict="none";
+  else if(meanNIS>1+half)verdict="high";
+  else if(meanNIS<1-half)verdict="low";
+  else verdict="ok";
+  return{
+    rmseEst:truth?Math.sqrt(se/n):null,
+    rmseMeas:(truth&&nm)?Math.sqrt(sm/nm):null,
+    nMeas:truth?nm:meas.filter(function(z){return z!=null;}).length,
+    meanNIS:meanNIS,nNIS:nn,
+    nisLo:nn?1-half:null,nisHi:nn?1+half:null,
+    coverage:truth?cov/n:null,
+    innovMean:innovMean,innovStd:innovStd,
+    finalK:finalK,verdict:verdict
+  };
+}
+function scalarStep(x,P,Q,R,z){
+  var Pm=P+Q,S=Pm+R,K=Pm/S,nu=z-x;
+  return{x:x+K*nu,P:(1-K)*Pm,K:K,nu:nu,S:S,nis:nu*nu/S};
+}
+function scalarSteadyK(Q,R){
+  /* 标量随机游走稳态：K²+(Q/R)K−Q/R=0 的正根 */
+  var r=Q/R;
+  return(-r+Math.sqrt(r*r+4*r))/2;
+}
+function sweep(truth,meas,missing,p,which){
+  var mults=[0.01,0.1,1,10,100];
+  return mults.map(function(m){
+    var o={x0:p.x0,v0:p.v0,P0:p.P0,P0v:p.P0v,q:p.q,R:p.R};
+    if(which==="q")o.q=Math.max(p.qTrue,1e-4)*m;
+    else o.R=p.rTrue*m;
+    var f=runFilter(meas,missing,o);
+    var s=stats(truth,meas,f);
+    return{mult:m,q:o.q,R:o.R,rmseEst:s.rmseEst,
+      finalK:s.finalK?s.finalK[0]:null,meanNIS:s.meanNIS};
+  });
+}
+function parseMeasCSV(text){
+  var lines=String(text||"").split(/\r?\n/),points=[],errors=[],mode=null,lastT=null;
+  lines.forEach(function(raw,idx){
+    var line=idx+1,s=raw.trim();
+    if(!s)return;
+    var parts=s.split(/[,\t;，]/).map(function(z){return z.trim();});
+    if(parts.length>2){
+      errors.push({line:line,msg:"第 "+line+" 行列数应为 1 或 2，实际 "+parts.length});
+      return;
+    }
+    var m=parts.length===2?"tz":"z";
+    var headerLike=parts.some(function(z){return z!==""&&!isFinite(Number(z));});
+    if(headerLike){
+      if(line===1&&/[a-zA-Z]/.test(s))return;
+      errors.push({line:line,msg:"第 "+line+" 行不是数字："+s});
+      return;
+    }
+    if(mode&&mode!==m){
+      errors.push({line:line,msg:"第 "+line+" 行列数与前面行不一致"});
+      return;
+    }
+    mode=m;
+    if(m==="z"){
+      if(parts[0]===""){errors.push({line:line,msg:"第 "+line+" 行数值为空"});return;}
+      points.push({t:points.length,z:Number(parts[0])});
+    }else{
+      if(parts[0]===""){errors.push({line:line,msg:"第 "+line+" 行 t 为空"});return;}
+      var t=Number(parts[0]);
+      if(lastT!=null&&t<=lastT){
+        errors.push({line:line,msg:"第 "+line+" 行 t="+t+" 未严格递增（上一行 t="+lastT+"）"});
+        return;
+      }
+      lastT=t;
+      points.push({t:t,z:parts[1]===""?null:Number(parts[1])});
+    }
+  });
+  return{points:points,errors:errors};
+}
+function encodeState(obj){
+  return btoa(unescape(encodeURIComponent(JSON.stringify(obj))))
+    .replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function decodeState(s){
+  s=String(s).replace(/-/g,"+").replace(/_/g,"/");
+  while(s.length%4)s+="=";
+  return JSON.parse(decodeURIComponent(escape(atob(s))));
+}
+function selfTest(){
+  var out=[];
+  function ck(name,ok,detail){out.push({name:name,ok:!!ok,detail:detail||""});}
+  function near(a,b,tol){return Math.abs(a-b)<=tol;}
+  /* ① 标量一步手算 */
+  var s1=scalarStep(0,1,0,1,10);
+  ck("标量一步 Q=0,P0=1,R=1,z=10：K=0.5",near(s1.K,0.5,1e-12),s1.K);
+  ck("标量一步：x=5",near(s1.x,5,1e-12),s1.x);
+  ck("标量一步：P=0.5",near(s1.P,0.5,1e-12),s1.P);
+  ck("标量一步：新息 ν=10、S=2、NIS=50",near(s1.nu,10,1e-12)&&near(s1.S,2,1e-12)&&near(s1.nis,50,1e-12),s1.nis);
+  /* ② R 极小贴合测量 */
+  var s2=scalarStep(0,1,0,1e-12,7.3);
+  ck("R→极小：K≈1、估计贴合测量 7.3",s2.K>0.999999&&near(s2.x,7.3,1e-6),s2.x.toFixed(8));
+  var s2b=scalarStep(0,1,1000,1,7.3);
+  ck("Q 极大：K≈1（只信测量）",s2b.K>0.999,s2b.K.toFixed(6));
+  /* ③ 稳态增益解析解 K²+(Q/R)K−Q/R=0 */
+  ck("稳态 K 解析解 Q=R=1：(√5−1)/2≈0.618034",near(scalarSteadyK(1,1),(Math.sqrt(5)-1)/2,1e-12),scalarSteadyK(1,1).toFixed(6));
+  ck("稳态 K 解析解 Q=0.01,R=1≈0.095125",near(scalarSteadyK(0.01,1),0.0951249,1e-6),scalarSteadyK(0.01,1).toFixed(7));
+  var kk=scalarSteadyK(0.01,1);
+  ck("稳态 K 满足 K²+(Q/R)K−Q/R=0",near(kk*kk+0.01*kk-0.01,0,1e-12));
+  var x=0,P=1,lastK=0,i;
+  for(i=0;i<500;i++){var st=scalarStep(x,P,0.01,1,0);x=st.x;P=st.P;lastK=st.K;}
+  ck("标量递推 500 步 K 收敛到解析稳态",near(lastK,kk,1e-9),lastK.toFixed(9));
+  ck("稳态 P=(1−K)(P+Q) 自洽",near(P,(1-kk)*(P+0.01),1e-9),P.toFixed(7));
+  /* 常速度一步手算：x=[0,1],P=I,q=0，缺测一步后 z=4,R=1 */
+  var fh=runFilter([null,4],[true,false],{x0:0,v0:1,P0:1,P0v:1,q:0,R:1});
+  ck("常速度预测：缺测步估计 [0,1] 不更新",fh.est[0].pos===0&&fh.est[0].vel===1);
+  ck("常速度一步 K=[2/3,1/3]",near(fh.Ks[1][0],2/3,1e-12)&&near(fh.Ks[1][1],1/3,1e-12),
+    fh.Ks[1][0].toFixed(4)+","+fh.Ks[1][1].toFixed(4));
+  ck("常速度一步估计 [3,2]",near(fh.est[1].pos,3,1e-12)&&near(fh.est[1].vel,2,1e-12),
+    fh.est[1].pos+","+fh.est[1].vel);
+  ck("常速度一步 P=[[2/3,1/3],[1/3,2/3]]",
+    near(fh.Pfinal[0][0],2/3,1e-12)&&near(fh.Pfinal[0][1],1/3,1e-12)&&near(fh.Pfinal[1][1],2/3,1e-12));
+  /* 默认模拟（种子 42） */
+  var p=clampParams({}).params;
+  ck("默认参数无校验错误",clampParams({}).errors.length===0);
+  var sim=simulate(p);
+  var f=runFilter(sim.meas,sim.missing,{x0:p.x0,v0:p.v0,P0:p.P0,P0v:p.P0v,q:p.q,R:p.R});
+  var s=stats(sim.truth,sim.meas,f);
+  ck("⑤ 种子 42：估计 RMSE≈0.722 < 测量 RMSE≈1.006",
+    near(s.rmseEst,0.7215,0.002)&&near(s.rmseMeas,1.0062,0.002)&&s.rmseEst<s.rmseMeas,
+    s.rmseEst.toFixed(4)+" vs "+s.rmseMeas.toFixed(4));
+  ck("默认平均 NIS≈1.018（期望 1，185 个更新步）",
+    near(s.meanNIS,1.0177,0.005)&&s.nNIS===185,s.meanNIS.toFixed(4));
+  ck("默认 NIS 判定为一致",s.verdict==="ok");
+  ck("默认 ±2σ 覆盖率≈95.5%",near(s.coverage,0.955,0.002),(s.coverage*100).toFixed(1)+"%");
+  ck("默认稳态增益 K≈[0.4116,0.1085]",
+    near(s.finalK[0],0.41156,1e-4)&&near(s.finalK[1],0.10848,1e-4),
+    s.finalK[0].toFixed(4)+","+s.finalK[1].toFixed(4));
+  ck("增益已收敛（末步与缺测前第 139 步差 <1e-6）",Math.abs(f.Ks[199][0]-f.Ks[139][0])<1e-6);
+  ck("协方差全程半正定（min det ≥ 0）",f.minDet>=-1e-12,f.minDet.toExponential(2));
+  /* ④ 缺测 P 增长 */
+  ck("④ 缺测区间 P₀₀ 单调增大（0.412→40.96）",
+    f.P00s[140]>f.P00s[139]&&f.P00s[154]>f.P00s[140]&&near(f.P00s[154],40.963,0.01),
+    f.P00s[139].toFixed(3)+"→"+f.P00s[154].toFixed(3));
+  var mono=true;
+  for(i=141;i<=154;i++)if(!(f.P00s[i]>f.P00s[i-1]))mono=false;
+  ck("④ 缺测每步 P₀₀ 严格增大",mono);
+  ck("恢复测量后 P₀₀ 立即塌缩（→0.980）",near(f.P00s[155],0.980,0.01)&&f.P00s[155]<f.P00s[154],
+    f.P00s[155].toFixed(3));
+  var fall=runFilter(new Array(30).fill(null),new Array(30).fill(true),
+    {x0:0,v0:1,P0:10,P0v:1,q:0.02,R:1});
+  var monoAll=true;
+  for(i=1;i<30;i++)if(!(fall.P00s[i]>fall.P00s[i-1]))monoAll=false;
+  ck("全程缺测：纯预测、P₀₀ 单调增大、NIS 无样本",
+    monoAll&&stats(null,new Array(30).fill(null),fall).meanNIS===null);
+  /* 失配 NIS */
+  function statsWith(q,R){
+    return stats(sim.truth,sim.meas,
+      runFilter(sim.meas,sim.missing,{x0:p.x0,v0:p.v0,P0:p.P0,P0v:p.P0v,q:q,R:R}));
+  }
+  var sR=statsWith(p.q,p.R/100);
+  ck("失配 R/100：平均 NIS≈56.6 远大于 1",sR.meanNIS>10&&near(sR.meanNIS,56.61,0.1),sR.meanNIS.toFixed(2));
+  ck("失配 R/100：RMSE 退回测量水平≈1.007",near(sR.rmseEst,1.0072,0.005),sR.rmseEst.toFixed(4));
+  var sR2=statsWith(p.q,p.R*100);
+  ck("失配 R×100：平均 NIS≈0.045 远小于 1",sR2.meanNIS<0.2&&near(sR2.meanNIS,0.0453,0.005),sR2.meanNIS.toFixed(4));
+  var sQ=statsWith(p.q/100,p.R);
+  ck("失配 q/100：平均 NIS≈4.51、RMSE≈2.266",sQ.meanNIS>2&&near(sQ.rmseEst,2.2659,0.01),
+    sQ.meanNIS.toFixed(3)+"/"+sQ.rmseEst.toFixed(4));
+  /* Q 扫描 U 形 */
+  var qs=sweep(sim.truth,sim.meas,sim.missing,p,"q");
+  ck("Q 扫描 5 档 RMSE 呈 U 形（×1 最小）",
+    qs[2].rmseEst<qs[0].rmseEst&&qs[2].rmseEst<qs[4].rmseEst&&qs[2].rmseEst<qs[1].rmseEst,
+    qs.map(function(r){return r.rmseEst.toFixed(3);}).join(" / "));
+  ck("Q 扫描增益随 q 单调增大",
+    qs.every(function(r,i){return i===0||r.finalK>qs[i-1].finalK;}),
+    qs.map(function(r){return r.finalK.toFixed(3);}).join(" < "));
+  var rs=sweep(sim.truth,sim.meas,sim.missing,p,"R");
+  ck("R 扫描 ×1 的 NIS 最接近 1",
+    Math.abs(rs[2].meanNIS-1)<Math.abs(rs[0].meanNIS-1)&&
+    Math.abs(rs[2].meanNIS-1)<Math.abs(rs[4].meanNIS-1),
+    rs.map(function(r){return r.meanNIS.toFixed(3);}).join(" / "));
+  /* 大步数一致性 */
+  var pBig=clampParams({steps:3000,missLen:0}).params;
+  var simB=simulate(pBig);
+  var sB=stats(simB.truth,simB.meas,
+    runFilter(simB.meas,simB.missing,{x0:3,v0:0,P0:10,P0v:1,q:0.02,R:1}));
+  ck("3000 步匹配：平均 NIS≈0.973",near(sB.meanNIS,0.9730,0.01)&&sB.meanNIS>0.9&&sB.meanNIS<1.1,
+    sB.meanNIS.toFixed(4));
+  ck("3000 步 ±2σ 覆盖率≈95.1%",sB.coverage>0.93&&sB.coverage<0.97,(sB.coverage*100).toFixed(2)+"%");
+  ck("3000 步估计 RMSE≈0.649 < 测量 0.988",sB.rmseEst<sB.rmseMeas&&near(sB.rmseEst,0.6494,0.01),
+    sB.rmseEst.toFixed(4)+" vs "+sB.rmseMeas.toFixed(4));
+  ck("3000 步新息均值≈0（|mean|<0.1）",Math.abs(sB.innovMean)<0.1,sB.innovMean.toFixed(4));
+  /* 确定性与 RNG */
+  var sim2=simulate(p);
+  ck("同种子轨迹完全复现",sim2.truth[199].pos===sim.truth[199].pos&&sim2.meas[100]===sim.meas[100]);
+  var pSeed=clampParams({seed:43}).params;
+  ck("换种子轨迹不同",simulate(pSeed).truth[199].pos!==sim.truth[199].pos);
+  var rng=mulberry32(1),su=0;
+  for(i=0;i<20000;i++)su+=rng();
+  ck("mulberry32 均匀均值≈0.5",near(su/20000,0.5,0.01),(su/20000).toFixed(4));
+  var rng2=mulberry32(7),sg=0,sg2=0;
+  for(i=0;i<20000;i++){var gv=gauss(rng2);sg+=gv;sg2+=gv*gv;}
+  var gMean=sg/20000,gStd=Math.sqrt(sg2/20000-gMean*gMean);
+  ck("Box-Muller 高斯均值≈0、标准差≈1",Math.abs(gMean)<0.03&&near(gStd,1,0.03),
+    gMean.toFixed(4)+"/"+gStd.toFixed(4));
+  /* q=0 精确常速度 + 近无噪测量 */
+  var measExact=[],missNone=[];
+  for(i=0;i<50;i++){measExact.push(0.5*i);missNone.push(false);}
+  var fExact=runFilter(measExact,missNone,{x0:3,v0:0,P0:10,P0v:1,q:0,R:1e-10});
+  ck("q=0 近无噪测量：估计收敛到真值线（末步误差 <0.01）",
+    Math.abs(fExact.est[49].pos-24.5)<0.01,fExact.est[49].pos.toFixed(5));
+  /* ⑥ 错误输入 */
+  ck("⑥ R=0 报错",clampParams({R:0}).errors.length>=1);
+  ck("⑥ R<0 报错",clampParams({R:-2}).errors.length>=1);
+  ck("⑥ q<0 报错",clampParams({q:-0.1}).errors.length>=1);
+  ck("⑥ R_true≤0 / q_true<0 / P0≤0 报错",
+    clampParams({rTrue:0}).errors.length>=1&&clampParams({qTrue:-1}).errors.length>=1&&
+    clampParams({P0:0}).errors.length>=1);
+  var csv=parseMeasCSV("t,z\n0,0.4\n1,0.9\nbad,line\n2,1.8\n2,1.9\n3,\n4,2.6",0);
+  ck("⑥ CSV 坏行行号 4/6 报错（非数字、t 未递增）",
+    csv.errors.length===2&&csv.errors[0].line===4&&csv.errors[1].line===6,
+    csv.errors.map(function(e){return e.line;}).join(","));
+  ck("CSV 正常行导入 5 点、z 留空记缺测",
+    csv.points.length===5&&csv.points[3].z===null&&csv.points[4].z===2.6);
+  var csv1=parseMeasCSV("0.4\n0.9\n1.8",0);
+  ck("CSV 单列按行序编号",csv1.points.length===3&&csv1.points[2].t===2&&csv1.points[2].z===1.8);
+  ck("CSV 混合列数报错",parseMeasCSV("0,0.4\n0.9",0).errors.length===1);
+  ck("CSV 空输入无数据点",parseMeasCSV("",0).points.length===0);
+  var cl=clampParams({steps:99999,missRate:250,seed:"abc"});
+  ck("越界输入钳制并提示",cl.params.steps===5000&&cl.params.missRate===100&&cl.notes.length>=3,
+    cl.notes.length+" 条");
+  var enc=encodeState({seed:42,note:"缺测"});
+  ck("分享链接编码往返",decodeState(enc).note==="缺测"&&decodeState(enc).seed===42);
+  return out;
+}
+return{clampParams:clampParams,mulberry32:mulberry32,gauss:gauss,simulate:simulate,
+  runFilter:runFilter,stats:stats,scalarStep:scalarStep,scalarSteadyK:scalarSteadyK,
+  sweep:sweep,parseMeasCSV:parseMeasCSV,encodeState:encodeState,
+  decodeState:decodeState,selfTest:selfTest};
+})();
+/*CORE_END*/
+(function(){
+"use strict";
+var C=KalmanCore;
+function $(id){return document.getElementById(id);}
+function fmt(x,d){if(x==null||!isFinite(x))return"—";d=d==null?3:d;return Number(x.toFixed(d)).toString();}
+var IDS=["steps","seed","pos0","vel0","qTrue","rTrue","q","R","x0","v0","P0","P0v","missStart","missLen","missRate"];
+var mode="sim",csvData=null,last=null,lastParams=null;
+function readRaw(){
+  var raw={};
+  IDS.forEach(function(id){raw[id]=$(id).value;});
+  return raw;
+}
+function stateObj(){
+  var s=readRaw();s.csv=$("csvIn").value;s.mode=mode;return s;
+}
+function applyState(s){
+  if(!s)return false;
+  IDS.forEach(function(id){if(s[id]!=null)$(id).value=s[id];});
+  if(s.csv!=null)$("csvIn").value=s.csv;
+  if(s.mode==="csv")importCsv(false);
+  else{mode="sim";render();}
+  return true;
+}
+function kvHTML(pairs){
+  return pairs.map(function(kv){return"<div>"+kv[0]+"<b>"+kv[1]+"</b></div>";}).join("");
+}
+function axes(g,W,H,lo,hi,xLabel,yLabel,xMax){
+  var L0=64,R0=W-24,T0=26,B0=H-48;
+  function X(k){return L0+k/Math.max(xMax,1)*(R0-L0);}
+  function Y(v){return B0-(v-lo)/(hi-lo)*(B0-T0);}
+  g.font="15px sans-serif";g.textAlign="right";
+  for(var i=0;i<=4;i++){
+    var v=lo+(hi-lo)*i/4,y=Y(v);
+    g.strokeStyle="#e2efeb";g.lineWidth=1.2;
+    g.beginPath();g.moveTo(L0,y);g.lineTo(R0,y);g.stroke();
+    g.fillStyle="#3d5a53";g.fillText(fmt(v,Math.abs(hi-lo)<2?2:1),L0-8,y+5);
+  }
+  g.textAlign="center";
+  for(var j=0;j<=4;j++){
+    var k=Math.round(xMax*j/4);
+    g.fillStyle="#3d5a53";g.fillText(k,X(k),B0+24);
+  }
+  g.fillText(xLabel,(L0+R0)/2,H-6);
+  g.textAlign="left";g.fillText(yLabel,8,18);
+  return{X:X,Y:Y,L0:L0,R0:R0,T0:T0,B0:B0};
+}
+function shadeMissing(g,missing,ax){
+  g.fillStyle="rgba(220,80,60,.10)";
+  var start=null;
+  for(var k=0;k<=missing.length;k++){
+    var m=k<missing.length&&missing[k];
+    if(m&&start===null)start=k;
+    if(!m&&start!==null){
+      g.fillRect(ax.X(start),ax.T0,Math.max(ax.X(k-1)-ax.X(start),3),ax.B0-ax.T0);
+      start=null;
+    }
+  }
+}
+function plotLine(g,vals,ax,color,dash,width){
+  g.strokeStyle=color;g.lineWidth=width;g.setLineDash(dash);g.beginPath();
+  var started=false;
+  vals.forEach(function(v,k){
+    if(v==null||!isFinite(v)){started=false;return;}
+    var y=Math.max(ax.T0-24,Math.min(ax.B0+8,ax.Y(v)));
+    if(!started){g.moveTo(ax.X(k),y);started=true;}
+    else g.lineTo(ax.X(k),y);
+  });
+  g.stroke();g.setLineDash([]);
+}
+function rangeOf(arrays){
+  var lo=Infinity,hi=-Infinity;
+  arrays.forEach(function(a){a.forEach(function(v){
+    if(v!=null&&isFinite(v)){if(v<lo)lo=v;if(v>hi)hi=v;}
+  });});
+  if(!isFinite(lo)){lo=-1;hi=1;}
+  if(hi-lo<1e-9){hi+=1;lo-=1;}
+  var pad=(hi-lo)*0.1;
+  return[lo-pad,hi+pad];
+}
+function drawMain(data){
+  var cv=$("cvMain"),g=cv.getContext("2d");
+  g.clearRect(0,0,cv.width,cv.height);
+  var truthPos=data.truth?data.truth.map(function(t){return t.pos;}):[];
+  var estPos=data.filt.est.map(function(e){return e.pos;});
+  var r=rangeOf([truthPos,data.meas,estPos]);
+  var ax=axes(g,cv.width,cv.height,r[0],r[1],"步 k","位置",data.meas.length-1);
+  shadeMissing(g,data.missing,ax);
+  if(data.truth)plotLine(g,truthPos,ax,"#0d5c9e",[],2.6);
+  plotLine(g,estPos,ax,"#d97706",[],3.2);
+  g.fillStyle="rgba(100,116,139,.65)";
+  data.meas.forEach(function(z,k){
+    if(z==null)return;
+    g.beginPath();g.arc(ax.X(k),ax.Y(z),3.4,0,2*Math.PI);g.fill();
+  });
+}
+function drawErr(data){
+  var cv=$("cvErr"),g=cv.getContext("2d");
+  g.clearRect(0,0,cv.width,cv.height);
+  var series,upper,lower;
+  if(data.truth){
+    series=data.filt.est.map(function(e,k){return e.pos-data.truth[k].pos;});
+    upper=data.filt.P00s.map(function(v){return 2*Math.sqrt(Math.max(v,0));});
+    lower=upper.map(function(v){return -v;});
+    $("errLegend").innerHTML="估计误差（估计−真值）：<span class='sw' style='background:#d97706'></span>误差<span class='sw' style='background:#0d5c9e'></span>±2√P₀₀ 包络（约 95% 应落在带内）";
+  }else{
+    series=data.filt.innovs;
+    upper=data.filt.Ss.map(function(v){return v==null?null:2*Math.sqrt(v);});
+    lower=upper.map(function(v){return v==null?null:-v;});
+    $("errLegend").innerHTML="新息 ν（测量−预测，自有数据无真值）：<span class='sw' style='background:#d97706'></span>新息<span class='sw' style='background:#0d5c9e'></span>±2√S 包络";
+  }
+  var r=rangeOf([series,upper,lower,[0]]);
+  var ax=axes(g,cv.width,cv.height,r[0],r[1],"步 k",data.truth?"误差":"新息 ν",data.meas.length-1);
+  shadeMissing(g,data.missing,ax);
+  g.strokeStyle="#9aa7a3";g.lineWidth=1.2;
+  g.beginPath();g.moveTo(ax.L0,ax.Y(0));g.lineTo(ax.R0,ax.Y(0));g.stroke();
+  plotLine(g,upper,ax,"#0d5c9e",[9,6],2.2);
+  plotLine(g,lower,ax,"#0d5c9e",[9,6],2.2);
+  plotLine(g,series,ax,"#d97706",[],2.8);
+}
+function drawNis(data){
+  var cv=$("cvNis"),g=cv.getContext("2d");
+  g.clearRect(0,0,cv.width,cv.height);
+  var cum=[],sum=0,n=0;
+  data.filt.niss.forEach(function(v){
+    if(v!=null){sum+=v;n++;cum.push(sum/n);}
+    else cum.push(n?sum/n:null);
+  });
+  var final=cum.length?cum[cum.length-1]:null;
+  var hi=Math.max(2,Math.min(12,(final||1)*1.25));
+  var ax=axes(g,cv.width,cv.height,0,hi,"步 k","累计平均 NIS",data.meas.length-1);
+  var bandUp=[],bandLo=[],cnt=0;
+  data.filt.niss.forEach(function(v){
+    if(v!=null)cnt++;
+    if(cnt>0){var h=1.96*Math.sqrt(2/cnt);bandUp.push(1+h);bandLo.push(Math.max(0,1-h));}
+    else{bandUp.push(null);bandLo.push(null);}
+  });
+  plotLine(g,bandUp,ax,"#9aa7a3",[4,5],1.8);
+  plotLine(g,bandLo,ax,"#9aa7a3",[4,5],1.8);
+  plotLine(g,data.meas.map(function(){return 1;}),ax,"#b42318",[],2.2);
+  plotLine(g,cum,ax,"#0f766e",[],3);
+}
+function sweepRows(rows,which){
+  return rows.map(function(r){
+    var hl=r.mult===1?" class='hl'":"";
+    return"<tr"+hl+"><td>×"+r.mult+(r.mult===1?"（真值）":"")+"</td><td>"+
+      fmt(which==="q"?r.q:r.R,5)+"</td><td>"+(r.rmseEst==null?"—":fmt(r.rmseEst,4))+
+      "</td><td>"+fmt(r.finalK,4)+"</td><td>"+fmt(r.meanNIS,3)+"</td></tr>";
+  }).join("");
+}
+function render(){
+  var cl=C.clampParams(readRaw()),p=cl.params;
+  lastParams=p;
+  if(cl.errors.length){
+    $("err1").textContent=cl.errors.join("；");
+    $("bigOut").textContent="参数错误，未运行滤波";
+    $("kvOut").innerHTML="";$("verdict").textContent="";
+    last=null;return;
+  }
+  $("err1").textContent=cl.notes.join("；");
+  var truth=null,meas,missing;
+  if(mode==="csv"&&csvData){
+    meas=csvData.meas;missing=csvData.missing;
+  }else{
+    var sim=C.simulate(p);
+    truth=sim.truth;meas=sim.meas;missing=sim.missing;
+  }
+  var filtOpts={x0:p.x0,v0:p.v0,P0:p.P0,P0v:p.P0v,q:p.q,R:p.R};
+  if(mode==="csv"&&csvData){
+    var firstZ=null;
+    for(var i=0;i<meas.length;i++)if(meas[i]!=null){firstZ=meas[i];break;}
+    if(firstZ!=null)filtOpts.x0=firstZ;
+    filtOpts.v0=0;
+  }
+  var filt=C.runFilter(meas,missing,filtOpts);
+  var s=C.stats(truth,meas,filt);
+  last={truth:truth,meas:meas,missing:missing,filt:filt,stats:s,params:p,mode:mode};
+  var nMiss=missing.filter(Boolean).length;
+  if(truth){
+    var gain=s.rmseMeas>0?(1-s.rmseEst/s.rmseMeas)*100:0;
+    $("bigOut").textContent="估计 RMSE "+fmt(s.rmseEst,3)+" vs 测量 RMSE "+fmt(s.rmseMeas,3)+
+      "（降低 "+fmt(gain,1)+"%）";
+  }else{
+    $("bigOut").textContent="自有数据滤波完成："+meas.length+" 步，末步估计位置 "+
+      fmt(filt.est[filt.est.length-1].pos,3)+"（无真值，RMSE 不可用）";
+  }
+  $("kvOut").innerHTML=kvHTML([
+    ["数据来源",truth?"模拟（种子 "+p.seed+"）":"CSV 自有数据"],
+    ["步数 / 有效测量",meas.length+" / "+s.nMeas],
+    ["缺测步数",nMiss],
+    ["稳态增益 K（位置/速度）",s.finalK?fmt(s.finalK[0],4)+" / "+fmt(s.finalK[1],4):"—"],
+    ["平均 NIS（期望 1）",fmt(s.meanNIS,3)],
+    ["NIS 95% 区间",s.nNIS?"["+fmt(s.nisLo,3)+", "+fmt(s.nisHi,3)+"]":"—"],
+    ["新息均值 / 标准差",fmt(s.innovMean,3)+" / "+fmt(s.innovStd,3)],
+    ["±2σ 覆盖率",s.coverage==null?"—（无真值）":fmt(s.coverage*100,1)+"%"],
+    ["末步 P₀₀ / √P₀₀",fmt(filt.P00s[filt.P00s.length-1],4)+" / "+
+      fmt(Math.sqrt(Math.max(filt.P00s[filt.P00s.length-1],0)),3)],
+    ["假定 q / R",fmt(p.q,5)+" / "+fmt(p.R,5)]
+  ]);
+  var v=$("verdict");
+  if(s.verdict==="ok")
+    v.innerHTML="<span class='good'>✓ NIS 一致：平均 NIS "+fmt(s.meanNIS,3)+" 落在 95% 区间 ["+
+      fmt(s.nisLo,3)+", "+fmt(s.nisHi,3)+"] 内，假定 q/R 与新息方差相符。</span>";
+  else if(s.verdict==="high")
+    v.innerHTML="<span class='bad'>⚠ NIS 偏高：平均 NIS "+fmt(s.meanNIS,3)+" &gt; 区间上限 "+fmt(s.nisHi,3)+
+      "，新息比宣称的 S 大——q/R 被低估，滤波过度自信（常见原因：R 设太小或 q 设太小跟不上机动）。</span>";
+  else if(s.verdict==="low")
+    v.innerHTML="<span class='warn'>⚠ NIS 偏低：平均 NIS "+fmt(s.meanNIS,3)+" &lt; 区间下限 "+fmt(s.nisLo,3)+
+      "，新息比宣称的 S 小——q/R 被高估，滤波过度保守、增益偏小反应迟钝。</span>";
+  else
+    v.innerHTML="<span class='warn'>无有效测量，无法做 NIS 一致性检查（当前为纯预测）。</span>";
+  drawMain(last);drawErr(last);drawNis(last);
+  $("qSweepBody").innerHTML=sweepRows(C.sweep(truth,meas,missing,p,"q"),"q");
+  $("rSweepBody").innerHTML=sweepRows(C.sweep(truth,meas,missing,p,"R"),"R");
+}
+function importCsv(announce){
+  var res=C.parseMeasCSV($("csvIn").value);
+  var valid=res.points.filter(function(pt){return pt.z!=null;}).length;
+  if(res.points.length<2||valid<1){
+    $("errCsv").textContent=(res.errors.map(function(e){return e.msg;}).join("；")+
+      "；有效数据不足，未导入").replace(/^；/,"");
+    return false;
+  }
+  csvData={
+    meas:res.points.map(function(pt){return pt.z;}),
+    missing:res.points.map(function(pt){return pt.z===null;})
+  };
+  mode="csv";
+  $("errCsv").textContent=res.errors.length?
+    res.errors.map(function(e){return e.msg;}).join("；")+"；其余 "+res.points.length+" 行已导入":
+    (announce?"已导入 "+res.points.length+" 行（其中缺测 "+
+      csvData.missing.filter(Boolean).length+" 步）":"");
+  render();
+  return true;
+}
+function download(name,content,type){
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([content],{type:type||"text/plain"}));
+  a.download=name;a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+}
+function copyText(t,msg){
+  function done(){$("actionMsg").textContent=msg;}
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(t).then(done,function(){$("actionMsg").textContent=t;});
+  else $("actionMsg").textContent=t;
+}
+function summaryText(){
+  if(!last)return"尚无滤波结果";
+  var p=last.params,s=last.stats;
+  return"卡尔曼滤波诊断（"+(last.truth?"模拟种子 "+p.seed:"CSV 自有数据")+"）：步数 "+last.meas.length+
+    "，假定 q="+p.q+"、R="+p.R+"，稳态增益 K="+(s.finalK?fmt(s.finalK[0],4):"—")+
+    "，平均 NIS "+fmt(s.meanNIS,3)+"（期望 1，判定 "+s.verdict+"）"+
+    (last.truth?"，估计 RMSE "+fmt(s.rmseEst,4)+" vs 测量 RMSE "+fmt(s.rmseMeas,4)+
+      "，±2σ 覆盖率 "+fmt(s.coverage*100,1)+"%":"，无真值 RMSE 不可用")+"。";
+}
+function selfTest(){
+  var res=C.selfTest();
+  var passed=res.filter(function(r){return r.ok;}).length;
+  $("selfSummary").textContent="已知答案自检："+passed+"/"+res.length+" 通过"+
+    (passed===res.length?"（标量一步手算、稳态增益解析解、常速度一步、缺测 P 增长、失配 NIS、Q/R 扫描、CSV 坏行、错误输入等）":"，失败项见下");
+  $("selfList").innerHTML=res.map(function(r){
+    return"<li>"+(r.ok?"✓":"✗")+" "+r.name+(r.detail?"（"+r.detail+"）":"")+"</li>";
+  }).join("");
+}
+IDS.forEach(function(id){
+  $(id).addEventListener("input",render);
+  $(id).addEventListener("change",render);
+});
+$("btnMatch").addEventListener("click",function(){
+  mode="sim";$("q").value=$("qTrue").value;$("R").value=$("rTrue").value;render();
+});
+$("btnMismatchR").addEventListener("click",function(){
+  mode="sim";$("q").value=$("qTrue").value;
+  $("R").value=Number((+$("rTrue").value/100).toPrecision(10));render();
+});
+$("btnMismatchQ").addEventListener("click",function(){
+  mode="sim";$("R").value=$("rTrue").value;
+  $("q").value=Number((+$("qTrue").value/100).toPrecision(10));render();
+});
+$("btnMiss").addEventListener("click",function(){
+  mode="sim";
+  var steps=+$("steps").value||200;
+  $("missStart").value=Math.max(0,Math.floor(steps*0.7));
+  $("missLen").value=15;render();
+});
+$("btnSeed").addEventListener("click",function(){
+  mode="sim";$("seed").value=(+$("seed").value||0)+1;render();
+});
+$("btnImport").addEventListener("click",function(){importCsv(true);});
+$("btnSim").addEventListener("click",function(){
+  mode="sim";$("errCsv").textContent="已回到模拟数据";render();
+});
+$("btnJson").addEventListener("click",function(){
+  if(!last){$("actionMsg").textContent="尚无结果可导出";return;}
+  download("kalman-lab.json",JSON.stringify({input:stateObj(),params:last.params,
+    mode:last.mode,stats:last.stats,
+    series:last.meas.map(function(z,k){return{k:k,
+      truth:last.truth?last.truth[k].pos:null,meas:z,
+      est:last.filt.est[k].pos,vel:last.filt.est[k].vel,
+      K:last.filt.Ks[k],P00:last.filt.P00s[k],
+      innov:last.filt.innovs[k],nis:last.filt.niss[k],
+      missing:last.missing[k]};})},null,2),"application/json");
+  $("actionMsg").textContent="已导出 JSON";
+});
+$("btnCsv").addEventListener("click",function(){
+  if(!last){$("actionMsg").textContent="尚无结果可导出";return;}
+  var lines=["k,truth,meas,est_pos,est_vel,K_pos,K_vel,P00,innov,nis,missing"];
+  last.meas.forEach(function(z,k){
+    var K=last.filt.Ks[k];
+    lines.push([k,last.truth?last.truth[k].pos:"",z==null?"":z,
+      last.filt.est[k].pos,last.filt.est[k].vel,
+      K?K[0]:"",K?K[1]:"",last.filt.P00s[k],
+      last.filt.innovs[k]==null?"":last.filt.innovs[k],
+      last.filt.niss[k]==null?"":last.filt.niss[k],
+      last.missing[k]?1:0].join(","));
+  });
+  download("kalman-lab.csv",lines.join("\n"),"text/csv");
+  $("actionMsg").textContent="已导出 CSV 明细";
+});
+$("btnPng").addEventListener("click",function(){
+  $("cvMain").toBlob(function(blob){
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);a.download="kalman-lab.png";a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+    $("actionMsg").textContent="已导出 PNG 轨迹图";
+  });
+});
+$("btnCopy").addEventListener("click",function(){copyText(summaryText(),"已复制摘要");});
+$("btnShare").addEventListener("click",function(){
+  var url=location.origin+location.pathname+"?d="+C.encodeState(stateObj());
+  copyText(url,"已复制分享链接");
+});
+$("btnSave").addEventListener("click",function(){
+  try{localStorage.setItem("kalman-lab",JSON.stringify(stateObj()));
+    $("actionMsg").textContent="已保存到本机浏览器";}
+  catch(e){$("actionMsg").textContent="保存失败："+e.message;}
+});
+$("btnLoad").addEventListener("click",function(){
+  try{
+    var d=JSON.parse(localStorage.getItem("kalman-lab")||"null");
+    if(d&&applyState(d))$("actionMsg").textContent="已恢复保存的参数";
+    else $("actionMsg").textContent="本机没有已保存的参数";
+  }catch(e){$("actionMsg").textContent="恢复失败："+e.message;}
+});
+var qParam=new URLSearchParams(location.search),d=qParam.get("d");
+if(d){
+  try{if(applyState(C.decodeState(d))){selfTest();return;}}catch(e){}
+}
+render();
+selfTest();
+})();
+</script></body></html>
