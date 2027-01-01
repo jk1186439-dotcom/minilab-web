@@ -3703,6 +3703,45 @@
     "交通工程"
    ],
    "tech": "原生 HTML/CSS/JavaScript + IDM 智能驾驶员模型、平衡间隙解析式与二分法反解、基本图数值扫描求 q_max、半隐式欧拉多车环道积分仿真、Canvas q-k 曲线与环道动画、CSV 批量解析"
+  },
+  {
+   "added": "2027-01-01",
+   "adjustable": true,
+   "api": false,
+   "cat": "tools",
+   "copyable": true,
+   "desc": "地震定位一次算清并诊断可信度：编辑台站表（名称、x/y km、P 到时、可选 S 到时）与 Vp、固定深度 h，平面网格搜索给初值、Levenberg 阻尼 Gauss-Newton 迭代精化震中 (x,y) 与发震时刻 t0，输出每台残差、RMS 与收敛信息（合成示例真值 (30,20)、t0=0 可精确恢复）；Wadati 图法由 S-P 对 tp 回归估 Vp/Vs 与 t0（示例得 1.73）；台站几何诊断含方位角空缺 gap、最近台距、条件数、协方差误差椭圆，留一法删除残差标记异常台并剔除重算对比（C 台 +2s 示例被标记、剔除后 RMS 0.571→~0）；Vp ±10% 与 h±5km 敏感性（Vp 偏 10% 震中移约 0.52km、t0 移 0.67–0.82s）；带噪声/异常台一键示例、CSV 批量导入坏行行号报错、导出 JSON/CSV/PNG、复制摘要、分享链接与 50 项已知答案自检；均匀半空间教学模型，非地震预警",
+   "difficulty": "进阶",
+   "engine": "seismic-lab",
+   "flagship": true,
+   "id": "seismic-lab",
+   "license": "MIT（自研实现）",
+   "name": "地震定位诊断台",
+   "params": [
+    {
+     "key": "Vp",
+     "label": "Vp 求解速度(km/s)",
+     "max": 9,
+     "min": 3,
+     "val": 6
+    }
+   ],
+   "platform": [
+    "网页",
+    "移动端"
+   ],
+   "scene": "学地球物理或好奇地震台网怎么定位：先用合成示例看算法精确恢复真值震中 (30,20)，再载入带噪声/异常台示例看残差与留一法如何揭穿坏台、拖 Vp 看速度模型偏 10% 把震中带偏多少，最后换自己的台站到时 CSV 导入定位",
+   "score": 92,
+   "sub": "科学计算",
+   "tags": [
+    "地震定位",
+    "Gauss-Newton",
+    "Wadati",
+    "地球物理",
+    "残差诊断",
+    "台站几何"
+   ],
+   "tech": "原生 HTML/CSS/JavaScript + 均匀半空间直达波模型、平面网格搜索初值、Levenberg 阻尼 Gauss-Newton 解析雅可比迭代最小二乘、Wadati 线性回归、方位角空缺与协方差椭圆诊断、留一法异常台检测、Canvas 平面图与 Wadati 图、CSV 批量解析"
   }
  ]
 }

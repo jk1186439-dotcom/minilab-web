@@ -1122,6 +1122,55 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<div id="cg-mix-status" class="gx-note" aria-live="polite">尚未计算。默认已填 1 kg 80 °C + 1 kg 20 °C（c 均为 4186），点「算混合水温」应得平衡温度 50 °C。</div>'
 +'<div id="cg-mix-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">平衡温度与各自热量变化会出现在这里</div>'
 +'</div>'
++'<div class="panel" id="dh-panel"><h3>光学与波动</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">折射与全反射、薄透镜成像、双缝干涉、多普勒效应、光子能量与波长。五项都按公开光学与波动公式计算，公式、符号约定与边界写在每项说明里；改动任意输入即自动重算，也可点按钮计算。输入按本作保存在本机。</p>'
++'<h3 style="margin-top:6px">折射与全反射</h3>'
++'<p class="gx-note" style="margin-top:0">斯涅尔定律 n1·sinθ1 = n2·sinθ2，角度均从法线量起（0° 为正入射，90° 为掠入射）。仅当 n1 &gt; n2（光密到光疏）才有临界角 θc = asin(n2÷n1)，入射角大于 θc 时发生全反射、没有折射光线；等于 θc 时折射角为 90°。已知答案：n1 = 1.5、n2 = 1、入射角 30° → 折射角 asin(0.75) = 48.5904°，临界角 asin(2÷3) = 41.8103°；入射角改 50° 则全反射。折射率须大于 0（真空为 1，常见介质大于 1）。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">入射侧折射率 n1 <input id="dh-ref-n1" type="number" value="1.5" min="0" step="any" aria-label="入射侧折射率 n1" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">折射侧折射率 n2 <input id="dh-ref-n2" type="number" value="1" min="0" step="any" aria-label="折射侧折射率 n2" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">入射角 θ1（°） <input id="dh-ref-theta" type="number" value="30" min="0" max="90" step="any" aria-label="入射角，单位度，从法线量起，零到九十" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="dh-ref-run" style="min-height:48px">算折射</button><button class="btn gx-btn" id="dh-ref-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="dh-ref-status" class="gx-note" aria-live="polite">尚未计算。默认已填 n1 = 1.5、n2 = 1、入射角 30°，应得折射角 48.5904°、临界角 41.8103°；改动输入即自动重算。</div>'
++'<div id="dh-ref-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">折射角、临界角与是否全反射会出现在这里</div>'
++'<h3 style="margin-top:22px">薄透镜成像</h3>'
++'<p class="gx-note" style="margin-top:0">薄透镜公式 1÷f = 1÷do + 1÷di，放大率 m = −di÷do。符号约定：凸透镜 f 填正数、凹透镜 f 填负数，物距 do 填正数（实物在入射侧）；di 为正表示实像（异侧）、为负表示虚像（同侧），m 为负表示倒立、为正表示正立，|m| 大于 1 为放大。已知答案：f = 10 cm、do = 30 cm → di = 15 cm、m = −0.5（倒立缩小实像）。do 恰等于 f（物在焦点上）时出射光平行、像在无穷远，页面会专门提示，不做除零。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">焦距 f（cm，凸正凹负） <input id="dh-lens-f" type="number" value="10" step="any" aria-label="焦距 f，单位厘米，凸透镜填正数凹透镜填负数" class="gx-input" style="width:150px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">物距 do（cm） <input id="dh-lens-do" type="number" value="30" min="0" step="any" aria-label="物距 do，单位厘米，填正数" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="dh-lens-run" style="min-height:48px">算成像</button><button class="btn gx-btn" id="dh-lens-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="dh-lens-status" class="gx-note" aria-live="polite">尚未计算。默认已填 f = 10、do = 30，应得像距 di = 15 cm、放大率 m = −0.5；改动输入即自动重算。</div>'
++'<div id="dh-lens-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">像距、放大率与实虚正倒判断会出现在这里</div>'
++'<h3 style="margin-top:22px">双缝干涉</h3>'
++'<p class="gx-note" style="margin-top:0">小角度近似下相邻亮纹间距 Δy = λL÷d，第 m 级亮纹位置 y_m ≈ m·Δy（m = 0 为中央亮纹）；结果还会给出精确位置 y = L·tan(asin(mλ÷d)) 作对照，级次越高两者差越大。亮纹存在的条件是 mλ÷d 不超过 1，超过的级次不存在、会报错说明。已知答案：λ = 550 nm、d = 0.25 mm、L = 1 m → Δy = 2.2 mm，第一亮纹（m = 1）在约 2.2 mm 处。不含单缝衍射包络与缝宽影响。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">波长 λ（nm） <input id="dh-slit-lambda" type="number" value="550" min="0" step="any" aria-label="波长，单位纳米" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">缝距 d（mm） <input id="dh-slit-d" type="number" value="0.25" min="0" step="any" aria-label="双缝间距 d，单位毫米" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">屏距 L（m） <input id="dh-slit-l" type="number" value="1" min="0" step="any" aria-label="双缝到屏的距离 L，单位米" class="gx-input" style="width:110px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">级次 m（整数） <input id="dh-slit-order" type="number" value="1" min="0" step="1" aria-label="亮纹级次 m，填非负整数，零为中央亮纹" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="dh-slit-run" style="min-height:48px">算条纹</button><button class="btn gx-btn" id="dh-slit-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="dh-slit-status" class="gx-note" aria-live="polite">尚未计算。默认已填 λ = 550、d = 0.25、L = 1、m = 1，应得条纹间距 Δy = 2.2 mm；改动输入即自动重算。</div>'
++'<div id="dh-slit-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">条纹间距与各级亮纹位置会出现在这里</div>'
++'<h3 style="margin-top:22px">多普勒效应</h3>'
++'<p class="gx-note" style="margin-top:0">符号约定：源速填正数表示声源朝观察者接近、负数表示远离；观察者速填正数表示观察者朝声源接近、负数表示远离。声波用经典式 f′ = f·(v+vo)÷(v−vs)（v 为声速，默认 340 m/s，可改，如水中约 1480）；光用相对论纵向多普勒 f′ = f·√((1+β)÷(1−β))，其中相对接近速度按相对论速度合成 β = (βs+βo)÷(1+βsβo)，速度单位 m/s（c = 299792458 m/s），源速与观察者速都必须小于光速。已知答案（声）：f = 1000 Hz、源以 34 m/s 接近静止观察者 → f′ = 1000×340÷306 = 1111.11 Hz。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">波的类型 <select id="dh-dop-mode" aria-label="波的类型，声波用经典式，光用相对论纵向多普勒" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="sound" selected>声波（经典式）</option><option value="light">光（相对论纵向）</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">声速 v（m/s，光时忽略） <input id="dh-dop-v" type="number" value="340" min="0" step="any" aria-label="声速 v，单位米每秒，选光时忽略此框" class="gx-input" style="width:150px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">源频 f（Hz） <input id="dh-dop-f" type="number" value="1000" min="0" step="any" aria-label="源频率 f，单位赫兹" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">源速 vs（m/s，接近为正） <input id="dh-dop-vs" type="number" value="34" step="any" aria-label="源速 vs，单位米每秒，朝观察者接近填正数远离填负数" class="gx-input" style="width:160px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">观察者速 vo（m/s，接近为正） <input id="dh-dop-vo" type="number" value="0" step="any" aria-label="观察者速 vo，单位米每秒，朝声源接近填正数远离填负数" class="gx-input" style="width:170px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="dh-dop-run" style="min-height:48px">算多普勒</button><button class="btn gx-btn" id="dh-dop-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="dh-dop-status" class="gx-note" aria-live="polite">尚未计算。默认已填声波、v = 340、f = 1000、vs = 34、vo = 0，应得观察频率 1111.11 Hz；改动输入即自动重算。</div>'
++'<div id="dh-dop-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">观察频率与频移会出现在这里</div>'
++'<h3 style="margin-top:22px">光子能量与波长</h3>'
++'<p class="gx-note" style="margin-top:0">光子能量 E = hc÷λ，取 hc ≈ 1239.84 eV·nm，即 E（eV）= 1239.84 ÷ λ（nm），可双向换算。已知答案：λ = 550 nm → E ≈ 2.2543 eV（黄绿光）。波段按常用近似划分：λ 小于 380 nm 为紫外（小于 10 nm 已进入 X 射线/伽马射线区）、380–750 nm 为可见光、750 nm 以上为红外（1 mm 以上进入微波/无线电区）；可见光内再给颜色约分。结果另附频率 ν = c÷λ 与焦耳能量（1 eV = 1.602176634×10^-19 J）。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">换算方向 <select id="dh-ph-mode" aria-label="换算方向，由波长算能量或由能量算波长" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="lambda" selected>由波长 λ 算能量</option><option value="energy">由能量 E 算波长</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">数值（λ 用 nm，E 用 eV） <input id="dh-ph-value" type="number" value="550" min="0" step="any" aria-label="输入数值，选波长时单位纳米，选能量时单位电子伏特" class="gx-input" style="width:170px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="dh-ph-run" style="min-height:48px">算光子能量</button><button class="btn gx-btn" id="dh-ph-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="dh-ph-status" class="gx-note" aria-live="polite">尚未计算。默认已填由波长算能量、λ = 550 nm，应得 E ≈ 2.2543 eV；改动输入即自动重算。</div>'
++'<div id="dh-ph-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">光子能量、波长与波段判断会出现在这里</div>'
++'</div>'
 +'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
@@ -4909,6 +4958,229 @@ cgWire('mix',['cg-mix-m1','cg-mix-c1','cg-mix-t1','cg-mix-m2','cg-mix-c2','cg-mi
   +'守恒验算：Q1 + Q2 = '+cgFmt(r.qSum,6)+' J（应为 0）\n'
   +'注：忽略容器吸热、散热与相变（结冰/沸腾），比热按常数；实际混合温度会因容器与环境散热略偏向室温。';
 },'混合水温计算完成。');
+}
+/* ===== 光学与波动：折射与全反射/薄透镜成像/双缝干涉/多普勒效应/光子能量与波长（2027-01-01 20点轮新增） =====
+   纯函数在前（可 node 直接 require 验证），DOM 绑定在后，仿 cg 面板结构；
+   与 cg 不同处：输入变化即自动重算（input/change 监听，自动重算不弹 toast）。
+   口径：斯涅尔 n1·sinθ1=n2·sinθ2（角从法线量），临界角 asin(n2/n1)（仅 n1>n2）；
+   薄透镜 1/f=1/do+1/di、m=−di/do（凸 f 正、凹 f 负，do=f 时像在无穷远专门提示）；
+   双缝 Δy=λL/d（小角度近似，另给精确位置 L·tan(asin(mλ/d)) 对照）；
+   多普勒：声 f′=f(v+vo)/(v−vs)，光相对论纵向 f′=f√((1+β)/(1−β))、
+   β=(βs+βo)/(1+βsβo)（vs 朝观察者接近为正，vo 朝源接近为正）；
+   光子 E=hc/λ，hc≈1239.84 eV·nm，双向换算，附可见光/紫外/红外波段判断。
+   与已有面板（电学/化学/音乐/时间/统计/健康/生活工程/数理生命/地理校验/
+   校对排版/换算整理/数据专注/校验工具箱/跨端专注/取色体检/稳健留痕/
+   效率批量/迁移协作/演示复盘/复现对照/交付体检/力学与运动/热学与物态）不重复；
+   光学此前仅空间版有、GitHub 未有，本轮补齐收敛。 */
+const dhErr=error=>({ok:false,error});
+function dhNum(v){if(v===null||v===undefined||String(v).trim()==='')return NaN;return Number(v);}
+function dhFmt(v,dec){return String(parseFloat(v.toFixed(dec===undefined?4:dec)));}
+const DH_C=299792458;          /* 真空光速 m/s（精确值） */
+const DH_HC_EV_NM=1239.84;     /* hc 约值，单位 eV·nm */
+const DH_EV_J=1.602176634e-19; /* 1 eV 的焦耳数（精确值） */
+/* D1 折射与全反射：n1 入射侧折射率，n2 折射侧折射率，theta1Deg 入射角（°，从法线量，0–90） */
+function dhRefraction(n1Val,n2Val,theta1Val){
+ const n1=dhNum(n1Val),n2=dhNum(n2Val),theta1=dhNum(theta1Val);
+ if(!isFinite(n1)||n1<=0)
+  return dhErr('入射侧折射率 n1 无效：请填大于 0 的折射率（真空为 1，玻璃约 1.5，水约 1.33）。');
+ if(!isFinite(n2)||n2<=0)
+  return dhErr('折射侧折射率 n2 无效：请填大于 0 的折射率（真空为 1，玻璃约 1.5，水约 1.33）。');
+ if(!isFinite(theta1)||theta1<0||theta1>90)
+  return dhErr('入射角 θ1 无效：请填 0 到 90 之间的角度（单位 °，从法线量起，0 为正入射、90 为掠入射）。');
+ const sinTheta2=n1*Math.sin(theta1*Math.PI/180)/n2;
+ const criticalDeg=n1>n2?Math.asin(n2/n1)*180/Math.PI:null;
+ /* 容差：sinTheta2 略超 1 且在临界角容差内视为临界（折射角 90°），明显超过才是全反射 */
+ const totalInternalReflection=sinTheta2>1+1e-12;
+ const theta2Deg=totalInternalReflection?null:Math.asin(Math.min(1,sinTheta2))*180/Math.PI;
+ return{ok:true,n1,n2,theta1Deg:theta1,sinTheta2,theta2Deg,criticalDeg,
+  totalInternalReflection,
+  speed1:DH_C/n1,speed2:DH_C/n2};}
+/* D2 薄透镜成像：f 焦距 cm（凸正凹负），do 物距 cm（正数，实物）；do=f 时像在无穷远，不除零 */
+function dhLens(fVal,doVal){
+ const f=dhNum(fVal),doDist=dhNum(doVal);
+ if(!isFinite(f)||f===0)
+  return dhErr('焦距 f 无效：请填非零焦距（单位 cm，凸透镜填正数、凹透镜填负数，如 10 或 −10；f = 0 不是透镜）。');
+ if(!isFinite(doDist)||doDist<=0)
+  return dhErr('物距 do 无效：请填大于 0 的物距（单位 cm，如 30；本项只算实物成像，虚物不在范围内）。');
+ if(doDist===f)
+  return{ok:true,f,do:doDist,atInfinity:true,di:null,m:null,
+   imageType:'像在无穷远',orientation:null,size:null};
+ const di=f*doDist/(doDist-f);
+ const m=-di/doDist;
+ return{ok:true,f,do:doDist,atInfinity:false,di,m,
+  imageType:di>0?'实像':'虚像',
+  orientation:m<0?'倒立':'正立',
+  size:Math.abs(m)>1?'放大':Math.abs(m)<1?'缩小':'等大'};}
+/* D3 双缝干涉：lambdaNm 波长 nm，dMm 缝距 mm，lM 屏距 m，order 级次 m（非负整数） */
+function dhDoubleSlit(lambdaVal,dVal,lVal,orderVal){
+ const lambdaNm=dhNum(lambdaVal),dMm=dhNum(dVal),L=dhNum(lVal),order=dhNum(orderVal);
+ if(!isFinite(lambdaNm)||lambdaNm<=0)
+  return dhErr('波长 λ 无效：请填大于 0 的波长（单位 nm，如绿光 550、红光约 650）。');
+ if(!isFinite(dMm)||dMm<=0)
+  return dhErr('缝距 d 无效：请填大于 0 的双缝间距（单位 mm，如 0.25）。');
+ if(!isFinite(L)||L<=0)
+  return dhErr('屏距 L 无效：请填大于 0 的双缝到屏距离（单位 m，如 1）。');
+ if(!isFinite(order)||order<0||Math.floor(order)!==order)
+  return dhErr('级次 m 无效：请填非负整数级次（0 为中央亮纹，1 为第一亮纹，如 1）。');
+ const lambdaM=lambdaNm*1e-9,dM=dMm*1e-3;
+ const deltaYM=lambdaM*L/dM;
+ const maxOrder=Math.floor(dM/lambdaM);
+ if(order>maxOrder)
+  return dhErr('第 '+order+' 级亮纹不存在：亮纹条件 mλ÷d 不超过 1，本组参数最高只有第 '+maxOrder+' 级（λ = '+dhFmt(lambdaNm,4)+' nm、d = '+dhFmt(dMm,4)+' mm），请减小级次或缝距、或换更短波长。');
+ const sinTheta=order*lambdaM/dM;
+ const exactYM=sinTheta>=1?null:L*Math.tan(Math.asin(sinTheta));
+ return{ok:true,lambdaNm,dMm,L,order,
+  deltaYMm:deltaYM*1000,deltaYM,
+  firstBrightMm:deltaYM*1000,
+  yApproxMm:order*deltaYM*1000,
+  yExactMm:exactYM===null?null:exactYM*1000,
+  maxOrder};}
+/* D4 多普勒效应：mode sound（经典式，vVal 声速 m/s）/ light（相对论纵向，v 忽略取 c）；
+   fVal 源频 Hz，vsVal 源速 m/s（朝观察者接近为正、远离为负），
+   voVal 观察者速 m/s（朝源接近为正、远离为负） */
+function dhDoppler(mode,vVal,fVal,vsVal,voVal){
+ if(mode!=='sound'&&mode!=='light')
+  return dhErr('波的类型无效：请从下拉里选声波（经典式）或光（相对论纵向）。');
+ const f=dhNum(fVal),vs=dhNum(vsVal),vo=dhNum(voVal);
+ if(!isFinite(f)||f<=0)
+  return dhErr('源频 f 无效：请填大于 0 的源频率（单位 Hz，如 1000）。');
+ if(!isFinite(vs))
+  return dhErr('源速 vs 无效：请填数字（单位 m/s，朝观察者接近填正数、远离填负数，如 34）。');
+ if(!isFinite(vo))
+  return dhErr('观察者速 vo 无效：请填数字（单位 m/s，朝源接近填正数、远离填负数，静止填 0）。');
+ if(mode==='sound'){
+  const v=dhNum(vVal);
+  if(!isFinite(v)||v<=0)
+   return dhErr('声速 v 无效：请填大于 0 的声速（单位 m/s，空气中约 340，水中约 1480）。');
+  if(v-vs<=0)
+   return dhErr('源速 vs 无效：声源以不低于声速（v = '+dhFmt(v,4)+' m/s）朝观察者接近时形成激波，经典多普勒式分母 v−vs 不为正、不能这样算；请把接近速度填到小于声速。');
+  if(v+vo<=0)
+   return dhErr('观察者速 vo 无效：观察者以不低于声速（v = '+dhFmt(v,4)+' m/s）远离声源时声波追不上，经典式分子 v+vo 不为正；请把远离速度的绝对值填到小于声速。');
+  const observed=f*(v+vo)/(v-vs);
+  return{ok:true,mode,v,f,vs,vo,observed,ratio:observed/f,shift:observed-f,beta:null};}
+ /* 光：相对论纵向多普勒，相对接近速度按速度合成 */
+ if(Math.abs(vs)>=DH_C)
+  return dhErr('源速 vs 无效：光源速度必须小于光速 c = 299792458 m/s（超光速不存在），请检查数值与单位（本框单位 m/s，如 0.6c 约填 179875475）。');
+ if(Math.abs(vo)>=DH_C)
+  return dhErr('观察者速 vo 无效：观察者速度必须小于光速 c = 299792458 m/s（超光速不存在），请检查数值与单位（本框单位 m/s）。');
+ const betaS=vs/DH_C,betaO=vo/DH_C;
+ const beta=(betaS+betaO)/(1+betaS*betaO);
+ const observed=f*Math.sqrt((1+beta)/(1-beta));
+ return{ok:true,mode,v:DH_C,f,vs,vo,observed,ratio:observed/f,shift:observed-f,beta};}
+/* 波段判断（常用近似）：返回 {band, color}，color 仅可见光有 */
+function dhBand(lambdaNm){
+ if(lambdaNm<10)return{band:'X 射线/伽马射线区（波长小于 10 nm，已远短于紫外）',color:null};
+ if(lambdaNm<380)return{band:'紫外',color:null};
+ if(lambdaNm<=750){
+  const color=lambdaNm<450?'紫光':lambdaNm<495?'蓝光':lambdaNm<570?'绿光':
+   lambdaNm<590?'黄光':lambdaNm<620?'橙光':'红光';
+  return{band:'可见光',color};}
+ if(lambdaNm<=1e6)return{band:'红外',color:null};
+ return{band:'微波/无线电区（波长大于 1 mm，已远长于红外）',color:null};}
+/* D5 光子能量与波长：mode lambda（value 为 λ，nm）/ energy（value 为 E，eV），E=hc/λ 双向 */
+function dhPhoton(mode,valueVal){
+ if(mode!=='lambda'&&mode!=='energy')
+  return dhErr('换算方向无效：请从下拉里选由波长算能量，或由能量算波长。');
+ const value=dhNum(valueVal);
+ if(mode==='lambda'&&(!isFinite(value)||value<=0))
+  return dhErr('波长 λ 无效：请填大于 0 的波长（单位 nm，如 550；紫外小于 380、可见光 380–750、红外大于 750）。');
+ if(mode==='energy'&&(!isFinite(value)||value<=0))
+  return dhErr('能量 E 无效：请填大于 0 的光子能量（单位 eV，如可见光约 1.65–3.26 eV）。');
+ const lambdaNm=mode==='lambda'?value:DH_HC_EV_NM/value;
+ const energyEv=mode==='lambda'?DH_HC_EV_NM/value:value;
+ const band=dhBand(lambdaNm);
+ return{ok:true,mode,lambdaNm,energyEv,
+  energyJ:energyEv*DH_EV_J,
+  frequencyHz:DH_C/(lambdaNm*1e-9),
+  band:band.band,color:band.color};}
+const __dh={dhRefraction,dhLens,dhDoubleSlit,dhDoppler,dhPhoton,dhBand,dhFmt,DH_C,DH_HC_EV_NM,DH_EV_J};
+if(typeof window!=='undefined')window.__dh=__dh;
+if(typeof module!=='undefined'&&module.exports)module.exports=__dh;
+
+if(typeof document!=='undefined'&&typeof $!=='undefined'&&$('#dh-panel')){
+function dhWire(key,ids,runBtn,copyBtn,statusId,outId,compute,okMsg){
+ let result='';
+ try{const saved=store.get('ml2_dh_'+key+'_'+p.id,null);
+  if(saved)ids.forEach(id=>{if(saved[id]!==undefined)$('#'+id).value=saved[id];});}catch(e){}
+ function run(auto){
+  const r=compute();
+  if(r&&typeof r==='object'&&r.error){
+   result='';$('#'+copyBtn).disabled=true;
+   $('#'+statusId).textContent='❌ '+r.error;return;}
+  result=r;
+  $('#'+outId).textContent=result;
+  $('#'+copyBtn).disabled=false;
+  try{const o={};ids.forEach(id=>o[id]=$('#'+id).value);store.set('ml2_dh_'+key+'_'+p.id,o);}catch(e){}
+  $('#'+statusId).textContent=okMsg+' 输入已按本作保存在本机。';
+  if(!auto)toast(okMsg);}
+ $('#'+runBtn).onclick=()=>run(false);
+ ids.forEach(id=>{
+  const el=$('#'+id);
+  el.addEventListener('input',()=>run(true));
+  el.addEventListener('change',()=>run(true));});
+ $('#'+copyBtn).onclick=()=>{
+  if(!result){$('#'+statusId).textContent='还没有可复制的结果：先完成一次计算。';return;}
+  copyText(result);};
+ return ()=>result;
+}
+const dhG=id=>$('#'+id).value;
+/* D1 */
+dhWire('ref',['dh-ref-n1','dh-ref-n2','dh-ref-theta'],'dh-ref-run','dh-ref-copy','dh-ref-status','dh-ref-out',()=>{
+ const r=dhRefraction(dhG('dh-ref-n1'),dhG('dh-ref-n2'),dhG('dh-ref-theta'));
+ if(!r.ok)return{error:r.error};
+ return '斯涅尔定律 n1·sinθ1 = n2·sinθ2：'+dhFmt(r.n1,4)+' × sin('+dhFmt(r.theta1Deg,4)+'°) = '+dhFmt(r.n2,4)+' × sinθ2，sinθ2 = '+dhFmt(r.sinTheta2,6)+'\n'
+  +(r.totalInternalReflection
+   ?'结论：发生全反射——入射角 '+dhFmt(r.theta1Deg,4)+'° 大于临界角 '+dhFmt(r.criticalDeg,4)+'°，没有折射光线，光全部反射回入射侧。\n'
+   :'折射角 θ2 = '+dhFmt(r.theta2Deg,4)+'°（从法线量起）\n')
+  +(r.criticalDeg===null
+   ?'临界角：无（n1 不大于 n2，光疏到光密不会全反射）\n'
+   :'临界角 θc = asin(n2÷n1) = asin('+dhFmt(r.n2/r.n1,6)+') = '+dhFmt(r.criticalDeg,4)+'°，入射角超过它即全反射\n')
+  +'注：角度均从法线量起；介质中光速 c÷n 分别约 '+dhFmt(r.speed1/1e8,4)+'×10^8 m/s 与 '+dhFmt(r.speed2/1e8,4)+'×10^8 m/s。';
+},'折射计算完成。');
+/* D2 */
+dhWire('lens',['dh-lens-f','dh-lens-do'],'dh-lens-run','dh-lens-copy','dh-lens-status','dh-lens-out',()=>{
+ const r=dhLens(dhG('dh-lens-f'),dhG('dh-lens-do'));
+ if(!r.ok)return{error:r.error};
+ if(r.atInfinity)
+  return '物距 do = '+dhFmt(r.do,4)+' cm 恰等于焦距 f = '+dhFmt(r.f,4)+' cm：物在焦点上，出射光为平行光，像在无穷远（不是算错，也没有有限像距与放大率）。\n'
+   +'把 do 稍改大或改小（离开焦点）即可得到有限像距。';
+ return '薄透镜公式 1÷f = 1÷do + 1÷di（f = '+dhFmt(r.f,4)+' cm，do = '+dhFmt(r.do,4)+' cm）\n'
+  +'像距 di = '+dhFmt(r.di,4)+' cm（'+(r.di>0?'正值：实像，在透镜异侧，可用光屏承接':'负值：虚像，在透镜同侧，只能透过透镜看')+'）\n'
+  +'放大率 m = −di÷do = '+dhFmt(r.m,4)+'（'+r.orientation+'、'+r.size+'，像高为物高的 '+dhFmt(Math.abs(r.m),4)+' 倍）\n'
+  +'结论：'+r.orientation+r.size+r.imageType+'。注：符号约定凸透镜 f 为正、凹透镜 f 为负；薄透镜近似，忽略像差与透镜厚度。';
+},'薄透镜成像计算完成。');
+/* D3 */
+dhWire('slit',['dh-slit-lambda','dh-slit-d','dh-slit-l','dh-slit-order'],'dh-slit-run','dh-slit-copy','dh-slit-status','dh-slit-out',()=>{
+ const r=dhDoubleSlit(dhG('dh-slit-lambda'),dhG('dh-slit-d'),dhG('dh-slit-l'),dhG('dh-slit-order'));
+ if(!r.ok)return{error:r.error};
+ return '条纹间距 Δy = λL÷d = '+dhFmt(r.lambdaNm,4)+' nm × '+dhFmt(r.L,4)+' m ÷ '+dhFmt(r.dMm,4)+' mm = '+dhFmt(r.deltaYMm,4)+' mm\n'
+  +'第一亮纹（m = 1）位置约 '+dhFmt(r.firstBrightMm,4)+' mm（中央亮纹两侧各一条）\n'
+  +'第 '+r.order+' 级亮纹：小角度近似 y ≈ m·Δy = '+dhFmt(r.yApproxMm,4)+' mm'
+  +(r.yExactMm===null?'，精确式在 90° 方向、无有限屏上位置（mλ÷d = 1）':'，精确位置 L·tan(asin(mλ÷d)) = '+dhFmt(r.yExactMm,4)+' mm')+'\n'
+  +'最高可达级次 m_max = '+r.maxOrder+'（由 mλ÷d 不超过 1 决定）\n'
+  +'注：Δy 为小角度近似，级次越高、偏角越大时与精确位置差越大；未含单缝衍射包络（缝宽会让高级别亮纹变暗乃至缺级）。';
+},'双缝干涉计算完成。');
+/* D4 */
+dhWire('dop',['dh-dop-mode','dh-dop-v','dh-dop-f','dh-dop-vs','dh-dop-vo'],'dh-dop-run','dh-dop-copy','dh-dop-status','dh-dop-out',()=>{
+ const r=dhDoppler(dhG('dh-dop-mode'),dhG('dh-dop-v'),dhG('dh-dop-f'),dhG('dh-dop-vs'),dhG('dh-dop-vo'));
+ if(!r.ok)return{error:r.error};
+ const head=r.mode==='sound'
+  ?'声波经典式 f′ = f·(v+vo)÷(v−vs) = '+dhFmt(r.f,4)+' × ('+dhFmt(r.v,4)+' + '+dhFmt(r.vo,4)+') ÷ ('+dhFmt(r.v,4)+' − '+dhFmt(r.vs,4)+')\n'
+  :'光相对论纵向多普勒 f′ = f·√((1+β)÷(1−β))，相对接近 β = '+dhFmt(r.beta,8)+'（βs、βo 按相对论速度合成，c = 299792458 m/s）\n';
+ return head
+  +'观察频率 f′ = '+dhFmt(r.observed,4)+' Hz（源频 '+dhFmt(r.f,4)+' Hz，频移 '+(r.shift>=0?'+':'')+dhFmt(r.shift,4)+' Hz，变为原来的 '+dhFmt(r.ratio,6)+' 倍）\n'
+  +'注：符号约定 vs 朝观察者接近为正、vo 朝源接近为正，远离填负数；'
+  +(r.mode==='sound'?'声速随介质与温度变化（空气约 340 m/s），源速接近声速时经典式失效并形成激波。':'光无介质，纵向多普勒只取决于相对速度；低速时近似 f′ ≈ f(1+β)。');
+},'多普勒计算完成。');
+/* D5 */
+dhWire('ph',['dh-ph-mode','dh-ph-value'],'dh-ph-run','dh-ph-copy','dh-ph-status','dh-ph-out',()=>{
+ const r=dhPhoton(dhG('dh-ph-mode'),dhG('dh-ph-value'));
+ if(!r.ok)return{error:r.error};
+ return '光子能量 E = hc÷λ（hc ≈ 1239.84 eV·nm）：λ = '+dhFmt(r.lambdaNm,4)+' nm，E = '+dhFmt(r.energyEv,4)+' eV\n'
+  +'换算：E = '+r.energyJ.toExponential(4)+' J，频率 ν = c÷λ = '+r.frequencyHz.toExponential(4)+' Hz\n'
+  +'波段：'+r.band+(r.color?'（'+r.color+'）':'')+'\n'
+  +'注：波段为常用近似划分（紫外小于 380 nm、可见光 380–750 nm、红外大于 750 nm），颜色约分因人而异；能量与波长成反比，波长越短能量越高。';
+},'光子能量计算完成。');
 }
 $$('#params input').forEach(inp=>inp.addEventListener('input',()=>{
  lxGuardSoon();

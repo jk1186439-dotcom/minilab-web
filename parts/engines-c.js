@@ -2166,4 +2166,106 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
   if(np.T!=null)T=clampV(np.T,1.5,0.5,3);
   render();},destroy:function(){}};
 }
+,'seismic-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ function clampV(v,d,lo,hi){v=+v;if(!isFinite(v))v=d;return Math.max(lo,Math.min(hi,v));}
+ var Vp=clampV(p.Vp,6,3,9),H=10;
+ /* 合成台站：真值震中 (30,20)、h=10、t0=0、Vp=6 正演 P 到时；拖动的是求解用 Vp */
+ var ST=[["A",0,0],["B",60,0],["C",60,50],["D",0,50],
+  ["E",30,70],["F",80,25],["G",-20,30],["H",30,-20]].map(function(b){
+   var R=Math.sqrt((b[1]-30)*(b[1]-30)+(b[2]-20)*(b[2]-20)+H*H);
+   return{name:b[0],x:b[1],y:b[2],tp:R/6};});
+ function dist(s,x,y){var dx=s.x-x,dy=s.y-y;return Math.sqrt(dx*dx+dy*dy+H*H);}
+ function rmsAt(x,y,vp){
+  var t0=0,i;for(i=0;i<ST.length;i++)t0+=ST[i].tp-dist(ST[i],x,y)/vp;
+  t0/=ST.length;var ss=0;
+  for(i=0;i<ST.length;i++){var r=ST[i].tp-(t0+dist(ST[i],x,y)/vp);ss+=r*r;}
+  return{t0:t0,rms:Math.sqrt(ss/ST.length)};}
+ function solve3(A,b){
+  var M=A.map(function(row,i){return[row[0],row[1],row[2],b[i]];}),i,j,k;
+  for(i=0;i<3;i++){var piv=i;
+   for(k=i+1;k<3;k++)if(Math.abs(M[k][i])>Math.abs(M[piv][i]))piv=k;
+   if(Math.abs(M[piv][i])<1e-300)return null;
+   var tmp=M[i];M[i]=M[piv];M[piv]=tmp;
+   for(k=i+1;k<3;k++){var f=M[k][i]/M[i][i];
+    for(j=i;j<4;j++)M[k][j]-=f*M[i][j];}}
+  var out=[0,0,0];
+  for(i=2;i>=0;i--){var s=M[i][3];
+   for(j=i+1;j<3;j++)s-=M[i][j]*out[j];out[i]=s/M[i][i];}
+  return out;}
+ function locate(vp){
+  var best=null,gx,gy;
+  for(gx=-40;gx<=100;gx+=2)for(gy=-40;gy<=90;gy+=2){
+   var r=rmsAt(gx,gy,vp);
+   if(!best||r.rms<best.rms)best={x:gx,y:gy,t0:r.t0,rms:r.rms};}
+  var x=best.x,y=best.y,t0=best.t0,lambda=1e-3,rms=best.rms,it;
+  for(it=0;it<60;it++){
+   var JTJ=[[0,0,0],[0,0,0],[0,0,0]],JTr=[0,0,0];
+   ST.forEach(function(s){
+    var R=dist(s,x,y),J=[(x-s.x)/(vp*R),(y-s.y)/(vp*R),1];
+    var res=s.tp-(t0+R/vp),a,b;
+    for(a=0;a<3;a++){JTr[a]+=J[a]*res;
+     for(b=0;b<3;b++)JTJ[a][b]+=J[a]*J[b];}});
+   var A=JTJ.map(function(row,i){return row.map(function(v,j){
+     return i===j?v+lambda*Math.max(v,1e-12):v;});});
+   var d=solve3(A,JTr);if(!d)break;
+   var nx=x+d[0],ny=y+d[1],nt=t0+d[2],ss=0;
+   ST.forEach(function(s){var res=s.tp-(nt+dist(s,nx,ny)/vp);ss+=res*res;});
+   var nrms=Math.sqrt(ss/ST.length);
+   if(nrms<=rms){
+    var step=Math.sqrt(d[0]*d[0]+d[1]*d[1]);
+    x=nx;y=ny;t0=nt;rms=nrms;lambda=Math.max(lambda/3,1e-12);
+    if(step<1e-10)break;
+   }else{lambda*=10;if(lambda>1e12)break;}
+  }
+  return{x:x,y:y,t0:t0,rms:rms};}
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;max-width:100%">'
+ +'<div data-role="big" style="font-size:30px;font-weight:900;color:#0d5c9e;line-height:1.2;overflow-wrap:anywhere"></div>'
+ +'<canvas data-role="cv" width="640" height="500" style="width:100%;height:auto;border-radius:14px;border:1px solid rgba(20,80,150,.25);background:#f7fafd" role="img" aria-label="八个台站与反演震中平面图，含真值标记"></canvas>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><a data-role="direct" href="works/seismic-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#e3eefb;color:#0d4a7a;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(20,80,150,.35)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">预览只拖求解速度 Vp：8 个合成台站的 P 到时由真值震中 (30, 20)、深度 10 km、Vp=6 正演生成，页面用网格搜索 + Gauss-Newton 反演。Vp=6 时精确恢复真值；拖偏 Vp 看震中与发震时刻如何被速度模型误差带偏。完整版可编辑台站到时、加噪声/异常台、Wadati 图估 Vp/Vs、几何诊断与 CSV 导入。均匀模型教学诊断，非地震预警。</p></div>';
+ function q(role){return el.querySelector('[data-role="'+role+'"]');}
+ function render(){
+  var r=locate(Vp);
+  var off=Math.sqrt((r.x-30)*(r.x-30)+(r.y-20)*(r.y-20));
+  var cv=q('cv'),g=cv.getContext('2d');g.clearRect(0,0,640,500);
+  var minX=-32,maxX=92,minY=-32,maxY=82;
+  var scale=Math.min(580/(maxX-minX),440/(maxY-minY));
+  function X(x){return 30+(x-minX)*scale;}
+  function Y(y){return 470-(y-minY)*scale;}
+  g.font='15px sans-serif';
+  for(var gv=-20;gv<=80;gv+=20){
+   g.strokeStyle='#e0eaf2';g.lineWidth=1.2;
+   g.beginPath();g.moveTo(X(gv),Y(minY));g.lineTo(X(gv),Y(maxY));g.stroke();
+   g.beginPath();g.moveTo(X(minX),Y(gv));g.lineTo(X(maxX),Y(gv));g.stroke();
+   g.fillStyle='#54637d';g.textAlign='center';g.fillText(gv,X(gv),492);}
+  g.strokeStyle='rgba(13,92,158,.35)';g.lineWidth=1.4;
+  [20,40,60].forEach(function(rad){
+   g.beginPath();g.arc(X(r.x),Y(r.y),rad*scale,0,Math.PI*2);g.stroke();});
+  ST.forEach(function(s){
+   g.strokeStyle='rgba(84,99,125,.45)';g.lineWidth=1.2;
+   g.beginPath();g.moveTo(X(r.x),Y(r.y));g.lineTo(X(s.x),Y(s.y));g.stroke();
+   g.fillStyle='#0d5c9e';g.beginPath();g.arc(X(s.x),Y(s.y),8,0,Math.PI*2);g.fill();
+   g.strokeStyle='#fff';g.lineWidth=2;g.stroke();
+   g.fillStyle='#16233f';g.font='bold 15px sans-serif';g.textAlign='left';
+   g.fillText(s.name,X(s.x)+11,Y(s.y)+5);});
+  g.strokeStyle='#54637d';g.lineWidth=2.4;
+  g.beginPath();g.arc(X(30),Y(20),11,0,Math.PI*2);g.stroke();
+  g.fillStyle='#54637d';g.font='bold 14px sans-serif';g.textAlign='left';
+  g.fillText('真值 (30, 20)',X(30)+15,Y(20)+16);
+  g.fillStyle='#d97706';g.font='30px sans-serif';g.textAlign='center';
+  g.fillText('★',X(r.x),Y(r.y)+11);
+  q('big').textContent='震中 ('+r.x.toFixed(2)+', '+r.y.toFixed(2)+') km · t0 '
+   +r.t0.toFixed(3)+' s';
+  q('status').textContent='求解 Vp='+Vp.toFixed(2)+' km/s：RMS '+r.rms.toFixed(3)
+   +' s，距真值偏移 '+off.toFixed(2)+' km。'
+   +(Math.abs(Vp-6)<0.005?'速度模型正确，精确恢复真值——拖偏 Vp 试试。'
+     :'速度模型偏了，震中与 t0 一起被带偏，这就是定位对速度模型的敏感性。');
+  q('direct').href='works/seismic-lab/';}
+ render();
+ return{update:function(np){if(!np)return;
+  if(np.Vp!=null)Vp=clampV(np.Vp,6,3,9);
+  render();},destroy:function(){}};
+}
 };

@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌍</text></svg>">
+<title>地震定位诊断台 · Seismic Location Lab</title>
+<meta name="description" content="均匀速度模型下用 P 波到时定位震中：网格搜索初值、Gauss-Newton/Levenberg 精化、Wadati 图法估 Vp/Vs、台站方位角空缺与残差异常诊断、Vp 敏感性。">
+<style>
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#eef4fb,#f4f8ff 55%,#fdf6ec);color:#17233b;line-height:1.6}
+main{max-width:860px;margin:0 auto;padding:16px 14px 48px}
+h1{font-size:clamp(24px,6vw,36px);margin:8px 0 4px;line-height:1.2}
+.sub{color:#4c5b74;margin:0 0 14px}
+.card{background:rgba(255,255,255,.85);border:1px solid rgba(23,60,110,.16);border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 8px 28px rgba(30,60,90,.08)}
+h2{font-size:19px;margin:0 0 10px}h3{font-size:16px;margin:14px 0 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+label{display:block;font-size:13px;font-weight:700;color:#3c4c66}
+input,select,textarea{width:100%;min-height:48px;margin-top:4px;padding:10px 12px;border:1px solid #b9c9d9;border-radius:12px;font-size:16px;background:#fff;color:#17233b}
+textarea{min-height:110px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+button{min-height:48px;padding:11px 16px;border-radius:999px;border:1px solid rgba(20,80,150,.35);background:#e3eefb;color:#0d4a7a;font-weight:800;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+button:active{transform:scale(.98)}
+.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.big{font-size:clamp(22px,5.6vw,32px);font-weight:900;color:#0d5c9e;overflow-wrap:anywhere;line-height:1.3}
+.err{color:#b42318;font-weight:800;min-height:1.6em}
+.warn{color:#92400e;font-weight:700}
+.note{color:#4c5b74;font-size:13.5px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:420px}
+th,td{border-bottom:1px solid #dde6f0;padding:7px 8px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+tr.bad td{background:#fdf0ec;color:#8c2b1d;font-weight:700}
+canvas{width:100%;height:auto;border:1px solid rgba(20,80,150,.25);border-radius:14px;background:#f7fafd}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+.kv div{background:#f0f5fb;border-radius:12px;padding:10px}
+.kv b{display:block;font-size:18px;overflow-wrap:anywhere}
+code{background:#eef3f8;padding:1px 5px;border-radius:5px}
+#selfSummary{font-weight:900;color:#0d4a7a}
+ul{padding-left:20px}li{margin:4px 0}
+.stwrap{min-width:620px}
+.strow{display:grid;grid-template-columns:1.1fr 1fr 1fr 1.2fr 1.2fr 52px;gap:8px;align-items:end;margin-bottom:8px}
+.strow input{margin-top:0}
+.sthead{font-size:12.5px;font-weight:800;color:#3c4c66}
+.strow button{padding:8px 4px}
+</style></head><body><main>
+<h1>🌍 地震定位诊断台</h1>
+<p class="sub">用 P 波到时反推震中与发震时刻：平面网格搜索给初值，Gauss-Newton / Levenberg 迭代最小二乘精化，再用残差、方位角空缺、Wadati 图与 Vp 敏感性诊断结果可不可信。默认浅色、离线单文件。<b>这是均匀半空间模型的教学诊断，不是地震预警</b>；真实定位需三维速度模型、台站校正与拾取误差评估。</p>
+
+<section class="card" aria-label="定位">
+<h2>1 · 台站到时与定位</h2>
+<div class="grid">
+<label>Vp P 波速度（km/s，&gt;0）<input id="Vp" type="number" step="any" value="6"></label>
+<label>h 震源深度（km，固定可调，≥0）<input id="h" type="number" step="any" value="10"></label>
+</div>
+<p class="note">深度取舍：本页把 h <b>固定为可调参数</b>，只解震中 (x, y) 与发震时刻 t0。原因是深度与 t0 强耦合（震源加深、t0 提前可给出几乎相同的到时），台站稀疏时同时解 h 极不稳定；固定 h 并用下方敏感性看 h±5 km 的影响更诚实。局限：h 设错会系统性偏移震中与 t0，真实业务定位需深度扫描或三维模型联合反演。</p>
+<p class="note" id="dataLabel">当前数据：合成示例（真值 x=30, y=20, h=10, t0=0, Vp=6, Vp/Vs=1.73，正演生成到时）</p>
+<div class="scroll"><div class="stwrap">
+<div class="strow sthead"><span>台站名</span><span>x (km)</span><span>y (km)</span><span>P 到时 tp (s)</span><span>S 到时 ts (s，可空)</span><span></span></div>
+<div id="stRows"></div>
+</div></div>
+<div class="row">
+<button id="btnAdd" type="button">＋ 添加台站</button>
+<button id="btnSynth" type="button">载入合成示例（无噪声）</button>
+<button id="btnNoisy" type="button">载入带噪声示例</button>
+<button id="btnOutlier" type="button">载入一个异常台示例</button>
+</div>
+<p class="err" id="err1" aria-live="polite"></p>
+<div class="big" id="bigOut">—</div>
+<div class="kv" id="kvOut"></div>
+<p class="warn" id="warnOut" aria-live="polite"></p>
+<canvas id="cvMap" width="720" height="560" role="img" aria-label="台站与震中平面图，台站颜色表示残差大小，含震中距圈"></canvas>
+<p class="note">平面图：★ 为震中，圆点为台站，颜色按残差（绿=小、红=大，正残差=实测晚于预测）；同心圈为震中距 20 km 间隔；小椭圆为 1σ 协方差误差椭圆（按真实比例，噪声小时可能小到看不见，数值见诊断区）。坐标为局部平面坐标（km），x 向东、y 向北；tp/t0 为同一时间基准的秒数（如整分后秒数，t0 为负表示在基准前）。</p>
+<div class="scroll"><table><thead><tr><th>台站</th><th>震中距 (km)</th><th>震源距 (km)</th><th>方位角 (°)</th><th>tp 实测 (s)</th><th>tp 预测 (s)</th><th>残差 (s)</th><th>标记</th></tr></thead><tbody id="resBody"></tbody></table></div>
+<p class="note">模型：均匀半空间、直达波，<code>tp = t0 + √((x−x<sub>s</sub>)²+(y−y<sub>s</sub>)²+h²)/Vp</code>。求解：先在台站包围盒外扩范围内网格搜索 (x, y)（每点 t0 取使残差均值为零的最优值），再 Levenberg 阻尼 Gauss-Newton 迭代精化 (x, y, t0)，雅可比解析求导。残差 = 实测 − 预测。</p>
+</section>
+
+<section class="card" aria-label="几何诊断与敏感性">
+<h2>2 · 台站几何诊断与敏感性</h2>
+<div class="kv" id="diagOut"></div>
+<div class="scroll"><table><thead><tr><th>情形</th><th>震中 x (km)</th><th>震中 y (km)</th><th>t0 (s)</th><th>RMS (s)</th><th>相对基准偏移 (km)</th></tr></thead><tbody id="sensBody"></tbody></table></div>
+<p class="note">方位角空缺 gap = 相邻台站方位角的最大间隔：gap 越大，震中在空缺方向越不受约束（&gt;180° 时所有台站都在半平面内，定位很不可靠）。条件数对雅可比列归一化后计算，越大越病态。误差椭圆由协方差 σ²(J<sup>T</sup>J)<sup>−1</sup> 的 x–y 分块特征分解得（σ²=RSS/(n−3)），只反映拾取噪声经几何放大，不含速度模型误差。异常台标记用留一法删除残差：逐台剔除后重定位、预测该台到时，删除残差绝对值超过 max(0.5 s, 6×剔除后 RMS) 才标记（本页约定；单个异常台会被其余台站"揭穿"，两个以上异常台可能互相掩盖）；剔除最大残差台重算一行用于对比，是否剔除应结合波形复核，不能只看数字删台。</p>
+</section>
+
+<section class="card" aria-label="Wadati图法">
+<h2>3 · Wadati 图法估 Vp/Vs 与 t0</h2>
+<div class="kv" id="wadOut"></div>
+<canvas id="cvWad" width="720" height="440" role="img" aria-label="Wadati 图：S-P 时间差对 P 到时散点与回归直线"></canvas>
+<p class="note">有 S 到时时，<code>ts−tp = (Vp/Vs − 1)·(tp − t0)</code>：以 tp 为横轴、ts−tp 为纵轴作直线回归，斜率+1 即 Vp/Vs，直线与横轴交点即 t0（与速度模型、震中位置无关，前提是各台 Vp/Vs 相同且拾取可靠）。至少需要 3 个 S 拾取；点越散、R² 越低，说明拾取或均匀假设越可疑。</p>
+</section>
+
+<section class="card" aria-label="CSV导入">
+<h2>4 · CSV 批量导入台站</h2>
+<p class="note">每行 <code>名称,x,y,tp[,ts]</code>（km、s），可带表头。坏行带行号报错并跳过，其余行正常导入并立即定位。</p>
+<label>台站 CSV<textarea id="csvIn" spellcheck="false">name,x,y,tp,ts
+A,0,0,6.236,10.788
+B,60,0,6.236,10.788
+C,60,50,7.265,12.568
+D,0,50,7.265,12.568
+E,30,70,8.498,14.702
+F,80,25,8.539,14.773
+G,-20,30,8.660,14.982
+H,30,-20,6.872,11.888</textarea></label>
+<div class="row"><button id="btnImport" type="button">导入并定位</button></div>
+<p class="err" id="errCsv" aria-live="polite"></p>
+</section>
+
+<section class="card" aria-label="导出与自检">
+<h2>5 · 导出 / 分享 / 自检</h2>
+<div class="row">
+<button id="btnJson" type="button">导出 JSON</button>
+<button id="btnCsv" type="button">导出 CSV 残差</button>
+<button id="btnPng" type="button">导出 PNG 平面图</button>
+<button id="btnCopy" type="button">复制摘要</button>
+<button id="btnShare" type="button">复制分享链接</button>
+<button id="btnSave" type="button">保存到本机</button>
+<button id="btnLoad" type="button">恢复已保存</button>
+</div>
+<p class="note" id="actionMsg" aria-live="polite"></p>
+<p id="selfSummary">自检运行中…</p>
+<ul class="note" id="selfList"></ul>
+<p class="note">模型边界：均匀半空间 + 直达波 + 固定深度，是教学简化。真实地球速度随深度与横向变化，有折射波（Pn/Pg）、台站高程与钟差、拾取误差；本页合成示例的到时由同一模型正演生成，能恢复真值只证明算法自洽，不证明对真实地震同样准确。示例 / 模拟 / 真实数据已分清：本页不接入任何实时台网数据，结果不作预警或工程依据。</p>
+</section>
+</main>
+<script>
+/*CORE_START*/
+var SeismicCore=(function(){
+"use strict";
+var BASE_STATIONS=[["A",0,0],["B",60,0],["C",60,50],["D",0,50],
+ ["E",30,70],["F",80,25],["G",-20,30],["H",30,-20]];
+var TRUE_HYPO={x:30,y:20,h:10,t0:0},TRUE_VP=6,TRUE_RATIO=1.73;
+var NOISE=[0.08,-0.12,0.05,-0.03,0.10,-0.07,0.02,-0.05];
+function hypoDist(s,x,y,h){var dx=s.x-x,dy=s.y-y;return Math.sqrt(dx*dx+dy*dy+h*h);}
+function predictTp(s,x,y,t0,h,Vp){return t0+hypoDist(s,x,y,h)/Vp;}
+function synthetic(kind){
+  return BASE_STATIONS.map(function(b,i){
+    var s={name:b[0],x:b[1],y:b[2]};
+    var R=hypoDist(s,TRUE_HYPO.x,TRUE_HYPO.y,TRUE_HYPO.h);
+    s.tp=TRUE_HYPO.t0+R/TRUE_VP;
+    s.ts=TRUE_HYPO.t0+R/(TRUE_VP/TRUE_RATIO);
+    if(kind==="noisy")s.tp+=NOISE[i];
+    if(kind==="outlier"&&s.name==="C")s.tp+=2.0;
+    return s;
+  });
+}
+function validate(stations,Vp,h){
+  if(!isFinite(Vp)||Vp<=0)return"Vp 必须为大于 0 的数字（km/s）";
+  if(Vp>20)return"Vp 超出合理范围（应 ≤ 20 km/s）";
+  if(!isFinite(h)||h<0)return"深度 h 必须为大于或等于 0 的数字（km）";
+  if(h>700)return"深度 h 超出合理范围（应 ≤ 700 km）";
+  if(!stations||stations.length<3)return"至少需要 3 个台站才能定位 (x, y, t0)";
+  for(var i=0;i<stations.length;i++){var s=stations[i];
+    if(!s.name)return"第 "+(i+1)+" 个台站名称为空";
+    if(!isFinite(s.x)||!isFinite(s.y))return"台站 "+s.name+" 坐标 x/y 必须为数字（km）";
+    if(!isFinite(s.tp))return"台站 "+s.name+" 的 P 到时 tp 必须为数字（s）";
+    if(s.ts!=null&&(!isFinite(s.ts)||s.ts<=s.tp))return"台站 "+s.name+" 的 S 到时 ts 必须大于 tp";
+  }
+  return"";
+}
+function rmsAt(stations,x,y,h,Vp){
+  var sum=0,i;for(i=0;i<stations.length;i++)sum+=stations[i].tp-hypoDist(stations[i],x,y,h)/Vp;
+  var t0=sum/stations.length,ss=0;
+  for(i=0;i<stations.length;i++){var r=stations[i].tp-predictTp(stations[i],x,y,t0,h,Vp);ss+=r*r;}
+  return{t0:t0,rms:Math.sqrt(ss/stations.length)};
+}
+function gridSearch(stations,h,Vp){
+  var xs=stations.map(function(s){return s.x;}),ys=stations.map(function(s){return s.y;});
+  var minX=Math.min.apply(null,xs),maxX=Math.max.apply(null,xs);
+  var minY=Math.min.apply(null,ys),maxY=Math.max.apply(null,ys);
+  var padX=Math.max(20,(maxX-minX)*0.6),padY=Math.max(20,(maxY-minY)*0.6);
+  var lo={x:minX-padX,y:minY-padY},hi={x:maxX+padX,y:maxY+padY};
+  var best=null,stepX=(hi.x-lo.x)/40,stepY=(hi.y-lo.y)/40,round,gx,gy;
+  for(round=0;round<3;round++){
+    for(gx=lo.x;gx<=hi.x+1e-9;gx+=stepX)for(gy=lo.y;gy<=hi.y+1e-9;gy+=stepY){
+      var r=rmsAt(stations,gx,gy,h,Vp);
+      if(!best||r.rms<best.rms)best={x:gx,y:gy,t0:r.t0,rms:r.rms};
+    }
+    lo={x:best.x-stepX,y:best.y-stepY};hi={x:best.x+stepX,y:best.y+stepY};
+    stepX/=5;stepY/=5;
+  }
+  return best;
+}
+function jacobian(stations,x,y,h,Vp){
+  return stations.map(function(s){
+    var R=hypoDist(s,x,y,h);
+    return[(x-s.x)/(Vp*R),(y-s.y)/(Vp*R),1];
+  });
+}
+function solve3(A,b){
+  var M=A.map(function(row,i){return[row[0],row[1],row[2],b[i]];}),i,j,k;
+  for(i=0;i<3;i++){
+    var piv=i;for(k=i+1;k<3;k++)if(Math.abs(M[k][i])>Math.abs(M[piv][i]))piv=k;
+    if(Math.abs(M[piv][i])<1e-300)return null;
+    var tmp=M[i];M[i]=M[piv];M[piv]=tmp;
+    for(k=i+1;k<3;k++){var f=M[k][i]/M[i][i];
+      for(j=i;j<4;j++)M[k][j]-=f*M[i][j];}
+  }
+  var out=[0,0,0];
+  for(i=2;i>=0;i--){var s=M[i][3];
+    for(j=i+1;j<3;j++)s-=M[i][j]*out[j];
+    out[i]=s/M[i][i];}
+  return out;
+}
+function invert3(A){
+  var cols=[],i;
+  for(i=0;i<3;i++){var e=[0,0,0];e[i]=1;var c=solve3(A,e);if(!c)return null;cols.push(c);}
+  return[[cols[0][0],cols[1][0],cols[2][0]],
+         [cols[0][1],cols[1][1],cols[2][1]],
+         [cols[0][2],cols[1][2],cols[2][2]]];
+}
+function normalEquations(stations,x,y,t0,h,Vp){
+  var J=jacobian(stations,x,y,h,Vp),JTJ=[[0,0,0],[0,0,0],[0,0,0]],JTr=[0,0,0],ss=0;
+  stations.forEach(function(s,i){
+    var r=s.tp-predictTp(s,x,y,t0,h,Vp);ss+=r*r;
+    for(var a=0;a<3;a++){JTr[a]+=J[i][a]*r;
+      for(var b=0;b<3;b++)JTJ[a][b]+=J[i][a]*J[i][b];}
+  });
+  return{J:J,JTJ:JTJ,JTr:JTr,rss:ss};
+}
+function gaussNewton(stations,h,Vp,init){
+  var x=init.x,y=init.y,t0=init.t0,lambda=1e-3,iter=0,converged=false;
+  var cur=normalEquations(stations,x,y,t0,h,Vp),rms=Math.sqrt(cur.rss/stations.length);
+  for(iter=0;iter<60;iter++){
+    var A=cur.JTJ.map(function(row,i){return row.map(function(v,j){
+      return i===j?v+lambda*Math.max(v,1e-12):v;});});
+    var d=solve3(A,cur.JTr);
+    if(!d)break;
+    var nx=x+d[0],ny=y+d[1],nt=t0+d[2];
+    var trial=normalEquations(stations,nx,ny,nt,h,Vp);
+    var nrms=Math.sqrt(trial.rss/stations.length);
+    if(nrms<=rms){
+      var step=Math.sqrt(d[0]*d[0]+d[1]*d[1]);
+      x=nx;y=ny;t0=nt;cur=trial;
+      if(step<1e-10&&Math.abs(d[2])<1e-12){rms=nrms;converged=true;iter++;break;}
+      rms=nrms;lambda=Math.max(lambda/3,1e-12);
+    }else{
+      lambda*=10;
+      if(lambda>1e12)break;
+    }
+  }
+  return{x:x,y:y,t0:t0,rms:rms,iterations:iter,converged:converged,lambda:lambda};
+}
+function azimuthDeg(s,x,y){
+  var a=Math.atan2(s.y-y,s.x-x)*180/Math.PI;
+  return ((a%360)+360)%360;
+}
+function azimuthGap(stations,x,y){
+  var az=stations.map(function(s){return azimuthDeg(s,x,y);}).sort(function(a,b){return a-b;});
+  var gap=0;
+  for(var i=0;i<az.length;i++){
+    var d=((az[(i+1)%az.length]-az[i])%360+360)%360;
+    if(d>gap)gap=d;
+  }
+  return{gap:gap,azimuths:az};
+}
+function jacobiEigen3(Ain){
+  var A=Ain.map(function(r){return r.slice();}),pairs=[[0,1],[0,2],[1,2]],sweep,p;
+  for(sweep=0;sweep<100;sweep++){
+    var off=Math.sqrt(A[0][1]*A[0][1]+A[0][2]*A[0][2]+A[1][2]*A[1][2]);
+    if(off<1e-14)break;
+    for(p=0;p<3;p++){var i=pairs[p][0],j=pairs[p][1];
+      if(Math.abs(A[i][j])<1e-300)continue;
+      var theta=0.5*Math.atan2(2*A[i][j],A[j][j]-A[i][i]);
+      var c=Math.cos(theta),s=Math.sin(theta),k;
+      for(k=0;k<3;k++){var aik=A[i][k],ajk=A[j][k];
+        A[i][k]=c*aik-s*ajk;A[j][k]=s*aik+c*ajk;}
+      for(k=0;k<3;k++){var aki=A[k][i],akj=A[k][j];
+        A[k][i]=c*aki-s*akj;A[k][j]=s*aki+c*akj;}
+    }
+  }
+  return[A[0][0],A[1][1],A[2][2]].sort(function(a,b){return b-a;});
+}
+function median(arr){
+  var a=arr.slice().sort(function(p,q){return p-q;}),m=a.length>>1;
+  return a.length%2?a[m]:(a[m-1]+a[m])/2;
+}
+function locate(stations,Vp,h,skipOutlier){
+  var err=validate(stations,Vp,h);
+  if(err)return{error:err};
+  var grid=gridSearch(stations,h,Vp);
+  var gn=gaussNewton(stations,h,Vp,grid);
+  var n=stations.length;
+  var residuals=stations.map(function(s){
+    var pred=predictTp(s,gn.x,gn.y,gn.t0,h,Vp);
+    return{name:s.name,x:s.x,y:s.y,tp:s.tp,ts:s.ts==null?null:s.ts,pred:pred,
+      res:s.tp-pred,epiDist:Math.hypot(s.x-gn.x,s.y-gn.y),
+      hypoDist:hypoDist(s,gn.x,gn.y,h),azimuth:azimuthDeg(s,gn.x,gn.y)};
+  });
+  var rss=residuals.reduce(function(a,r){return a+r.res*r.res;},0);
+  var ne=normalEquations(stations,gn.x,gn.y,gn.t0,h,Vp);
+  var inv=invert3(ne.JTJ);
+  var dof=n-3,sigma2=dof>0?rss/dof:0;
+  var cov=null,ellipse=null;
+  if(inv){
+    cov=inv.map(function(row){return row.map(function(v){return v*sigma2;});});
+    var a=cov[0][0],b=cov[0][1],d=cov[1][1];
+    var tr=a+d,det=a*d-b*b,disc=Math.sqrt(Math.max(0,tr*tr/4-det));
+    var l1=tr/2+disc,l2=Math.max(0,tr/2-disc);
+    ellipse={semiMajor:Math.sqrt(Math.max(0,l1)),semiMinor:Math.sqrt(l2),
+      angleDeg:0.5*Math.atan2(2*b,a-d)*180/Math.PI};
+  }
+  var colNorm=[0,1,2].map(function(j){
+    return Math.sqrt(ne.J.reduce(function(acc,row){return acc+row[j]*row[j];},0))||1;});
+  var scaled=ne.JTJ.map(function(row,i){return row.map(function(v,j){
+    return v/(colNorm[i]*colNorm[j]);});});
+  var eig=jacobiEigen3(scaled);
+  var condition=eig[2]>0?Math.sqrt(eig[0]/eig[2]):Infinity;
+  var resArr=residuals.map(function(r){return r.res;});
+  var med=median(resArr);
+  var mad=median(resArr.map(function(r){return Math.abs(r-med);}));
+  var robustSigma=1.4826*mad;
+  var threshold=Math.max(0.25,4*robustSigma);
+  residuals.forEach(function(r){r.outlier=false;r.looRes=null;});
+  if(!skipOutlier&&n>=5){
+    stations.forEach(function(st,i){
+      var sub=stations.filter(function(_,j){return j!==i;});
+      var rs=locate(sub,Vp,h,true);
+      if(rs.error)return;
+      var loo=st.tp-predictTp(st,rs.x,rs.y,rs.t0,h,Vp);
+      residuals[i].looRes=loo;
+      residuals[i].outlier=Math.abs(loo)>Math.max(0.5,6*rs.rms);
+    });
+  }
+  var gapInfo=azimuthGap(stations,gn.x,gn.y);
+  return{x:gn.x,y:gn.y,t0:gn.t0,rms:Math.sqrt(rss/n),rss:rss,n:n,dof:dof,
+    grid:grid,iterations:gn.iterations,converged:gn.converged,
+    residuals:residuals,gap:gapInfo.gap,
+    nearest:Math.min.apply(null,residuals.map(function(r){return r.epiDist;})),
+    condition:condition,cov:cov,ellipse:ellipse,
+    sigma:dof>0?Math.sqrt(sigma2):0,robustSigma:robustSigma,
+    outlierThreshold:threshold};
+}
+function wadati(stations){
+  var pts=stations.filter(function(s){return s.ts!=null&&isFinite(s.ts)&&s.ts>s.tp;})
+    .map(function(s){return{name:s.name,tp:s.tp,sp:s.ts-s.tp};});
+  if(pts.length<3)return{error:"Wadati 图法至少需要 3 个 S 到时拾取（当前 "+pts.length+" 个）",points:pts};
+  var n=pts.length,mx=0,my=0,i;
+  pts.forEach(function(p){mx+=p.tp;my+=p.sp;});mx/=n;my/=n;
+  var sxx=0,sxy=0,syy=0;
+  pts.forEach(function(p){sxx+=(p.tp-mx)*(p.tp-mx);sxy+=(p.tp-mx)*(p.sp-my);syy+=(p.sp-my)*(p.sp-my);});
+  if(sxx<=0)return{error:"各台 tp 相同，无法回归",points:pts};
+  var slope=sxy/sxx,intercept=my-slope*mx;
+  if(slope<=0)return{error:"回归斜率 ≤ 0，S-P 与 tp 不成正比，拾取或假设有误",points:pts,slope:slope};
+  var ssRes=0;
+  pts.forEach(function(p){var e=p.sp-(intercept+slope*p.tp);ssRes+=e*e;});
+  return{points:pts,n:n,slope:slope,intercept:intercept,ratio:slope+1,
+    t0:-intercept/slope,r2:syy>0?1-ssRes/syy:1,
+    residRms:Math.sqrt(ssRes/n)};
+}
+function sensitivity(stations,Vp,h,base){
+  var cases=[
+    {label:"Vp −10%（"+(Vp*0.9).toFixed(2)+" km/s）",Vp:Vp*0.9,h:h},
+    {label:"基准（Vp="+Vp+"，h="+h+"）",Vp:Vp,h:h},
+    {label:"Vp +10%（"+(Vp*1.1).toFixed(2)+" km/s）",Vp:Vp*1.1,h:h},
+    {label:"h −5 km（"+Math.max(0,h-5)+" km）",Vp:Vp,h:Math.max(0,h-5)},
+    {label:"h +5 km（"+(h+5)+" km）",Vp:Vp,h:h+5}];
+  return cases.map(function(c){
+    var r=locate(stations,c.Vp,c.h);
+    if(r.error)return{label:c.label,error:r.error};
+    return{label:c.label,x:r.x,y:r.y,t0:r.t0,rms:r.rms,
+      offset:base?Math.hypot(r.x-base.x,r.y-base.y):0};
+  });
+}
+function excludeWorst(stations,Vp,h,base){
+  if(!base||base.error||stations.length<5)return null;
+  var worst=base.residuals.reduce(function(a,r){
+    return Math.abs(r.res)>Math.abs(a.res)?r:a;},base.residuals[0]);
+  var rest=stations.filter(function(s){return s.name!==worst.name;});
+  var r=locate(rest,Vp,h);
+  if(r.error)return null;
+  return{excluded:worst.name,excludedRes:worst.res,x:r.x,y:r.y,t0:r.t0,rms:r.rms,
+    shift:Math.hypot(r.x-base.x,r.y-base.y)};
+}
+function parseStations(text){
+  var rows=[],errors=[],seen={},lines=String(text).split(/\r?\n/);
+  for(var i=0;i<lines.length;i++){
+    var t=lines[i].trim();if(!t)continue;
+    if(/^(name|station|台站)/i.test(t))continue;
+    var parts=t.split(/[,，\t;]+/).map(function(p){return p.trim();}).filter(Boolean);
+    if(parts.length!==4&&parts.length!==5){
+      errors.push("第"+(i+1)+"行：需要 4 或 5 列 名称,x,y,tp[,ts]");continue;}
+    var name=parts[0],nums=parts.slice(1).map(Number);
+    if(nums.some(function(v){return!isFinite(v);})){
+      errors.push("第"+(i+1)+"行：坐标或到时含非数字");continue;}
+    if(seen[name]){errors.push("第"+(i+1)+"行：台站名 "+name+" 重复");continue;}
+    if(nums.length===4&&nums[3]<=nums[2]){
+      errors.push("第"+(i+1)+"行：ts 必须大于 tp");continue;}
+    seen[name]=1;
+    rows.push({name:name,x:nums[0],y:nums[1],tp:nums[2],
+      ts:nums.length===4?nums[3]:null});
+  }
+  return{rows:rows,errors:errors};
+}
+return{synthetic:synthetic,validate:validate,predictTp:predictTp,hypoDist:hypoDist,
+ gridSearch:gridSearch,gaussNewton:gaussNewton,locate:locate,wadati:wadati,
+ azimuthGap:azimuthGap,sensitivity:sensitivity,excludeWorst:excludeWorst,
+ parseStations:parseStations,TRUE_HYPO:TRUE_HYPO,TRUE_VP:TRUE_VP,TRUE_RATIO:TRUE_RATIO};
+})();
+/*CORE_END*/
+if(typeof window!=="undefined")window.SeismicLab=SeismicCore;
+if(typeof module!=="undefined"&&module.exports)module.exports=SeismicCore;
+
+function $(id){return document.getElementById(id);}
+function fmt(x,d){if(x==null||!isFinite(x))return"—";d=d==null?3:d;return Number(x.toFixed(d)).toString();}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){
+  return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+var C=SeismicCore,lastResult=null,lastWad=null,lastSens=null,lastExclude=null;
+function buildRows(stations){
+  $("stRows").innerHTML=stations.map(function(s,i){
+    return'<div class="strow" data-row="'+i+'">'
+     +'<input data-f="name" value="'+esc(s.name)+'" aria-label="台站名">'
+     +'<input data-f="x" type="number" step="any" value="'+s.x+'" aria-label="x km">'
+     +'<input data-f="y" type="number" step="any" value="'+s.y+'" aria-label="y km">'
+     +'<input data-f="tp" type="number" step="any" value="'+fmt(s.tp,3)+'" aria-label="P到时秒">'
+     +'<input data-f="ts" type="number" step="any" value="'+(s.ts==null?"":fmt(s.ts,3))+'" aria-label="S到时秒可空" placeholder="可空">'
+     +'<button type="button" data-del="'+i+'" aria-label="删除台站">✕</button></div>';
+  }).join("");
+  Array.prototype.forEach.call($("stRows").querySelectorAll("input"),function(inp){
+    inp.addEventListener("input",function(){
+      $("dataLabel").textContent="当前数据：用户编辑数据";render();});});
+  Array.prototype.forEach.call($("stRows").querySelectorAll("[data-del]"),function(btn){
+    btn.addEventListener("click",function(){
+      var st=readStations();st.splice(Number(btn.getAttribute("data-del")),1);
+      buildRows(st);render();});});
+}
+function readStations(){
+  var out=[];
+  Array.prototype.forEach.call($("stRows").querySelectorAll(".strow"),function(row){
+    function val(f){return row.querySelector('[data-f="'+f+'"]').value;}
+    var tsRaw=val("ts").trim();
+    out.push({name:val("name").trim(),x:Number(val("x")),y:Number(val("y")),
+      tp:Number(val("tp")),ts:tsRaw===""?null:Number(tsRaw)});
+  });
+  return out;
+}
+function kvHTML(items){return items.map(function(it){
+  return"<div>"+it[0]+"<b>"+it[1]+"</b></div>";}).join("");}
+function resColor(res,scale){
+  var f=Math.min(1,Math.abs(res)/scale);
+  return"hsl("+Math.round(130-130*f)+",75%,"+(42)+ "%)";
+}
+function drawMap(stations,r){
+  var cv=$("cvMap"),g=cv.getContext("2d"),W=cv.width,H=cv.height;
+  g.clearRect(0,0,W,H);
+  var pts=stations.map(function(s){return{x:s.x,y:s.y};});
+  if(r&&!r.error)pts.push({x:r.x,y:r.y});
+  if(!pts.length)return;
+  var minX=Math.min.apply(null,pts.map(function(p){return p.x;}))-12;
+  var maxX=Math.max.apply(null,pts.map(function(p){return p.x;}))+12;
+  var minY=Math.min.apply(null,pts.map(function(p){return p.y;}))-12;
+  var maxY=Math.max.apply(null,pts.map(function(p){return p.y;}))+12;
+  var scale=Math.min((W-70)/(maxX-minX),(H-70)/(maxY-minY));
+  var ox=35-minX*scale,oy=H-35+minY*scale;
+  function X(x){return ox+x*scale;}function Y(y){return oy-y*scale;}
+  g.font="13px sans-serif";
+  var gx0=Math.ceil(minX/20)*20,gy0=Math.ceil(minY/20)*20,gv;
+  for(gv=gx0;gv<=maxX;gv+=20){
+    g.strokeStyle="#e0eaf2";g.beginPath();g.moveTo(X(gv),Y(minY));g.lineTo(X(gv),Y(maxY));g.stroke();
+    g.fillStyle="#54637d";g.textAlign="center";g.fillText(gv,X(gv),H-12);}
+  for(gv=gy0;gv<=maxY;gv+=20){
+    g.strokeStyle="#e0eaf2";g.beginPath();g.moveTo(X(minX),Y(gv));g.lineTo(X(maxX),Y(gv));g.stroke();
+    g.fillStyle="#54637d";g.textAlign="right";g.fillText(gv,30,Y(gv)+4);}
+  g.fillStyle="#16233f";g.font="bold 14px sans-serif";g.textAlign="left";
+  g.fillText("x 向东 (km) →",W-130,H-12);
+  g.save();g.translate(16,H/2);g.rotate(-Math.PI/2);g.textAlign="center";
+  g.fillText("y 向北 (km)",0,0);g.restore();
+  if(r&&!r.error){
+    g.strokeStyle="rgba(13,92,158,.35)";g.lineWidth=1.4;
+    [20,40,60,80].forEach(function(rad){
+      g.beginPath();g.arc(X(r.x),Y(r.y),rad*scale,0,Math.PI*2);g.stroke();
+      g.fillStyle="rgba(13,92,158,.75)";g.font="12px sans-serif";g.textAlign="left";
+      g.fillText(rad+"km",X(r.x)+rad*scale*0.72,Y(r.y)-rad*scale*0.72);});
+    if(r.ellipse&&r.ellipse.semiMajor>0){
+      g.save();g.translate(X(r.x),Y(r.y));
+      g.rotate(-r.ellipse.angleDeg*Math.PI/180);
+      g.strokeStyle="#d97706";g.lineWidth=2;
+      g.beginPath();g.ellipse(0,0,Math.max(1.5,r.ellipse.semiMajor*scale),
+        Math.max(1.5,r.ellipse.semiMinor*scale),0,0,Math.PI*2);g.stroke();
+      g.restore();}
+    var scaleRes=Math.max(0.2,Math.max.apply(null,
+      r.residuals.map(function(q){return Math.abs(q.res);})));
+    r.residuals.forEach(function(q){
+      g.strokeStyle="rgba(84,99,125,.45)";g.lineWidth=1.2;
+      g.beginPath();g.moveTo(X(r.x),Y(r.y));g.lineTo(X(q.x),Y(q.y));g.stroke();
+      g.fillStyle=resColor(q.res,scaleRes);
+      g.beginPath();g.arc(X(q.x),Y(q.y),q.outlier?10:8,0,Math.PI*2);g.fill();
+      g.strokeStyle=q.outlier?"#b42318":"#fff";g.lineWidth=q.outlier?3:2;g.stroke();
+      g.fillStyle="#16233f";g.font="bold 14px sans-serif";g.textAlign="left";
+      g.fillText(q.name+(q.outlier?" ⚠":""),X(q.x)+11,Y(q.y)+5);});
+    g.fillStyle="#d97706";g.font="30px sans-serif";g.textAlign="center";
+    g.fillText("★",X(r.x),Y(r.y)+11);
+    g.fillStyle="#92400e";g.font="bold 14px sans-serif";
+    g.fillText("震中 ("+fmt(r.x,1)+", "+fmt(r.y,1)+")",X(r.x),Y(r.y)-18);
+  }
+}
+function drawWad(w){
+  var cv=$("cvWad"),g=cv.getContext("2d"),W=cv.width,H=cv.height;
+  g.clearRect(0,0,W,H);
+  if(!w||!w.points||w.points.length<2){
+    g.fillStyle="#54637d";g.font="16px sans-serif";g.textAlign="center";
+    g.fillText("S 拾取不足，无法作 Wadati 图",W/2,H/2);return;}
+  var xs=w.points.map(function(p){return p.tp;}),ys=w.points.map(function(p){return p.sp;});
+  var minX=Math.min.apply(null,xs),maxX=Math.max.apply(null,xs);
+  var minY=0,maxY=Math.max.apply(null,ys);
+  if(w.t0!=null&&isFinite(w.t0))minX=Math.min(minX,w.t0);
+  var padX=(maxX-minX)*0.12+0.3,padY=maxY*0.15+0.3;
+  minX-=padX;maxX+=padX;maxY+=padY;
+  var padL=70,padR=24,padT=36,padB=54,pw=W-padL-padR,ph=H-padT-padB;
+  function X(v){return padL+(v-minX)/(maxX-minX)*pw;}
+  function Y(v){return padT+ph-(v-minY)/(maxY-minY)*ph;}
+  g.font="14px sans-serif";
+  for(var i=0;i<=4;i++){var vy=minY+(maxY-minY)*i/4,yy=Y(vy);
+    g.strokeStyle=i===0?"#9db4c8":"#e0eaf2";g.beginPath();g.moveTo(X(minX),yy);g.lineTo(X(maxX),yy);g.stroke();
+    g.fillStyle="#54637d";g.textAlign="right";g.fillText(fmt(vy,1),X(minX)-8,yy+5);
+    var vx=minX+(maxX-minX)*i/4;
+    g.textAlign="center";g.fillText(fmt(vx,1),X(vx),padT+ph+22);}
+  g.fillStyle="#16233f";g.font="bold 15px sans-serif";g.textAlign="center";
+  g.fillText("tp (s)",padL+pw/2,H-8);
+  g.save();g.translate(18,padT+ph/2);g.rotate(-Math.PI/2);
+  g.fillText("ts − tp (s)",0,0);g.restore();
+  g.textAlign="left";g.fillText("Wadati 图：斜率 = Vp/Vs − 1，横轴交点 = t0",X(minX),24);
+  if(!w.error){
+    g.strokeStyle="#0d5c9e";g.lineWidth=3;g.beginPath();
+    g.moveTo(X(minX),Y(w.intercept+w.slope*minX));
+    g.lineTo(X(maxX),Y(w.intercept+w.slope*maxX));g.stroke();
+    g.strokeStyle="rgba(217,119,6,.7)";g.lineWidth=2;g.setLineDash([7,6]);
+    g.beginPath();g.moveTo(X(w.t0),Y(minY));g.lineTo(X(w.t0),Y(maxY));g.stroke();
+    g.setLineDash([]);
+    g.fillStyle="#92400e";g.font="bold 14px sans-serif";
+    g.fillText("t0="+fmt(w.t0,2)+"s",X(w.t0)+8,Y(maxY)+16);
+  }
+  w.points.forEach(function(p){
+    g.fillStyle="#d97706";g.beginPath();g.arc(X(p.tp),Y(p.sp),7,0,Math.PI*2);g.fill();
+    g.strokeStyle="#fff";g.lineWidth=2;g.stroke();
+    g.fillStyle="#16233f";g.font="bold 13px sans-serif";g.textAlign="left";
+    g.fillText(p.name,X(p.tp)+9,Y(p.sp)+4);});
+}
+function render(){
+  var stations=readStations(),Vp=Number($("Vp").value),h=Number($("h").value);
+  var r=C.locate(stations,Vp,h);
+  lastResult=r.error?null:r;
+  $("err1").textContent=r.error||"";
+  if(r.error){
+    $("bigOut").textContent="—";$("kvOut").innerHTML="";$("warnOut").textContent="";
+    $("resBody").innerHTML="";$("diagOut").innerHTML="";$("sensBody").innerHTML="";
+    drawMap(stations,null);
+  }else{
+    $("bigOut").textContent="震中 ("+fmt(r.x,2)+", "+fmt(r.y,2)+") km · t0 = "
+      +fmt(r.t0,3)+" s · RMS "+fmt(r.rms,3)+" s";
+    $("kvOut").innerHTML=kvHTML([
+      ["震中 x（km）",fmt(r.x,3)],["震中 y（km）",fmt(r.y,3)],
+      ["发震时刻 t0（s）",fmt(r.t0,3)],["残差 RMS（s）",fmt(r.rms,4)],
+      ["网格初值 (x, y)",fmt(r.grid.x,1)+", "+fmt(r.grid.y,1)],
+      ["迭代次数 / 收敛",r.iterations+" / "+(r.converged?"是":"否（达上限或阻尼过大）")],
+      ["台站数 n / 自由度",r.n+" / "+r.dof],
+      ["固定深度 h（km）",fmt(h,1)]]);
+    var warns=[];
+    if(r.gap>180)warns.push("方位角空缺 "+fmt(r.gap,0)+"° > 180°：台站全在半平面内，震中在空缺方向很不可靠");
+    else if(r.gap>120)warns.push("方位角空缺 "+fmt(r.gap,0)+"° 偏大，空缺方向约束弱");
+    if(r.rms>0.5)warns.push("RMS "+fmt(r.rms,2)+" s 偏大：拾取误差、异常台或速度模型不适配");
+    if(r.n<5)warns.push("台站少于 5 个，冗余不足，异常台难以识别");
+    if(r.dof<=0)warns.push("自由度 ≤ 0，残差恒为零不代表定位准确，误差椭圆无意义");
+    $("warnOut").textContent=warns.length?"⚠ "+warns.join("；"):"";
+    $("resBody").innerHTML=r.residuals.map(function(q){
+      return'<tr'+(q.outlier?' class="bad"':"")+'><td>'+esc(q.name)+"</td><td>"
+       +fmt(q.epiDist,1)+"</td><td>"+fmt(q.hypoDist,1)+"</td><td>"+fmt(q.azimuth,0)
+       +"</td><td>"+fmt(q.tp)+"</td><td>"+fmt(q.pred)+"</td><td>"+fmt(q.res)
+       +"</td><td>"+(q.outlier?"⚠ 异常":"")+"</td></tr>";}).join("");
+    drawMap(stations,r);
+    lastExclude=C.excludeWorst(stations,Vp,h,r);
+    $("diagOut").innerHTML=kvHTML([
+      ["方位角空缺 gap（°）",fmt(r.gap,1)],
+      ["最近台震中距（km）",fmt(r.nearest,1)],
+      ["条件数（列归一化）",fmt(r.condition,1)],
+      ["1σ 椭圆长/短半轴（km）",r.ellipse?fmt(r.ellipse.semiMajor,2)+" / "+fmt(r.ellipse.semiMinor,2):"—"],
+      ["椭圆长轴方位（°）",r.ellipse?fmt(r.ellipse.angleDeg,0):"—"],
+      ["稳健 σ（s）",fmt(r.robustSigma,3)],
+      ["剔除最大残差台",lastExclude?lastExclude.excluded+"（残差 "+fmt(lastExclude.excludedRes,2)+" s）":"—"],
+      ["剔除后 RMS / 震中移位",lastExclude?fmt(lastExclude.rms,3)+" s / "+fmt(lastExclude.shift,2)+" km":"—"]]);
+    lastSens=C.sensitivity(stations,Vp,h,r);
+    var rows=lastSens.map(function(s){
+      if(s.error)return"<tr><td>"+esc(s.label)+'</td><td colspan="5">'+esc(s.error)+"</td></tr>";
+      return"<tr><td>"+esc(s.label)+"</td><td>"+fmt(s.x,2)+"</td><td>"+fmt(s.y,2)
+       +"</td><td>"+fmt(s.t0,3)+"</td><td>"+fmt(s.rms,3)+"</td><td>"+fmt(s.offset,2)+"</td></tr>";});
+    if(lastExclude)rows.push("<tr><td>剔除台 "+esc(lastExclude.excluded)+" 重算</td><td>"
+      +fmt(lastExclude.x,2)+"</td><td>"+fmt(lastExclude.y,2)+"</td><td>"
+      +fmt(lastExclude.t0,3)+"</td><td>"+fmt(lastExclude.rms,3)+"</td><td>"
+      +fmt(lastExclude.shift,2)+"</td></tr>");
+    $("sensBody").innerHTML=rows.join("");
+  }
+  lastWad=C.wadati(stations);
+  if(lastWad.error){
+    $("wadOut").innerHTML=kvHTML([["Wadati 状态",esc(lastWad.error)]]);
+  }else{
+    $("wadOut").innerHTML=kvHTML([
+      ["Vp/Vs",fmt(lastWad.ratio,3)],
+      ["Wadati t0（s）",fmt(lastWad.t0,3)],
+      ["定位 t0（s）",lastResult?fmt(lastResult.t0,3):"—"],
+      ["隐含 Vs = Vp/(Vp/Vs)（km/s）",fmt(Vp/lastWad.ratio,2)],
+      ["回归 R²",fmt(lastWad.r2,4)],
+      ["S 拾取数 / 残差 RMS（s）",lastWad.n+" / "+fmt(lastWad.residRms,3)]]);
+  }
+  drawWad(lastWad);
+}
+function loadExample(kind,label){
+  buildRows(C.synthetic(kind));
+  $("Vp").value=6;$("h").value=10;
+  $("dataLabel").textContent=label;
+  render();
+}
+function download(name,content,type){
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([content],{type:type}));a.download=name;a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},500);
+}
+function summaryText(){
+  if(!lastResult)return"地震定位诊断台：当前输入无效";
+  var r=lastResult,t="地震定位诊断台（均匀模型 Vp="+$("Vp").value+" km/s，h="+$("h").value
+   +" km）：震中 ("+fmt(r.x,2)+", "+fmt(r.y,2)+") km，t0="+fmt(r.t0,3)
+   +" s，RMS="+fmt(r.rms,3)+" s，gap="+fmt(r.gap,0)+"°，n="+r.n;
+  if(lastWad&&!lastWad.error)t+="；Wadati Vp/Vs="+fmt(lastWad.ratio,3)+"，t0="+fmt(lastWad.t0,3)+" s";
+  return t;
+}
+function copyText(t,msg){
+  function done(){$("actionMsg").textContent=msg;}
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(t).then(done,function(){$("actionMsg").textContent=t;});
+  else $("actionMsg").textContent=t;
+}
+function stateObj(){
+  return{Vp:Number($("Vp").value),h:Number($("h").value),stations:readStations()};
+}
+function applyState(d){
+  if(!d||!Array.isArray(d.stations))return false;
+  if(d.Vp!=null)$("Vp").value=d.Vp;
+  if(d.h!=null)$("h").value=d.h;
+  buildRows(d.stations);
+  $("dataLabel").textContent="当前数据：恢复/分享的数据";
+  render();return true;
+}
+function shareUrl(){
+  var json=JSON.stringify(stateObj());
+  var b64=btoa(unescape(encodeURIComponent(json)))
+    .replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  return location.origin+location.pathname+"?d="+b64;
+}
+function selfTest(){
+  var tests=[];
+  function near(name,got,want,tol){tests.push({name:name,
+    ok:isFinite(got)&&Math.abs(got-want)<=(tol==null?1e-6:tol),got:got,want:want});}
+  function ok(name,cond){tests.push({name:name,ok:!!cond});}
+  var clean=C.synthetic("clean"),r=C.locate(clean,6,10);
+  near("合成 A 台 tp=6.236096",clean[0].tp,6.2360956446,1e-9);
+  near("合成 C 台 tp=7.264832",clean[2].tp,7.2648315726,1e-9);
+  near("合成 E 台 ts=14.702173",clean[4].ts,14.7021729309,1e-9);
+  near("无噪声恢复 x=30",r.x,30,1e-6);
+  near("无噪声恢复 y=20",r.y,20,1e-6);
+  near("无噪声恢复 t0=0",r.t0,0,1e-6);
+  near("无噪声 RMS≈0",r.rms,0,1e-9);
+  ok("迭代收敛",r.converged);
+  ok("网格初值在真值 5km 内",Math.hypot(r.grid.x-30,r.grid.y-20)<5);
+  near("残差和≈0（t0 最优）",r.residuals.reduce(function(a,q){return a+q.res;},0),0,1e-6);
+  near("gap=56.31°",r.gap,56.309932474,1e-6);
+  near("最近台距=36.06km",r.nearest,36.0555127546,1e-9);
+  ok("条件数有限且>1",isFinite(r.condition)&&r.condition>1);
+  ok("无噪声无异常台",r.residuals.every(function(q){return!q.outlier;}));
+  var rounded=clean.map(function(s){return{name:s.name,x:s.x,y:s.y,
+    tp:Number(s.tp.toFixed(3)),ts:Number(s.ts.toFixed(3))};});
+  var rr=C.locate(rounded,6,10);
+  ok("到时取整 3 位小数仍恢复真值 0.1km 内",Math.hypot(rr.x-30,rr.y-20)<0.1&&Math.abs(rr.t0)<0.02);
+  var noisy=C.locate(C.synthetic("noisy"),6,10);
+  ok("带噪声定位偏离真值 <3km",Math.hypot(noisy.x-30,noisy.y-20)<3);
+  ok("带噪声 RMS 在 0.02–0.2s",noisy.rms>0.02&&noisy.rms<0.2);
+  ok("带噪声椭圆长半轴>0",noisy.ellipse&&noisy.ellipse.semiMajor>0);
+  ok("带噪声椭圆长≥短",noisy.ellipse.semiMajor>=noisy.ellipse.semiMinor);
+  var out=C.locate(C.synthetic("outlier"),6,10);
+  var cRes=out.residuals.filter(function(q){return q.name==="C";})[0];
+  ok("异常台 C 被标记",cRes.outlier);
+  near("C 台留一删除残差=2.0s",cRes.looRes,2.0,1e-6);
+  ok("其余台未被误标",out.residuals.every(function(q){
+    return q.name==="C"||!q.outlier;}));
+  ok("带噪声无台被误标异常",noisy.residuals.every(function(q){return!q.outlier;}));
+  ok("异常台残差为最大",out.residuals.every(function(q){
+    return Math.abs(q.res)<=Math.abs(cRes.res);}));
+  var ex=C.excludeWorst(C.synthetic("outlier"),6,10,out);
+  ok("剔除异常台后 RMS 大幅下降",ex&&ex.excluded==="C"&&ex.rms<out.rms*0.2);
+  ok("剔除异常台后更接近真值",
+    Math.hypot(ex.x-30,ex.y-20)<Math.hypot(out.x-30,out.y-20));
+  var w=C.wadati(clean);
+  near("Wadati Vp/Vs=1.73",w.ratio,1.73,1e-9);
+  near("Wadati t0=0",w.t0,0,1e-9);
+  near("Wadati 斜率=0.73",w.slope,0.73,1e-9);
+  near("Wadati R²=1",w.r2,1,1e-9);
+  var shifted=clean.map(function(s){return{name:s.name,x:s.x,y:s.y,tp:s.tp+5,ts:s.ts+5};});
+  var ws=C.wadati(shifted),rs=C.locate(shifted,6,10);
+  near("到时整体+5s Wadati t0=5",ws.t0,5,1e-9);
+  near("到时整体+5s 定位 t0=5",rs.t0,5,1e-6);
+  near("到时整体+5s 震中不变 x",rs.x,30,1e-6);
+  ok("S 拾取不足报错",!!C.wadati(clean.slice(0,2)).error);
+  var noS=clean.map(function(s){return{name:s.name,x:s.x,y:s.y,tp:s.tp,ts:null};});
+  ok("无 S 拾取 Wadati 报错但定位可用",!!C.wadati(noS).error&&!C.locate(noS,6,10).error);
+  var sens=C.sensitivity(clean,6,10,r);
+  ok("敏感性 5 行",sens.length===5);
+  near("基准行偏移=0",sens[1].offset,0,1e-9);
+  ok("Vp±10% 均产生可测偏移或 t0 变化",
+    sens[0].offset+sens[2].offset>0.01||Math.abs(sens[0].t0-sens[2].t0)>0.05);
+  ok("Vp 偏大 t0 偏晚或震中偏移",sens[2].t0>r.t0-1e-9);
+  ok("h+5 与 h-5 结果不同",Math.abs(sens[3].t0-sens[4].t0)>0.01||sens[3].offset+sens[4].offset>0.01);
+  var half=clean.filter(function(s){return s.x>30;});
+  var rh=C.locate(half,6,10);
+  ok("半平面台站 gap>180°",rh.gap>180);
+  ok("校验 Vp≤0 报错",C.validate(clean,0,10)!=="");
+  ok("校验 h<0 报错",C.validate(clean,6,-1)!=="");
+  ok("校验台站<3 报错",C.validate(clean.slice(0,2),6,10)!=="");
+  ok("校验 ts≤tp 报错",C.validate([{name:"X",x:0,y:0,tp:5,ts:5},
+    clean[1],clean[2]],6,10)!=="");
+  ok("校验 NaN 坐标报错",C.validate([{name:"X",x:NaN,y:0,tp:5,ts:null},
+    clean[1],clean[2]],6,10)!=="");
+  ok("校验合法输入通过",C.validate(clean,6,10)==="");
+  var parsed=C.parseStations("name,x,y,tp,ts\nA,0,0,6.236,10.788\nbad\nB,60,0,6.236\nC,60,50,7.265,7.0\nA,1,1,1,2");
+  ok("CSV 坏行带行号不中断",parsed.rows.length===2&&parsed.errors.length===3
+    &&/第3行/.test(parsed.errors[0])&&/第5行/.test(parsed.errors[1])
+    &&/第6行/.test(parsed.errors[2]));
+  var parsed2=C.parseStations("A,0,0,6.236\nB,60,0,6.236,10.788");
+  ok("CSV 无 ts 列可解析",parsed2.rows.length===2&&parsed2.rows[0].ts===null);
+  near("正演-反演闭环：预测 tp 与合成一致",
+    C.predictTp(clean[0],30,20,0,10,6),clean[0].tp,1e-12);
+  var passed=tests.filter(function(t){return t.ok;}).length;
+  $("selfSummary").textContent="自检 "+passed+" / "+tests.length+" 通过"
+    +(passed===tests.length?"（全部通过）":"");
+  $("selfList").innerHTML=tests.filter(function(t){return!t.ok;}).map(function(t){
+    return"<li>失败："+esc(t.name)+"（得 "+t.got+"，期望 "+t.want+"）</li>";}).join("");
+  return{passed:passed,total:tests.length};
+}
+$("Vp").addEventListener("input",render);
+$("h").addEventListener("input",render);
+$("btnAdd").addEventListener("click",function(){
+  var st=readStations();
+  st.push({name:"S"+(st.length+1),x:0,y:0,tp:0,ts:null});
+  buildRows(st);render();});
+$("btnSynth").addEventListener("click",function(){
+  loadExample("clean","当前数据：合成示例（真值 x=30, y=20, h=10, t0=0, Vp=6, Vp/Vs=1.73，正演生成到时）");});
+$("btnNoisy").addEventListener("click",function(){
+  loadExample("noisy","当前数据：合成示例 + 确定性拾取噪声（±0.12 s 内，真值同上）");});
+$("btnOutlier").addEventListener("click",function(){
+  loadExample("outlier","当前数据：合成示例，C 台 tp 人为 +2.0 s（异常台，真值同上）");});
+$("btnImport").addEventListener("click",function(){
+  var parsed=C.parseStations($("csvIn").value);
+  $("errCsv").textContent=parsed.errors.join("；");
+  if(parsed.rows.length){buildRows(parsed.rows);
+    $("dataLabel").textContent="当前数据：CSV 导入（"+parsed.rows.length+" 个台站）";
+    render();}
+  else if(!parsed.errors.length)$("errCsv").textContent="没有可导入的行";});
+$("btnJson").addEventListener("click",function(){
+  download("seismic-lab.json",JSON.stringify({input:stateObj(),result:lastResult,
+    wadati:lastWad,sensitivity:lastSens,excludeWorst:lastExclude},null,2),
+    "application/json");
+  $("actionMsg").textContent="已导出 JSON";});
+$("btnCsv").addEventListener("click",function(){
+  var lines=["station,epi_dist_km,hypo_dist_km,azimuth_deg,tp_obs_s,tp_pred_s,residual_s,outlier"];
+  if(lastResult)lastResult.residuals.forEach(function(q){
+    lines.push([q.name,q.epiDist,q.hypoDist,q.azimuth,q.tp,q.pred,q.res,
+      q.outlier?1:0].join(","));});
+  download("seismic-residuals.csv",lines.join("\n"),"text/csv");
+  $("actionMsg").textContent="已导出 CSV";});
+$("btnPng").addEventListener("click",function(){
+  var a=document.createElement("a");a.href=$("cvMap").toDataURL("image/png");
+  a.download="seismic-map.png";a.click();$("actionMsg").textContent="已导出 PNG";});
+$("btnCopy").addEventListener("click",function(){copyText(summaryText(),"摘要已复制");});
+$("btnShare").addEventListener("click",function(){copyText(shareUrl(),"分享链接已复制");});
+$("btnSave").addEventListener("click",function(){
+  try{localStorage.setItem("seismic-lab",JSON.stringify(stateObj()));
+  $("actionMsg").textContent="已保存到本机浏览器";}
+  catch(e){$("actionMsg").textContent="保存失败："+e.message;}});
+$("btnLoad").addEventListener("click",function(){
+  try{var d=JSON.parse(localStorage.getItem("seismic-lab")||"null");
+  if(!d){$("actionMsg").textContent="本机没有已保存数据";return;}
+  if(applyState(d))$("actionMsg").textContent="已恢复保存的数据";
+  }catch(e){$("actionMsg").textContent="恢复失败："+e.message;}});
+(function init(){
+  var q=new URLSearchParams(location.search),d=q.get("d");
+  if(d){try{
+    var json=decodeURIComponent(escape(atob(d.replace(/-/g,"+").replace(/_/g,"/"))));
+    if(applyState(JSON.parse(json))){selfTest();return;}
+  }catch(e){}}
+  loadExample("clean","当前数据：合成示例（真值 x=30, y=20, h=10, t0=0, Vp=6, Vp/Vs=1.73，正演生成到时）");
+  selfTest();
+})();
+</script></body></html>
