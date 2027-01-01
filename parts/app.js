@@ -902,6 +902,60 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<div id="yc-wavelength-status" class="gx-note" aria-live="polite">尚未计算。默认已填 440 Hz、声速 343 m/s，点「算波长」应得波长约 0.7795 m、1/4 波长约 0.1949 m。</div>'
 +'<div id="yc-wavelength-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">波长、半波长与四分之一波长管长会出现在这里</div>'
 +'</div>'
++'<div class="panel" id="zd-panel"><h3>化学与溶液</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">pH 与氢离子浓度、稀释、溶液配制称量、理想气体、一级衰变。五项都按公开化学公式计算，口径与边界写在每项说明里；输入按本作保存在本机。</p>'
++'<h3 style="margin-top:6px">pH ↔ 氢离子浓度</h3>'
++'<p class="gx-note" style="margin-top:0">pH = −log10[H+]（[H+] 单位 mol/L），反查时 [H+] = 10^−pH；pOH = 14 − pH 按 25 °C（此时 pH + pOH = 14），酸碱性也以 25 °C 的 pH 7 为界。pH 允许填 −1～15，但常规溶液多在 0～14，超出会给出提示。已知答案：pH = 3 → [H+] = 1.00×10^-3 mol/L、pOH = 11.00、酸性；反查 [H+] = 0.01 mol/L → pH = 2.00。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">方向 <select id="zd-ph-dir" aria-label="换算方向" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="ph2h" selected>pH → [H+]</option><option value="h2ph">[H+] → pH</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">pH（−1～15） <input id="zd-ph-ph" type="number" value="3" min="-1" max="15" step="any" aria-label="pH 值，负 1 到 15" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">[H+]（mol/L，反查时用） <input id="zd-ph-h" type="number" value="0.01" min="0" step="any" aria-label="氢离子浓度，单位摩尔每升，反查时用" class="gx-input" style="width:140px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="zd-ph-run" style="min-height:48px">换算 pH</button><button class="btn gx-btn" id="zd-ph-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="zd-ph-status" class="gx-note" aria-live="polite">尚未计算。默认方向 pH → [H+]、已填 pH 3，点「换算 pH」应得 [H+] = 1.00×10^-3 mol/L、pOH = 11.00、酸性。</div>'
++'<div id="zd-ph-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">pH、[H+]、pOH 与酸碱性会出现在这里</div>'
++'<h3 style="margin-top:22px">稀释计算 C1V1 = C2V2</h3>'
++'<p class="gx-note" style="margin-top:0">稀释前后溶质的量不变：C1V1 = C2V2（C 单位 mol/L，V 单位 mL）。可选求稀释后浓度 C2、稀释后体积 V2，或需加溶剂体积（= V2 − V1，按体积近似可加估算，精确配制应定容到 V2）。已知答案：C1 = 1.0 mol/L、V1 = 50 mL、目标 C2 = 0.1 mol/L → V2 = 500 mL、需加溶剂约 450 mL。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">求 <select id="zd-dilute-solve" aria-label="要求解的量" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="v2" selected>V2（稀释后体积）</option><option value="add">需加溶剂体积</option><option value="c2">C2（稀释后浓度）</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">C1（mol/L） <input id="zd-dilute-c1" type="number" value="1" min="0" step="any" aria-label="原液浓度 C1，单位摩尔每升" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">V1（mL） <input id="zd-dilute-v1" type="number" value="50" min="0" step="any" aria-label="原液体积 V1，单位毫升" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">C2（mol/L，求 C2 时不用填） <input id="zd-dilute-c2" type="number" value="0.1" min="0" step="any" aria-label="目标浓度 C2，单位摩尔每升，求 C2 时不用填" class="gx-input" style="width:140px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">V2（mL，求 C2 时用） <input id="zd-dilute-v2" type="number" value="500" min="0" step="any" aria-label="稀释后体积 V2，单位毫升，求 C2 时用" class="gx-input" style="width:140px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="zd-dilute-run" style="min-height:48px">算稀释</button><button class="btn gx-btn" id="zd-dilute-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="zd-dilute-status" class="gx-note" aria-live="polite">尚未计算。默认求 V2、已填 C1 = 1、V1 = 50、C2 = 0.1，点「算稀释」应得 V2 = 500 mL、需加溶剂约 450 mL。</div>'
++'<div id="zd-dilute-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">C2、V2 与需加溶剂体积会出现在这里</div>'
++'<h3 style="margin-top:22px">溶液配制称量 m = c·V·M</h3>'
++'<p class="gx-note" style="margin-top:0">配制一定物质的量浓度溶液时，称量 m = c·V·M（c 单位 mol/L，V 输入 mL、内部换算为 L，M 为溶质摩尔质量 g/mol，需自行查得后填入）。已知答案：c = 0.5 mol/L、V = 250 mL、M = 58.44（NaCl）→ m = 7.305 g。结果附溶解—转移—定容的配制步骤提示（定性）。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">目标浓度 c（mol/L） <input id="zd-prep-c" type="number" value="0.5" min="0" step="any" aria-label="目标浓度 c，单位摩尔每升" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">目标体积 V（mL） <input id="zd-prep-vol" type="number" value="250" min="0" step="any" aria-label="目标体积 V，单位毫升" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">摩尔质量 M（g/mol） <input id="zd-prep-molar" type="number" value="58.44" min="0" step="any" aria-label="溶质摩尔质量 M，单位克每摩尔" class="gx-input" style="width:140px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="zd-prep-run" style="min-height:48px">算称量</button><button class="btn gx-btn" id="zd-prep-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="zd-prep-status" class="gx-note" aria-live="polite">尚未计算。默认已填 c = 0.5、V = 250、M = 58.44，点「算称量」应得 m = 7.305 g。</div>'
++'<div id="zd-prep-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">称量、溶质的量与配制步骤提示会出现在这里</div>'
++'<h3 style="margin-top:22px">理想气体 PV = nRT</h3>'
++'<p class="gx-note" style="margin-top:0">理想气体状态方程 PV = nRT，R = 0.082057 L·atm/(mol·K)，单位固定为 P 用 atm、V 用 L、n 用 mol、T 用 K；温度可改填 °C，会自动加 273.15 换算。可选求 P、V、n、T 之一，被求的量不用填。已知答案：n = 1 mol、T = 273.15 K、P = 1 atm → V = 22.41 L（标准摩尔体积近似，理想气体口径）。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">求 <select id="zd-gas-solve" aria-label="要求解的量" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="V" selected>V（体积）</option><option value="P">P（压强）</option><option value="n">n（物质的量）</option><option value="T">T（温度）</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">P（atm） <input id="zd-gas-p" type="number" value="1" min="0" step="any" aria-label="压强 P，单位标准大气压" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">V（L） <input id="zd-gas-v" type="number" value="22.41" min="0" step="any" aria-label="体积 V，单位升" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">n（mol） <input id="zd-gas-n" type="number" value="1" min="0" step="any" aria-label="物质的量 n，单位摩尔" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">T（温度数值） <input id="zd-gas-t" type="number" value="273.15" step="any" aria-label="温度数值，单位由右侧下拉选择" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">温度单位 <select id="zd-gas-tunit" aria-label="温度单位" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="K" selected>K</option><option value="C">°C</option></select></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="zd-gas-run" style="min-height:48px">算气体</button><button class="btn gx-btn" id="zd-gas-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="zd-gas-status" class="gx-note" aria-live="polite">尚未计算。默认求 V、已填 P = 1、n = 1、T = 273.15 K，点「算气体」应得 V = 22.41 L。</div>'
++'<div id="zd-gas-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">求得的量与全组 P、V、n、T 会出现在这里</div>'
++'<h3 style="margin-top:22px">一级反应 / 放射性衰变</h3>'
++'<p class="gx-note" style="margin-top:0">一级反应与放射性衰变都按半衰期折半：剩余量 N = N0·(1/2)^(t/t½)，速率常数 k = ln2 ÷ t½。N0 单位自定（g、个、mol 均可），t 与 t½ 须用同一时间单位，下拉只影响结果标注。已知答案：N0 = 100、t½ = 10、t = 30 → 剩余 12.5、已衰变 87.5、k ≈ 0.0693（同时间单位^-1）。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">初始量 N0 <input id="zd-decay-n0" type="number" value="100" min="0" step="any" aria-label="初始量 N0，单位自定" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">半衰期 t½ <input id="zd-decay-half" type="number" value="10" min="0" step="any" aria-label="半衰期，与经过时间同一单位" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">经过时间 t <input id="zd-decay-t" type="number" value="30" min="0" step="any" aria-label="经过时间，与半衰期同一单位" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">时间单位 <select id="zd-decay-unit" aria-label="时间单位，只影响标注" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="minute">分钟</option><option value="hour" selected>小时</option><option value="day">天</option><option value="year">年</option></select></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="zd-decay-run" style="min-height:48px">算衰变</button><button class="btn gx-btn" id="zd-decay-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="zd-decay-status" class="gx-note" aria-live="polite">尚未计算。默认已填 N0 = 100、t½ = 10、t = 30（小时），点「算衰变」应得剩余 12.5、已衰变 87.5、k ≈ 0.0693 小时^-1。</div>'
++'<div id="zd-decay-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">剩余量、已衰变量与速率常数 k 会出现在这里</div>'
++'</div>'
 +'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
@@ -3910,6 +3964,190 @@ ycWire('wavelength',['yc-wavelength-freq','yc-wavelength-speed'],'yc-wavelength-
   +'1/4 波长 = '+r.quarter.toFixed(4)+' m（'+(r.quarter*100).toFixed(2)+' cm，一端封闭一端开口管基频管长）\n'
   +'注：管长未计管口末端修正，实际需略缩短；声速随温度变化，空气中约 c ≈ 331.3 + 0.606 × 摄氏温度。';
 },'波长计算完成。');
+}
+/* ===== 化学与溶液：pH↔[H+]/稀释/溶液配制称量/理想气体/一级衰变（2027-01-01 12点轮新增） =====
+   纯函数在前（可 node 直接 require 验证），DOM 绑定在后，仿 yc 面板结构。
+   口径：pH=-log10[H+]，pOH=14-pH 按 25°C；稀释 C1V1=C2V2，加溶剂体积按体积近似可加；
+   配制 m=c·V·M（V 换算为 L）；理想气体 PV=nRT，R=0.082057 L·atm/(mol·K)；
+   一级衰变 N=N0·(1/2)^(t/t½)，k=ln2/t½。已有面板含摩尔质量，本面板不重复。 */
+const zdErr=error=>({ok:false,error});
+function zdNum(v){if(v===null||v===undefined||String(v).trim()==='')return NaN;return Number(v);}
+function zdFmt(v,dec){return String(parseFloat(v.toFixed(dec===undefined?4:dec)));}
+function zdSci(x){
+ if(x===0)return '0';
+ const e=Math.floor(Math.log10(x));
+ const m=x/Math.pow(10,e);
+ const ms=m.toFixed(2);
+ if(ms==='10.00')return '1.00×10^'+(e+1);
+ return ms+'×10^'+e;}
+/* Z1 pH ↔ 氢离子浓度 */
+function zdPh(dir,phVal,hVal){
+ if(dir==='h2ph'){
+  const h=zdNum(hVal);
+  if(!isFinite(h)||h<=0)
+   return zdErr('氢离子浓度无效：请填大于 0 的浓度，如 0.01（单位 mol/L）。');
+  if(h>10||h<1e-15)
+   return zdErr('氢离子浓度超出可换算范围：本工具对应 pH -1～15，请填 1×10^-15～10 mol/L 之间的浓度，如 0.01。');
+  const ph=-Math.log10(h);
+  return{ok:true,dir,ph,h,poh:14-ph,oh:Math.pow(10,-(14-ph)),
+   nature:ph<7?'酸性':(ph>7?'碱性':'中性'),outOfRange:ph<0||ph>14};}
+ if(dir!=='ph2h')return zdErr('方向无效：请从下拉里选「pH → [H+]」或「[H+] → pH」。');
+ const ph=zdNum(phVal);
+ if(!isFinite(ph)||ph<-1||ph>15)
+  return zdErr('pH 无效：请填 -1～15 之间的数（常规溶液多在 0～14），如 3。');
+ const h=Math.pow(10,-ph);
+ return{ok:true,dir,ph,h,poh:14-ph,oh:Math.pow(10,-(14-ph)),
+  nature:ph<7?'酸性':(ph>7?'碱性':'中性'),outOfRange:ph<0||ph>14};}
+/* Z2 稀释计算 C1V1=C2V2（C 单位 mol/L，V 单位 mL，比值中单位抵消） */
+function zdDilute(solve,c1Val,v1Val,c2Val,v2Val){
+ if(['c2','v2','add'].indexOf(solve)<0)
+  return zdErr('求解量无效：请从下拉里选求 C2、求 V2 或求需加溶剂体积。');
+ const c1=zdNum(c1Val),v1=zdNum(v1Val);
+ if(!isFinite(c1)||c1<=0)
+  return zdErr('原液浓度 C1 无效：请填大于 0 的浓度，如 1.0（单位 mol/L）。');
+ if(!isFinite(v1)||v1<=0)
+  return zdErr('原液体积 V1 无效：请填大于 0 的体积，如 50（单位 mL）。');
+ if(solve==='c2'){
+  const v2=zdNum(v2Val);
+  if(!isFinite(v2)||v2<=0)
+   return zdErr('稀释后体积 V2 无效：请填大于 0 的体积，如 500（单位 mL）。');
+  if(v2<v1)
+   return zdErr('稀释后体积 V2 不能小于原液体积 V1（'+v1+' mL）：稀释是加溶剂，V2 应不小于 V1，如 500。');
+  return{ok:true,solve,c1,v1,c2:c1*v1/v2,v2,add:v2-v1};}
+ const c2=zdNum(c2Val);
+ if(!isFinite(c2)||c2<=0)
+  return zdErr('目标浓度 C2 无效：请填大于 0 的浓度，如 0.1（单位 mol/L）。');
+ if(c2>=c1)
+  return zdErr('目标浓度 C2 须低于原液浓度 C1（'+c1+' mol/L）：稀释只能降低浓度，如目标填 0.1。');
+ const v2=c1*v1/c2;
+ return{ok:true,solve,c1,v1,c2,v2,add:v2-v1};}
+/* Z3 溶液配制称量 m=c·V·M（V 输入 mL，内部换算 L） */
+function zdPrep(cVal,volVal,molarVal){
+ const c=zdNum(cVal),vol=zdNum(volVal),molar=zdNum(molarVal);
+ if(!isFinite(c)||c<=0)
+  return zdErr('目标浓度 c 无效：请填大于 0 的浓度，如 0.5（单位 mol/L）。');
+ if(!isFinite(vol)||vol<=0)
+  return zdErr('目标体积 V 无效：请填大于 0 的体积，如 250（单位 mL）。');
+ if(!isFinite(molar)||molar<=0)
+  return zdErr('摩尔质量 M 无效：请填大于 0 的摩尔质量，如 NaCl 填 58.44（单位 g/mol）。');
+ const volL=vol/1000;
+ const moles=c*volL;
+ return{ok:true,c,vol,volL,molar,moles,mass:moles*molar};}
+/* Z4 理想气体 PV=nRT（P atm、V L、n mol、T K；温度可填 °C） */
+const ZD_R=0.082057;
+function zdGas(solve,pVal,vVal,nVal,tVal,tUnit){
+ if(['P','V','n','T'].indexOf(solve)<0)
+  return zdErr('求解量无效：请从下拉里选求 P、V、n 或 T。');
+ if(tUnit!=='K'&&tUnit!=='C')
+  return zdErr('温度单位无效：请从下拉里选 K 或 °C。');
+ const need={P:solve!=='P',V:solve!=='V',n:solve!=='n',T:solve!=='T'};
+ let P=zdNum(pVal),V=zdNum(vVal),n=zdNum(nVal),T=NaN;
+ if(need.P&&(!isFinite(P)||P<=0))
+  return zdErr('压强 P 无效：请填大于 0 的压强，如 1（单位 atm）。');
+ if(need.V&&(!isFinite(V)||V<=0))
+  return zdErr('体积 V 无效：请填大于 0 的体积，如 22.41（单位 L）。');
+ if(need.n&&(!isFinite(n)||n<=0))
+  return zdErr('物质的量 n 无效：请填大于 0 的量，如 1（单位 mol）。');
+ if(need.T){
+  const tIn=zdNum(tVal);
+  if(!isFinite(tIn))
+   return zdErr('温度 T 无效：请填温度数值，如 273.15（K）或 0（°C）。');
+  T=tUnit==='C'?tIn+273.15:tIn;
+  if(T<=0)
+   return zdErr('温度须高于绝对零度（0 K，即 -273.15 °C）：请改填如 273.15 K 或 0 °C。');}
+ if(solve==='P')P=n*ZD_R*T/V;
+ else if(solve==='V')V=n*ZD_R*T/P;
+ else if(solve==='n')n=P*V/(ZD_R*T);
+ else T=P*V/(n*ZD_R);
+ return{ok:true,solve,P,V,n,T,tC:T-273.15,R:ZD_R};}
+/* Z5 一级反应/放射性衰变 N=N0·(1/2)^(t/t½)，k=ln2/t½（时间单位只影响标注） */
+const ZD_TIME_UNITS={minute:'分钟',hour:'小时',day:'天',year:'年'};
+function zdDecay(n0Val,halfVal,tVal,unit){
+ if(!ZD_TIME_UNITS[unit])
+  return zdErr('时间单位无效：请从下拉里选分钟、小时、天或年。');
+ const n0=zdNum(n0Val),half=zdNum(halfVal),t=zdNum(tVal);
+ if(!isFinite(n0)||n0<=0)
+  return zdErr('初始量 N0 无效：请填大于 0 的初始量，如 100（单位自定，如 g、个、mol）。');
+ if(!isFinite(half)||half<=0)
+  return zdErr('半衰期 t½ 无效：请填大于 0 的半衰期，如 10（与经过时间同一单位）。');
+ if(!isFinite(t)||t<0)
+  return zdErr('经过时间 t 无效：请填不小于 0 的时间，如 30（与半衰期同一单位）。');
+ const halfLives=t/half;
+ const fraction=Math.pow(0.5,halfLives);
+ const remaining=n0*fraction;
+ return{ok:true,n0,half,t,unit,unitLabel:ZD_TIME_UNITS[unit],halfLives,
+  fraction,remaining,decayed:n0-remaining,k:Math.LN2/half};}
+const __zd={zdPh,zdDilute,zdPrep,zdGas,zdDecay,zdFmt,zdSci,ZD_R,ZD_TIME_UNITS};
+if(typeof window!=='undefined')window.__zd=__zd;
+if(typeof module!=='undefined'&&module.exports)module.exports=__zd;
+
+if(typeof document!=='undefined'&&typeof $!=='undefined'&&$('#zd-panel')){
+function zdWire(key,ids,runBtn,copyBtn,statusId,outId,compute,okMsg){
+ let result='';
+ try{const saved=store.get('ml2_zd_'+key+'_'+p.id,null);
+  if(saved)ids.forEach(id=>{if(saved[id]!==undefined)$('#'+id).value=saved[id];});}catch(e){}
+ $('#'+runBtn).onclick=()=>{
+  const r=compute();
+  if(r&&typeof r==='object'&&r.error){$('#'+statusId).textContent='❌ '+r.error;return;}
+  result=r;
+  $('#'+outId).textContent=result;
+  $('#'+copyBtn).disabled=false;
+  try{const o={};ids.forEach(id=>o[id]=$('#'+id).value);store.set('ml2_zd_'+key+'_'+p.id,o);}catch(e){}
+  $('#'+statusId).textContent=okMsg+' 输入已按本作保存在本机。';toast(okMsg);};
+ $('#'+copyBtn).onclick=()=>{
+  if(!result){$('#'+statusId).textContent='还没有可复制的结果：先完成一次计算。';return;}
+  copyText(result);};
+ return ()=>result;
+}
+const zdG=id=>$('#'+id).value;
+/* Z1 */
+zdWire('ph',['zd-ph-dir','zd-ph-ph','zd-ph-h'],'zd-ph-run','zd-ph-copy','zd-ph-status','zd-ph-out',()=>{
+ const r=zdPh(zdG('zd-ph-dir'),zdG('zd-ph-ph'),zdG('zd-ph-h'));
+ if(!r.ok)return{error:r.error};
+ return 'pH = '+r.ph.toFixed(2)+'\n'
+  +'氢离子浓度 [H+] = '+zdSci(r.h)+' mol/L（约 '+zdFmt(r.h,6)+' mol/L）\n'
+  +'pOH = 14 − pH = '+r.poh.toFixed(2)+'（25 °C 时 pH + pOH = 14），[OH-] ≈ '+zdSci(r.oh)+' mol/L\n'
+  +'酸碱性：'+r.nature+'（25 °C 下以 pH 7 为中性界）'
+  +(r.outOfRange?'\n注意：该 pH 在常规 0～14 之外，多见于浓酸/浓碱，活度与浓度差别明显，结果仅作换算参考。':'');
+},'pH 换算完成。');
+/* Z2 */
+zdWire('dilute',['zd-dilute-solve','zd-dilute-c1','zd-dilute-v1','zd-dilute-c2','zd-dilute-v2'],'zd-dilute-run','zd-dilute-copy','zd-dilute-status','zd-dilute-out',()=>{
+ const r=zdDilute(zdG('zd-dilute-solve'),zdG('zd-dilute-c1'),zdG('zd-dilute-v1'),zdG('zd-dilute-c2'),zdG('zd-dilute-v2'));
+ if(!r.ok)return{error:r.error};
+ return '原液 C1 = '+zdFmt(r.c1,6)+' mol/L，V1 = '+zdFmt(r.v1,2)+' mL\n'
+  +'稀释后 C2 = '+zdFmt(r.c2,6)+' mol/L，V2 = '+zdFmt(r.v2,2)+' mL\n'
+  +'需加溶剂约 '+zdFmt(r.add,2)+' mL（= V2 − V1）\n'
+  +'注：C1V1 = C2V2，溶质的量不变；加溶剂体积按体积近似可加估算，精确配制应转移至容量瓶定容到 V2。';
+},'稀释计算完成。');
+/* Z3 */
+zdWire('prep',['zd-prep-c','zd-prep-vol','zd-prep-molar'],'zd-prep-run','zd-prep-copy','zd-prep-status','zd-prep-out',()=>{
+ const r=zdPrep(zdG('zd-prep-c'),zdG('zd-prep-vol'),zdG('zd-prep-molar'));
+ if(!r.ok)return{error:r.error};
+ return '目标：c = '+zdFmt(r.c,6)+' mol/L，V = '+zdFmt(r.vol,2)+' mL（'+zdFmt(r.volL,4)+' L），M = '+zdFmt(r.molar,4)+' g/mol\n'
+  +'溶质的量 n = c·V = '+zdFmt(r.moles,6)+' mol\n'
+  +'称量 m = c·V·M = '+zdFmt(r.mass,4)+' g\n'
+  +'配制提示（定性）：称量后先在烧杯中加适量溶剂溶解，转移至 '+zdFmt(r.vol,2)+' mL 容量瓶，洗涤烧杯与玻璃棒并一并转移，最后定容、摇匀。';
+},'配制称量计算完成。');
+/* Z4 */
+zdWire('gas',['zd-gas-solve','zd-gas-p','zd-gas-v','zd-gas-n','zd-gas-t','zd-gas-tunit'],'zd-gas-run','zd-gas-copy','zd-gas-status','zd-gas-out',()=>{
+ const r=zdGas(zdG('zd-gas-solve'),zdG('zd-gas-p'),zdG('zd-gas-v'),zdG('zd-gas-n'),zdG('zd-gas-t'),zdG('zd-gas-tunit'));
+ if(!r.ok)return{error:r.error};
+ const solved={P:'压强 P = '+zdFmt(r.P,6)+' atm',V:'体积 V = '+r.V.toFixed(2)+' L',
+  n:'物质的量 n = '+zdFmt(r.n,6)+' mol',T:'温度 T = '+r.T.toFixed(2)+' K（'+r.tC.toFixed(2)+' °C）'}[r.solve];
+ return '求得：'+solved+'\n'
+  +'全组数值：P = '+zdFmt(r.P,6)+' atm，V = '+r.V.toFixed(2)+' L，n = '+zdFmt(r.n,6)+' mol，T = '+r.T.toFixed(2)+' K（'+r.tC.toFixed(2)+' °C）\n'
+  +'注：PV = nRT，R = 0.082057 L·atm/(mol·K)，温度 °C 已按 +273.15 换算为 K；这是理想气体近似，真实气体在高压/低温下会有偏差（标准状况下 1 mol 约 22.41 L）。';
+},'理想气体计算完成。');
+/* Z5 */
+zdWire('decay',['zd-decay-n0','zd-decay-half','zd-decay-t','zd-decay-unit'],'zd-decay-run','zd-decay-copy','zd-decay-status','zd-decay-out',()=>{
+ const r=zdDecay(zdG('zd-decay-n0'),zdG('zd-decay-half'),zdG('zd-decay-t'),zdG('zd-decay-unit'));
+ if(!r.ok)return{error:r.error};
+ return '初始量 N0 = '+zdFmt(r.n0,4)+'，半衰期 t½ = '+zdFmt(r.half,4)+' '+r.unitLabel+'，经过 t = '+zdFmt(r.t,4)+' '+r.unitLabel+'（'+zdFmt(r.halfLives,4)+' 个半衰期）\n'
+  +'剩余量 N = '+zdFmt(r.remaining,4)+'（占初始 '+(r.fraction*100).toFixed(2)+'%）\n'
+  +'已衰变量 = '+zdFmt(r.decayed,4)+'（占初始 '+((1-r.fraction)*100).toFixed(2)+'%）\n'
+  +'速率常数 k = ln2 ÷ t½ ≈ '+r.k.toFixed(4)+' '+r.unitLabel+'^-1\n'
+  +'注：N = N0·(1/2)^(t/t½)，时间单位只影响标注，t 与 t½ 须用同一单位；N0 的单位自定（g、个、mol 均可）。';
+},'衰变计算完成。');
 }
 $$('#params input').forEach(inp=>inp.addEventListener('input',()=>{
  lxGuardSoon();

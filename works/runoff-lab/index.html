@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>径流洪峰诊断台 · Runoff Lab</title>
+<meta name="description" content="纯本地推理法（Rational Method）洪峰流量计算：Q=C·i·A/3.6，含 Kirpich 汇流时间、IDF 暴雨强度、敏感性分析、CSV 批量与 JSON/CSV/PNG 导出">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230369a1'/%3E%3Cpath d='M14 18l6 10M30 14l6 10M46 18l6 10' stroke='%23bae6fd' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M10 46c8-8 14 4 22-4s14 4 22-4' fill='none' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#eaf2f8;--card:#ffffff;--ink:#14273a;--muted:#52687c;--line:#c9dcea;--blue:#0369a1;--blue-soft:#e0f2fe;--cyan:#0891b2;--amber:#b45309;--red:#dc2626;--green:#047857;--radius:16px}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(180deg,#cfe6f5,var(--bg) 220px);color:var(--ink);line-height:1.55}
+.wrap{max-width:960px;margin:0 auto;padding:16px 14px 40px}
+header{padding:10px 2px 4px}
+h1{font-size:clamp(22px,6vw,32px);margin:0 0 4px;letter-spacing:.02em;overflow-wrap:anywhere}
+.sub{color:var(--muted);font-size:14px;margin:0;overflow-wrap:anywhere}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-top:14px;box-shadow:0 6px 24px rgba(3,105,161,.08)}
+.card h2{font-size:17px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.field input,.field select{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#f7fcff;color:var(--ink);font-family:inherit}
+.field input:focus,.field select:focus{outline:2px solid var(--blue);outline-offset:1px;border-color:var(--blue)}
+textarea{width:100%;min-height:110px;margin-top:4px;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:15px;line-height:1.6;background:#f7fcff;color:var(--ink);resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace}
+textarea:focus{outline:2px solid var(--blue);outline-offset:1px;border-color:var(--blue)}
+.btnrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;position:relative}
+button{min-height:44px;padding:10px 18px;border:0;border-radius:12px;font-size:15px;cursor:pointer;background:var(--blue);color:#fff;font-weight:600;touch-action:manipulation;font-family:inherit}
+button.secondary{background:var(--blue-soft);color:var(--blue)}
+button.ghost{background:#fff;color:var(--muted);border:1px solid var(--line)}
+button.small{min-height:44px;padding:8px 14px;font-size:14px}
+button:active{transform:scale(.98)}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.seg button{background:#eef6fc;color:var(--muted);border:1px solid var(--line);flex:1 1 160px}
+.seg button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.err{display:none;margin-top:12px;padding:10px 12px;border-radius:10px;background:#fef2f2;color:var(--red);font-size:14px;border:1px solid #fecaca;overflow-wrap:anywhere;white-space:pre-wrap}
+.err.show{display:block}
+.ok{display:none;margin-top:12px;padding:10px 12px;border-radius:10px;background:#ecfdf5;color:#065f46;font-size:14px;border:1px solid #a7f3d0;overflow-wrap:anywhere;white-space:pre-wrap}
+.ok.show{display:block}
+.warnbox{margin-top:12px;padding:10px 12px;border-radius:10px;background:#fffbeb;color:#92400e;font-size:13px;border:1px solid #fde68a;overflow-wrap:anywhere}
+.note{font-size:13px;color:var(--muted);margin:10px 0 0;overflow-wrap:anywhere}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;margin-top:14px}
+.kpi{background:#eef6fc;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.kpi .k{font-size:12px;color:var(--muted)}
+.kpi .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi .u{font-size:12px;color:var(--muted);font-weight:400}
+.formula{font-family:ui-monospace,Menlo,Consolas,monospace;background:#eef6fc;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;overflow-wrap:anywhere;white-space:pre-wrap;margin-top:12px}
+canvas.chart{width:100%;display:block;border:1px solid var(--line);border-radius:12px;background:#f7fcff;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;overflow-wrap:anywhere;vertical-align:top}
+th{color:var(--muted);font-weight:600;white-space:nowrap}
+td.num,th.num{text-align:right}
+tr.cur td{background:#e0f2fe;font-weight:700}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:10px}
+ul.tests{list-style:none;margin:0;padding:0;font-size:14px}
+ul.tests li{padding:7px 0;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:flex-start;overflow-wrap:anywhere}
+.pass{color:var(--green);font-weight:700;flex:none}
+.fail{color:var(--red);font-weight:700;flex:none}
+#selfSummary{font-size:16px;font-weight:700;margin:0 0 8px}
+.filelabel{display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:12px;background:var(--blue-soft);color:var(--blue);font-weight:600;font-size:15px;cursor:pointer}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+footer{color:var(--muted);font-size:12px;margin-top:18px;padding:0 2px;overflow-wrap:anywhere}
+@media (max-width:380px){.card{padding:13px}.kpis{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}button:active{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>🌧️ 径流洪峰诊断台</h1>
+  <p class="sub">纯本地推理法（Rational Method）估算：小汇水区一场暴雨的洪峰流量 Q 有多大、C 取值差 0.1 会差多少。数据不上传。</p>
+</header>
+
+<section class="card">
+  <h2>1 · 输入汇水区与降雨（二选一：直接填 i，或用 IDF 公式算 i）</h2>
+  <div class="seg" role="group" aria-label="降雨强度来源">
+    <button type="button" id="modeDirect">直接填降雨强度 i</button>
+    <button type="button" id="modeIdf">IDF 公式算 i = a/(t+b)ⁿ</button>
+  </div>
+  <div class="grid">
+    <div class="field"><label for="inC">径流系数 C（0–1，无量纲；参考下表）</label>
+      <input id="inC" type="number" inputmode="decimal" step="0.01" min="0" max="1" value="0.8"></div>
+    <div class="field"><label for="inA">汇水面积 A（km²）</label>
+      <input id="inA" type="number" inputmode="decimal" step="any" min="0" value="1"></div>
+    <div class="field" id="iField"><label for="inI">降雨强度 i（mm/h）</label>
+      <input id="inI" type="number" inputmode="decimal" step="any" min="0" value="100"></div>
+    <div class="field"><label for="inDur">降雨历时 t（min，可选；算径流体积用）</label>
+      <input id="inDur" type="number" inputmode="decimal" step="any" min="0" value="60"></div>
+  </div>
+  <p class="note" id="areaHint"></p>
+
+  <div id="idfBox" style="display:none">
+    <h3 style="font-size:15px;margin:16px 0 8px">IDF 参数（i = a / (t+b)ⁿ，t 单位 min，i 单位 mm/h）</h3>
+    <div class="grid">
+      <div class="field"><label for="inIdfA">a（与重现期有关，按当地暴雨强度公式）</label>
+        <input id="inIdfA" type="number" inputmode="decimal" step="any" min="0" value="2000"></div>
+      <div class="field"><label for="inIdfB">b（min）</label>
+        <input id="inIdfB" type="number" inputmode="decimal" step="any" min="0" value="10"></div>
+      <div class="field"><label for="inIdfN">n（衰减指数，常见约 0.5–0.9）</label>
+        <input id="inIdfN" type="number" inputmode="decimal" step="any" min="0" value="0.7"></div>
+      <div class="field"><label for="inIdfT">历时 t（min；默认取汇流时间 tc）</label>
+        <input id="inIdfT" type="number" inputmode="decimal" step="any" min="0" value="30"></div>
+    </div>
+    <div class="btnrow"><button type="button" id="btnUseTc" class="secondary small">把 t 设为 tc（需先填下方 L、S）</button></div>
+    <p class="note">a、b、n 必须来自当地暴雨强度公式与所选重现期，本页预填的 2000 / 10 / 0.7 只是演示数值，<strong>不是任何城市的官方参数</strong>。</p>
+  </div>
+
+  <h3 style="font-size:15px;margin:16px 0 8px">汇流时间 tc（可选，Kirpich 公式）</h3>
+  <div class="grid">
+    <div class="field"><label for="inL">最长汇流路径 L（m，可选）</label>
+      <input id="inL" type="number" inputmode="decimal" step="any" min="0" value="1000"></div>
+    <div class="field"><label for="inS">平均坡度 S（m/m，可选；如 1% 填 0.01）</label>
+      <input id="inS" type="number" inputmode="decimal" step="any" min="0" value="0.01"></div>
+  </div>
+  <p class="note" id="tcHint"></p>
+
+  <div class="btnrow">
+    <button type="button" id="btnCalc">计算洪峰流量</button>
+    <button type="button" id="btnShare" class="secondary">复制分享链接（参数在 URL 里）</button>
+  </div>
+  <div class="err" id="errMain" role="alert"></div>
+  <div class="ok" id="okMain" role="status"></div>
+  <div class="warnbox">⚠️ 适用边界（先看再用）：推理法适用于<strong>小汇水区</strong>（通常 &lt; 约 2–5 km² 量级，各地规范口径不同，面积越大越不可靠）；假设<strong>降雨在全汇水区均匀、且历时 ≥ 汇流时间 tc</strong>（全区同时产流汇到出口）；<strong>C 是经验系数</strong>，须按地表类型、土壤、前期含水量与当地规范取值，下表只是通用教材量级的参考范围。本工具是方案估算与教学演示，<strong>不替代当地暴雨强度公式、排水/防洪设计规范与专业审查</strong>；真实工程还要考虑管网/河道调蓄、入渗随时间变化、雨型不均匀等。</div>
+</section>
+
+<section class="card">
+  <h2>2 · 结果</h2>
+  <div class="kpis">
+    <div class="kpi"><div class="k">洪峰流量 Q</div><div class="v" id="vQ">—</div></div>
+    <div class="kpi"><div class="k">洪峰流量（L/s）</div><div class="v" id="vQLs">—</div></div>
+    <div class="kpi"><div class="k">单位面积流量</div><div class="v" id="vUnit">—</div></div>
+    <div class="kpi"><div class="k">径流体积 V（恒定流量近似）</div><div class="v" id="vVol">—</div></div>
+  </div>
+  <p class="note" id="verdict" aria-live="polite" style="font-size:15px;color:var(--ink)"></p>
+  <canvas class="chart" id="chart" height="320" role="img" aria-label="洪峰流量 Q 随径流系数 C 变化的直线图，含当前点标记"></canvas>
+  <p class="note">图：Q 随 C 线性变化（固定 i、A），橙点为当前 C。C 是经验系数，图上这条线的斜率就是「C 估错一点、Q 错多少」。</p>
+  <div class="scroll"><table id="resultTable" aria-label="推理法逐项结果"></table></div>
+  <h3 style="font-size:15px;margin:16px 0 4px">敏感性：参数估错时 Q 变多少</h3>
+  <div class="scroll"><table id="sensTable" aria-label="敏感性分析表"></table></div>
+  <div class="formula">洪峰流量 Q = C · i · A / 3.6
+  （C 无量纲，i 单位 mm/h，A 单位 km²，Q 单位 m³/s；除以 3.6 是单位换算：
+    1 mm/h × 1 km² = 1000 m³/h = 1/3.6 m³/s）
+汇流时间 tc = 0.0195 · L^0.77 · S^-0.385   （Kirpich，L 单位 m，S 单位 m/m，tc 单位 min）
+IDF 暴雨强度 i = a / (t + b)^n             （t 单位 min，i 单位 mm/h；a、b、n 按当地公式）
+径流体积 V ≈ Q · t                        （恒定流量近似：假定全程都以洪峰 Q 流出，
+                                            真实过程线是涨落的，V 只作量级估算）</div>
+</section>
+
+<section class="card">
+  <h2>3 · 径流系数 C 参考表（经验参考范围）</h2>
+  <p class="note" style="margin-top:0">下表为通用水文/排水教材中常见的量级范围，<strong>不是任何具体规范条文</strong>；实际取值须按当地规范、地表与土壤条件确定。点「填入中值」可把该范围中点填进上方 C 再自己调整。</p>
+  <div class="scroll"><table id="cTable" aria-label="径流系数参考表"></table></div>
+</section>
+
+<section class="card">
+  <h2>4 · CSV 批量比较</h2>
+  <p class="note" style="margin-top:0">每行一个汇水区：<code>名称,C,i,A</code>（i 单位 mm/h，A 单位 km²；也可只写 <code>C,i,A</code>）。可带表头 <code>name,C,i,A</code>，分隔符可用逗号 / 中文逗号 / 分号 / Tab。错误行逐行报错，其余行照常计算，不整批失败。点「载入」可把某行填回上方细看。</p>
+  <label for="csvInput" style="font-size:13px;color:var(--muted)">CSV 内容</label>
+  <textarea id="csvInput" placeholder="屋面片区,0.9,120,0.05&#10;草地公园,0.25,120,0.4" spellcheck="false"></textarea>
+  <div class="btnrow">
+    <button type="button" id="btnCsv">批量计算</button>
+    <label class="filelabel" for="csvFile">从文件导入</label>
+    <input type="file" id="csvFile" accept=".csv,.txt,text/csv,text/plain">
+  </div>
+  <div class="err" id="errCsv" role="alert"></div>
+  <div class="ok" id="okCsv" role="status"></div>
+  <div class="scroll"><table id="batchTable" aria-label="CSV 批量计算结果"></table></div>
+</section>
+
+<section class="card">
+  <h2>5 · 导出</h2>
+  <div class="btnrow" style="margin-top:0">
+    <button type="button" id="btnJson">导出 JSON</button>
+    <button type="button" id="btnCsvExport" class="secondary">导出 CSV</button>
+    <button type="button" id="btnPng" class="secondary">导出 PNG 报告卡</button>
+  </div>
+  <p class="note">输入自动保存在本机浏览器（localStorage），刷新后恢复；分享链接把参数写进 URL，打开链接即恢复同一组输入。批量结果若已计算，会一并进入 JSON / CSV 导出。不上传任何服务器。</p>
+  <div class="err" id="errExport" role="alert"></div>
+</section>
+
+<section class="card">
+  <h2>页面自检（已知答案）</h2>
+  <p id="selfSummary"></p>
+  <ul class="tests" id="selfList"></ul>
+  <div class="btnrow"><button type="button" id="btnTest" class="ghost">重新运行自检</button></div>
+</section>
+
+<footer>
+  公式：推理法 Q = C·i·A/3.6（Rational Method，19 世纪末起用于小汇水区排水估算）；Kirpich 汇流时间 tc = 0.0195·L^0.77·S^-0.385（L 单位 m、tc 单位 min 的常用形式）；IDF 形式 i = a/(t+b)ⁿ。C 参考表为通用水文教材量级的经验范围，非具体规范条文。适用小汇水区、均匀降雨、历时 ≥ tc 的假设下，不替代当地暴雨强度公式与设计规范。纯本地单文件，无外部请求。
+</footer>
+</div>
+
+<script>
+"use strict";
+/*CORE_START*/
+/* 纯函数核心：无 DOM 依赖，可抽取到 Node 运行同一套自检。 */
+var RunoffLab = (function(){
+  function num(x, where){
+    var v = Number(x);
+    if (typeof x === "string" && x.trim() === "" || !isFinite(v))
+      throw new Error(where + "不是有效数字");
+    return v;
+  }
+  function checkC(C){
+    C = num(C, "径流系数 C");
+    if (C < 0 || C > 1)
+      throw new Error("径流系数 C 必须在 0–1 之间（当前 " + C + "）");
+    return C;
+  }
+  function checkI(i){
+    i = num(i, "降雨强度 i");
+    if (i < 0)
+      throw new Error("降雨强度 i 不能为负（当前 " + i + " mm/h）");
+    return i;
+  }
+  function checkA(A){
+    A = num(A, "汇水面积 A");
+    if (A <= 0)
+      throw new Error("汇水面积 A 必须大于 0（当前 " + A + " km²）");
+    return A;
+  }
+  /* 推理法：C 无量纲，i mm/h，A km^2 -> Q m^3/s */
+  function rational(C, i, A){
+    C = checkC(C); i = checkI(i); A = checkA(A);
+    var Q = C * i * A / 3.6;
+    return {
+      C: C, i: i, A: A, areaHa: A * 100,
+      Q: Q, QLs: Q * 1000,
+      unitPerKm2: C * i / 3.6,              /* m^3/(s·km^2) */
+      unitLsPerHa: Q * 1000 / (A * 100)     /* L/(s·ha) */
+    };
+  }
+  /* Kirpich 汇流时间：L m，S m/m -> tc min */
+  function kirpich(L, S){
+    L = num(L, "最长汇流路径 L");
+    S = num(S, "平均坡度 S");
+    if (L <= 0) throw new Error("最长汇流路径 L 必须大于 0（当前 " + L + " m）");
+    if (S <= 0) throw new Error("平均坡度 S 必须大于 0（当前 " + S + " m/m）");
+    return 0.0195 * Math.pow(L, 0.77) * Math.pow(S, -0.385);
+  }
+  /* IDF：i = a/(t+b)^n，t min -> i mm/h */
+  function idf(a, b, n, t){
+    a = num(a, "IDF 参数 a"); b = num(b, "IDF 参数 b");
+    n = num(n, "IDF 参数 n"); t = num(t, "降雨历时 t");
+    if (a <= 0) throw new Error("IDF 参数 a 必须大于 0（当前 " + a + "）");
+    if (b < 0) throw new Error("IDF 参数 b 不能为负（当前 " + b + " min）");
+    if (n <= 0) throw new Error("IDF 参数 n 必须大于 0（当前 " + n + "）");
+    if (t <= 0) throw new Error("降雨历时 t 必须大于 0（当前 " + t + " min）");
+    return a / Math.pow(t + b, n);
+  }
+  /* 径流体积恒定流量近似：Q m^3/s，tMin min -> m^3 */
+  function volume(Q, tMin){
+    Q = num(Q, "洪峰流量 Q"); tMin = num(tMin, "降雨历时 t");
+    if (Q < 0) throw new Error("洪峰流量 Q 不能为负（当前 " + Q + " m³/s）");
+    if (tMin <= 0) throw new Error("降雨历时 t 必须大于 0（当前 " + tMin + " min）");
+    return Q * tMin * 60;
+  }
+  /* 敏感性：C ±0.1/±0.2（越界标 invalid 不硬算），i +10%，A +10% */
+  function sensitivity(C, i, A){
+    var base = rational(C, i, A);
+    function row(label, c2, i2, a2){
+      if (c2 < 0 || c2 > 1)
+        return { label: label, C: c2, i: i2, A: a2, Q: null,
+                 deltaPct: null, invalid: "C 超出 0–1，不计算" };
+      var r = rational(c2, i2, a2);
+      return { label: label, C: c2, i: i2, A: a2, Q: r.Q,
+               deltaPct: base.Q > 0 ? (r.Q - base.Q) / base.Q * 100 : null,
+               invalid: null };
+    }
+    return {
+      base: base,
+      rows: [
+        row("C − 0.2", C - 0.2, i, A),
+        row("C − 0.1", C - 0.1, i, A),
+        row("当前", C, i, A),
+        row("C + 0.1", C + 0.1, i, A),
+        row("C + 0.2", C + 0.2, i, A),
+        row("i +10%", C, i * 1.1, A),
+        row("A +10%", C, i, A * 1.1)
+      ]
+    };
+  }
+  /* 批量 CSV：每行 name,C,i,A（或 C,i,A）。逐行报错不整批失败。 */
+  function parseBatch(text){
+    var rows = [], errors = [];
+    var lines = String(text == null ? "" : text).split(/\r\n|\r|\n/);
+    var sawContent = false;
+    lines.forEach(function(raw, idx){
+      var line = raw.trim();
+      if (!line) return;
+      sawContent = true;
+      var parts = line.split(/[,，;\t]/).map(function(x){ return x.trim(); });
+      /* 表头：须含明确表头词（name/名称/C/i/A 等整列），避免误吞坏行 */
+      var headerHits = parts.filter(function(p){
+        return /^(name|名称|C|i|A|径流系数|降雨强度|汇水面积)$/i.test(p);
+      }).length;
+      if (headerHits >= 2 && isNaN(Number(parts[0]))) return;
+      var name = null, C, i, A;
+      try {
+        if (parts.length === 3){
+          C = Number(parts[0]); i = Number(parts[1]); A = Number(parts[2]);
+        } else if (parts.length === 4){
+          name = parts[0]; C = Number(parts[1]);
+          i = Number(parts[2]); A = Number(parts[3]);
+        } else {
+          throw new Error("应为「名称,C,i,A」，实际 " + parts.length + " 列");
+        }
+        if (name !== null && name === "") name = null;
+        var result = rational(C, i, A);
+        rows.push({ line: idx + 1, name: name || ("行 " + (idx + 1)),
+                    C: result.C, i: result.i, A: result.A, result: result });
+      } catch (e) {
+        errors.push({ line: idx + 1, raw: raw, reason: e.message });
+      }
+    });
+    if (!sawContent)
+      errors.push({ line: 0, raw: "", reason: "CSV 内容为空" });
+    return { rows: rows, errors: errors };
+  }
+  /* 已知答案自检（数值经独立验算后写死，见 runoff-test-notes.md） */
+  function selfTests(){
+    var out = [];
+    function near(name, actual, expected, tol, digits){
+      var pass = typeof actual === "number" && isFinite(actual) &&
+                 Math.abs(actual - expected) <= tol;
+      out.push({ name: name, pass: pass,
+        detail: "实测 " + (typeof actual === "number" ?
+                  actual.toFixed(digits == null ? 3 : digits) : String(actual)) +
+                "，期望 " + expected + " ±" + tol });
+    }
+    function ok(name, cond, detail){
+      out.push({ name: name, pass: !!cond, detail: detail || "" });
+    }
+    function throws(name, fn, expectPart){
+      try {
+        var r = fn();
+        out.push({ name: name, pass: false,
+          detail: "应报错却返回了 " + JSON.stringify(r) });
+      } catch (e) {
+        out.push({ name: name, pass: e.message.indexOf(expectPart) >= 0,
+          detail: "报错：「" + e.message + "」" });
+      }
+    }
+    var r1 = rational(0.8, 100, 1);
+    near("① C=0.8, i=100, A=1 → Q ≈ 22.22 m³/s", r1.Q, 22.22, 0.01, 2);
+    near("① 同例 Q ≈ 22,222 L/s", r1.QLs, 22222, 2, 0);
+    near("① 同例单位面积流量 ≈ 22.22 m³/(s·km²)", r1.unitPerKm2, 22.22, 0.01, 2);
+    near("② C=1, i=3.6, A=1 → Q = 1.00 m³/s（单位换算自洽）",
+         rational(1, 3.6, 1).Q, 1.00, 0.001, 2);
+    near("③ Kirpich L=1000, S=0.01 → tc ≈ 23.44 min",
+         kirpich(1000, 0.01), 23.44, 0.02, 2);
+    near("④ IDF a=2000, b=10, n=0.7, t=30 → i ≈ 151.21 mm/h",
+         idf(2000, 10, 0.7, 30), 151.21, 0.02, 2);
+    near("⑤ C=0 → Q = 0", rational(0, 100, 1).Q, 0, 1e-12, 2);
+    throws("⑥ C=1.2 > 1 报错", function(){ return rational(1.2, 100, 1); }, "0–1");
+    throws("⑥ C 为负报错", function(){ return rational(-0.1, 100, 1); }, "0–1");
+    throws("⑥ A=0 报错", function(){ return rational(0.8, 100, 0); }, "大于 0");
+    throws("⑥ A 为负报错", function(){ return rational(0.8, 100, -2); }, "大于 0");
+    throws("⑥ i 为负报错", function(){ return rational(0.8, -50, 1); }, "不能为负");
+    throws("⑥ C 非数字报错不 NaN", function(){ return rational("高", 100, 1); }, "不是有效数字");
+    near("⑦ 体积 Q=22.222, t=60 min → V ≈ 80,000 m³（恒定近似）",
+         volume(22.2222222222, 60), 80000, 1, 0);
+    near("小片区 C=0.9, i=50, A=0.01 km²（1 ha）→ Q = 0.125 m³/s",
+         rational(0.9, 50, 0.01).Q, 0.125, 0.0005, 3);
+    near("A=1 km² 换算 = 100 ha", r1.areaHa, 100, 1e-9, 0);
+    near("Kirpich L=500, S=0.02 → tc ≈ 10.53 min",
+         kirpich(500, 0.02), 10.53, 0.02, 2);
+    throws("Kirpich S=0 报错（坡度为零公式发散）",
+           function(){ return kirpich(1000, 0); }, "大于 0");
+    throws("Kirpich L 为负报错", function(){ return kirpich(-100, 0.01); }, "大于 0");
+    throws("IDF t=0 报错", function(){ return idf(2000, 10, 0.7, 0); }, "大于 0");
+    throws("IDF n=0 报错", function(){ return idf(2000, 10, 0, 30); }, "大于 0");
+    throws("IDF b 为负报错", function(){ return idf(2000, -5, 0.7, 30); }, "不能为负");
+    ok("IDF 历时越长强度越小：i(10) > i(30) > i(120)",
+       idf(2000, 10, 0.7, 10) > idf(2000, 10, 0.7, 30) &&
+       idf(2000, 10, 0.7, 30) > idf(2000, 10, 0.7, 120),
+       idf(2000, 10, 0.7, 10).toFixed(1) + " > " +
+       idf(2000, 10, 0.7, 30).toFixed(1) + " > " +
+       idf(2000, 10, 0.7, 120).toFixed(1) + " mm/h");
+    var sens = sensitivity(0.8, 100, 1);
+    near("敏感性 C+0.1（0.9）→ Q = 25.00 m³/s", sens.rows[3].Q, 25.00, 0.01, 2);
+    near("敏感性 C−0.2（0.6）→ Q ≈ 16.67 m³/s", sens.rows[0].Q, 16.67, 0.01, 2);
+    near("敏感性 i +10% → Q ≈ 24.44 m³/s（+10%）", sens.rows[5].Q, 24.44, 0.01, 2);
+    near("敏感性 A +10% → Q ≈ 24.44 m³/s（+10%）", sens.rows[6].Q, 24.44, 0.01, 2);
+    var sensEdge = sensitivity(0.95, 100, 1);
+    ok("敏感性 C=0.95 时 C+0.1 越界标不计算、不硬算",
+       sensEdge.rows[3].Q === null && !!sensEdge.rows[3].invalid,
+       sensEdge.rows[3].invalid || "");
+    near("体积 Q=10, t=30 min → V = 18,000 m³", volume(10, 30), 18000, 0.001, 0);
+    throws("体积 t=0 报错", function(){ return volume(10, 0); }, "大于 0");
+    var batch = parseBatch(
+      "name,C,i,A\n屋面片区,0.9,120,0.05\n坏行,abc,120,1\n草地,0.25,120,0.4\n超界,1.5,120,1");
+    ok("CSV 批量：2 行有效、2 行逐行报错且带行号",
+       batch.rows.length === 2 && batch.errors.length === 2 &&
+       batch.errors[0].line === 3 && batch.errors[1].line === 5,
+       "有效 " + batch.rows.length + " 行，报错行号 " +
+       batch.errors.map(function(e){ return e.line; }).join("/"));
+    near("CSV 屋面片区 Q = 0.9×120×0.05/3.6 = 1.50 m³/s",
+         batch.rows[0].result.Q, 1.50, 0.001, 2);
+    ok("CSV 空内容报错", parseBatch("  \n").errors.length === 1 &&
+       parseBatch("").rows.length === 0, "空 CSV 不产生假结果");
+    ok("i=0（无雨）→ Q=0 且不报错", rational(0.8, 0, 1).Q === 0, "Q=0 m³/s");
+    return out;
+  }
+  return {
+    rational: rational, kirpich: kirpich, idf: idf, volume: volume,
+    sensitivity: sensitivity, parseBatch: parseBatch, selfTests: selfTests
+  };
+})();
+/*CORE_END*/
+if (typeof window !== "undefined") window.RunoffLab = RunoffLab;
+
+/* ---- 页面层 ---- */
+var LS_KEY = "ml_runoff_lab_v1";
+var C_REF = [
+  ["屋面（防水层）", 0.85, 0.95],
+  ["沥青 / 混凝土路面", 0.80, 0.95],
+  ["铺砌砖石地面", 0.70, 0.85],
+  ["碎石路面 / 压实土路", 0.40, 0.60],
+  ["草地（平缓、土质较疏松）", 0.10, 0.30],
+  ["草地（陡坡或压实）", 0.25, 0.45],
+  ["林地 / 灌木", 0.05, 0.25],
+  ["裸土 / 耕地（视土壤与坡度）", 0.20, 0.50]
+];
+var SAMPLE_CSV = "name,C,i,A\n屋面片区,0.9,120,0.05\n草地公园,0.25,120,0.4\n混合街区,0.65,120,0.8";
+var FIELDS = ["inC","inA","inI","inDur","inIdfA","inIdfB","inIdfN","inIdfT","inL","inS"];
+var state = { mode: "direct", lastValid: null, batch: null };
+function $(id){ return document.getElementById(id); }
+function fmt(x, digits){
+  if (x === null || x === undefined || !isFinite(x)) return "—";
+  return Number(x).toFixed(digits == null ? 2 : digits);
+}
+function fmtInt(x){
+  if (x === null || x === undefined || !isFinite(x)) return "—";
+  return Math.round(x).toLocaleString("en-US");
+}
+function showErr(id, msg){
+  var el = $(id);
+  if (msg){ el.textContent = msg; el.classList.add("show"); }
+  else { el.textContent = ""; el.classList.remove("show"); }
+}
+function showOk(id, msg){
+  var el = $(id);
+  if (msg){ el.textContent = msg; el.classList.add("show"); }
+  else { el.textContent = ""; el.classList.remove("show"); }
+}
+function esc(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function setMode(mode){
+  state.mode = mode;
+  $("modeDirect").classList.toggle("on", mode === "direct");
+  $("modeIdf").classList.toggle("on", mode === "idf");
+  $("modeDirect").setAttribute("aria-pressed", mode === "direct" ? "true" : "false");
+  $("modeIdf").setAttribute("aria-pressed", mode === "idf" ? "true" : "false");
+  $("idfBox").style.display = mode === "idf" ? "" : "none";
+  $("iField").style.display = mode === "idf" ? "none" : "";
+}
+function save(){
+  try {
+    var data = { mode: state.mode, csv: $("csvInput").value };
+    FIELDS.forEach(function(id){ data[id] = $(id).value; });
+    localStorage.setItem(LS_KEY, JSON.stringify(data));
+  } catch (e) {}
+}
+function shareUrl(){
+  var q = new URLSearchParams();
+  q.set("mode", state.mode);
+  FIELDS.forEach(function(id){
+    if ($(id).value.trim() !== "") q.set(id.replace("in", "").toLowerCase(), $(id).value.trim());
+  });
+  return location.origin + location.pathname + "?" + q.toString();
+}
+
+function calcAll(){
+  save();
+  var Araw = $("inA").value.trim();
+  var An = Number(Araw);
+  $("areaHint").textContent = (Araw !== "" && isFinite(An) && An > 0) ?
+    "面积换算：A = " + fmt(An, 4) + " km² = " + fmt(An * 100, 2) + " ha（公顷）= " +
+    fmtInt(An * 1e6) + " m²。" : "";
+
+  /* tc：L、S 都填了才算；只填一个则提示 */
+  var Lraw = $("inL").value.trim(), Sraw = $("inS").value.trim();
+  var tc = null, tcErr = "";
+  if (Lraw !== "" || Sraw !== ""){
+    if (Lraw === "" || Sraw === ""){
+      tcErr = "汇流时间需要 L 与 S 都填（只填了一个，已忽略 tc）。";
+    } else {
+      try { tc = RunoffLab.kirpich(Number(Lraw), Number(Sraw)); }
+      catch (e) { tcErr = e.message + "（tc 未计算）。"; }
+    }
+  }
+  $("tcHint").textContent = tc !== null ?
+    "Kirpich 汇流时间 tc ≈ " + fmt(tc, 2) + " min（L = " + Lraw + " m，S = " + Sraw +
+    " m/m）。推理法要求降雨历时 t ≥ tc，IDF 模式通常取 t = tc。" : tcErr;
+
+  /* 降雨强度 i：直接填 或 IDF */
+  var iVal, durMin = null;
+  try {
+    if (state.mode === "idf"){
+      iVal = RunoffLab.idf(Number($("inIdfA").value), Number($("inIdfB").value),
+                           Number($("inIdfN").value), Number($("inIdfT").value));
+      durMin = Number($("inIdfT").value);
+    } else {
+      if ($("inI").value.trim() === "") throw new Error("请填降雨强度 i（mm/h）");
+      iVal = Number($("inI").value);
+      if ($("inDur").value.trim() !== "") durMin = Number($("inDur").value);
+    }
+    if ($("inC").value.trim() === "") throw new Error("请填径流系数 C（0–1）");
+    if (Araw === "") throw new Error("请填汇水面积 A（km²）");
+    var res = RunoffLab.rational(Number($("inC").value), iVal, An);
+  } catch (e) {
+    showErr("errMain", e.message + "。请修正后重试。" +
+      (state.lastValid ? "\n下方为上次有效输入的结果。" : ""));
+    showOk("okMain", "");
+    if (!state.lastValid) clearResults();
+    return;
+  }
+  showErr("errMain", "");
+
+  var vol = null, volErr = "";
+  if (durMin !== null){
+    try { vol = RunoffLab.volume(res.Q, durMin); }
+    catch (e) { volErr = e.message; }
+  }
+  var full = { res: res, mode: state.mode, tc: tc, durMin: durMin, vol: vol,
+               idf: state.mode === "idf" ? {
+                 a: Number($("inIdfA").value), b: Number($("inIdfB").value),
+                 n: Number($("inIdfN").value), t: Number($("inIdfT").value)
+               } : null };
+  state.lastValid = full;
+
+  var warns = [];
+  if (res.A > 5) warns.push("A = " + fmt(res.A, 2) + " km² 已明显超出推理法通常适用的小汇水区量级（< 约 2–5 km²），结果仅供量级参考，应改用更完整的水文模型/规范方法。");
+  else if (res.A > 2) warns.push("A = " + fmt(res.A, 2) + " km² 接近推理法适用上限量级（约 2–5 km²，各地规范不同），请谨慎并核对当地规范。");
+  if (tc !== null && durMin !== null && durMin < tc)
+    warns.push("历时 t = " + fmt(durMin, 1) + " min < tc = " + fmt(tc, 1) +
+      " min：全汇水区尚未同时产流，推理法假设不成立，Q 可能高估。");
+  if (volErr) warns.push("径流体积未计算：" + volErr + "。");
+  showOk("okMain", warns.join("\n"));
+
+  $("vQ").innerHTML = fmt(res.Q) + ' <span class="u">m³/s</span>';
+  $("vQLs").innerHTML = fmtInt(res.QLs) + ' <span class="u">L/s</span>';
+  $("vUnit").innerHTML = fmt(res.unitPerKm2) + ' <span class="u">m³/(s·km²)</span>';
+  $("vVol").innerHTML = vol === null ? "—（填历时 t）" :
+    fmtInt(vol) + ' <span class="u">m³</span>';
+
+  $("verdict").textContent =
+    "C = " + fmt(res.C, 2) + "，i = " + fmt(res.i, 1) + " mm/h" +
+    (state.mode === "idf" ? "（IDF 公式算得）" : "") +
+    "，A = " + fmt(res.A, 4) + " km²（" + fmt(res.areaHa, 1) + " ha）→ 洪峰流量 Q ≈ " +
+    fmt(res.Q) + " m³/s（" + fmtInt(res.QLs) + " L/s）。" +
+    (tc !== null ? "汇流时间 tc ≈ " + fmt(tc, 1) + " min。" : "") +
+    (vol !== null ? "若以洪峰恒定流出 " + fmt(durMin, 0) + " min，体积约 " +
+      fmtInt(vol) + " m³（恒定流量近似，真实过程线为涨落形）。" : "");
+
+  var rows = [
+    ["径流系数 C", fmt(res.C, 3)],
+    ["降雨强度 i", fmt(res.i, 2) + " mm/h" + (state.mode === "idf" ?
+      "（IDF：a=" + full.idf.a + "，b=" + full.idf.b + "，n=" + full.idf.n +
+      "，t=" + full.idf.t + " min）" : "（直接输入）")],
+    ["汇水面积 A", fmt(res.A, 4) + " km² = " + fmt(res.areaHa, 2) + " ha"],
+    ["洪峰流量 Q = C·i·A/3.6", fmt(res.Q, 3) + " m³/s = " + fmtInt(res.QLs) + " L/s"],
+    ["单位面积流量", fmt(res.unitPerKm2, 3) + " m³/(s·km²) = " +
+      fmt(res.unitLsPerHa, 1) + " L/(s·ha)"],
+    ["汇流时间 tc（Kirpich）", tc === null ? "—（未填 L、S）" : fmt(tc, 2) + " min"],
+    ["降雨历时 t", durMin === null ? "—（未填）" : fmt(durMin, 1) + " min"],
+    ["径流体积 V ≈ Q·t（恒定近似）", vol === null ? "—（填历时 t 后计算）" :
+      fmtInt(vol) + " m³"]
+  ];
+  $("resultTable").innerHTML =
+    "<tr><th>项目</th><th>数值</th></tr>" + rows.map(function(r){
+      return "<tr><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td></tr>";
+    }).join("");
+
+  var sens = RunoffLab.sensitivity(res.C, res.i, res.A);
+  var sh = "<tr><th>情景</th><th class=\"num\">C</th><th class=\"num\">i (mm/h)</th>" +
+    "<th class=\"num\">A (km²)</th><th class=\"num\">Q (m³/s)</th><th class=\"num\">相对变化</th></tr>";
+  sens.rows.forEach(function(r){
+    sh += "<tr" + (r.label === "当前" ? " class=\"cur\"" : "") + "><td>" +
+      esc(r.label) + "</td><td class=\"num\">" + fmt(r.C, 2) +
+      "</td><td class=\"num\">" + fmt(r.i, 1) + "</td><td class=\"num\">" +
+      fmt(r.A, 4) + "</td><td class=\"num\">" +
+      (r.Q === null ? esc(r.invalid) : fmt(r.Q)) + "</td><td class=\"num\">" +
+      (r.deltaPct === null ? "—" :
+        (r.deltaPct > 0 ? "+" : "") + fmt(r.deltaPct, 1) + "%") + "</td></tr>";
+  });
+  $("sensTable").innerHTML = sh;
+
+  drawChart(res);
+}
+function clearResults(){
+  ["vQ","vQLs","vUnit","vVol"].forEach(function(id){ $(id).textContent = "—"; });
+  $("verdict").textContent = "";
+  $("resultTable").innerHTML = "";
+  $("sensTable").innerHTML = "";
+  drawChart(null);
+}
+
+/* Q-C 直线图：横轴 C 0..1，纵轴 Q，当前点标记 */
+function drawQC(g, x0, y0, w, h, res, scale){
+  var padL = 58 * scale, padR = 16 * scale, padT = 26 * scale, padB = 40 * scale;
+  var pw = w - padL - padR, ph = h - padT - padB;
+  var qMax = res.i * res.A / 3.6;               /* C=1 时的 Q */
+  if (!(qMax > 0)) qMax = 1;
+  qMax *= 1.12;
+  function X(c){ return x0 + padL + c * pw; }
+  function Y(q){ return y0 + padT + ph - (q / qMax) * ph; }
+  g.font = Math.round(12 * scale) + "px sans-serif";
+  /* 网格 + 纵轴刻度 */
+  g.textAlign = "right";
+  for (var k = 0; k <= 4; k++){
+    var qv = qMax * k / 4, yy = Y(qv);
+    g.strokeStyle = k === 0 ? "#9db8cc" : "#e2eef6";
+    g.lineWidth = 1;
+    g.beginPath(); g.moveTo(X(0), yy); g.lineTo(X(1), yy); g.stroke();
+    g.fillStyle = "#52687c";
+    g.fillText(qv >= 100 ? fmtInt(qv) : fmt(qv, qv < 10 ? 2 : 1), X(0) - 6 * scale, yy + 4 * scale);
+  }
+  /* 横轴刻度 */
+  g.textAlign = "center";
+  for (var j = 0; j <= 5; j++){
+    var cv2 = j / 5;
+    g.fillStyle = "#52687c";
+    g.fillText(fmt(cv2, 1), X(cv2), y0 + padT + ph + 18 * scale);
+    g.strokeStyle = "#e2eef6";
+    g.beginPath(); g.moveTo(X(cv2), Y(0)); g.lineTo(X(cv2), Y(qMax / 1.12)); g.stroke();
+  }
+  /* 轴标题 */
+  g.fillStyle = "#14273a"; g.font = "bold " + Math.round(13 * scale) + "px sans-serif";
+  g.fillText("径流系数 C", x0 + padL + pw / 2, y0 + h - 4 * scale);
+  g.save();
+  g.translate(x0 + 14 * scale, y0 + padT + ph / 2);
+  g.rotate(-Math.PI / 2);
+  g.fillText("洪峰流量 Q (m³/s)", 0, 0);
+  g.restore();
+  g.textAlign = "left";
+  g.fillText("Q 随 C 变化（i = " + fmt(res.i, 1) + " mm/h，A = " + fmt(res.A, 4) + " km²）",
+             X(0), y0 + 16 * scale);
+  /* 直线 */
+  g.strokeStyle = "#0369a1"; g.lineWidth = 2.6 * scale;
+  g.beginPath(); g.moveTo(X(0), Y(0));
+  g.lineTo(X(1), Y(res.i * res.A / 3.6)); g.stroke();
+  /* 当前点 */
+  g.strokeStyle = "rgba(217,119,6,.55)"; g.lineWidth = 1.2 * scale;
+  g.setLineDash([5 * scale, 4 * scale]);
+  g.beginPath(); g.moveTo(X(res.C), Y(0)); g.lineTo(X(res.C), Y(res.Q));
+  g.lineTo(X(0), Y(res.Q)); g.stroke();
+  g.setLineDash([]);
+  g.fillStyle = "#d97706";
+  g.beginPath(); g.arc(X(res.C), Y(res.Q), 6 * scale, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#92400e"; g.font = "bold " + Math.round(13 * scale) + "px sans-serif";
+  g.textAlign = res.C > 0.72 ? "right" : "left";
+  g.fillText("当前 C=" + fmt(res.C, 2) + "，Q=" + fmt(res.Q) + " m³/s",
+             X(res.C) + (res.C > 0.72 ? -10 : 10) * scale, Y(res.Q) - 10 * scale);
+}
+function drawChart(res){
+  var cv = $("chart");
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  var cssW = cv.clientWidth || 640;
+  var cssH = Math.max(260, Math.min(380, Math.round(cssW * 0.62)));
+  cv.style.height = cssH + "px";
+  cv.width = Math.round(cssW * dpr);
+  cv.height = Math.round(cssH * dpr);
+  var g = cv.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, cssW, cssH);
+  if (!res){
+    g.fillStyle = "#52687c"; g.textAlign = "center"; g.font = "14px sans-serif";
+    g.fillText("暂无有效输入", cssW / 2, cssH / 2);
+    return;
+  }
+  drawQC(g, 0, 0, cssW, cssH, res, cssW < 380 ? 0.9 : 1);
+}
+
+/* C 参考表 */
+function renderCRef(){
+  var html = "<tr><th>地表类型</th><th class=\"num\">C 参考范围</th><th></th></tr>";
+  C_REF.forEach(function(r, idx){
+    html += "<tr><td>" + esc(r[0]) + "</td><td class=\"num\">" +
+      fmt(r[1], 2) + " – " + fmt(r[2], 2) + "</td>" +
+      "<td><button type=\"button\" class=\"secondary small\" data-cref=\"" + idx +
+      "\">填入中值 " + fmt((r[1] + r[2]) / 2, 2) + "</button></td></tr>";
+  });
+  $("cTable").innerHTML = html;
+  Array.prototype.forEach.call(
+    $("cTable").querySelectorAll("[data-cref]"), function(btn){
+      btn.addEventListener("click", function(){
+        var r = C_REF[Number(btn.getAttribute("data-cref"))];
+        $("inC").value = fmt((r[1] + r[2]) / 2, 2);
+        calcAll();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
+}
+
+/* CSV 批量 */
+function runBatch(){
+  save();
+  var text = $("csvInput").value;
+  if (text.length > 1024 * 1024){
+    showErr("errCsv", "CSV 内容过大（超过 1 MB），请拆分后再计算。");
+    showOk("okCsv", "");
+    return;
+  }
+  var r = RunoffLab.parseBatch(text);
+  state.batch = r;
+  var errMsg = r.errors.map(function(e){
+    return "第 " + e.line + " 行「" + e.raw.trim() + "」：" + e.reason;
+  }).join("\n");
+  if (!r.rows.length){
+    showErr("errCsv", "没有可计算的有效行。" + (errMsg ? "\n" + errMsg : ""));
+    showOk("okCsv", "");
+    $("batchTable").innerHTML = "";
+    return;
+  }
+  showErr("errCsv", errMsg ? "以下行已跳过：\n" + errMsg : "");
+  showOk("okCsv", "已计算 " + r.rows.length + " 个汇水区" +
+    (r.errors.length ? "，跳过 " + r.errors.length + " 行错误（见上方）" : "") + "。");
+  var html = "<tr><th>名称</th><th class=\"num\">C</th><th class=\"num\">i (mm/h)</th>" +
+    "<th class=\"num\">A (km²)</th><th class=\"num\">Q (m³/s)</th>" +
+    "<th class=\"num\">Q (L/s)</th><th></th></tr>";
+  r.rows.forEach(function(row, i){
+    html += "<tr><td>" + esc(row.name) + "</td>" +
+      "<td class=\"num\">" + fmt(row.C, 2) + "</td>" +
+      "<td class=\"num\">" + fmt(row.i, 1) + "</td>" +
+      "<td class=\"num\">" + fmt(row.A, 4) + "</td>" +
+      "<td class=\"num\"><strong>" + fmt(row.result.Q) + "</strong></td>" +
+      "<td class=\"num\">" + fmtInt(row.result.QLs) + "</td>" +
+      "<td><button type=\"button\" class=\"secondary small\" data-load=\"" + i +
+      "\">载入</button></td></tr>";
+  });
+  $("batchTable").innerHTML = html;
+  Array.prototype.forEach.call(
+    $("batchTable").querySelectorAll("[data-load]"), function(btn){
+      btn.addEventListener("click", function(){
+        var row = state.batch.rows[Number(btn.getAttribute("data-load"))];
+        if (!row) return;
+        setMode("direct");
+        $("inC").value = row.C;
+        $("inI").value = row.i;
+        $("inA").value = row.A;
+        calcAll();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
+}
+
+/* 导出 */
+function download(name, blob){
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function requireValid(){
+  if (!state.lastValid){
+    showErr("errExport", "当前没有有效结果可导出，请先修正输入。");
+    return null;
+  }
+  showErr("errExport", "");
+  return state.lastValid;
+}
+function exportJSON(){
+  var v = requireValid(); if (!v) return;
+  var payload = {
+    tool: "径流洪峰诊断台 Runoff Lab",
+    exportedAt: new Date().toISOString(),
+    mode: v.mode, idf: v.idf, tcMin: v.tc, durationMin: v.durMin,
+    volumeM3ConstantApprox: v.vol,
+    result: v.res,
+    sensitivity: RunoffLab.sensitivity(v.res.C, v.res.i, v.res.A).rows,
+    batch: state.batch ? state.batch.rows.map(function(r){
+      return { name: r.name, C: r.C, i: r.i, A: r.A, result: r.result };
+    }) : [],
+    disclaimer: "推理法适用于小汇水区（< 约 2–5 km² 量级）、均匀降雨且历时 ≥ tc 的假设；C 为经验系数；体积为恒定流量近似。不替代当地暴雨强度公式与设计规范。"
+  };
+  download("runoff-lab-report.json",
+    new Blob([JSON.stringify(payload, null, 2)], {type: "application/json"}));
+}
+function exportCSV(){
+  var v = requireValid(); if (!v) return;
+  var lines = ["名称,C,i_mm_h,A_km2,A_ha,Q_m3_s,Q_L_s,单位面积_m3_s_km2"];
+  function line(name, res){
+    return [name, res.C, res.i, res.A, res.areaHa.toFixed(4),
+      res.Q.toFixed(4), res.QLs.toFixed(1), res.unitPerKm2.toFixed(4)].join(",");
+  }
+  lines.push(line("当前方案", v.res));
+  if (state.batch) state.batch.rows.forEach(function(r){
+    lines.push(line(r.name.replace(/,/g, "，"), r.result));
+  });
+  download("runoff-lab-report.csv",
+    new Blob(["\ufeff" + lines.join("\r\n")], {type: "text/csv;charset=utf-8"}));
+}
+function exportPNG(){
+  var v = requireValid(); if (!v) return;
+  var res = v.res;
+  var W = 960, H = 640;
+  var cv = document.createElement("canvas");
+  cv.width = W; cv.height = H;
+  var g = cv.getContext("2d");
+  g.fillStyle = "#eaf2f8"; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#0369a1"; g.fillRect(0, 0, W, 96);
+  g.fillStyle = "#ffffff"; g.font = "bold 34px sans-serif"; g.textAlign = "left";
+  g.fillText("径流洪峰诊断台", 40, 58);
+  g.font = "20px sans-serif";
+  g.fillText("推理法 Q = C·i·A/3.6 · " + new Date().toLocaleString("zh-CN"), 40, 86);
+  drawQC(g, 470, 120, 460, 420, res, 1.1);
+  g.fillStyle = "#14273a"; g.font = "bold 30px sans-serif"; g.textAlign = "left";
+  g.fillText("Q " + fmt(res.Q) + " m³/s", 40, 160);
+  g.font = "23px sans-serif";
+  var lines = [
+    "C " + fmt(res.C, 2) + "，i " + fmt(res.i, 1) + " mm/h" +
+      (v.mode === "idf" ? "（IDF）" : ""),
+    "A " + fmt(res.A, 4) + " km²（" + fmt(res.areaHa, 1) + " ha）",
+    "Q = " + fmtInt(res.QLs) + " L/s",
+    "单位面积 " + fmt(res.unitPerKm2) + " m³/(s·km²)",
+    v.tc === null ? "" : "汇流时间 tc ≈ " + fmt(v.tc, 1) + " min",
+    v.vol === null ? "" : "体积 V ≈ " + fmtInt(v.vol) + " m³（恒定近似）"
+  ];
+  var y = 212;
+  lines.forEach(function(s){
+    if (!s) return;
+    g.fillText(s, 40, y); y += 42;
+  });
+  g.fillStyle = "#52687c"; g.font = "18px sans-serif";
+  g.fillText("小汇水区推理法估算，C 为经验系数，不替代当地规范 · 纯本地计算", 40, H - 32);
+  cv.toBlob(function(blob){
+    if (blob) download("runoff-lab-report.png", blob);
+    else showErr("errExport", "PNG 生成失败，请改用 JSON / CSV 导出。");
+  }, "image/png");
+}
+
+/* 自检 */
+function renderTests(){
+  var tests = RunoffLab.selfTests();
+  var passed = tests.filter(function(t){ return t.pass; }).length;
+  $("selfSummary").textContent = "自检 " + passed + " / " + tests.length + " 通过" +
+    (passed === tests.length ? " ✅" : " ❌ 有失败项，见下");
+  $("selfList").innerHTML = tests.map(function(t){
+    return '<li><span class="' + (t.pass ? "pass" : "fail") + '">' +
+      (t.pass ? "✓" : "✗") + "</span><span>" + esc(t.name) +
+      ' <span style="color:var(--muted)">（' + esc(t.detail) + "）</span></span></li>";
+  }).join("");
+}
+
+/* 初始化：URL 参数 > localStorage > 默认 */
+(function init(){
+  var q = new URLSearchParams(location.search);
+  var hasQuery = q.toString().length > 0;
+  var restored = null;
+  if (!hasQuery){
+    try {
+      var saved = JSON.parse(localStorage.getItem(LS_KEY) || "null");
+      if (saved && typeof saved === "object" && saved.inC != null) restored = saved;
+    } catch (e) {}
+  }
+  if (hasQuery){
+    setMode(q.get("mode") === "idf" ? "idf" : "direct");
+    FIELDS.forEach(function(id){
+      var key = id.replace("in", "").toLowerCase();
+      if (q.get(key) !== null) $(id).value = q.get(key);
+    });
+    $("csvInput").value = SAMPLE_CSV;
+  } else if (restored){
+    setMode(restored.mode === "idf" ? "idf" : "direct");
+    FIELDS.forEach(function(id){
+      if (restored[id] != null) $(id).value = restored[id];
+    });
+    $("csvInput").value = restored.csv || SAMPLE_CSV;
+  } else {
+    setMode("direct");
+    $("csvInput").value = SAMPLE_CSV;
+  }
+  renderCRef();
+  calcAll();
+  renderTests();
+})();
+
+$("modeDirect").addEventListener("click", function(){ setMode("direct"); calcAll(); });
+$("modeIdf").addEventListener("click", function(){ setMode("idf"); calcAll(); });
+FIELDS.forEach(function(id){
+  $(id).addEventListener("input", calcAll);
+});
+$("btnCalc").addEventListener("click", calcAll);
+$("btnUseTc").addEventListener("click", function(){
+  try {
+    var tc = RunoffLab.kirpich(Number($("inL").value), Number($("inS").value));
+    $("inIdfT").value = fmt(tc, 2);
+    calcAll();
+  } catch (e) {
+    showErr("errMain", "无法把 t 设为 tc：" + e.message + "。请先填最长汇流路径 L 与平均坡度 S。");
+  }
+});
+$("btnShare").addEventListener("click", function(){
+  var url = shareUrl();
+  function done(){
+    showOk("okMain", "分享链接已复制（参数在 URL 里，打开即恢复这组输入）：\n" + url);
+    showErr("errMain", "");
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url).then(done, function(){
+      showOk("okMain", "自动复制失败，请手动复制分享链接：\n" + url);
+    });
+  } else {
+    showOk("okMain", "请手动复制分享链接：\n" + url);
+  }
+  try { history.replaceState(null, "", url); } catch (e) {}
+});
+$("csvInput").addEventListener("input", save);
+$("btnCsv").addEventListener("click", runBatch);
+$("csvFile").addEventListener("change", function(ev){
+  var file = ev.target.files && ev.target.files[0];
+  ev.target.value = "";
+  if (!file) return;
+  if (file.size > 1024 * 1024){
+    showErr("errCsv", "文件过大（" + (file.size / 1024 / 1024).toFixed(2) +
+      " MB），上限 1 MB，请拆分后再导入。");
+    return;
+  }
+  var reader = new FileReader();
+  reader.onerror = function(){ showErr("errCsv", "文件读取失败，请确认文件未损坏后重试。"); };
+  reader.onload = function(){
+    var text = String(reader.result || "");
+    if (!text.trim()){ showErr("errCsv", "导入的文件是空的。"); return; }
+    $("csvInput").value = text;
+    runBatch();
+  };
+  reader.readAsText(file, "UTF-8");
+});
+$("btnJson").addEventListener("click", exportJSON);
+$("btnCsvExport").addEventListener("click", exportCSV);
+$("btnPng").addEventListener("click", exportPNG);
+$("btnTest").addEventListener("click", renderTests);
+var resizeTimer = null;
+window.addEventListener("resize", function(){
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(function(){
+    if (state.lastValid) drawChart(state.lastValid.res);
+  }, 150);
+});
+</script>
+</body>
+</html>

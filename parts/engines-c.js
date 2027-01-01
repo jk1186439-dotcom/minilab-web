@@ -1934,4 +1934,57 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
   if(np.r2!=null)r2=clampV(np.r2,42164,7000,60000);
   render();},destroy:function(){}};
 }
+,'runoff-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ function clampV(v,d,lo,hi){v=+v;if(!isFinite(v))v=d;return Math.max(lo,Math.min(hi,v));}
+ var C=clampV(p.c,0.8,0.05,0.95);
+ var I=100,A=1;
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;max-width:100%">'
+ +'<div data-role="big" style="font-size:32px;font-weight:900;color:#0369a1;line-height:1.15;overflow-wrap:anywhere"></div>'
+ +'<canvas data-role="cv" width="640" height="420" style="width:100%;height:auto;border-radius:14px;border:1px solid rgba(3,105,161,.25);background:#f7fcff" role="img" aria-label="洪峰流量 Q 随径流系数 C 变化的直线图，含当前点标记"></canvas>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><a data-role="direct" href="works/runoff-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#e0f2fe;color:#075985;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(3,105,161,.35)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">预览只拖径流系数 C：降雨强度固定 i=100 mm/h、汇水面积 A=1 km²，按推理法 Q=C·i·A/3.6 算洪峰流量，橙点为当前 C。完整版可改 i 与 A、用 IDF 公式算 i、算 Kirpich 汇流时间与敏感性、CSV 批量比较。小汇水区均匀降雨模型，C 为经验系数，不替代当地暴雨强度公式与设计规范。</p></div>';
+ function q(r){return el.querySelector('[data-role="'+r+'"]');}
+ function render(){
+  var Q=C*I*A/3.6;
+  var cv=q('cv'),g=cv.getContext('2d');g.clearRect(0,0,640,420);
+  var padL=76,padR=24,padT=34,padB=52,pw=640-padL-padR,ph=420-padT-padB;
+  var qMax=I*A/3.6*1.12;
+  function X(c){return padL+c*pw;}
+  function Y(v){return padT+ph-(v/qMax)*ph;}
+  g.font='17px sans-serif';
+  for(var k=0;k<=4;k++){var qv=qMax*k/4,yy=Y(qv);
+   g.strokeStyle=k===0?'#9db8cc':'#e2eef6';g.lineWidth=1.4;
+   g.beginPath();g.moveTo(X(0),yy);g.lineTo(X(1),yy);g.stroke();
+   g.fillStyle='#52687c';g.textAlign='right';
+   g.fillText(qv.toFixed(0),X(0)-8,yy+6);}
+  g.textAlign='center';
+  for(var j=0;j<=5;j++){var cvv=j/5;
+   g.fillStyle='#52687c';g.fillText(cvv.toFixed(1),X(cvv),padT+ph+26);}
+  g.fillStyle='#14273a';g.font='bold 19px sans-serif';
+  g.fillText('径流系数 C',padL+pw/2,412);
+  g.save();g.translate(22,padT+ph/2);g.rotate(-Math.PI/2);
+  g.fillText('洪峰流量 Q (m³/s)',0,0);g.restore();
+  g.textAlign='left';
+  g.fillText('Q 随 C 变化（i=100 mm/h，A=1 km²）',X(0),24);
+  g.strokeStyle='#0369a1';g.lineWidth=4;
+  g.beginPath();g.moveTo(X(0),Y(0));g.lineTo(X(1),Y(I*A/3.6));g.stroke();
+  g.strokeStyle='rgba(217,119,6,.55)';g.lineWidth=2;g.setLineDash([7,6]);
+  g.beginPath();g.moveTo(X(C),Y(0));g.lineTo(X(C),Y(Q));g.lineTo(X(0),Y(Q));g.stroke();
+  g.setLineDash([]);
+  g.fillStyle='#d97706';g.beginPath();g.arc(X(C),Y(Q),9,0,Math.PI*2);g.fill();
+  g.fillStyle='#92400e';g.font='bold 19px sans-serif';
+  g.textAlign=C>0.72?'right':'left';
+  g.fillText('C='+C.toFixed(2)+'，Q='+Q.toFixed(2)+' m³/s',X(C)+(C>0.72?-14:14),Y(Q)-14);
+  q('big').textContent='洪峰 Q '+Q.toFixed(2)+' m³/s · '+Math.round(Q*1000).toLocaleString('en-US')+' L/s';
+  q('status').textContent='C='+C.toFixed(2)+'，i=100 mm/h，A=1 km²（100 ha）：Q=C·i·A/3.6='+
+   Q.toFixed(2)+' m³/s。C 每差 0.1，Q 差 '+(0.1*I*A/3.6).toFixed(2)+
+   ' m³/s——C 是经验系数，取值依据比公式本身更关键。拖到 C=0.80 即已知答案 22.22 m³/s。';
+  q('direct').href='works/runoff-lab/';}
+ render();
+ return{update:function(np){if(!np)return;
+  if(np.c!=null)C=clampV(np.c,0.8,0.05,0.95);
+  render();},destroy:function(){}};
+}
 };

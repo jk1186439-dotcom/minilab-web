@@ -86,7 +86,8 @@
     "单位换算",
     "办公效率",
     "二维码工具",
-    "生活工具"
+    "生活工具",
+    "科学计算"
    ]
   },
   {
@@ -3543,6 +3544,47 @@
     "火星窗口"
    ],
    "tech": "原生 HTML/CSS/JavaScript + 二体霍曼转移模型（vis-viva/开普勒周期/相位角）、Canvas 轨道示意图、CSV 批量解析"
+  },
+  {
+   "added": "2027-01-01",
+   "adjustable": true,
+   "api": false,
+   "cat": "tools",
+   "copyable": true,
+   "desc": "推理法洪峰流量一次算清：填径流系数 C、降雨强度 i（或 IDF 公式 a/(t+b)ⁿ 算 i）与汇水面积 A（km²/ha 换算），可选最长汇流路径与坡度算 Kirpich 汇流时间 tc，输出 Q（m³/s 与 L/s）、单位面积流量、径流体积（恒定近似）与 C±0.1/±0.2、i/A +10% 敏感性表，Canvas 画 Q-C 直线与当前点，附 C 经验参考表、CSV 批量逐行报错、导出 JSON/CSV/PNG、分享链接与已知答案自检；小汇水区均匀降雨模型，不替代当地暴雨强度公式与设计规范",
+   "difficulty": "进阶",
+   "engine": "runoff-lab",
+   "flagship": true,
+   "id": "runoff-lab",
+   "license": "MIT（自研实现）",
+   "name": "径流洪峰诊断台",
+   "params": [
+    {
+     "key": "c",
+     "label": "径流系数 C",
+     "max": 0.95,
+     "min": 0.05,
+     "val": 0.8
+    }
+   ],
+   "platform": [
+    "网页",
+    "移动端"
+   ],
+   "scene": "想知道一片屋面/街区/草地在暴雨下洪峰流量有多大、C 估错 0.1 会差多少、汇流时间多长决定 IDF 历时怎么取：先用默认 C=0.8、i=100、A=1 看已知答案 22.22 m³/s，再换自己的汇水区参数或粘贴 CSV 批量比较",
+   "score": 92,
+   "sub": "科学计算",
+   "tags": [
+    "推理法",
+    "洪峰流量",
+    "径流系数",
+    "Kirpich",
+    "汇流时间",
+    "IDF",
+    "暴雨强度",
+    "水文工程"
+   ],
+   "tech": "原生 HTML/CSS/JavaScript + 推理法 Q=C·i·A/3.6、Kirpich 汇流时间与 IDF 强度模型、Canvas Q-C 曲线、CSV 批量解析"
   }
  ]
 }
