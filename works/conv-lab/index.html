@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧮</text></svg>">
+<title>图像卷积与边缘检测台 · Convolution &amp; Edge Lab</title>
+<meta name="description" content="图像卷积与边缘检测：合成测试图与自有图片上传、8 种卷积核预设与自定义 3×3 核、三种边界处理、灰度/彩色通道、Sobel 梯度幅值与方向、阈值二值化、像素探针逐项乘积、导出 PNG/JSON 与已知答案自检。">
+<style>
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#e9f0fb,#f6f9fd 55%,#eaf6f1);color:#17263a;line-height:1.6}
+main{max-width:920px;margin:0 auto;padding:16px 14px 48px}
+h1{font-size:clamp(24px,6vw,36px);margin:8px 0 4px;line-height:1.2}
+.sub{color:#40536b;margin:0 0 14px}
+.card{background:rgba(255,255,255,.92);border:1px solid rgba(37,99,235,.2);border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 8px 28px rgba(30,70,140,.08);backdrop-filter:blur(8px)}
+h2{font-size:19px;margin:0 0 10px}h3{font-size:16px;margin:14px 0 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label{display:block;font-size:13px;font-weight:700;color:#40536b}
+input,select{width:100%;min-height:48px;margin-top:4px;padding:10px 12px;border:1px solid #b9cbe6;border-radius:12px;font-size:16px;background:#fff;color:#17263a}
+input[type=range]{padding:0;accent-color:#2563eb}
+input[type=file]{padding:10px}
+button{min-height:48px;padding:11px 16px;border-radius:999px;border:1px solid rgba(37,99,235,.45);background:#e3edfd;color:#174a9e;font-weight:800;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+button:active{transform:scale(.98)}
+button.on{background:#2563eb;color:#fff}
+.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.big{font-size:clamp(20px,5.2vw,30px);font-weight:900;color:#1d4ed8;overflow-wrap:anywhere;line-height:1.3}
+.err{color:#b42318;font-weight:800;min-height:1.6em}
+.warn{color:#8a5a08;font-weight:700}
+.good{color:#0b7a43;font-weight:900}
+.note{color:#40536b;font-size:13.5px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;font-size:13.5px}
+th,td{border-bottom:1px solid #dbe6f5;padding:6px 8px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cmp figure,.tri figure{margin:0;min-width:0}
+figcaption{font-size:13px;font-weight:800;color:#40536b;margin:0 0 6px;overflow-wrap:anywhere}
+canvas{width:100%;height:auto;display:block;border:1px solid rgba(37,99,235,.3);border-radius:12px;background:#fff;touch-action:manipulation}
+.tri{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:10px}
+.kv div{background:#eaf1fd;border-radius:12px;padding:10px}
+.kv b{display:block;font-size:18px;overflow-wrap:anywhere}
+.kgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:340px}
+.kgrid input{text-align:center;font-variant-numeric:tabular-nums}
+code{background:#e4edfb;padding:1px 5px;border-radius:5px}
+#selfSummary{font-weight:900;color:#174a9e}
+ul{padding-left:20px}li{margin:4px 0}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+</style></head><body><main>
+<h1>🧮 图像卷积与边缘检测台</h1>
+<p class="sub">每个输出像素 = 邻域像素与卷积核逐项乘积之和。用<b>合成测试图（公式生成的模拟图，明确标注）</b>或上传自己的图片（只在本机浏览器处理，不上传服务器），换核、换边界、点任意像素看逐项乘积，再用 Sobel 梯度做阈值边缘图。默认浅色、离线单文件。</p>
+<p class="err" id="err" aria-live="polite"></p>
+
+<section class="card" aria-label="图像来源">
+<h2>1 · 图像来源</h2>
+<div class="grid">
+<label>合成测试图（模拟）<select id="testKind">
+<option value="composite">综合图：阶跃+圆+棋盘格+渐变</option>
+<option value="step">阶跃边缘图（左暗右亮+横阶跃）</option>
+<option value="checker">棋盘格+对角渐变</option>
+<option value="noise">纯噪声图（种子伪随机）</option>
+</select></label>
+<label>上传自己的图片（本地处理）<input id="file" type="file" accept="image/*"></label>
+</div>
+<div class="row"><button id="useTest" type="button">使用所选测试图</button></div>
+<p class="note" id="srcInfo" aria-live="polite"></p>
+<p class="note">上传图片若长边超过 512 像素会自动等比缩放到长边 512 再计算（会明确提示原尺寸与缩放后尺寸），避免手机卡顿；原文件不离开本机。</p>
+</section>
+
+<section class="card" aria-label="卷积核与参数">
+<h2>2 · 卷积核与参数</h2>
+<div class="row" id="presetRow" role="group" aria-label="卷积核预设"></div>
+<div class="grid" style="margin-top:12px">
+<label>高斯 σ（仅高斯模糊用，0.3–3）<input id="sigma" type="number" step="0.1" min="0.3" max="3" value="1"></label>
+<label>边界处理<select id="boundary">
+<option value="replicate">复制边缘（replicate）</option>
+<option value="zero">零填充（zero）</option>
+<option value="mirror">镜像（mirror，反射不重复边缘）</option>
+</select></label>
+<label>通道模式<select id="channel">
+<option value="gray">灰度（亮度 0.299R+0.587G+0.114B）</option>
+<option value="color">彩色（R/G/B 各自卷积）</option>
+</select></label>
+<label>结果显示映射<select id="display">
+<option value="clamp">直接钳制到 0–255</option>
+<option value="abs">取绝对值后钳制</option>
+<option value="offset">加 128 偏移（负值变暗）</option>
+<option value="stretch">线性拉伸 min→0、max→255</option>
+</select></label>
+</div>
+<h3>自定义 3×3 核（改任意一格即切换为自定义）</h3>
+<div class="kgrid" id="customGrid"></div>
+<p class="note" id="kernelInfo" aria-live="polite"></p>
+<div class="scroll"><table id="kernelTable" aria-label="当前卷积核"></table></div>
+<p class="note"><b>原始响应 ≠ 显示像素。</b>卷积原始值可以远超 0–255 或为负：例如 Sobel X 作用于 0→255 竖直阶跃，边缘列原始响应 = 4×255 = <b>1020</b>；页面按上面选的「显示映射」把它压回 0–255 才能画出来，统计与探针始终报原始值。选 Sobel/拉普拉斯时建议用「取绝对值」，浮雕建议「加 128 偏移」。</p>
+</section>
+
+<section class="card" aria-label="原图与结果对比">
+<h2>3 · 原图 / 结果对比（点任意一幅图做像素探针）</h2>
+<div class="cmp">
+<figure><figcaption>原图</figcaption><canvas id="cvOrig" width="256" height="192"></canvas></figure>
+<figure><figcaption id="resCap">卷积结果（显示映射后）</figcaption><canvas id="cvRes" width="256" height="192"></canvas></figure>
+</div>
+<div class="kv">
+<div>结果原始均值<b id="stMean">–</b></div>
+<div>结果原始标准差<b id="stStd">–</b></div>
+<div>结果原始范围<b id="stRange">–</b></div>
+<div>边缘像素占比（梯度幅值&gt;阈值）<b id="stEdge">–</b></div>
+</div>
+<h3>像素探针</h3>
+<p class="note" id="probeInfo">点上面任意一幅图，这里逐项列出该像素邻域值、核权重、乘积与求和（灰度模式按亮度，彩色模式按 R 通道示范，G/B 同理）。</p>
+<div class="scroll"><table id="probeTable"></table></div>
+</section>
+
+<section class="card" aria-label="Sobel 梯度与边缘">
+<h2>4 · Sobel 梯度与阈值边缘（始终基于灰度亮度）</h2>
+<div class="grid">
+<label>边缘阈值（梯度幅值原始值，0–1440）<input id="thrRange" type="range" min="0" max="1440" step="5" value="300"></label>
+<label>阈值数值<input id="thr" type="number" step="5" min="0" value="300"></label>
+</div>
+<p class="big" id="edgeBig">–</p>
+<div class="tri">
+<figure><figcaption>梯度幅值 √(Gx²+Gy²)（按最大值拉伸显示）</figcaption><canvas id="cvMag" width="256" height="192"></canvas></figure>
+<figure><figcaption>梯度方向 atan2(Gy,Gx)（色相=方向，亮度随幅值）</figcaption><canvas id="cvDir" width="256" height="192"></canvas></figure>
+<figure><figcaption>二值边缘图（幅值&gt;阈值为白）</figcaption><canvas id="cvEdge" width="256" height="192"></canvas></figure>
+</div>
+<p class="note">Sobel X 核 <code>[[-1,0,1],[-2,0,2],[-1,0,1]]</code>、Sobel Y 核 <code>[[-1,-2,-1],[0,0,0],[1,2,1]]</code>（本页按图像处理惯例用<b>相关</b>形式：核不翻转，与多数图像库 filter2D 一致；数学卷积定义需把核旋转 180°，对 Sobel 只差一个符号）。0→255 理想阶跃的梯度幅值原始值 = 1020；纯噪声图每个像素都像「边缘」，阈值再高也压不干净——这正是先高斯平滑再求梯度（Canny 的第一步）的原因。</p>
+</section>
+
+<section class="card" aria-label="导出与分享">
+<h2>5 · 导出、保存与分享</h2>
+<div class="row">
+<button id="expPng" type="button">导出结果 PNG</button>
+<button id="expJson" type="button">导出 JSON（核+参数+统计）</button>
+<button id="copySum" type="button">复制摘要</button>
+<button id="shareBtn" type="button">复制分享链接（参数在 URL）</button>
+<button id="resetBtn" type="button">恢复默认参数</button>
+</div>
+<p class="note" id="saveInfo" aria-live="polite">参数自动存入本机 localStorage，下次打开恢复；分享链接只编码参数（核、σ、边界、阈值等），不含你的图片。</p>
+</section>
+
+<section class="card" aria-label="原理与自检">
+<h2>6 · 原理速记与已知答案自检</h2>
+<ul>
+<li>卷积（相关形式）：<code>out(x,y)=Σ_{i,j} K(i,j)·I(x+j−r, y+i−r)</code>，r 为核半径。核权重和 = 1 的核（模糊/锐化/浮雕）不改变常数图亮度；和 = 0 的核（Sobel/拉普拉斯）对常数图输出 0，只响应变化。</li>
+<li>边界处理只影响贴边一圈像素：复制边缘把边像素外延，零填充在图外补 0（模糊会在边缘变暗），镜像把图像反射出去。</li>
+<li>高斯核可分离：二维高斯 = 一维行向量与列向量的外积，先横后竖两次一维卷积与一次二维卷积结果相同（自检⑤验证到 1e-6 内），大核时快得多。</li>
+<li>盒式模糊作用于中心冲激（中心 255、其余 0）：3×3 邻域每格 = 255/9 ≈ 28.333——核的「形状」直接显形。</li>
+</ul>
+<p id="selfSummary" aria-live="polite">自检运行中…</p>
+<div class="scroll"><table id="selfTable"></table></div>
+</section>
+</main>
+<script>
+/*CORE_START*/
+var ConvCore=(function(){
+'use strict';
+function mulberry32(seed){var a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;
+ var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;
+ return((t^t>>>14)>>>0)/4294967296;};}
+/* 边界取样：把越界坐标映射回图内（zero 返回 -1 表示取 0） */
+function mapIndex(i,n,boundary){
+ if(i>=0&&i<n)return i;
+ if(boundary==='zero')return -1;
+ if(boundary==='mirror'){
+  if(n===1)return 0;
+  var period=2*(n-1),m=((i%period)+period)%period;
+  return m<n?m:period-m;
+ }
+ return i<0?0:n-1; /* replicate */
+}
+function sample(src,w,h,x,y,boundary){
+ var mx=mapIndex(x,w,boundary),my=mapIndex(y,h,boundary);
+ if(mx<0||my<0)return 0;
+ return src[my*w+mx];
+}
+/* 核：{size, data:Float64Array(size*size)}，相关形式（核不翻转） */
+function kernelFrom(rows){
+ var size=rows.length,data=new Float64Array(size*size);
+ for(var i=0;i<size;i++)for(var j=0;j<size;j++)data[i*size+j]=rows[i][j];
+ return{size:size,data:data};
+}
+function kernelSum(k){var s=0;for(var i=0;i<k.data.length;i++)s+=k.data[i];return s;}
+function gaussian1D(sigma,radius){
+ var v=[],s=0,i,x;
+ for(i=-radius;i<=radius;i++){x=Math.exp(-(i*i)/(2*sigma*sigma));v.push(x);s+=x;}
+ for(i=0;i<v.length;i++)v[i]/=s;
+ return v;
+}
+function gaussianKernel(sigma){
+ var radius=Math.max(1,Math.min(4,Math.ceil(2*sigma)));
+ var g=gaussian1D(sigma,radius),size=2*radius+1,rows=[],i,j;
+ for(i=0;i<size;i++){var row=[];for(j=0;j<size;j++)row.push(g[i]*g[j]);rows.push(row);}
+ return kernelFrom(rows);
+}
+var PRESETS={
+ identity:{label:'恒等',make:function(){return kernelFrom([[0,0,0],[0,1,0],[0,0,0]]);}},
+ box:{label:'3×3 盒式模糊',make:function(){var v=1/9;return kernelFrom([[v,v,v],[v,v,v],[v,v,v]]);}},
+ gaussian:{label:'高斯模糊',make:function(sigma){return gaussianKernel(sigma);}},
+ sharpen:{label:'锐化',make:function(){return kernelFrom([[0,-1,0],[-1,5,-1],[0,-1,0]]);}},
+ sobelx:{label:'Sobel X',make:function(){return kernelFrom([[-1,0,1],[-2,0,2],[-1,0,1]]);}},
+ sobely:{label:'Sobel Y',make:function(){return kernelFrom([[-1,-2,-1],[0,0,0],[1,2,1]]);}},
+ laplacian:{label:'拉普拉斯',make:function(){return kernelFrom([[0,1,0],[1,-4,1],[0,1,0]]);}},
+ emboss:{label:'浮雕',make:function(){return kernelFrom([[-2,-1,0],[-1,1,1],[0,1,2]]);}}
+};
+function validateKernel(k){
+ if(!k||!k.data||k.data.length===0)return'核为空';
+ var allZero=true,i;
+ for(i=0;i<k.data.length;i++){
+  if(!isFinite(k.data[i]))return'核含非数字/无穷值';
+  if(k.data[i]!==0)allZero=false;
+ }
+ if(allZero)return'自定义核全为 0：输出将全黑，请至少填一个非零权重';
+ return null;
+}
+/* 单通道卷积（相关），src 为 w*h 数组，返回 Float64Array 原始响应 */
+function convolve(src,w,h,kernel,boundary){
+ var size=kernel.size,r=(size-1)/2,out=new Float64Array(w*h),x,y,i,j;
+ for(y=0;y<h;y++)for(x=0;x<w;x++){
+  var acc=0;
+  for(i=0;i<size;i++)for(j=0;j<size;j++){
+   var kv=kernel.data[i*size+j];
+   if(kv!==0)acc+=kv*sample(src,w,h,x+j-r,y+i-r,boundary);
+  }
+  out[y*w+x]=acc;
+ }
+ return out;
+}
+/* 一维可分离卷积：先横后竖（高斯用） */
+function convolveSeparable(src,w,h,g,boundary){
+ var r=(g.length-1)/2,tmp=new Float64Array(w*h),out=new Float64Array(w*h),x,y,i;
+ for(y=0;y<h;y++)for(x=0;x<w;x++){
+  var a=0;for(i=0;i<g.length;i++)a+=g[i]*sample(src,w,h,x+i-r,y,boundary);
+  tmp[y*w+x]=a;
+ }
+ for(y=0;y<h;y++)for(x=0;x<w;x++){
+  var b=0;for(i=0;i<g.length;i++)b+=g[i]*sample(tmp,w,h,x,y+i-r,boundary);
+  out[y*w+x]=b;
+ }
+ return out;
+}
+function toGray(rgb,w,h){
+ var out=new Float64Array(w*h),i;
+ for(i=0;i<w*h;i++)out[i]=0.299*rgb[i*3]+0.587*rgb[i*3+1]+0.114*rgb[i*3+2];
+ return out;
+}
+function channelOf(rgb,w,h,c){
+ var out=new Float64Array(w*h),i;
+ for(i=0;i<w*h;i++)out[i]=rgb[i*3+c];
+ return out;
+}
+/* Sobel 梯度：返回 gx,gy,mag,dir（弧度） */
+function sobel(gray,w,h,boundary){
+ var gx=convolve(gray,w,h,PRESETS.sobelx.make(),boundary);
+ var gy=convolve(gray,w,h,PRESETS.sobely.make(),boundary);
+ var mag=new Float64Array(w*h),dir=new Float64Array(w*h),i;
+ for(i=0;i<w*h;i++){mag[i]=Math.hypot(gx[i],gy[i]);dir[i]=Math.atan2(gy[i],gx[i]);}
+ return{gx:gx,gy:gy,mag:mag,dir:dir};
+}
+function statsOf(arr){
+ var n=arr.length,i,mean=0,min=Infinity,max=-Infinity;
+ for(i=0;i<n;i++){mean+=arr[i];if(arr[i]<min)min=arr[i];if(arr[i]>max)max=arr[i];}
+ mean/=n;
+ var v=0;for(i=0;i<n;i++){var d=arr[i]-mean;v+=d*d;}
+ return{mean:mean,std:Math.sqrt(v/n),min:min,max:max,n:n};
+}
+function edgeRatio(mag,threshold){
+ var c=0,i;for(i=0;i<mag.length;i++)if(mag[i]>threshold)c++;
+ return mag.length?c/mag.length:0;
+}
+/* 显示映射：原始值 -> 0..255 */
+function displayValue(v,mode,min,max){
+ if(mode==='abs')v=Math.abs(v);
+ else if(mode==='offset')v=v+128;
+ else if(mode==='stretch')v=(max>min)?(v-min)/(max-min)*255:0;
+ return v<0?0:(v>255?255:v);
+}
+/* 合成测试图（模拟）：返回 {w,h,rgb:Float64Array(w*h*3),label} */
+function makeTestImage(kind,w,h){
+ w=w||256;h=h||192;
+ var rgb=new Float64Array(w*h*3),rng=mulberry32(42),x,y,i;
+ function set(x,y,r,g,b){var p=(y*w+x)*3;rgb[p]=r;rgb[p+1]=g;rgb[p+2]=b;}
+ if(kind==='noise'){
+  for(y=0;y<h;y++)for(x=0;x<w;x++){var v=Math.floor(rng()*256);set(x,y,v,v,v);}
+  return{w:w,h:h,rgb:rgb,label:'纯噪声图（种子 42 伪随机，模拟）'};
+ }
+ if(kind==='step'){
+  for(y=0;y<h;y++)for(x=0;x<w;x++){
+   var v=(x>=w/2?255:0)+(y>=h*3/4?0:0);
+   if(y>=h*3/4)v=x>=w/2?200:60;
+   set(x,y,v,v,v);
+  }
+  return{w:w,h:h,rgb:rgb,label:'阶跃边缘图（模拟）：上部左 0 右 255，下部左 60 右 200'};
+ }
+ if(kind==='checker'){
+  var cell=Math.max(8,Math.round(w/8));
+  for(y=0;y<h;y++)for(x=0;x<w;x++){
+   var c=((Math.floor(x/cell)+Math.floor(y/cell))%2===0)?235:25;
+   var grad=(x+y)/(w+h)*90;
+   var v=Math.min(255,c*0.75+grad);
+   set(x,y,v,v,v);
+  }
+  return{w:w,h:h,rgb:rgb,label:'棋盘格+对角渐变（模拟）'};
+ }
+ /* composite：左半阶跃、右上圆、左下棋盘、底部渐变带，带彩色 */
+ for(y=0;y<h;y++)for(x=0;x<w;x++){
+  var r,g,b;
+  if(y>=h-28){var t=x/(w-1)*255;r=t;g=t;b=t;}
+  else if(x<w/2&&y<h/2){var s=x<w/4?30:225;r=s;g=s;b=s;}
+  else if(x<w/2){var cell2=Math.max(6,Math.round(w/16));
+   var c2=((Math.floor(x/cell2)+Math.floor(y/cell2))%2===0)?240:20;r=c2;g=c2;b=c2;}
+  else{
+   var cx=w*3/4,cy=h/3,rad=Math.min(w,h)*0.22;
+   var d=Math.hypot(x-cx,y-cy);
+   if(d<rad){r=220;g=90;b=60;}
+   else if(d<rad+10){r=40;g=40;b=40;}
+   else{var gt=120+ (y/h)*80;r=gt*0.7;g=gt*0.85;b=gt;}
+  }
+  set(x,y,r,g,b);
+ }
+ return{w:w,h:h,rgb:rgb,label:'综合测试图（模拟）：左上阶跃、左下棋盘格、右上彩色圆、底部灰度渐变带'};
+}
+function approx(a,b,eps){return Math.abs(a-b)<=(eps==null?1e-9:eps);}
+/* 已知答案自检：返回 {pass,total,fails:[],lines:[]} */
+function selfTest(){
+ var lines=[],pass=0;
+ function t(name,cond,detail){
+  lines.push({name:name,ok:!!cond,detail:detail||''});
+  if(cond)pass++;
+ }
+ var i,j;
+ /* ① 恒等核逐像素相等 */
+ var img=makeTestImage('composite',64,48),gray=toGray(img.rgb,64,48);
+ var idOut=convolve(gray,64,48,PRESETS.identity.make(),'replicate');
+ var maxDiff=0;for(i=0;i<gray.length;i++)maxDiff=Math.max(maxDiff,Math.abs(idOut[i]-gray[i]));
+ t('① 恒等核输出=输入（逐像素）',maxDiff===0,'最大差 '+maxDiff);
+ var idZero=convolve(gray,64,48,PRESETS.identity.make(),'zero');
+ maxDiff=0;for(i=0;i<gray.length;i++)maxDiff=Math.max(maxDiff,Math.abs(idZero[i]-gray[i]));
+ t('① 恒等核零填充边界仍相等',maxDiff===0,'最大差 '+maxDiff);
+ /* ② 盒式模糊冲激 */
+ var imp=new Float64Array(25);imp[2*5+2]=255;
+ var boxOut=convolve(imp,5,5,PRESETS.box.make(),'zero');
+ var expect=255/9,ok=true;
+ for(i=1;i<=3;i++)for(j=1;j<=3;j++)if(!approx(boxOut[i*5+j],expect,1e-9))ok=false;
+ t('② 盒式模糊冲激：3×3 邻域各 255/9≈28.333',ok,'中心值 '+boxOut[12].toFixed(6));
+ t('② 盒式模糊冲激：邻域外为 0',boxOut[0]===0&&boxOut[24]===0&&boxOut[4]===0,'角值 '+boxOut[0]);
+ var boxSum=0;for(i=0;i<25;i++)boxSum+=boxOut[i];
+ t('② 盒式模糊保总能量（和=255）',approx(boxSum,255,1e-6),'总和 '+boxSum.toFixed(6));
+ /* ③ Sobel 阶跃 */
+ var step=new Float64Array(8*6);
+ for(i=0;i<6;i++)for(j=0;j<8;j++)step[i*8+j]=j>=4?255:0;
+ var sx=convolve(step,8,6,PRESETS.sobelx.make(),'replicate');
+ t('③ Sobel X 竖直阶跃边缘列原始响应=1020',approx(sx[2*8+3],1020,1e-9)&&approx(sx[2*8+4],1020,1e-9),
+   '两列值 '+sx[2*8+3]+' / '+sx[2*8+4]);
+ t('③ Sobel X 远离边缘处为 0',sx[2*8+0]===0&&sx[2*8+7]===0,'左端 '+sx[16]+' 右端 '+sx[23]);
+ var syOnV=convolve(step,8,6,PRESETS.sobely.make(),'replicate');
+ var syMax=0;for(i=0;i<syOnV.length;i++)syMax=Math.max(syMax,Math.abs(syOnV[i]));
+ t('③ Sobel Y 对竖直阶跃全图为 0',syMax===0,'最大绝对值 '+syMax);
+ var hstep=new Float64Array(8*6);
+ for(i=0;i<6;i++)for(j=0;j<8;j++)hstep[i*8+j]=i>=3?255:0;
+ var sy=convolve(hstep,8,6,PRESETS.sobely.make(),'replicate');
+ t('③ Sobel Y 水平阶跃边缘行原始响应=1020',approx(sy[2*8+4],1020,1e-9)&&approx(sy[3*8+4],1020,1e-9),
+   '两行值 '+sy[2*8+4]+' / '+sy[3*8+4]);
+ var grad=sobel(step,8,6,'replicate');
+ t('③ 阶跃梯度幅值=1020、方向=0',approx(grad.mag[2*8+3],1020,1e-9)&&approx(grad.dir[2*8+3],0,1e-12),
+   '幅值 '+grad.mag[19]+' 方向 '+grad.dir[19]);
+ /* ④ 高斯归一化 */
+ [0.5,1,1.7,3].forEach(function(s){
+  var k=gaussianKernel(s);
+  t('④ 高斯核 σ='+s+' 权重和=1',approx(kernelSum(k),1,1e-9),'和='+(kernelSum(k)).toPrecision(12)+' 尺寸 '+k.size+'×'+k.size);
+ });
+ var gk=gaussianKernel(1),c=(gk.size-1)/2;
+ t('④ 高斯中心权重最大',gk.data[c*gk.size+c]>gk.data[0]&&gk.data[c*gk.size+c]>gk.data[c*gk.size+c+1],
+   '中心 '+gk.data[c*gk.size+c].toFixed(4));
+ /* ⑤ 可分离性 */
+ var noise=makeTestImage('noise',48,36),ng=toGray(noise.rgb,48,36);
+ [0.8,1.5].forEach(function(s){
+  var k=gaussianKernel(s),radius=(k.size-1)/2;
+  var g1=gaussian1D(s,radius);
+  var twoD=convolve(ng,48,36,k,'mirror');
+  var sep=convolveSeparable(ng,48,36,g1,'mirror');
+  var md=0;for(var q=0;q<ng.length;q++)md=Math.max(md,Math.abs(twoD[q]-sep[q]));
+  t('⑤ 高斯可分离 σ='+s+'：二维 vs 先行后列最大差<1e-6',md<1e-6,'最大差 '+md.toExponential(2));
+ });
+ /* ⑥ 拉普拉斯常数图 */
+ ['replicate','zero','mirror'].forEach(function(b){
+  var constImg=new Float64Array(36).fill(128);
+  var out=convolve(constImg,6,6,PRESETS.laplacian.make(),b);
+  var inner=Math.abs(out[2*6+2])<1e-12;
+  var allZero=true;for(var q=0;q<36;q++)if(Math.abs(out[q])>1e-12)allZero=false;
+  t('⑥ 常数图拉普拉斯=0（'+b+'）',b==='zero'?inner:allZero,
+    b==='zero'?'内部为 0，零填充贴边一圈非零（边界效应）':'全图为 0');
+ });
+ /* ⑦ 锐化/浮雕/盒式权重和 */
+ t('⑦ 锐化核权重和=1',approx(kernelSum(PRESETS.sharpen.make()),1,1e-12),'和='+kernelSum(PRESETS.sharpen.make()));
+ t('⑦ 浮雕核权重和=1',approx(kernelSum(PRESETS.emboss.make()),1,1e-12),'和='+kernelSum(PRESETS.emboss.make()));
+ t('⑦ 盒式核权重和=1',approx(kernelSum(PRESETS.box.make()),1,1e-12),'和='+kernelSum(PRESETS.box.make()).toPrecision(12));
+ t('⑦ Sobel/拉普拉斯权重和=0',
+   approx(kernelSum(PRESETS.sobelx.make()),0,1e-12)&&approx(kernelSum(PRESETS.laplacian.make()),0,1e-12),'和均为 0');
+ var constImg2=new Float64Array(36).fill(90);
+ var sharpConst=convolve(constImg2,6,6,PRESETS.sharpen.make(),'replicate');
+ t('⑦ 锐化不改变常数图（仍为 90）',approx(sharpConst[14],90,1e-9),'中心 '+sharpConst[14]);
+ /* 边界三模式已知值：左邻居核 */
+ var ramp=new Float64Array([10,20,30,40,50,60,70,80,90]);
+ var leftK=kernelFrom([[0,0,0],[1,0,0],[0,0,0]]);
+ t('边界·复制边缘：x=0 取自身 10',convolve(ramp,3,3,leftK,'replicate')[0]===10,'值 '+convolve(ramp,3,3,leftK,'replicate')[0]);
+ t('边界·零填充：x=0 取 0',convolve(ramp,3,3,leftK,'zero')[0]===0,'值 0');
+ t('边界·镜像：x=0 取 x=1 的 20',convolve(ramp,3,3,leftK,'mirror')[0]===20,'值 '+convolve(ramp,3,3,leftK,'mirror')[0]);
+ t('边界·镜像索引 mapIndex(-1,5)=1、mapIndex(5,5)=3',mapIndex(-1,5,'mirror')===1&&mapIndex(5,5,'mirror')===3,'1 / 3');
+ /* 线性斜坡梯度：I=10x+... Sobel Gx=80 */
+ var lin=new Float64Array(7*7);
+ for(i=0;i<7;i++)for(j=0;j<7;j++)lin[i*7+j]=10*j+5*i;
+ var lg=sobel(lin,7,7,'replicate');
+ t('斜坡 I=10x+5y：Gx=80、Gy=40',approx(lg.gx[24],80,1e-9)&&approx(lg.gy[24],40,1e-9),
+   'Gx='+lg.gx[24]+' Gy='+lg.gy[24]);
+ t('斜坡梯度幅值=√(80²+40²)≈89.443',approx(lg.mag[24],Math.sqrt(8000),1e-9),'幅值 '+lg.mag[24].toFixed(3));
+ t('斜坡梯度方向=atan2(40,80)≈26.57°',approx(lg.dir[24]*180/Math.PI,26.565,0.001),
+   '方向 '+(lg.dir[24]*180/Math.PI).toFixed(2)+'°');
+ /* 统计与阈值 */
+ var st=statsOf(new Float64Array([0,10,20,30]));
+ t('统计：[0,10,20,30] 均值 15、标准差 √125≈11.180',
+   approx(st.mean,15,1e-12)&&approx(st.std,Math.sqrt(125),1e-9),'均值 '+st.mean+' 标准差 '+st.std.toFixed(3));
+ t('阈值：幅值 [0,100,300,1020] 阈值 300 时边缘占比 1/4',
+   approx(edgeRatio(new Float64Array([0,100,300,1020]),300),0.25,1e-12),'占比 25%（严格大于）');
+ /* 显示映射 */
+ t('显示映射：原始 1020 钳制为 255、-1020 绝对值为 255',
+   displayValue(1020,'clamp')===255&&displayValue(-1020,'abs')===255&&displayValue(0,'offset')===128,'255 / 255 / 128');
+ t('显示映射：拉伸 min→0、max→255',displayValue(-5,'stretch',-5,15)===0&&displayValue(15,'stretch',-5,15)===255,'0 / 255');
+ /* 错误输入 */
+ t('错误输入：全零核被检出',!!validateKernel(kernelFrom([[0,0,0],[0,0,0],[0,0,0]])),validateKernel(kernelFrom([[0,0,0],[0,0,0],[0,0,0]])));
+ t('错误输入：含 NaN 的核被检出',!!validateKernel(kernelFrom([[0,0,0],[0,NaN,0],[0,0,0]])),'已报错');
+ t('错误输入：正常核通过校验',validateKernel(PRESETS.sharpen.make())===null,'无错误');
+ /* 测试图确定性与范围 */
+ var n1=makeTestImage('noise',32,24),n2=makeTestImage('noise',32,24),same=true,inRange=true;
+ for(i=0;i<n1.rgb.length;i++){if(n1.rgb[i]!==n2.rgb[i])same=false;if(n1.rgb[i]<0||n1.rgb[i]>255)inRange=false;}
+ t('噪声图种子确定性（两次生成逐值相同）',same,'种子 42');
+ t('噪声图值域在 0–255',inRange,'范围内');
+ var comp=makeTestImage('composite',64,48),compOk=true;
+ for(i=0;i<comp.rgb.length;i++)if(comp.rgb[i]<0||comp.rgb[i]>255)compOk=false;
+ t('综合测试图值域在 0–255',compOk,'范围内');
+ /* 灰度权重 */
+ var onePx=new Float64Array([255,0,0]);
+ t('灰度：纯红 255 → 0.299×255=76.245',approx(toGray(onePx,1,1)[0],76.245,1e-9),'值 '+toGray(onePx,1,1)[0]);
+ /* 彩色通道：常数彩色锐化不变 */
+ var colRgb=new Float64Array(5*5*3);
+ for(i=0;i<25;i++){colRgb[i*3]=200;colRgb[i*3+1]=100;colRgb[i*3+2]=50;}
+ var chOk=true;
+ [200,100,50].forEach(function(v,c){
+  var out=convolve(channelOf(colRgb,5,5,c),5,5,PRESETS.sharpen.make(),'replicate');
+  if(!approx(out[12],v,1e-9))chOk=false;
+ });
+ t('彩色模式：常数彩色图锐化后 R/G/B 不变',chOk,'200/100/50');
+ /* 盒式模糊阶跃中点 */
+ var blurStep=convolve(step,8,6,PRESETS.box.make(),'replicate');
+ t('盒式模糊阶跃：边缘两列为 85 与 170',
+   approx(blurStep[2*8+3],85,1e-9)&&approx(blurStep[2*8+4],170,1e-9),
+   blurStep[2*8+3].toFixed(1)+' / '+blurStep[2*8+4].toFixed(1));
+ return{pass:pass,total:lines.length,fails:lines.filter(function(l){return !l.ok;}),lines:lines};
+}
+return{mulberry32:mulberry32,mapIndex:mapIndex,sample:sample,kernelFrom:kernelFrom,
+ kernelSum:kernelSum,gaussian1D:gaussian1D,gaussianKernel:gaussianKernel,PRESETS:PRESETS,
+ validateKernel:validateKernel,convolve:convolve,convolveSeparable:convolveSeparable,
+ toGray:toGray,channelOf:channelOf,sobel:sobel,statsOf:statsOf,edgeRatio:edgeRatio,
+ displayValue:displayValue,makeTestImage:makeTestImage,selfTest:selfTest};
+})();
+/*CORE_END*/
+(function(){
+'use strict';
+var C=ConvCore;
+function $(id){return document.getElementById(id);}
+function fmt(v,d){return (v==null||!isFinite(v))?'–':Number(v).toFixed(d==null?2:d);}
+var state={preset:'sobelx',sigma:1,boundary:'replicate',channel:'gray',display:'abs',
+ threshold:300,testKind:'composite',custom:[0,-1,0,-1,5,-1,0,-1,0]};
+var img=null,srcLabel='',lastResult=null,lastGrad=null,lastKernel=null,probePos=null;
+/* ---- 参数恢复：URL 优先，其次 localStorage ---- */
+function applyParams(p){
+ if(!p)return;
+ if(p.preset&&(C.PRESETS[p.preset]||p.preset==='custom'))state.preset=p.preset;
+ if(isFinite(+p.sigma))state.sigma=Math.max(0.3,Math.min(3,+p.sigma));
+ if(['replicate','zero','mirror'].indexOf(p.boundary)>=0)state.boundary=p.boundary;
+ if(['gray','color'].indexOf(p.channel)>=0)state.channel=p.channel;
+ if(['clamp','abs','offset','stretch'].indexOf(p.display)>=0)state.display=p.display;
+ if(isFinite(+p.threshold))state.threshold=Math.max(0,+p.threshold);
+ if(['composite','step','checker','noise'].indexOf(p.testKind)>=0)state.testKind=p.testKind;
+ if(Array.isArray(p.custom)&&p.custom.length===9&&p.custom.every(function(v){return isFinite(+v);}))
+  state.custom=p.custom.map(Number);
+}
+try{applyParams(JSON.parse(localStorage.getItem('conv-lab-v1')||'null'));}catch(e){}
+try{
+ var qs=new URLSearchParams(location.search),fromUrl={};
+ ['preset','sigma','boundary','channel','display','threshold','testKind'].forEach(function(k){
+  if(qs.get(k)!=null)fromUrl[k]=qs.get(k);});
+ if(qs.get('custom'))fromUrl.custom=qs.get('custom').split(',').map(Number);
+ applyParams(fromUrl);
+}catch(e){}
+function save(){
+ try{localStorage.setItem('conv-lab-v1',JSON.stringify(state));}catch(e){}
+}
+function setErr(msg){$('err').textContent=msg||'';}
+/* ---- 控件构建 ---- */
+var presetRow=$('presetRow');
+Object.keys(C.PRESETS).forEach(function(key){
+ var b=document.createElement('button');b.type='button';b.textContent=C.PRESETS[key].label;
+ b.dataset.preset=key;
+ b.addEventListener('click',function(){
+  state.preset=key;
+  if(key==='sobelx'||key==='sobely'||key==='laplacian')state.display='abs';
+  if(key==='emboss')state.display='offset';
+  if(key==='identity'||key==='box'||key==='gaussian'||key==='sharpen')state.display='clamp';
+  syncControls();render();
+ });
+ presetRow.appendChild(b);
+});
+var customBtn=document.createElement('button');customBtn.type='button';customBtn.textContent='自定义';
+customBtn.dataset.preset='custom';
+customBtn.addEventListener('click',function(){state.preset='custom';syncControls();render();});
+presetRow.appendChild(customBtn);
+var customGrid=$('customGrid'),customInputs=[];
+for(var ci=0;ci<9;ci++){
+ var inp=document.createElement('input');
+ inp.type='number';inp.step='any';inp.setAttribute('aria-label','自定义核第 '+(ci+1)+' 格');
+ (function(idx,el){
+  el.addEventListener('input',function(){
+   var v=parseFloat(el.value);
+   state.custom[idx]=isFinite(v)?v:NaN;
+   state.preset='custom';syncPresetButtons();render();
+  });
+ })(ci,inp);
+ customInputs.push(inp);customGrid.appendChild(inp);
+}
+function syncPresetButtons(){
+ Array.prototype.forEach.call(presetRow.children,function(b){
+  b.classList.toggle('on',b.dataset.preset===state.preset);
+ });
+}
+function syncControls(){
+ $('sigma').value=state.sigma;$('boundary').value=state.boundary;
+ $('channel').value=state.channel;$('display').value=state.display;
+ $('thr').value=state.threshold;$('thrRange').value=Math.min(1440,state.threshold);
+ $('testKind').value=state.testKind;
+ customInputs.forEach(function(el,i){el.value=state.custom[i];});
+ syncPresetButtons();
+}
+['sigma','boundary','channel','display'].forEach(function(id){
+ $(id).addEventListener('input',function(){
+  if(id==='sigma'){var v=parseFloat($('sigma').value);state.sigma=isFinite(v)?Math.max(0.3,Math.min(3,v)):1;}
+  else state[id]=$(id).value;
+  render();
+ });
+});
+$('thrRange').addEventListener('input',function(){state.threshold=+$('thrRange').value;$('thr').value=state.threshold;render();});
+$('thr').addEventListener('input',function(){var v=parseFloat($('thr').value);state.threshold=isFinite(v)&&v>=0?v:0;$('thrRange').value=Math.min(1440,state.threshold);render();});
+$('testKind').addEventListener('change',function(){state.testKind=$('testKind').value;loadTest();});
+$('useTest').addEventListener('click',function(){state.testKind=$('testKind').value;loadTest();});
+/* ---- 图像来源 ---- */
+function loadTest(){
+ img=C.makeTestImage(state.testKind,256,192);
+ srcLabel=img.label+'（256×192）';
+ $('srcInfo').textContent='当前图像：'+srcLabel+'。这是公式生成的模拟图，不是照片。';
+ probePos=null;render();
+}
+$('file').addEventListener('change',function(){
+ var f=$('file').files&&$('file').files[0];
+ if(!f)return;
+ if(f.type&&f.type.indexOf('image/')!==0){
+  setErr('上传失败：「'+f.name+'」不是图片文件（类型 '+(f.type||'未知')+'），请选择 PNG/JPG/WebP 等图片。当前图像未改变。');
+  return;
+ }
+ var url=URL.createObjectURL(f),im=new Image();
+ im.onload=function(){
+  URL.revokeObjectURL(url);
+  var ow=im.naturalWidth,oh=im.naturalHeight;
+  var scale=Math.min(1,512/Math.max(ow,oh));
+  var w=Math.max(1,Math.round(ow*scale)),h=Math.max(1,Math.round(oh*scale));
+  var cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  var g=cv.getContext('2d');g.drawImage(im,0,0,w,h);
+  var data;
+  try{data=g.getImageData(0,0,w,h).data;}
+  catch(e){setErr('读取图片像素失败：'+e.message);return;}
+  var rgb=new Float64Array(w*h*3),i;
+  for(i=0;i<w*h;i++){rgb[i*3]=data[i*4];rgb[i*3+1]=data[i*4+1];rgb[i*3+2]=data[i*4+2];}
+  img={w:w,h:h,rgb:rgb};
+  srcLabel='你的图片「'+f.name+'」';
+  $('srcInfo').textContent='当前图像：'+srcLabel+'，原尺寸 '+ow+'×'+oh+
+   (scale<1?'，已自动等比缩放到 '+w+'×'+h+'（长边 ≤512）再计算':'，尺寸 '+w+'×'+h+' 未缩放')+
+   '。全程本地处理，未上传。';
+  setErr('');probePos=null;render();
+ };
+ im.onerror=function(){
+  URL.revokeObjectURL(url);
+  setErr('上传失败：「'+f.name+'」无法解码为图片（文件可能损坏或格式不受浏览器支持）。当前图像未改变。');
+ };
+ im.src=url;
+});
+/* ---- 绘制 ---- */
+function drawGray(cv,arr,w,h,mode,min,max){
+ cv.width=w;cv.height=h;
+ var g=cv.getContext('2d'),id=g.createImageData(w,h),i;
+ for(i=0;i<w*h;i++){
+  var v=Math.round(C.displayValue(arr[i],mode,min,max));
+  id.data[i*4]=v;id.data[i*4+1]=v;id.data[i*4+2]=v;id.data[i*4+3]=255;
+ }
+ g.putImageData(id,0,0);
+}
+function drawRgb(cv,rgb,w,h){
+ cv.width=w;cv.height=h;
+ var g=cv.getContext('2d'),id=g.createImageData(w,h),i;
+ for(i=0;i<w*h;i++){
+  id.data[i*4]=rgb[i*3];id.data[i*4+1]=rgb[i*3+1];id.data[i*4+2]=rgb[i*3+2];id.data[i*4+3]=255;
+ }
+ g.putImageData(id,0,0);
+}
+function currentKernel(){
+ if(state.preset==='custom'){
+  var rows=[state.custom.slice(0,3),state.custom.slice(3,6),state.custom.slice(6,9)];
+  return C.kernelFrom(rows);
+ }
+ return C.PRESETS[state.preset].make(state.sigma);
+}
+function render(){
+ if(!img)return;
+ save();
+ var kernel=currentKernel();lastKernel=kernel;
+ var kErr=C.validateKernel(kernel);
+ /* 核信息表 */
+ var kt='<tr><th>核 \\ 列</th>',i,j;
+ for(j=0;j<kernel.size;j++)kt+='<th>'+(j-(kernel.size-1)/2)+'</th>';
+ kt+='</tr>';
+ for(i=0;i<kernel.size;i++){
+  kt+='<tr><td>'+(i-(kernel.size-1)/2)+'</td>';
+  for(j=0;j<kernel.size;j++)kt+='<td>'+fmt(kernel.data[i*kernel.size+j],4)+'</td>';
+  kt+='</tr>';
+ }
+ $('kernelTable').innerHTML=kt;
+ var presetLabel=state.preset==='custom'?'自定义 3×3 核':C.PRESETS[state.preset].label+
+  (state.preset==='gaussian'?'（σ='+state.sigma+'，'+kernel.size+'×'+kernel.size+'）':'');
+ $('kernelInfo').textContent='当前核：'+presetLabel+'，权重和 = '+fmt(C.kernelSum(kernel),6)+
+  '（和=1 不改变常数图亮度；和=0 只响应变化）。';
+ if(kErr){setErr(kErr+'。已保留上一幅结果，请修改核权重。');return;}
+ setErr('');
+ var w=img.w,h=img.h;
+ drawRgb($('cvOrig'),img.rgb,w,h);
+ var gray=C.toGray(img.rgb,w,h);
+ var resultStats,rawForStats;
+ if(state.channel==='color'){
+  var outRgb=new Float64Array(w*h*3),mins=[1e18,1e18,1e18],maxs=[-1e18,-1e18,-1e18],outs=[];
+  for(var c=0;c<3;c++){
+   var o=C.convolve(C.channelOf(img.rgb,w,h,c),w,h,kernel,state.boundary);
+   outs.push(o);
+   var s=C.statsOf(o);mins[c]=s.min;maxs[c]=s.max;
+  }
+  for(i=0;i<w*h;i++)for(c=0;c<3;c++)
+   outRgb[i*3+c]=C.displayValue(outs[c][i],state.display,mins[c],maxs[c]);
+  drawRgb($('cvRes'),outRgb,w,h);
+  rawForStats=outs[0];resultStats=C.statsOf(outs[0]);
+  $('resCap').textContent='卷积结果（彩色，显示映射后）';
+ }else{
+  var out=C.convolve(gray,w,h,kernel,state.boundary);
+  resultStats=C.statsOf(out);rawForStats=out;
+  drawGray($('cvRes'),out,w,h,state.display,resultStats.min,resultStats.max);
+  $('resCap').textContent='卷积结果（灰度，显示映射后）';
+ }
+ lastResult={raw:rawForStats,stats:resultStats,kernelLabel:presetLabel};
+ /* 梯度与边缘 */
+ var grad=C.sobel(gray,w,h,state.boundary);lastGrad=grad;
+ var magStats=C.statsOf(grad.mag);
+ drawGray($('cvMag'),grad.mag,w,h,'stretch',0,magStats.max);
+ /* 方向图：色相=方向，亮度随幅值 */
+ var cvDir=$('cvDir');cvDir.width=w;cvDir.height=h;
+ var gd=cvDir.getContext('2d'),idDir=gd.createImageData(w,h);
+ for(i=0;i<w*h;i++){
+  var hue=(grad.dir[i]*180/Math.PI+360)%360;
+  var lum=magStats.max>0?Math.min(1,grad.mag[i]/magStats.max):0;
+  var rgb=hsl(hue,0.85,0.12+0.5*lum);
+  idDir.data[i*4]=rgb[0];idDir.data[i*4+1]=rgb[1];idDir.data[i*4+2]=rgb[2];idDir.data[i*4+3]=255;
+ }
+ gd.putImageData(idDir,0,0);
+ var edge=new Float64Array(w*h);
+ for(i=0;i<w*h;i++)edge[i]=grad.mag[i]>state.threshold?255:0;
+ drawGray($('cvEdge'),edge,w,h,'clamp');
+ var ratio=C.edgeRatio(grad.mag,state.threshold);
+ $('stMean').textContent=fmt(resultStats.mean);
+ $('stStd').textContent=fmt(resultStats.std);
+ $('stRange').textContent=fmt(resultStats.min,1)+' ~ '+fmt(resultStats.max,1);
+ $('stEdge').textContent=(ratio*100).toFixed(2)+'%';
+ $('edgeBig').textContent='边缘像素占比 '+(ratio*100).toFixed(2)+'%（阈值 '+state.threshold+
+  '，梯度幅值最大值 '+fmt(magStats.max,0)+'）';
+ if(probePos)showProbe(probePos.x,probePos.y);
+}
+function hsl(h,s,l){
+ var c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2,r,g,b;
+ if(h<60){r=c;g=x;b=0;}else if(h<120){r=x;g=c;b=0;}else if(h<180){r=0;g=c;b=x;}
+ else if(h<240){r=0;g=x;b=c;}else if(h<300){r=x;g=0;b=c;}else{r=c;g=0;b=x;}
+ return[Math.round((r+m)*255),Math.round((g+m)*255),Math.round((b+m)*255)];
+}
+/* ---- 像素探针 ---- */
+function showProbe(x,y){
+ if(!img||!lastKernel)return;
+ probePos={x:x,y:y};
+ var w=img.w,h=img.h,kernel=lastKernel,r=(kernel.size-1)/2;
+ var src=state.channel==='color'?C.channelOf(img.rgb,w,h,0):C.toGray(img.rgb,w,h);
+ var html='<tr><th>邻域偏移</th><th>像素值</th><th>核权重</th><th>乘积</th></tr>',sum=0;
+ for(var i=0;i<kernel.size;i++)for(var j=0;j<kernel.size;j++){
+  var v=C.sample(src,w,h,x+j-r,y+i-r,state.boundary);
+  var kv=kernel.data[i*kernel.size+j];
+  sum+=v*kv;
+  html+='<tr><td>('+(j-r)+', '+(i-r)+')</td><td>'+fmt(v,2)+'</td><td>'+fmt(kv,4)+
+   '</td><td>'+fmt(v*kv,2)+'</td></tr>';
+ }
+ $('probeTable').innerHTML=html;
+ var gradNote='';
+ if(lastGrad){
+  var p=y*w+x;
+  gradNote='该像素 Sobel Gx='+fmt(lastGrad.gx[p],1)+'、Gy='+fmt(lastGrad.gy[p],1)+
+   '、梯度幅值='+fmt(lastGrad.mag[p],1)+'、方向='+fmt(lastGrad.dir[p]*180/Math.PI,1)+'°。';
+ }
+ $('probeInfo').textContent='像素 ('+x+', '+y+')：'+kernel.size+'×'+kernel.size+
+  ' 邻域逐项乘积求和 = '+fmt(sum,3)+'（原始响应，未做显示映射）。'+gradNote;
+}
+function canvasClick(cv){
+ cv.addEventListener('click',function(ev){
+  if(!img)return;
+  var rect=cv.getBoundingClientRect();
+  var x=Math.floor((ev.clientX-rect.left)/rect.width*img.w);
+  var y=Math.floor((ev.clientY-rect.top)/rect.height*img.h);
+  x=Math.max(0,Math.min(img.w-1,x));y=Math.max(0,Math.min(img.h-1,y));
+  showProbe(x,y);
+ });
+}
+canvasClick($('cvOrig'));canvasClick($('cvRes'));
+/* ---- 导出/复制/分享 ---- */
+function download(name,blob){
+ var a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download=name;
+ document.body.appendChild(a);a.click();
+ setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
+}
+function summaryText(){
+ var ratio=lastGrad?C.edgeRatio(lastGrad.mag,state.threshold):0;
+ return '《图像卷积与边缘检测台》'+srcLabel+'；核='+(lastResult?lastResult.kernelLabel:state.preset)+
+  '，边界='+state.boundary+'，通道='+state.channel+'，显示='+state.display+
+  '；结果原始均值 '+fmt(lastResult&&lastResult.stats.mean)+'、标准差 '+
+  fmt(lastResult&&lastResult.stats.std)+'、范围 '+fmt(lastResult&&lastResult.stats.min,1)+
+  '~'+fmt(lastResult&&lastResult.stats.max,1)+'；Sobel 阈值 '+state.threshold+
+  ' 时边缘像素占比 '+(ratio*100).toFixed(2)+'%。';
+}
+function copyText(text,okMsg){
+ function done(){$('saveInfo').textContent=okMsg;}
+ if(navigator.clipboard&&navigator.clipboard.writeText)
+  navigator.clipboard.writeText(text).then(done,function(){fallback();});
+ else fallback();
+ function fallback(){
+  var ta=document.createElement('textarea');ta.value=text;
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');done();}
+  catch(e){$('saveInfo').textContent='复制失败，请手动复制：'+text;}
+  ta.remove();
+ }
+}
+$('expPng').addEventListener('click',function(){
+ $('cvRes').toBlob(function(blob){
+  if(blob){download('conv-lab-result.png',blob);$('saveInfo').textContent='已导出结果 PNG（显示映射后的图）。';}
+  else setErr('PNG 导出失败：浏览器未生成图片数据。');
+ },'image/png');
+});
+$('expJson').addEventListener('click',function(){
+ var payload={
+  tool:'conv-lab',exportedAt:new Date().toISOString(),source:srcLabel,
+  imageSize:img?{w:img.w,h:img.h}:null,
+  preset:state.preset,sigma:state.sigma,boundary:state.boundary,
+  channel:state.channel,display:state.display,threshold:state.threshold,
+  kernel:lastKernel?{size:lastKernel.size,data:Array.from(lastKernel.data),
+   sum:C.kernelSum(lastKernel)}:null,
+  resultStats:lastResult?lastResult.stats:null,
+  edgeRatio:lastGrad?C.edgeRatio(lastGrad.mag,state.threshold):null,
+  note:'原始响应未做显示映射；Sobel 0→255 阶跃原始响应=1020'
+ };
+ download('conv-lab.json',new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));
+ $('saveInfo').textContent='已导出 JSON（核+参数+统计）。';
+});
+$('copySum').addEventListener('click',function(){copyText(summaryText(),'摘要已复制到剪贴板。');});
+$('shareBtn').addEventListener('click',function(){
+ var qs=new URLSearchParams();
+ qs.set('preset',state.preset);qs.set('sigma',state.sigma);
+ qs.set('boundary',state.boundary);qs.set('channel',state.channel);
+ qs.set('display',state.display);qs.set('threshold',state.threshold);
+ qs.set('testKind',state.testKind);
+ if(state.preset==='custom')qs.set('custom',state.custom.join(','));
+ copyText(location.origin+location.pathname+'?'+qs.toString(),
+  '分享链接已复制（只含参数，不含图片）。');
+});
+$('resetBtn').addEventListener('click',function(){
+ state={preset:'sobelx',sigma:1,boundary:'replicate',channel:'gray',display:'abs',
+  threshold:300,testKind:'composite',custom:[0,-1,0,-1,5,-1,0,-1,0]};
+ try{localStorage.removeItem('conv-lab-v1');}catch(e){}
+ syncControls();loadTest();
+ $('saveInfo').textContent='已恢复默认参数（综合测试图 + Sobel X + 阈值 300）。';
+});
+/* ---- 自检 ---- */
+var self=C.selfTest();
+$('selfSummary').textContent='已知答案自检：'+self.pass+' / '+self.total+' 通过'+
+ (self.fails.length?'，失败 '+self.fails.length+' 项（见下表）':'，全部通过')+'。';
+$('selfSummary').className=self.fails.length?'err':'good';
+$('selfTable').innerHTML='<tr><th>检查项</th><th>结果</th><th>实测</th></tr>'+
+ self.lines.map(function(l){
+  return'<tr><td>'+l.name+'</td><td class="'+(l.ok?'good':'err')+'">'+(l.ok?'✓ 通过':'✗ 失败')+
+   '</td><td>'+l.detail+'</td></tr>';
+ }).join('');
+syncControls();
+loadTest();
+})();
+</script></body></html>

@@ -1275,6 +1275,62 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<div id="fj-darcy-status" class="gx-note" aria-live="polite">尚未计算。默认已填手填 f = 0.02、L = 100 m、D = 100 mm、v = 2 m/s，应得 hf ≈ 4.0789 m、Δp = 40 kPa；改动输入即自动重算。</div>'
 +'<div id="fj-darcy-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">沿程水头损失与压降会出现在这里</div>'
 +'</div>'
++'<div class="panel" id="gk-panel"><h3>材料与强度</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">轴向应力与应变、矩形截面弯曲正应力、圆轴扭转切应力、欧拉屈曲临界力、安全系数与许用应力。五项都按公开材料力学公式计算，公式、常数与边界写在每项说明里；改动任意输入即自动重算，也可点按钮计算。输入按本作保存在本机。</p>'
++'<h3 style="margin-top:6px">轴向应力与应变</h3>'
++'<p class="gx-note" style="margin-top:0">轴向拉伸正应力 σ = F÷A（F 填 kN、A 填 mm²；1 kN = 1000 N，且 1 N/mm² = 1 MPa，所以 σ(MPa) = 1000F÷A），线弹性应变 ε = σ÷E（E 填 GPa，1 GPa = 1000 MPa），伸长 ΔL = εL（L 填 mm）。弹性模量预设：钢 206、铝 69、铜 117、钛 114 GPa，也可手填（改动即自动切到自定义）。已知答案：F = 50 kN、A = 500 mm² → σ = 100 MPa；钢 E = 206 GPa → ε ≈ 0.00048544；L = 1000 mm → ΔL ≈ 0.4854 mm。仅适用于弹性范围内、截面应力近似均匀的轴向拉伸。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">材料预设 <select id="gk-axial-preset" aria-label="材料预设，钢铝铜钛或自定义手填弹性模量" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="steel" selected>钢 E=206 GPa</option><option value="aluminum">铝 E=69 GPa</option><option value="copper">铜 E=117 GPa</option><option value="titanium">钛 E=114 GPa</option><option value="custom">自定义手填</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">弹性模量 E（GPa） <input id="gk-axial-e" type="number" value="206" min="0" step="any" aria-label="弹性模量 E，单位吉帕" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">轴力 F（kN） <input id="gk-axial-f" type="number" value="50" min="0" step="any" aria-label="轴向拉力 F，单位千牛" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">截面积 A（mm²） <input id="gk-axial-a" type="number" value="500" min="0" step="any" aria-label="横截面积 A，单位平方毫米" class="gx-input" style="width:140px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">原长 L（mm） <input id="gk-axial-l" type="number" value="1000" min="0" step="any" aria-label="杆件原长 L，单位毫米" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="gk-axial-run" style="min-height:48px">算轴向应力</button><button class="btn gx-btn" id="gk-axial-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="gk-axial-status" class="gx-note" aria-live="polite">尚未计算。默认已填钢、F = 50 kN、A = 500 mm²、L = 1000 mm，应得 σ = 100 MPa、ΔL ≈ 0.4854 mm；改动输入即自动重算。</div>'
++'<div id="gk-axial-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">正应力、应变与伸长量会出现在这里</div>'
++'<h3 style="margin-top:22px">弯曲正应力（矩形截面）</h3>'
++'<p class="gx-note" style="margin-top:0">矩形截面惯性矩 I = bh³÷12（b 宽、h 高，单位 mm；h 是弯曲方向的截面高度），最外层距中性轴 y = h÷2，最大弯曲正应力 σmax = M·y÷I。弯矩 M 填 kN·m，换算 1 kN·m = 1000 N × 1000 mm = 10^6 N·mm；I 用 mm⁴、y 用 mm 时结果即 N/mm² = MPa。抗弯截面系数 W = I÷y = bh²÷6，也可写 σmax = M÷W。已知答案：b = 100 mm、h = 200 mm → I = 66666666.6667 mm⁴、W = 666666.6667 mm³；M = 20 kN·m → σmax = 30 MPa。适用于线弹性纯弯曲、截面关于中性轴对称的情形。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">截面宽 b（mm） <input id="gk-bend-b" type="number" value="100" min="0" step="any" aria-label="矩形截面宽度 b，单位毫米" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">截面高 h（mm） <input id="gk-bend-h" type="number" value="200" min="0" step="any" aria-label="矩形截面高度 h，单位毫米，弯曲方向尺寸" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">弯矩 M（kN·m） <input id="gk-bend-m" type="number" value="20" min="0" step="any" aria-label="弯矩 M，单位千牛米" class="gx-input" style="width:140px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="gk-bend-run" style="min-height:48px">算弯曲应力</button><button class="btn gx-btn" id="gk-bend-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="gk-bend-status" class="gx-note" aria-live="polite">尚未计算。默认已填 b = 100 mm、h = 200 mm、M = 20 kN·m，应得 I ≈ 66666666.6667 mm⁴、σmax = 30 MPa；改动输入即自动重算。</div>'
++'<div id="gk-bend-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">惯性矩、截面系数与最大弯曲正应力会出现在这里</div>'
++'<h3 style="margin-top:22px">圆轴扭转切应力</h3>'
++'<p class="gx-note" style="margin-top:0">实心圆轴极惯性矩 J = πd⁴÷32（d 直径，单位 mm），外表面距轴心 r = d÷2，最大扭转切应力 τmax = T·r÷J。扭矩 T 填 N·m，换算 1 N·m = 1000 N·mm；J 用 mm⁴、r 用 mm 时结果即 N/mm² = MPa。抗扭截面系数 Wp = J÷r = πd³÷16，也可写 τmax = T÷Wp。已知答案：d = 40 mm、T = 500 N·m → J ≈ 251327.4123 mm⁴、τmax ≈ 39.7887 MPa。适用于实心圆截面、线弹性扭转；空心轴不能直接套用。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">轴径 d（mm） <input id="gk-tors-d" type="number" value="40" min="0" step="any" aria-label="实心圆轴直径 d，单位毫米" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">扭矩 T（N·m） <input id="gk-tors-t" type="number" value="500" min="0" step="any" aria-label="扭矩 T，单位牛米" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="gk-tors-run" style="min-height:48px">算扭转切应力</button><button class="btn gx-btn" id="gk-tors-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="gk-tors-status" class="gx-note" aria-live="polite">尚未计算。默认已填 d = 40 mm、T = 500 N·m，应得 J ≈ 251327.4123 mm⁴、τmax ≈ 39.7887 MPa；改动输入即自动重算。</div>'
++'<div id="gk-tors-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">极惯性矩与最大扭转切应力会出现在这里</div>'
++'<h3 style="margin-top:22px">欧拉屈曲临界力</h3>'
++'<p class="gx-note" style="margin-top:0">细长压杆临界力 Pcr = π²EI÷(KL)²（E 填 GPa，换算为 MPa = N/mm² 要乘 1000；I 填 mm⁴、L 填 mm，结果为 N）。截面可选矩形（I 取弱轴 min(bh³, hb³)÷12、A = bh）或手填 I 与 A，不用的输入框会被忽略。长度系数 K 预设：两端铰支 1.0、一端固定一端自由 2.0、两端固定 0.5、一端固定一端铰支 0.7，也可手填（改动即自动切到自定义）。同时算临界应力 σcr = Pcr÷A 与长细比 λ = KL÷r（r = √(I÷A)）。欧拉公式仅适用于细长杆：σcr 超过比例极限约 200 MPa 时页面会警告公式不适用。已知答案：钢 E = 206 GPa、矩形 b = 50 mm、h = 100 mm（弱轴 I = 1041666.6667 mm⁴）、L = 3000 mm、两端铰支 K = 1.0 → Pcr ≈ 235.317 kN、σcr ≈ 47.0634 MPa。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">截面来源 <select id="gk-buck-mode" aria-label="截面来源，矩形截面算弱轴惯性矩或手填惯性矩与面积" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="rect" selected>矩形截面（弱轴）</option><option value="manual">手填 I 与 A</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">弹性模量 E（GPa） <input id="gk-buck-e" type="number" value="206" min="0" step="any" aria-label="弹性模量 E，单位吉帕，钢约 206" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">截面宽 b（mm） <input id="gk-buck-b" type="number" value="50" min="0" step="any" aria-label="矩形截面宽度 b，单位毫米，手填 I 时忽略此框" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">截面高 h（mm） <input id="gk-buck-h" type="number" value="100" min="0" step="any" aria-label="矩形截面高度 h，单位毫米，手填 I 时忽略此框" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">惯性矩 I（mm⁴） <input id="gk-buck-i" type="number" value="1041666.6667" min="0" step="any" aria-label="手填惯性矩 I，单位四次方毫米，矩形截面时忽略此框" class="gx-input" style="width:170px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">截面积 A（mm²） <input id="gk-buck-a" type="number" value="5000" min="0" step="any" aria-label="手填截面积 A，单位平方毫米，矩形截面时忽略此框" class="gx-input" style="width:150px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">杆长 L（mm） <input id="gk-buck-l" type="number" value="3000" min="0" step="any" aria-label="压杆长度 L，单位毫米" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">端部约束 <select id="gk-buck-k-preset" aria-label="端部约束预设，决定长度系数 K" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="pin-pin" selected>两端铰支 K=1.0</option><option value="fixed-free">一端固定一端自由 K=2.0</option><option value="fixed-fixed">两端固定 K=0.5</option><option value="fixed-pin">一端固定一端铰支 K=0.7</option><option value="custom">自定义手填 K</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">长度系数 K <input id="gk-buck-k" type="number" value="1" min="0" step="any" aria-label="长度系数 K，无量纲" class="gx-input" style="width:110px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="gk-buck-run" style="min-height:48px">算屈曲临界力</button><button class="btn gx-btn" id="gk-buck-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="gk-buck-status" class="gx-note" aria-live="polite">尚未计算。默认已填钢 E = 206 GPa、矩形 50×100 mm、L = 3000 mm、两端铰支，应得 Pcr ≈ 235.317 kN、σcr ≈ 47.0634 MPa；改动输入即自动重算。</div>'
++'<div id="gk-buck-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">临界力、临界应力与长细比会出现在这里</div>'
++'<h3 style="margin-top:22px">安全系数与许用应力</h3>'
++'<p class="gx-note" style="margin-top:0">许用应力 [σ] = 强度基准÷安全系数 n，基准可选屈服强度 σs 或抗拉强度 σb（单位 MPa），校核实际应力是否 ≤ [σ]，并给出利用率 = 实际应力÷[σ]×100%。已知答案：Q235 钢 σs = 235 MPa、n = 1.5 → [σ] ≈ 156.6667 MPa；实际应力 120 MPa → 利用率 ≈ 76.5957%，通过。n 小于 1 时许用应力会超过强度基准，页面会警告；实际工程的安全系数须按相应规范取值，本项只做算术校核。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">强度基准 <select id="gk-safe-basis" aria-label="强度基准，屈服强度或抗拉强度" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="yield" selected>屈服强度 σs</option><option value="ultimate">抗拉强度 σb</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">强度值（MPa） <input id="gk-safe-strength" type="number" value="235" min="0" step="any" aria-label="强度基准值，单位兆帕，如 Q235 屈服强度 235" class="gx-input" style="width:140px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">安全系数 n <input id="gk-safe-n" type="number" value="1.5" min="0" step="any" aria-label="安全系数 n，无量纲，如 1.5" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">实际应力（MPa） <input id="gk-safe-actual" type="number" value="120" min="0" step="any" aria-label="实际工作应力，单位兆帕" class="gx-input" style="width:150px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="gk-safe-run" style="min-height:48px">算许用应力校核</button><button class="btn gx-btn" id="gk-safe-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="gk-safe-status" class="gx-note" aria-live="polite">尚未计算。默认已填屈服基准 σs = 235 MPa、n = 1.5、实际应力 120 MPa，应得 [σ] ≈ 156.6667 MPa、利用率 ≈ 76.5957% 通过；改动输入即自动重算。</div>'
++'<div id="gk-safe-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">许用应力、利用率与校核结论会出现在这里</div>'
++'</div>'
 +'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
@@ -5745,6 +5801,262 @@ fjWire('darcy',['fj-darcy-source','fj-darcy-f','fj-darcy-re','fj-darcy-l','fj-da
   +(r.warning?'⚠️ '+r.warning+'\n':'')
   +'注：只含直管沿程损失，不含弯头阀门等局部损失；粗糙管湍流 f 还取决于相对粗糙度，手填时请查穆迪图。';
 },'沿程水头损失计算完成。');
+}
+/* ===== 材料与强度：轴向应力与应变/弯曲正应力（矩形截面）/圆轴扭转切应力/
+   欧拉屈曲临界力/安全系数与许用应力（2027-01-02 02点轮新增） =====
+   纯函数在前（可 node 直接 require 验证），DOM 绑定在后，仿 fj 面板结构：
+   输入变化即自动重算（input/change 监听，自动重算不弹 toast），手动点按钮才 toast。
+   口径：统一用 N、mm、MPa（1 N/mm²=1 MPa）；轴向 σ=F÷A（F 输入 kN 乘 1000），
+   ε=σ÷E（E 输入 GPa 乘 1000 得 MPa），ΔL=εL，预设 E 钢 206、铝 69、铜 117、
+   钛 114 GPa（常用约值）或手填；矩形弯曲 I=bh³÷12、y=h÷2、σmax=M·y÷I
+   （M 输入 kN·m 乘 10^6 得 N·mm），W=bh²÷6；实心圆轴扭转 J=πd⁴÷32、
+   τmax=T·(d÷2)÷J（T 输入 N·m 乘 1000 得 N·mm），Wp=πd³÷16；
+   欧拉 Pcr=π²EI÷(KL)²，矩形截面 I 取弱轴 min(bh³,hb³)÷12 或手填 I 与 A，
+   K 预设两端铰支 1.0、一端固定一端自由 2.0、两端固定 0.5、一端固定一端铰支 0.7，
+   σcr=Pcr÷A 超过比例极限约 200 MPa 时警告欧拉公式不适用（仅细长杆）；
+   许用应力 [σ]=σs÷n 或 σb÷n，校核实际应力与利用率。
+   与历史面板不重复：材料力学此前未覆盖。 */
+const gkErr=error=>({ok:false,error});
+function gkNum(v){if(v===null||v===undefined||String(v).trim()==='')return NaN;return Number(v);}
+function gkFmt(v,dec){return String(parseFloat(v.toFixed(dec===undefined?4:dec)));}
+const GK_E_PRESETS={
+ steel:{label:'钢',eGpa:206},
+ aluminum:{label:'铝',eGpa:69},
+ copper:{label:'铜',eGpa:117},
+ titanium:{label:'钛',eGpa:114}};
+const GK_K_PRESETS={
+ 'pin-pin':{label:'两端铰支',k:1.0},
+ 'fixed-free':{label:'一端固定一端自由',k:2.0},
+ 'fixed-fixed':{label:'两端固定',k:0.5},
+ 'fixed-pin':{label:'一端固定一端铰支',k:0.7}};
+const GK_PROPORTIONAL_LIMIT_MPA=200; /* 比例极限约值 MPa，σcr 超过则欧拉公式不适用 */
+/* G1 轴向应力与应变：preset steel/aluminum/copper/titanium/custom，
+   custom 时用 eVal（GPa）；fVal 轴力 F（kN），aVal 截面积 A（mm²），lVal 原长 L（mm） */
+function gkAxial(preset,eVal,fVal,aVal,lVal){
+ if(preset!=='steel'&&preset!=='aluminum'&&preset!=='copper'&&preset!=='titanium'&&preset!=='custom')
+  return gkErr('材料预设无效：请从下拉里选钢、铝、铜、钛或自定义手填弹性模量。');
+ let eGpa,label;
+ if(preset==='custom'){
+  eGpa=gkNum(eVal);label='自定义材料';
+  if(!isFinite(eGpa)||eGpa<=0)
+   return gkErr('弹性模量 E 无效：请填大于 0 的弹性模量（单位 GPa，如钢 206、铝 69；注意不是 MPa）。');
+ }else{
+  eGpa=GK_E_PRESETS[preset].eGpa;
+  label=GK_E_PRESETS[preset].label;}
+ const fKn=gkNum(fVal),aMm2=gkNum(aVal),lMm=gkNum(lVal);
+ if(!isFinite(fKn)||fKn<=0)
+  return gkErr('轴力 F 无效：请填大于 0 的轴向拉力（单位 kN，如 50 表示 50000 N；注意不是 N）。');
+ if(!isFinite(aMm2)||aMm2<=0)
+  return gkErr('截面积 A 无效：请填大于 0 的横截面积（单位 mm²，如 500；注意不是 cm²）。');
+ if(!isFinite(lMm)||lMm<=0)
+  return gkErr('原长 L 无效：请填大于 0 的杆件原长（单位 mm，如 1000 表示 1 m；注意不是 m）。');
+ const sigmaMpa=fKn*1000/aMm2;
+ const epsilon=sigmaMpa/(eGpa*1000);
+ return{ok:true,preset,label,eGpa,fKn,aMm2,lMm,
+  forceN:fKn*1000,sigmaMpa,epsilon,
+  microStrain:epsilon*1e6,strainPercent:epsilon*100,
+  deltaLMm:epsilon*lMm};}
+/* G2 弯曲正应力（矩形截面）：bVal 宽 b（mm），hVal 高 h（mm，弯曲方向），
+   mVal 弯矩 M（kN·m） */
+function gkBending(bVal,hVal,mVal){
+ const bMm=gkNum(bVal),hMm=gkNum(hVal),mKnM=gkNum(mVal);
+ if(!isFinite(bMm)||bMm<=0)
+  return gkErr('截面宽 b 无效：请填大于 0 的宽度（单位 mm，如 100；注意不是 m）。');
+ if(!isFinite(hMm)||hMm<=0)
+  return gkErr('截面高 h 无效：请填大于 0 的高度（单位 mm，如 200；h 是弯曲方向的尺寸，应力对 h 最敏感）。');
+ if(!isFinite(mKnM)||mKnM<=0)
+  return gkErr('弯矩 M 无效：请填大于 0 的弯矩（单位 kN·m，如 20；注意不是 N·m）。');
+ const inertiaMm4=bMm*Math.pow(hMm,3)/12;
+ const yMm=hMm/2;
+ const sectionModulusMm3=bMm*hMm*hMm/6;
+ const momentNmm=mKnM*1e6;
+ return{ok:true,bMm,hMm,mKnM,momentNmm,
+  inertiaMm4,yMm,sectionModulusMm3,
+  areaMm2:bMm*hMm,
+  sigmaMaxMpa:momentNmm*yMm/inertiaMm4};}
+/* G3 圆轴扭转切应力：dVal 直径 d（mm），tVal 扭矩 T（N·m），实心圆截面 */
+function gkTorsion(dVal,tVal){
+ const dMm=gkNum(dVal),tNm=gkNum(tVal);
+ if(!isFinite(dMm)||dMm<=0)
+  return gkErr('轴径 d 无效：请填大于 0 的实心圆轴直径（单位 mm，如 40；注意不是 m，空心轴不能套用本公式）。');
+ if(!isFinite(tNm)||tNm<=0)
+  return gkErr('扭矩 T 无效：请填大于 0 的扭矩（单位 N·m，如 500；注意不是 kN·m）。');
+ const polarMm4=Math.PI*Math.pow(dMm,4)/32;
+ const rMm=dMm/2;
+ const polarModulusMm3=Math.PI*Math.pow(dMm,3)/16;
+ const torqueNmm=tNm*1000;
+ return{ok:true,dMm,tNm,torqueNmm,
+  polarMm4,rMm,polarModulusMm3,
+  tauMaxMpa:torqueNmm*rMm/polarMm4};}
+/* G4 欧拉屈曲临界力：eVal 弹性模量 E（GPa）；mode rect（bVal/hVal 矩形弱轴）
+   / manual（iVal 惯性矩 I mm⁴、aVal 截面积 A mm²）；lVal 杆长 L（mm）；
+   kPreset 端部约束预设或 custom（kVal 手填长度系数 K） */
+function gkBuckling(eVal,mode,bVal,hVal,iVal,aVal,lVal,kPreset,kVal){
+ if(mode!=='rect'&&mode!=='manual')
+  return gkErr('截面来源无效：请从下拉里选矩形截面（弱轴）或手填 I 与 A。');
+ if(kPreset!=='pin-pin'&&kPreset!=='fixed-free'&&kPreset!=='fixed-fixed'&&kPreset!=='fixed-pin'&&kPreset!=='custom')
+  return gkErr('端部约束无效：请从下拉里选两端铰支、一端固定一端自由、两端固定、一端固定一端铰支或自定义手填 K。');
+ const eGpa=gkNum(eVal),bMm=gkNum(bVal),hMm=gkNum(hVal),
+  iIn=gkNum(iVal),aIn=gkNum(aVal),lMm=gkNum(lVal),kIn=gkNum(kVal);
+ if(!isFinite(eGpa)||eGpa<=0)
+  return gkErr('弹性模量 E 无效：请填大于 0 的弹性模量（单位 GPa，如钢 206、铝 69；注意不是 MPa）。');
+ if(mode==='rect'&&(!isFinite(bMm)||bMm<=0))
+  return gkErr('截面宽 b 无效：请填大于 0 的宽度（单位 mm，如 50；注意不是 m）。');
+ if(mode==='rect'&&(!isFinite(hMm)||hMm<=0))
+  return gkErr('截面高 h 无效：请填大于 0 的高度（单位 mm，如 100；注意不是 m）。');
+ if(mode==='manual'&&(!isFinite(iIn)||iIn<=0))
+  return gkErr('惯性矩 I 无效：请填大于 0 的惯性矩（单位 mm⁴，如 1041666.6667；注意不是 cm⁴，1 cm⁴ = 10000 mm⁴）。');
+ if(mode==='manual'&&(!isFinite(aIn)||aIn<=0))
+  return gkErr('截面积 A 无效：请填大于 0 的横截面积（单位 mm²，如 5000；注意不是 cm²）。');
+ if(!isFinite(lMm)||lMm<=0)
+  return gkErr('杆长 L 无效：请填大于 0 的压杆长度（单位 mm，如 3000 表示 3 m；注意不是 m）。');
+ let k,kLabel;
+ if(kPreset==='custom'){
+  k=kIn;kLabel='自定义约束';
+  if(!isFinite(k)||k<=0)
+   return gkErr('长度系数 K 无效：请填大于 0 的长度系数（无量纲，如两端铰支 1.0、两端固定 0.5）。');
+ }else{
+  k=GK_K_PRESETS[kPreset].k;
+  kLabel=GK_K_PRESETS[kPreset].label;}
+ let inertiaMm4,areaMm2,weakAxis='';
+ if(mode==='rect'){
+  const i1=bMm*Math.pow(hMm,3)/12;
+  const i2=hMm*Math.pow(bMm,3)/12;
+  inertiaMm4=Math.min(i1,i2);
+  weakAxis=i1<=i2?'绕与 h 平行的中性轴（I = bh³÷12）':'绕与 b 平行的中性轴（I = hb³÷12）';
+  areaMm2=bMm*hMm;
+ }else{
+  inertiaMm4=iIn;areaMm2=aIn;}
+ const effectiveLengthMm=k*lMm;
+ const pcrN=Math.PI*Math.PI*(eGpa*1000)*inertiaMm4/(effectiveLengthMm*effectiveLengthMm);
+ const sigmaCrMpa=pcrN/areaMm2;
+ const radiusMm=Math.sqrt(inertiaMm4/areaMm2);
+ const eulerApplicable=sigmaCrMpa<=GK_PROPORTIONAL_LIMIT_MPA;
+ return{ok:true,eGpa,mode,bMm:mode==='rect'?bMm:null,hMm:mode==='rect'?hMm:null,
+  inertiaMm4,areaMm2,weakAxis,lMm,kPreset,k,kLabel,
+  effectiveLengthMm,pcrN,pcrKn:pcrN/1000,sigmaCrMpa,
+  radiusMm,slenderness:effectiveLengthMm/radiusMm,
+  eulerApplicable,
+  warning:eulerApplicable?'':'σcr 已超过比例极限约 200 MPa，欧拉公式不适用（杆件不够细长，会先屈服或进入弹塑性屈曲），Pcr 仅供对照，请改用经验公式或规范柱曲线。'};}
+/* G5 安全系数与许用应力：basis yield（屈服 σs）/ ultimate（抗拉 σb），
+   strengthVal 强度基准（MPa），nVal 安全系数 n，actualVal 实际应力（MPa） */
+function gkSafety(basis,strengthVal,nVal,actualVal){
+ if(basis!=='yield'&&basis!=='ultimate')
+  return gkErr('强度基准无效：请从下拉里选屈服强度 σs 或抗拉强度 σb。');
+ const strengthMpa=gkNum(strengthVal),n=gkNum(nVal),actualMpa=gkNum(actualVal);
+ if(!isFinite(strengthMpa)||strengthMpa<=0)
+  return gkErr('强度值无效：请填大于 0 的强度基准（单位 MPa，如 Q235 钢屈服强度 235）。');
+ if(!isFinite(n)||n<=0)
+  return gkErr('安全系数 n 无效：请填大于 0 的安全系数（无量纲，如 1.5；工程取值须按相应规范）。');
+ if(!isFinite(actualMpa)||actualMpa<=0)
+  return gkErr('实际应力无效：请填大于 0 的实际工作应力（单位 MPa，如 120）。');
+ const allowableMpa=strengthMpa/n;
+ const utilizationPercent=actualMpa/allowableMpa*100;
+ return{ok:true,basis,
+  basisLabel:basis==='yield'?'屈服强度 σs':'抗拉强度 σb',
+  strengthMpa,n,actualMpa,allowableMpa,
+  utilizationPercent,
+  pass:actualMpa<=allowableMpa,
+  marginMpa:allowableMpa-actualMpa,
+  actualSafetyFactor:strengthMpa/actualMpa,
+  warning:n<1?'安全系数 n 小于 1，许用应力超过强度基准本身，不构成安全裕度，请检查 n 的取值。':''};}
+const __gk={gkAxial,gkBending,gkTorsion,gkBuckling,gkSafety,gkFmt,
+ GK_E_PRESETS,GK_K_PRESETS,GK_PROPORTIONAL_LIMIT_MPA};
+if(typeof window!=='undefined')window.__gk=__gk;
+if(typeof module!=='undefined'&&module.exports)module.exports=__gk;
+
+if(typeof document!=='undefined'&&typeof $!=='undefined'&&$('#gk-panel')){
+function gkWire(key,ids,runBtn,copyBtn,statusId,outId,compute,okMsg){
+ let result='';
+ try{const saved=store.get('ml2_gk_'+key+'_'+p.id,null);
+  if(saved)ids.forEach(id=>{if(saved[id]!==undefined)$('#'+id).value=saved[id];});}catch(e){}
+ function run(auto){
+  const r=compute();
+  if(r&&typeof r==='object'&&r.error){
+   result='';$('#'+copyBtn).disabled=true;
+   $('#'+outId).textContent='❌ '+r.error;
+   $('#'+statusId).textContent='❌ '+r.error;return;}
+  result=r;
+  $('#'+outId).textContent=result;
+  $('#'+copyBtn).disabled=false;
+  try{const o={};ids.forEach(id=>o[id]=$('#'+id).value);store.set('ml2_gk_'+key+'_'+p.id,o);}catch(e){}
+  $('#'+statusId).textContent=okMsg+' 输入已按本作保存在本机。';
+  if(!auto)toast(okMsg);}
+ $('#'+runBtn).onclick=()=>run(false);
+ ids.forEach(id=>{
+  const el=$('#'+id);
+  el.addEventListener('input',()=>run(true));
+  el.addEventListener('change',()=>run(true));});
+ $('#'+copyBtn).onclick=()=>{
+  if(!result){$('#'+statusId).textContent='还没有可复制的结果：先完成一次计算。';return;}
+  copyText(result);};
+ return ()=>result;
+}
+const gkG=id=>$('#'+id).value;
+/* G1/G4：手填 E 或 K 前先把预设切到自定义（监听先于 gkWire 注册，先执行），
+   避免预设值把手填覆盖回去；选预设时把预设值回填进输入框便于查看修改 */
+[['gk-axial-e','gk-axial-preset'],['gk-buck-k','gk-buck-k-preset']].forEach(pair=>{
+ const el=$('#'+pair[0]);
+ if(el)el.addEventListener('input',()=>{const s=$('#'+pair[1]);if(s)s.value='custom';});});
+gkWire('axial',['gk-axial-preset','gk-axial-e','gk-axial-f','gk-axial-a','gk-axial-l'],'gk-axial-run','gk-axial-copy','gk-axial-status','gk-axial-out',()=>{
+ const r=gkAxial(gkG('gk-axial-preset'),gkG('gk-axial-e'),gkG('gk-axial-f'),gkG('gk-axial-a'),gkG('gk-axial-l'));
+ if(!r.ok)return{error:r.error};
+ if(r.preset!=='custom')$('#gk-axial-e').value=String(r.eGpa);
+ return r.label+'：E = '+gkFmt(r.eGpa,4)+' GPa，F = '+gkFmt(r.fKn,4)+' kN（'+gkFmt(r.forceN,4)+' N），A = '+gkFmt(r.aMm2,4)+' mm²，L = '+gkFmt(r.lMm,4)+' mm\n'
+  +'正应力 σ = F÷A = '+gkFmt(r.forceN,4)+' ÷ '+gkFmt(r.aMm2,4)+' = '+gkFmt(r.sigmaMpa,4)+' MPa（1 N/mm² = 1 MPa）\n'
+  +'应变 ε = σ÷E = '+gkFmt(r.epsilon,8)+'（约 '+gkFmt(r.microStrain,4)+' 微应变，'+gkFmt(r.strainPercent,6)+'%）\n'
+  +'伸长 ΔL = εL = '+gkFmt(r.deltaLMm,4)+' mm，拉伸后长度约 '+gkFmt(r.lMm+r.deltaLMm,4)+' mm\n'
+  +'注：仅适用于弹性范围内、截面应力近似均匀的轴向拉伸；超过屈服后 ε 与 ΔL 不再按此线性关系。改 E 会自动切到自定义。';
+},'轴向应力与应变计算完成。');
+/* G2 */
+gkWire('bend',['gk-bend-b','gk-bend-h','gk-bend-m'],'gk-bend-run','gk-bend-copy','gk-bend-status','gk-bend-out',()=>{
+ const r=gkBending(gkG('gk-bend-b'),gkG('gk-bend-h'),gkG('gk-bend-m'));
+ if(!r.ok)return{error:r.error};
+ return '弯曲正应力 σmax = M·y÷I（矩形截面，I = bh³÷12，y = h÷2）\n'
+  +'截面：b = '+gkFmt(r.bMm,4)+' mm，h = '+gkFmt(r.hMm,4)+' mm，A = '+gkFmt(r.areaMm2,4)+' mm²\n'
+  +'I = '+gkFmt(r.bMm,4)+' × '+gkFmt(r.hMm,4)+'³ ÷ 12 = '+gkFmt(r.inertiaMm4,4)+' mm⁴，y = '+gkFmt(r.yMm,4)+' mm，抗弯截面系数 W = bh²÷6 = '+gkFmt(r.sectionModulusMm3,4)+' mm³\n'
+  +'M = '+gkFmt(r.mKnM,4)+' kN·m = '+gkFmt(r.momentNmm,4)+' N·mm（1 kN·m = 10^6 N·mm）\n'
+  +'σmax = M÷W = '+gkFmt(r.sigmaMaxMpa,4)+' MPa（出现在截面最外层，中性轴处为 0）\n'
+  +'注：适用于线弹性纯弯曲；h 是弯曲方向尺寸，把截面立放（h 更大）抗弯能力按 h² 增长。';
+},'弯曲正应力计算完成。');
+/* G3 */
+gkWire('tors',['gk-tors-d','gk-tors-t'],'gk-tors-run','gk-tors-copy','gk-tors-status','gk-tors-out',()=>{
+ const r=gkTorsion(gkG('gk-tors-d'),gkG('gk-tors-t'));
+ if(!r.ok)return{error:r.error};
+ return '圆轴扭转 τmax = T·r÷J（实心圆截面，J = πd⁴÷32，r = d÷2）\n'
+  +'轴径 d = '+gkFmt(r.dMm,4)+' mm，r = '+gkFmt(r.rMm,4)+' mm，极惯性矩 J = π × '+gkFmt(r.dMm,4)+'⁴ ÷ 32 = '+gkFmt(r.polarMm4,4)+' mm⁴\n'
+  +'抗扭截面系数 Wp = πd³÷16 = '+gkFmt(r.polarModulusMm3,4)+' mm³\n'
+  +'T = '+gkFmt(r.tNm,4)+' N·m = '+gkFmt(r.torqueNmm,4)+' N·mm（1 N·m = 1000 N·mm）\n'
+  +'τmax = T÷Wp = '+gkFmt(r.tauMaxMpa,4)+' MPa（出现在外表面，轴心处为 0）\n'
+  +'注：适用于实心圆截面线弹性扭转；空心轴的 J 与 Wp 公式不同，不能直接套用。';
+},'圆轴扭转切应力计算完成。');
+/* G4 */
+gkWire('buck',['gk-buck-e','gk-buck-mode','gk-buck-b','gk-buck-h','gk-buck-i','gk-buck-a','gk-buck-l','gk-buck-k-preset','gk-buck-k'],'gk-buck-run','gk-buck-copy','gk-buck-status','gk-buck-out',()=>{
+ const r=gkBuckling(gkG('gk-buck-e'),gkG('gk-buck-mode'),gkG('gk-buck-b'),gkG('gk-buck-h'),gkG('gk-buck-i'),gkG('gk-buck-a'),gkG('gk-buck-l'),gkG('gk-buck-k-preset'),gkG('gk-buck-k'));
+ if(!r.ok)return{error:r.error};
+ if(r.kPreset!=='custom')$('#gk-buck-k').value=String(r.k);
+ const sectionText=r.mode==='rect'
+  ?'矩形截面 b = '+gkFmt(r.bMm,4)+' mm、h = '+gkFmt(r.hMm,4)+' mm，弱轴 '+r.weakAxis+'，I = '+gkFmt(r.inertiaMm4,4)+' mm⁴，A = '+gkFmt(r.areaMm2,4)+' mm²'
+  :'手填 I = '+gkFmt(r.inertiaMm4,4)+' mm⁴，A = '+gkFmt(r.areaMm2,4)+' mm²';
+ return '欧拉屈曲临界力 Pcr = π²EI÷(KL)²（仅适用于细长杆）\n'
+  +sectionText+'\n'
+  +'E = '+gkFmt(r.eGpa,4)+' GPa，L = '+gkFmt(r.lMm,4)+' mm，'+r.kLabel+' K = '+gkFmt(r.k,4)+'，计算长度 KL = '+gkFmt(r.effectiveLengthMm,4)+' mm\n'
+  +'Pcr = '+gkFmt(r.pcrKn,4)+' kN（'+gkFmt(r.pcrN,4)+' N）\n'
+  +'临界应力 σcr = Pcr÷A = '+gkFmt(r.sigmaCrMpa,4)+' MPa；回转半径 r = √(I÷A) = '+gkFmt(r.radiusMm,4)+' mm，长细比 λ = KL÷r = '+gkFmt(r.slenderness,4)+'\n'
+  +(r.warning?'⚠️ '+r.warning+'\n':'σcr 未超过比例极限约 200 MPa，欧拉公式适用性初步成立（实际设计还须按规范考虑缺陷与安全系数）。\n')
+  +'注：压杆总沿弱轴方向失稳，矩形截面已取弱轴 I；改 K 会自动切到自定义。';
+},'欧拉屈曲临界力计算完成。');
+/* G5 */
+gkWire('safe',['gk-safe-basis','gk-safe-strength','gk-safe-n','gk-safe-actual'],'gk-safe-run','gk-safe-copy','gk-safe-status','gk-safe-out',()=>{
+ const r=gkSafety(gkG('gk-safe-basis'),gkG('gk-safe-strength'),gkG('gk-safe-n'),gkG('gk-safe-actual'));
+ if(!r.ok)return{error:r.error};
+ return '许用应力 [σ] = '+r.basisLabel+' ÷ n = '+gkFmt(r.strengthMpa,4)+' ÷ '+gkFmt(r.n,4)+' = '+gkFmt(r.allowableMpa,4)+' MPa\n'
+  +'实际应力 = '+gkFmt(r.actualMpa,4)+' MPa，利用率 = '+gkFmt(r.actualMpa,4)+' ÷ '+gkFmt(r.allowableMpa,4)+' × 100% = '+gkFmt(r.utilizationPercent,4)+'%\n'
+  +'校核结论：'+(r.pass?'✅ 通过，实际应力 ≤ [σ]，剩余裕度 '+gkFmt(r.marginMpa,4)+' MPa':'❌ 不通过，实际应力超过 [σ] 共 '+gkFmt(-r.marginMpa,4)+' MPa')+'\n'
+  +'中间量：对强度基准的实际安全倍数 = '+gkFmt(r.strengthMpa,4)+' ÷ '+gkFmt(r.actualMpa,4)+' = '+gkFmt(r.actualSafetyFactor,4)+'\n'
+  +(r.warning?'⚠️ '+r.warning+'\n':'')
+  +'注：本项只做算术校核；实际工程的安全系数与强度取值须按相应规范，不能只凭利用率判定结构安全。';
+},'安全系数与许用应力校核完成。');
 }
 $$('#params input').forEach(inp=>inp.addEventListener('input',()=>{
  lxGuardSoon();

@@ -2434,4 +2434,94 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
   if(np.R!=null)R=clampV(np.R,1,0.01,10);
   render();},destroy:function(){}};
 }
+,'conv-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ function clampV(v,d,lo,hi){v=+v;if(!isFinite(v))v=d;return Math.max(lo,Math.min(hi,v));}
+ var threshold=clampV(p.threshold,300,10,1000);
+ /* 固定场景：128×96 合成综合测试图（阶跃+圆+棋盘格+渐变，模拟），Sobel 梯度
+    幅值阈值二值化；拖动的是边缘阈值，阈值越低边缘占比越高、噪声纹理越多 */
+ var W=128,H=96;
+ function makeImage(){
+  var rgb=new Float64Array(W*H*3),x,y;
+  function set(x,y,r,g,b){var q=(y*W+x)*3;rgb[q]=r;rgb[q+1]=g;rgb[q+2]=b;}
+  for(y=0;y<H;y++)for(x=0;x<W;x++){
+   var r,g,b;
+   if(y>=H-14){var t=x/(W-1)*255;r=t;g=t;b=t;}
+   else if(x<W/2&&y<H/2){var s=x<W/4?30:225;r=s;g=s;b=s;}
+   else if(x<W/2){var cell=Math.max(6,Math.round(W/16));
+    var c=((Math.floor(x/cell)+Math.floor(y/cell))%2===0)?240:20;r=c;g=c;b=c;}
+   else{
+    var cx=W*3/4,cy=H/3,rad=Math.min(W,H)*0.22;
+    var d=Math.hypot(x-cx,y-cy);
+    if(d<rad){r=220;g=90;b=60;}
+    else if(d<rad+5){r=40;g=40;b=40;}
+    else{var gt=120+(y/H)*80;r=gt*0.7;g=gt*0.85;b=gt;}
+   }
+   set(x,y,r,g,b);
+  }
+  return rgb;
+ }
+ var rgb=makeImage(),gray=new Float64Array(W*H),i;
+ for(i=0;i<W*H;i++)gray[i]=0.299*rgb[i*3]+0.587*rgb[i*3+1]+0.114*rgb[i*3+2];
+ function sample(x,y){
+  x=x<0?0:(x>=W?W-1:x);y=y<0?0:(y>=H?H-1:y);
+  return gray[y*W+x];
+ }
+ var mag=new Float64Array(W*H),maxMag=0,x,y;
+ for(y=0;y<H;y++)for(x=0;x<W;x++){
+  var gx=-sample(x-1,y-1)+sample(x+1,y-1)-2*sample(x-1,y)+2*sample(x+1,y)
+        -sample(x-1,y+1)+sample(x+1,y+1);
+  var gy=-sample(x-1,y-1)-2*sample(x,y-1)-sample(x+1,y-1)
+        +sample(x-1,y+1)+2*sample(x,y+1)+sample(x+1,y+1);
+  var m=Math.hypot(gx,gy);mag[y*W+x]=m;if(m>maxMag)maxMag=m;
+ }
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;max-width:100%">'
+ +'<div data-role="big" style="font-size:30px;font-weight:900;color:#1d4ed8;line-height:1.2;overflow-wrap:anywhere"></div>'
+ +'<canvas data-role="cv" width="640" height="420" style="width:100%;height:auto;border-radius:14px;border:1px solid rgba(37,99,235,.3);background:#fbfdff" role="img" aria-label="左：合成测试图原图；右：Sobel 梯度阈值二值化边缘图"></canvas>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><a data-role="direct" href="works/conv-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#e3edfd;color:#174a9e;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(37,99,235,.45)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">预览只拖边缘阈值：左为合成综合测试图（阶跃+圆+棋盘格+渐变，模拟图），右为 Sobel 梯度幅值超过阈值的二值边缘。0→255 理想阶跃的梯度原始响应是 1020，阈值 300 时边缘占比约 13.2%；阈值拖低会把渐变与棋盘纹理也算成边缘，拖高只剩最强阶跃。完整版可上传自己的图片、换 8 种核与自定义核、点像素看逐项乘积、看梯度方向图。模拟数据，非照片。</p></div>';
+ function q(role){return el.querySelector('[data-role="'+role+'"]');}
+ function render(){
+  var cv=q('cv'),g=cv.getContext('2d');
+  g.clearRect(0,0,640,420);
+  var off=document.createElement('canvas');off.width=W;off.height=H;
+  var og=off.getContext('2d'),id=og.createImageData(W,H),edgeCount=0;
+  for(var i2=0;i2<W*H;i2++){
+   id.data[i2*4]=rgb[i2*3];id.data[i2*4+1]=rgb[i2*3+1];id.data[i2*4+2]=rgb[i2*3+2];
+   id.data[i2*4+3]=255;
+  }
+  og.putImageData(id,0,0);
+  g.imageSmoothingEnabled=false;
+  g.drawImage(off,16,48,296,222);
+  var id2=og.createImageData(W,H);
+  for(var i3=0;i3<W*H;i3++){
+   var isEdge=mag[i3]>threshold;
+   if(isEdge)edgeCount++;
+   var v=isEdge?255:18;
+   id2.data[i3*4]=v;id2.data[i3*4+1]=v;id2.data[i3*4+2]=v;id2.data[i3*4+3]=255;
+  }
+  og.putImageData(id2,0,0);
+  g.drawImage(off,328,48,296,222);
+  g.strokeStyle='rgba(37,99,235,.35)';g.lineWidth=1.5;
+  g.strokeRect(16,48,296,222);g.strokeRect(328,48,296,222);
+  g.font='700 17px sans-serif';g.textAlign='center';g.fillStyle='#40536b';
+  g.fillText('原图（合成测试图）',164,34);
+  g.fillText('二值边缘（幅值 > 阈值）',476,34);
+  g.font='15px sans-serif';
+  g.fillText('阶跃 · 圆 · 棋盘格 · 渐变',164,298);
+  g.fillText('梯度幅值最大值 '+Math.round(maxMag),476,298);
+  var ratio=edgeCount/(W*H)*100;
+  q('big').textContent='边缘像素占比 '+ratio.toFixed(2)+'%';
+  var verdict=threshold<150?'阈值偏低：渐变与棋盘纹理也被算成边缘':
+   (threshold>600?'阈值偏高：只剩最强阶跃，圆与棋盘边缘被吃掉':
+   '阈值适中：主要轮廓完整，弱纹理被压掉');
+  q('status').textContent='阈值 '+Math.round(threshold)+'（梯度幅值原始值，理想阶跃=1020）：'
+   +edgeCount+' / '+(W*H)+' 个像素判为边缘。'+verdict+'。';
+  q('direct').href='works/conv-lab/';}
+ render();
+ return{update:function(np){if(!np)return;
+  if(np.threshold!=null)threshold=clampV(np.threshold,300,10,1000);
+  render();},destroy:function(){}};
+}
 };
