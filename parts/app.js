@@ -813,6 +813,49 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<div id="wa-comb-status" class="gx-note" aria-live="polite">尚未计算。默认已填 n=52、k=5，点「算排列组合」应得 C(52,5)=2,598,960。</div>'
 +'<div id="wa-comb-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">C(n,k) 与 P(n,k) 的精确整数会出现在这里</div>'
 +'</div>'
++'<div class="panel" id="xb-panel"><h3>时间与历法</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">日期差与工作日、时区换算、年龄与生日倒计时、儒略日与星期推算、倒计时进度条。五项都是公开历法规则的计算，口径与边界写在每项说明里；输入按本作保存在本机。</p>'
++'<h3 style="margin-top:6px">日期差与工作日</h3>'
++'<p class="gx-note" style="margin-top:0">按公历日期计算（内部用 UTC 解析，不受本机时区与夏令时影响）。「相差天数」= 结束 − 开始；「含首尾天数」再加 1。工作日只跳过周六、周日，<b>不含法定节假日与调休</b>，排班请另行核对放假安排。已知答案：2027-01-01（周五）到 2027-01-31 → 相差 30 天、含首尾 31 天、周末 10 天、工作日 21 天。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">开始日期 <input id="xb-diff-start" type="date" value="2027-01-01" aria-label="开始日期" class="gx-input" style="width:175px;max-width:100%;box-sizing:border-box;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">结束日期 <input id="xb-diff-end" type="date" value="2027-01-31" aria-label="结束日期" class="gx-input" style="width:175px;max-width:100%;box-sizing:border-box;display:inline-block"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="xb-diff-run">算日期差</button><button class="btn gx-btn" id="xb-diff-copy" disabled>复制结果</button></div>'
++'<div id="xb-diff-status" class="gx-note" aria-live="polite">尚未计算。默认已填 2027-01-01 到 2027-01-31，点「算日期差」应得相差 30 天、含首尾 31 天、工作日 21 天。</div>'
++'<div id="xb-diff-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">相差天数、含首尾天数、周末与工作日天数会出现在这里</div>'
++'<h3 style="margin-top:22px">时区换算</h3>'
++'<p class="gx-note" style="margin-top:0">按<b>固定 UTC 偏移</b>换算，<b>不含夏令时</b>：如美国、欧洲多地夏令时期间实际偏移会差 1 小时，请按当时规则选偏移（例：洛杉矶冬令时 UTC-8、夏令时 UTC-7；伦敦冬令时 UTC+0、夏令时 UTC+1；北京全年 UTC+8、东京全年 UTC+9）。已知答案：2027-01-01 08:00（UTC+8）→ UTC 00:00 同一天、UTC+9 为 09:00、UTC-5 为前一天 19:00。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">日期时间 <input id="xb-tz-when" type="datetime-local" value="2027-01-01T08:00" aria-label="要换算的日期时间" class="gx-input" style="width:215px;max-width:100%;box-sizing:border-box;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">源时区偏移 <select id="xb-tz-src" aria-label="源时区固定偏移" class="gx-input" style="width:auto;max-width:100%;display:inline-block"><option value="-8">UTC-8</option><option value="-5">UTC-5</option><option value="0">UTC+0</option><option value="1">UTC+1</option><option value="8" selected>UTC+8（北京）</option><option value="9">UTC+9（东京）</option></select></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="xb-tz-run">换算时区</button><button class="btn gx-btn" id="xb-tz-copy" disabled>复制结果</button></div>'
++'<div id="xb-tz-status" class="gx-note" aria-live="polite">尚未换算。默认已填 2027-01-01 08:00、源偏移 UTC+8，点「换算时区」应得 UTC 00:00、UTC-5 前一天 19:00。</div>'
++'<div id="xb-tz-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">各目标偏移下的时间与是否跨日会出现在这里</div>'
++'<h3 style="margin-top:22px">年龄与生日倒计时</h3>'
++'<p class="gx-note" style="margin-top:0">周岁按「过完生日才长一岁」算。2 月 29 日出生者，本工具在平年按 <b>3 月 1 日</b> 过生日计周岁与倒计时（各地法律口径不一，正式用途请按当地规定）。参考日期默认填样例日以便复现，可改成今天。已知答案：生于 2000-02-29、参考 2027-01-01 → 26 周岁、已活 9803 天、距下个生日（2027-03-01，周一）59 天。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">出生日期 <input id="xb-age-birth" type="date" value="2000-02-29" aria-label="出生日期" class="gx-input" style="width:175px;max-width:100%;box-sizing:border-box;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">参考日期 <input id="xb-age-ref" type="date" value="2027-01-01" aria-label="参考日期，可改成今天" class="gx-input" style="width:175px;max-width:100%;box-sizing:border-box;display:inline-block"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="xb-age-run">算年龄</button><button class="btn gx-btn" id="xb-age-copy" disabled>复制结果</button></div>'
++'<div id="xb-age-status" class="gx-note" aria-live="polite">尚未计算。默认已填生于 2000-02-29、参考 2027-01-01，点「算年龄」应得 26 周岁、总天数 9803 天、距下个生日 59 天。</div>'
++'<div id="xb-age-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">周岁、总天数、距下个生日天数与星期会出现在这里</div>'
++'<h3 style="margin-top:22px">儒略日与星期推算</h3>'
++'<p class="gx-note" style="margin-top:0">儒略日数 JDN 是给每个公历日编的连续序号（天文历表常用）；儒略日 JD 从正午起算，所以某日 12:00 UTC 的 JD 恰为整数 JDN.0，0:00 UTC 为 JDN−0.5。星期用 Zeller 公式独立推算，并与浏览器 Date 交叉核对，不一致会报错而不是给出结果。已知答案：2027-01-01 为周五、JDN=2461407（正午 JD=2461407.0）；2000-01-01 为周六、JDN=2451545。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">公历日期 <input id="xb-jd-date" type="date" value="2027-01-01" aria-label="公历日期" class="gx-input" style="width:175px;max-width:100%;box-sizing:border-box;display:inline-block"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="xb-jd-run">推算儒略日</button><button class="btn gx-btn" id="xb-jd-copy" disabled>复制结果</button></div>'
++'<div id="xb-jd-status" class="gx-note" aria-live="polite">尚未推算。默认已填 2027-01-01，点「推算儒略日」应得周五、JDN=2461407。</div>'
++'<div id="xb-jd-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">JDN、正午与零时 JD、星期会出现在这里</div>'
++'<h3 style="margin-top:22px">倒计时与进度条</h3>'
++'<p class="gx-note" style="margin-top:0">已过百分比 =（参考时刻 − 开始）÷（结束 − 开始），进度条宽度与之相同（超出范围时条钳制在 0–100%，文字会说明未开始/已结束）。参考时刻默认填固定样例值以便复现，点「参考时刻用现在」可填入本机当前时间。已知答案：2027-01-01T00:00 到 2027-12-31T00:00、参考 2027-07-01T00:00 → 已过 181/364 天 ≈ 49.73%，剩余 183 天。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">开始 <input id="xb-count-start" type="datetime-local" value="2027-01-01T00:00" aria-label="开始日期时间" class="gx-input" style="width:215px;max-width:100%;box-sizing:border-box;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">结束 <input id="xb-count-end" type="datetime-local" value="2027-12-31T00:00" aria-label="结束日期时间" class="gx-input" style="width:215px;max-width:100%;box-sizing:border-box;display:inline-block"></label>'
++'<label style="color:var(--sub);font-size:14px">参考时刻 <input id="xb-count-ref" type="datetime-local" value="2027-07-01T00:00" aria-label="参考时刻" class="gx-input" style="width:215px;max-width:100%;box-sizing:border-box;display:inline-block"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="xb-count-run">算进度</button><button class="btn gx-btn" id="xb-count-now">参考时刻用现在</button><button class="btn gx-btn" id="xb-count-copy" disabled>复制结果</button></div>'
++'<div id="xb-count-status" class="gx-note" aria-live="polite">尚未计算。默认已填 2027 年全年样例、参考 2027-07-01，点「算进度」应得已过约 49.73%、剩余 183 天。</div>'
++'<div id="xb-count-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">进度条、已过百分比与剩余天/时/分会出现在这里</div>'
++'</div>'
 +'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
@@ -3405,6 +3448,249 @@ waWire('comb',['wa-comb-n','wa-comb-k'],'wa-comb-run','wa-comb-copy','wa-comb-st
   +'验算关系：P(n,k) = C(n,k) × k!。如 C(10,3)=120、P(10,3)=720；C(52,5)=2,598,960 是扑克五张的全部组合数。\n'
   +'注：用 BigInt 乘法约分精确计算（非浮点近似），n≤1000 时输出完整整数；超过上限报错。';
 },'排列组合计算完成。');
+}
+/* ===== 时间与历法：日期差与工作日/时区换算/年龄与生日/儒略日与星期/倒计时进度（2027-01-01 08点轮新增） =====
+   纯函数在前（可 node 直接 require 验证），DOM 绑定在后，仿 wa 面板结构。
+   口径：日期一律按公历、内部 UTC 解析防时区/DST 漂移；工作日只跳周末（不含法定节假日与调休）；
+   时区为固定 UTC 偏移（不含夏令时）；2月29日生日平年按 3月1日；JD 正午口径（12:00 UTC 为 JDN.0）。 */
+const xbErr=error=>({ok:false,error});
+const XB_WEEK=['周日','周一','周二','周三','周四','周五','周六'];
+const xbPad=n=>String(n).padStart(2,'0');
+const xbIsLeap=y=>(y%4===0&&y%100!==0)||y%400===0;
+function xbUtcMs(y,m,d,hh,mm,ss){
+ const dt=new Date(0);dt.setUTCHours(hh||0,mm||0,ss||0,0);dt.setUTCFullYear(y,m-1,d);
+ return dt.getTime();}
+function xbParseDate(str){
+ if(str===null||str===undefined||String(str).trim()==='')return null;
+ const m=String(str).trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+ if(!m)return null;
+ const y=+m[1],mo=+m[2],d=+m[3];
+ if(y<1||y>9999||mo<1||mo>12||d<1||d>31)return null;
+ const ms=xbUtcMs(y,mo,d);
+ const dt=new Date(ms);
+ if(dt.getUTCFullYear()!==y||dt.getUTCMonth()!==mo-1||dt.getUTCDate()!==d)return null;
+ return{y,m:mo,d,ms,weekday:dt.getUTCDay()};}
+function xbParseDateTime(str){
+ if(str===null||str===undefined||String(str).trim()==='')return null;
+ const m=String(str).trim().match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/);
+ if(!m)return null;
+ const date=xbParseDate(m[1]+'-'+m[2]+'-'+m[3]);
+ if(!date)return null;
+ const hh=+m[4],mm=+m[5],ss=m[6]===undefined?0:+m[6];
+ if(hh>23||mm>59||ss>59)return null;
+ return{y:date.y,m:date.m,d:date.d,hh,mm,ss,
+  ms:xbUtcMs(date.y,date.m,date.d,hh,mm,ss)};}
+function xbFmtDateMs(ms){
+ const dt=new Date(ms);
+ return String(dt.getUTCFullYear()).padStart(4,'0')+'-'+xbPad(dt.getUTCMonth()+1)+'-'+xbPad(dt.getUTCDate());}
+function xbFmtDateTimeMs(ms){
+ const dt=new Date(ms);
+ return xbFmtDateMs(ms)+' '+xbPad(dt.getUTCHours())+':'+xbPad(dt.getUTCMinutes())
+  +(dt.getUTCSeconds()?':'+xbPad(dt.getUTCSeconds()):'');}
+/* X1 日期差与工作日 */
+function xbDateDiff(startStr,endStr){
+ const s=xbParseDate(startStr),e=xbParseDate(endStr);
+ if(!s)return xbErr('开始日期无效：请填真实存在的公历日期，如 2027-01-01（年份 0001–9999）。');
+ if(!e)return xbErr('结束日期无效：请填真实存在的公历日期，如 2027-01-31（年份 0001–9999）。');
+ if(e.ms<s.ms)return xbErr('结束日期早于开始日期：请把两个日期对调，或改成结束不早于开始。');
+ const diffDays=Math.round((e.ms-s.ms)/86400000);
+ const inclusive=diffDays+1;
+ const fullWeeks=Math.floor(inclusive/7),rem=inclusive%7;
+ let weekend=fullWeeks*2;
+ for(let i=0;i<rem;i++){const w=(s.weekday+i)%7;if(w===0||w===6)weekend++;}
+ return{ok:true,start:s,end:e,diffDays,inclusive,weekend,workdays:inclusive-weekend};}
+/* X2 时区换算（固定偏移，不含夏令时） */
+const XB_TZ_TARGETS=[-8,-5,0,1,8,9];
+const xbOffsetLabel=off=>'UTC'+(off<0?'-':'+')+Math.abs(off);
+function xbTzConvert(whenStr,srcOffset){
+ const t=xbParseDateTime(whenStr);
+ if(!t)return xbErr('日期时间无效：请填如 2027-01-01T08:00 的真实日期时间。');
+ const src=Number(srcOffset);
+ if(!isFinite(src)||src<-12||src>14)return xbErr('源时区偏移无效：请从下拉里选固定偏移，如 UTC+8。');
+ const utcMs=t.ms-src*3600000;
+ const srcDay=Math.floor(t.ms/86400000);
+ const rows=XB_TZ_TARGETS.map(off=>{
+  const wallMs=utcMs+off*3600000;
+  const dayShift=Math.floor(wallMs/86400000)-srcDay;
+  return{offset:off,label:xbOffsetLabel(off),text:xbFmtDateTimeMs(wallMs),
+   weekday:XB_WEEK[new Date(wallMs).getUTCDay()],dayShift,
+   dayNote:dayShift===0?'同一天':dayShift===-1?'前一天':dayShift===1?'次日'
+    :(dayShift<0?'前 '+(-dayShift)+' 天':'后 '+dayShift+' 天')};});
+ return{ok:true,srcOffset:src,srcLabel:xbOffsetLabel(src),
+  srcText:xbFmtDateTimeMs(t.ms),utcText:xbFmtDateTimeMs(utcMs),rows};}
+/* X3 年龄与生日倒计时（2月29日平年按3月1日） */
+function xbBirthdayInYear(birth,year){
+ if(birth.m===2&&birth.d===29&&!xbIsLeap(year))
+  return{y:year,m:3,d:1,ms:xbUtcMs(year,3,1),shifted:true};
+ return{y:year,m:birth.m,d:birth.d,ms:xbUtcMs(year,birth.m,birth.d),shifted:false};}
+function xbAge(birthStr,refStr){
+ const b=xbParseDate(birthStr),r=xbParseDate(refStr);
+ if(!b)return xbErr('出生日期无效：请填真实存在的公历日期，如 2000-02-29。');
+ if(!r)return xbErr('参考日期无效：请填真实存在的公历日期，如 2027-01-01（可改成今天）。');
+ if(r.ms<b.ms)return xbErr('参考日期早于出生日期：请把参考日期改到出生当天或之后。');
+ const thisYear=xbBirthdayInYear(b,r.y);
+ let age=r.y-b.y;
+ if(r.ms<thisYear.ms)age--;
+ let next,turning;
+ if(r.ms<=thisYear.ms){next=thisYear;turning=r.y-b.y;}
+ else{next=xbBirthdayInYear(b,r.y+1);turning=r.y+1-b.y;}
+ const totalDays=Math.round((r.ms-b.ms)/86400000);
+ const daysToNext=Math.round((next.ms-r.ms)/86400000);
+ return{ok:true,birth:b,ref:r,age,totalDays,next,turning,daysToNext,
+  nextWeekday:XB_WEEK[new Date(next.ms).getUTCDay()],
+  leapDayBirth:b.m===2&&b.d===29};}
+/* X4 儒略日与星期（Zeller 独立推算 + Date 交叉核对） */
+function xbJdn(y,m,d){
+ const a=Math.floor((14-m)/12),y2=y+4800-a,m2=m+12*a-3;
+ return d+Math.floor((153*m2+2)/5)+365*y2+Math.floor(y2/4)
+  -Math.floor(y2/100)+Math.floor(y2/400)-32045;}
+function xbZellerWeekday(y,m,d){
+ let mm=m,yy=y;
+ if(mm<3){mm+=12;yy-=1;}
+ const K=((yy%100)+100)%100,J=Math.floor(yy/100);
+ const h=((d+Math.floor(13*(mm+1)/5)+K+Math.floor(K/4)+Math.floor(J/4)+5*J)%7+7)%7;
+ return (h+6)%7;/* Zeller h:0=周六..6=周五，转成 getUTCDay 口径 0=周日 */}
+function xbJulian(dateStr){
+ const t=xbParseDate(dateStr);
+ if(!t)return xbErr('日期无效：请填真实存在的公历日期，如 2027-01-01（年份 0001–9999）。');
+ const jdn=xbJdn(t.y,t.m,t.d);
+ const zeller=xbZellerWeekday(t.y,t.m,t.d);
+ if(zeller!==t.weekday)
+  return xbErr('内部核对不一致：Zeller 公式得'+XB_WEEK[zeller]+'，浏览器 Date 得'
+   +XB_WEEK[t.weekday]+'，已停止给出结果，请换个日期重试。');
+ return{ok:true,date:t,jdn,jdNoon:jdn,jdMidnight:jdn-0.5,
+  mjdNoon:jdn-2400000.5,weekday:t.weekday,weekdayName:XB_WEEK[t.weekday]};}
+/* X5 倒计时与进度 */
+function xbCountdown(startStr,endStr,refStr){
+ const s=xbParseDateTime(startStr),e=xbParseDateTime(endStr),r=xbParseDateTime(refStr);
+ if(!s)return xbErr('开始时刻无效：请填如 2027-01-01T00:00 的真实日期时间。');
+ if(!e)return xbErr('结束时刻无效：请填如 2027-12-31T00:00 的真实日期时间。');
+ if(!r)return xbErr('参考时刻无效：请填如 2027-07-01T00:00 的真实日期时间，或点「参考时刻用现在」。');
+ if(e.ms<=s.ms)return xbErr('结束时刻必须晚于开始时刻：请把结束改到开始之后。');
+ const totalMs=e.ms-s.ms,elapsedMs=r.ms-s.ms,remainMs=e.ms-r.ms;
+ const pctRaw=elapsedMs/totalMs*100;
+ const pct=Math.min(100,Math.max(0,pctRaw));
+ const split=ms=>{const neg=ms<0;let v=Math.abs(ms);
+  const days=Math.floor(v/86400000);v-=days*86400000;
+  const hours=Math.floor(v/3600000);v-=hours*3600000;
+  const minutes=Math.floor(v/60000);v-=minutes*60000;
+  const seconds=Math.floor(v/1000);
+  return{neg,days,hours,minutes,seconds};};
+ return{ok:true,start:s,end:e,ref:r,totalMs,elapsedMs,remainMs,
+  pct,pctRaw,state:remainMs<=0?'done':elapsedMs<0?'before':'running',
+  elapsed:split(elapsedMs),remain:split(remainMs),
+  totalDays:totalMs/86400000};}
+const xbDurText=p=>(p.neg?'−':'')+p.days+' 天 '+p.hours+' 时 '+p.minutes+' 分'
+ +(p.seconds?' '+p.seconds+' 秒':'');
+const __xb={xbParseDate,xbParseDateTime,xbDateDiff,xbTzConvert,xbAge,
+ xbJulian,xbJdn,xbZellerWeekday,xbCountdown,xbIsLeap,XB_WEEK,XB_TZ_TARGETS};
+if(typeof window!=='undefined')window.__xb=__xb;
+if(typeof module!=='undefined'&&module.exports)module.exports=__xb;
+
+if(typeof document!=='undefined'&&typeof $!=='undefined'&&$('#xb-panel')){
+function xbEsc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function xbWire(key,ids,runBtn,copyBtn,statusId,outId,compute,okMsg){
+ let result='';
+ try{const saved=store.get('ml2_xb_'+key+'_'+p.id,null);
+  if(saved)ids.forEach(id=>{if(saved[id]!==undefined)$('#'+id).value=saved[id];});}catch(e){}
+ $('#'+runBtn).onclick=()=>{
+  const r=compute();
+  if(r&&typeof r==='object'&&r.error){$('#'+statusId).textContent='❌ '+r.error;return;}
+  const isObj=r&&typeof r==='object';
+  result=isObj?r.text:r;
+  if(isObj&&r.barPct!==undefined){
+   const pct=Math.min(100,Math.max(0,r.barPct));
+   $('#'+outId).innerHTML='<div role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'
+    +pct.toFixed(2)+'" aria-label="已过百分比" style="height:16px;border-radius:999px;background:var(--line);overflow:hidden;margin-bottom:10px">'
+    +'<div style="height:100%;width:'+pct.toFixed(2)+'%;border-radius:999px;background:var(--acc)"></div></div>'
+    +'<div style="white-space:pre-wrap;overflow-wrap:anywhere">'+xbEsc(result)+'</div>';
+  }else{$('#'+outId).textContent=result;}
+  $('#'+copyBtn).disabled=false;
+  try{const o={};ids.forEach(id=>o[id]=$('#'+id).value);store.set('ml2_xb_'+key+'_'+p.id,o);}catch(e){}
+  $('#'+statusId).textContent=okMsg+' 输入已按本作保存在本机。';toast(okMsg);};
+ $('#'+copyBtn).onclick=()=>{
+  if(!result){$('#'+statusId).textContent='还没有可复制的结果：先完成一次计算。';return;}
+  copyText(result);};
+ return ()=>result;
+}
+/* X1 */
+xbWire('diff',['xb-diff-start','xb-diff-end'],'xb-diff-run','xb-diff-copy','xb-diff-status','xb-diff-out',()=>{
+ const g=id=>$('#'+id).value;
+ if([g('xb-diff-start'),g('xb-diff-end')].some(x=>String(x).trim()===''))
+  return {error:'开始与结束日期都要填：如 2027-01-01 到 2027-01-31。'};
+ const r=xbDateDiff(g('xb-diff-start'),g('xb-diff-end'));
+ if(!r.ok)return {error:r.error};
+ return xbFmtDateMs(r.start.ms)+'（'+XB_WEEK[r.start.weekday]+'）到 '+xbFmtDateMs(r.end.ms)+'（'+XB_WEEK[r.end.weekday]+'）\n'
+  +'相差天数 = '+r.diffDays+' 天（结束 − 开始，不含开始当天）\n'
+  +'含首尾天数 = '+r.inclusive+' 天（开始与结束两天都算）\n'
+  +'其中周六、周日共 '+r.weekend+' 天，工作日 '+r.workdays+' 天（按含首尾口径数）\n'
+  +'注：工作日只跳过周末，不含法定节假日与调休；内部用 UTC 解析，不受本机时区与夏令时影响。';
+},'日期差计算完成。');
+/* X2 */
+xbWire('tz',['xb-tz-when','xb-tz-src'],'xb-tz-run','xb-tz-copy','xb-tz-status','xb-tz-out',()=>{
+ const g=id=>$('#'+id).value;
+ if(String(g('xb-tz-when')).trim()==='')
+  return {error:'日期时间还没填：如 2027-01-01T08:00。'};
+ const r=xbTzConvert(g('xb-tz-when'),g('xb-tz-src'));
+ if(!r.ok)return {error:r.error};
+ return '源时间 '+r.srcText+'（'+r.srcLabel+'）= UTC '+r.utcText+'\n'
+  +r.rows.map(row=>row.label+'：'+row.text+'（'+row.weekday+'，'+row.dayNote+'）').join('\n')+'\n'
+  +'注：按固定 UTC 偏移换算，不含夏令时；实行夏令时的地区请按当时实际偏移选源偏移，目标行同理。';
+},'时区换算完成。');
+/* X3 */
+xbWire('age',['xb-age-birth','xb-age-ref'],'xb-age-run','xb-age-copy','xb-age-status','xb-age-out',()=>{
+ const g=id=>$('#'+id).value;
+ if([g('xb-age-birth'),g('xb-age-ref')].some(x=>String(x).trim()===''))
+  return {error:'出生日期与参考日期都要填：如生于 2000-02-29、参考 2027-01-01（参考可改成今天）。'};
+ const r=xbAge(g('xb-age-birth'),g('xb-age-ref'));
+ if(!r.ok)return {error:r.error};
+ return '出生 '+xbFmtDateMs(r.birth.ms)+'，参考 '+xbFmtDateMs(r.ref.ms)+'（'+XB_WEEK[r.ref.weekday]+'）\n'
+  +'周岁 = '+r.age+' 岁（过完生日才长一岁）\n'
+  +'总天数 = '+r.totalDays+' 天（出生当天到参考日相差的天数）\n'
+  +(r.daysToNext===0
+    ?'今天就是生日，满 '+r.turning+' 岁（'+r.nextWeekday+'）\n'
+    :'距下个生日还有 '+r.daysToNext+' 天：'+xbFmtDateMs(r.next.ms)+'（'+r.nextWeekday+'），届时满 '+r.turning+' 岁\n')
+  +'注：'+(r.leapDayBirth?'2 月 29 日出生，平年按 3 月 1 日过生日计周岁与倒计时（本工具口径，正式用途请按当地规定）。'
+    :'周岁按过完生日才长一岁计；2 月 29 日出生者在平年按 3 月 1 日过生日。');
+},'年龄计算完成。');
+/* X4 */
+xbWire('jd',['xb-jd-date'],'xb-jd-run','xb-jd-copy','xb-jd-status','xb-jd-out',()=>{
+ const g=id=>$('#'+id).value;
+ if(String(g('xb-jd-date')).trim()==='')
+  return {error:'日期还没填：如 2027-01-01。'};
+ const r=xbJulian(g('xb-jd-date'));
+ if(!r.ok)return {error:r.error};
+ return xbFmtDateMs(r.date.ms)+' 是'+r.weekdayName+'\n'
+  +'儒略日数 JDN = '+r.jdn+'\n'
+  +'儒略日 JD：当日 12:00 UTC 为 '+r.jdNoon.toFixed(1)+'，0:00 UTC 为 '+r.jdMidnight.toFixed(1)+'（JD 从正午起算）\n'
+  +'修正儒略日 MJD（正午口径）= '+r.mjdNoon.toFixed(1)+'（= JD − 2400000.5）\n'
+  +'验算：星期由 Zeller 公式独立推算，并与浏览器 Date 交叉核对一致。锚点：2000-01-01（周六）JDN=2451545。';
+},'儒略日推算完成。');
+/* X5 */
+xbWire('count',['xb-count-start','xb-count-end','xb-count-ref'],'xb-count-run','xb-count-copy','xb-count-status','xb-count-out',()=>{
+ const g=id=>$('#'+id).value;
+ if([g('xb-count-start'),g('xb-count-end'),g('xb-count-ref')].some(x=>String(x).trim()===''))
+  return {error:'开始、结束、参考时刻都要填：如开始 2027-01-01T00:00、结束 2027-12-31T00:00、参考 2027-07-01T00:00。'};
+ const r=xbCountdown(g('xb-count-start'),g('xb-count-end'),g('xb-count-ref'));
+ if(!r.ok)return {error:r.error};
+ const head=r.state==='done'?'已结束：参考时刻已到或超过结束时刻。'
+  :r.state==='before'?'未开始：参考时刻还在开始之前。':'进行中。';
+ const text=head+'\n'
+  +'开始 '+xbFmtDateTimeMs(r.start.ms)+'，结束 '+xbFmtDateTimeMs(r.end.ms)+'，参考 '+xbFmtDateTimeMs(r.ref.ms)+'（按同一时区墙上时间计）\n'
+  +'总时长 = '+xbDurText({neg:false,days:Math.floor(r.totalMs/86400000),
+     hours:Math.floor(r.totalMs%86400000/3600000),minutes:Math.floor(r.totalMs%3600000/60000),
+     seconds:Math.floor(r.totalMs%60000/1000)})+'\n'
+  +'已过 = '+xbDurText(r.elapsed)+'，已过百分比 ≈ '+r.pct.toFixed(2)+'%\n'
+  +'剩余 = '+(r.state==='done'?'0 天 0 时 0 分（已结束）':xbDurText(r.remain))+'\n'
+  +'注：百分比 =（参考 − 开始）÷（结束 − 开始）；进度条钳制在 0–100%。参考时刻默认是固定样例，点「参考时刻用现在」可换成本机当前时间再算。';
+ return {text,barPct:r.pct};
+},'进度计算完成。');
+const xbNowBtn=$('#xb-count-now');
+if(xbNowBtn)xbNowBtn.onclick=()=>{
+ const now=new Date();
+ $('#xb-count-ref').value=now.getFullYear()+'-'+xbPad(now.getMonth()+1)+'-'+xbPad(now.getDate())
+  +'T'+xbPad(now.getHours())+':'+xbPad(now.getMinutes());
+ $('#xb-count-status').textContent='参考时刻已填入本机当前时间，点「算进度」查看。';};
 }
 $$('#params input').forEach(inp=>inp.addEventListener('input',()=>{
  lxGuardSoon();

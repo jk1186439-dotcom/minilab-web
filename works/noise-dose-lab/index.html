@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>噪声暴露剂量诊断台 · Noise Dose Lab</title>
+<meta name="description" content="纯本地噪声暴露计算：NIOSH 与 OSHA 两套标准下的剂量%、8 小时 TWA、Leq 能量平均、剩余允许时长与护耳器 NRR 折减估算">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230e7490'/%3E%3Cpath d='M14 26v12h8l12 10V16L22 26z' fill='%23fff'/%3E%3Cpath d='M42 24c4 5 4 11 0 16M48 19c7 8 7 18 0 26' stroke='%23fff' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#f0f7f9;--card:#ffffff;--ink:#123039;--muted:#4d6b74;--line:#cfe3e8;--cyan:#0e7490;--cyan-soft:#cffafe;--amber:#d97706;--red:#dc2626;--green:#047857;--radius:16px}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(180deg,#d7f0f5,var(--bg) 220px);color:var(--ink);line-height:1.55}
+.wrap{max-width:960px;margin:0 auto;padding:16px 14px 40px}
+header{padding:10px 2px 4px}
+h1{font-size:clamp(22px,6vw,32px);margin:0 0 4px;letter-spacing:.02em;overflow-wrap:anywhere}
+.sub{color:var(--muted);font-size:14px;margin:0;overflow-wrap:anywhere}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-top:14px;box-shadow:0 6px 24px rgba(14,116,144,.07)}
+.card h2{font-size:17px;margin:0 0 10px}
+.card h3{font-size:15px;margin:16px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.field input,.field select{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fbfefe;color:var(--ink);font-family:inherit}
+.field input:focus,.field select:focus{outline:2px solid var(--cyan);outline-offset:1px;border-color:var(--cyan)}
+textarea{width:100%;min-height:110px;margin-top:4px;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:15px;line-height:1.6;background:#fbfefe;color:var(--ink);resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace}
+textarea:focus{outline:2px solid var(--cyan);outline-offset:1px;border-color:var(--cyan)}
+.btnrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;position:relative}
+button{min-height:44px;padding:10px 18px;border:0;border-radius:12px;font-size:15px;cursor:pointer;background:var(--cyan);color:#fff;font-weight:600;touch-action:manipulation;font-family:inherit}
+button.secondary{background:#d7f0f5;color:var(--cyan)}
+button.ghost{background:#fff;color:var(--muted);border:1px solid var(--line)}
+button:active{transform:scale(.98)}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.seg button{background:#eef6f8;color:var(--muted);border:1px solid var(--line);flex:1 1 140px}
+.seg button.on{background:var(--cyan);color:#fff;border-color:var(--cyan)}
+.err{display:none;margin-top:12px;padding:10px 12px;border-radius:10px;background:#fef2f2;color:var(--red);font-size:14px;border:1px solid #fecaca;overflow-wrap:anywhere;white-space:pre-wrap}
+.err.show{display:block}
+.ok{display:none;margin-top:12px;padding:10px 12px;border-radius:10px;background:#ecfdf5;color:#065f46;font-size:14px;border:1px solid #a7f3d0;overflow-wrap:anywhere;white-space:pre-wrap}
+.ok.show{display:block}
+.warnbox{margin-top:12px;padding:10px 12px;border-radius:10px;background:#fffbeb;color:#92400e;font-size:13px;border:1px solid #fde68a;overflow-wrap:anywhere}
+.note{font-size:13px;color:var(--muted);margin:10px 0 0;overflow-wrap:anywhere}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;margin-top:14px}
+.kpi{background:#f0fafc;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.kpi .k{font-size:12px;color:var(--muted)}
+.kpi .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi .u{font-size:12px;color:var(--muted);font-weight:400}
+.kpi.over{background:#fef2f2;border-color:#fecaca}
+.kpi.over .v{color:var(--red)}
+.kpi.near{background:#fffbeb;border-color:#fde68a}
+.kpi.near .v{color:var(--amber)}
+.formula{font-family:ui-monospace,Menlo,Consolas,monospace;background:#f0fafc;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;overflow-wrap:anywhere;white-space:pre-wrap;margin-top:12px}
+canvas.chart{width:100%;display:block;border:1px solid var(--line);border-radius:12px;background:#fff;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;overflow-wrap:anywhere;vertical-align:top}
+th{color:var(--muted);font-weight:600;white-space:nowrap}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:10px}
+tr.over td{color:var(--red);font-weight:600}
+.segrow{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-top:10px}
+.segrow .del{min-height:44px;padding:10px 14px}
+ul.tests{list-style:none;margin:0;padding:0;font-size:14px}
+ul.tests li{padding:7px 0;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:flex-start;overflow-wrap:anywhere}
+.pass{color:var(--green);font-weight:700;flex:none}
+.fail{color:var(--red);font-weight:700;flex:none}
+#selfSummary{font-size:16px;font-weight:700;margin:0 0 8px}
+.filelabel{display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:12px;background:#d7f0f5;color:var(--cyan);font-weight:600;font-size:15px;cursor:pointer}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+footer{color:var(--muted);font-size:12px;margin-top:18px;padding:0 2px;overflow-wrap:anywhere}
+@media (max-width:380px){.card{padding:13px}.kpis{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr 1fr}.segrow{grid-template-columns:1fr 1fr auto;gap:8px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}button:active{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>🔊 噪声暴露剂量诊断台</h1>
+  <p class="sub">纯本地计算：一天在不同噪声级各待多久，算清剂量是否超标、还能待多久、护耳器够不够。NIOSH 与 OSHA 两套标准可切换，数据不上传。</p>
+</header>
+
+<section class="card">
+  <h2>1 · 选标准</h2>
+  <div class="seg" role="group" aria-label="选择噪声标准">
+    <button type="button" id="stdNiosh">NIOSH（85 dBA / 8h，3 dB 交换率）</button>
+    <button type="button" id="stdOsha">OSHA（90 dBA / 8h，5 dB 交换率）</button>
+  </div>
+  <p class="note" id="stdNote"></p>
+  <div class="warnbox">⚠️ 本工具按公开标准公式估算，<strong>不替代职业卫生检测</strong>，也不能代替用人单位的噪声监测与听力保护计划。声级请以校准过的声级计 / 个人噪声剂量计实测为准；手机 App 测的声级误差很大，只可作粗略参考。</div>
+</section>
+
+<section class="card">
+  <h2>2 · 分段输入（声级 + 时长）</h2>
+  <p class="note" style="margin-top:0">把一天拆成几段：每段填平均声级（dBA）和停留时长（小时，可填小数，如 0.5 = 30 分钟）。预填为自写示例数据，可直接改成自己的。</p>
+  <div id="segRows"></div>
+  <div class="btnrow">
+    <button type="button" id="btnAdd" class="secondary">＋ 增加一段</button>
+    <button type="button" id="btnSample" class="ghost">恢复示例</button>
+    <button type="button" id="btnClear" class="ghost">清空</button>
+  </div>
+  <div class="err" id="errSeg" role="alert"></div>
+
+  <h3>或粘贴 CSV 批量导入</h3>
+  <p class="note" style="margin-top:0">每行「声级,时长」，如 <code>88,4</code>；也可带表头 <code>声级,时长</code>。分隔符可用逗号 / 中文逗号 / 分号 / Tab。错误行逐行报错，其余行照常导入，不会整批失败。导入会替换上面的分段。</p>
+  <label for="csvInput" style="font-size:13px;color:var(--muted)">CSV 内容</label>
+  <textarea id="csvInput" placeholder="88,4&#10;82,4" spellcheck="false"></textarea>
+  <div class="btnrow">
+    <button type="button" id="btnCsv">导入 CSV 到分段</button>
+    <label class="filelabel" for="csvFile">从文件导入</label>
+    <input type="file" id="csvFile" accept=".csv,.txt,text/csv,text/plain">
+  </div>
+  <div class="err" id="errCsv" role="alert"></div>
+  <div class="ok" id="okCsv" role="status"></div>
+</section>
+
+<section class="card">
+  <h2>3 · 结果</h2>
+  <div class="kpis">
+    <div class="kpi" id="kpiDose"><div class="k" id="kDoseLabel">剂量（NIOSH）</div><div class="v" id="vDose">—</div></div>
+    <div class="kpi"><div class="k">8 小时 TWA</div><div class="v" id="vTwa">—</div></div>
+    <div class="kpi"><div class="k">Leq（能量平均）</div><div class="v" id="vLeq">—</div></div>
+    <div class="kpi"><div class="k">总时长</div><div class="v" id="vHours">—</div></div>
+  </div>
+  <p class="note" id="verdict" aria-live="polite"></p>
+  <div class="scroll"><table id="segTable" aria-label="各分段明细"></table></div>
+  <canvas class="chart" id="chart" height="260" role="img" aria-label="各分段剂量贡献条形图"></canvas>
+  <h3>两套标准对照（同一组分段）</h3>
+  <div class="scroll"><table id="stdTable" aria-label="NIOSH 与 OSHA 对照"></table></div>
+  <div class="formula">允许时长 Ti = 8 / 2^((L − Lc) / q)（小时）
+剂量% = 100 × Σ(Ci / Ti)；TWA = Lc + q × log2(剂量 / 100)（剂量 &gt; 0）
+Leq = 10 × log10( Σ t·10^(L/10) / Σt )
+NIOSH：Lc = 85 dBA，q = 3 dB（声级每升 3 dB，允许时长减半）
+OSHA：Lc = 90 dBA，q = 5 dB（声级每升 5 dB，允许时长减半）</div>
+  <p class="note"><strong>TWA 与 Leq 的区别：</strong>TWA 是按所选标准的交换率折算出的「等效 8 小时平均声级」，直接和限值（85 或 90 dBA）比；Leq 是纯物理的能量平均，不分标准、也不折算到 8 小时，只描述这段时间平均有多响。总时长不足 8 小时时两者会差很多，别混用。</p>
+</section>
+
+<section class="card">
+  <h2>4 · 还能待多久</h2>
+  <div class="grid">
+    <div class="field"><label for="inTarget">接下来所处声级（dBA）</label><input id="inTarget" type="number" inputmode="decimal" step="any" min="0" max="140" value="85"></div>
+  </div>
+  <p class="note" id="remainOut" aria-live="polite" style="font-size:15px;color:var(--ink)"></p>
+  <div class="err" id="errRemain" role="alert"></div>
+</section>
+
+<section class="card">
+  <h2>5 · 护耳器够不够（NRR 估算）</h2>
+  <div class="grid">
+    <div class="field"><label for="inNrr">护耳器标称 NRR（dB，包装上标注）</label><input id="inNrr" type="number" inputmode="decimal" step="any" min="0" max="40" value="25"></div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><div class="k">估算有效衰减 (NRR−7)/2</div><div class="v" id="vAtten">—</div></div>
+    <div class="kpi" id="kpiProtDose"><div class="k">佩戴后剂量</div><div class="v" id="vProtDose">—</div></div>
+    <div class="kpi"><div class="k">佩戴后 TWA</div><div class="v" id="vProtTwa">—</div></div>
+  </div>
+  <p class="note" id="protOut" aria-live="polite"></p>
+  <div class="err" id="errProt" role="alert"></div>
+  <p class="note">口径说明：有效衰减 = (NRR − 7) / 2 是 OSHA 的折减估算口径（把实验室标称值打折到接近真实佩戴水平），<strong>只是估算</strong>。实际效果受佩戴贴合影响极大：耳塞没塞深、耳罩被眼镜腿 / 头发垫起缝隙，衰减都会大幅下降。佩戴后等效声级 = 每段声级 − 有效衰减，再按同一标准重算剂量。</p>
+</section>
+
+<section class="card">
+  <h2>6 · 导出</h2>
+  <div class="btnrow" style="margin-top:0">
+    <button type="button" id="btnJson">导出 JSON</button>
+    <button type="button" id="btnCsvExport" class="secondary">导出 CSV</button>
+    <button type="button" id="btnPng" class="secondary">导出 PNG 报告卡</button>
+  </div>
+  <p class="note">输入自动保存在本机浏览器（localStorage），刷新后恢复；不上传任何服务器。</p>
+  <div class="err" id="errExport" role="alert"></div>
+</section>
+
+<section class="card">
+  <h2>页面自检（已知答案）</h2>
+  <p id="selfSummary"></p>
+  <ul class="tests" id="selfList"></ul>
+  <div class="btnrow"><button type="button" id="btnTest" class="ghost">重新运行自检</button></div>
+</section>
+
+<footer>
+  标准来源：NIOSH 推荐限值 85 dBA（8 小时 TWA）、3 dB 交换率（NIOSH Criteria for a Recommended Standard: Occupational Noise Exposure, 1998）；OSHA 允许限值 90 dBA（8 小时 TWA）、5 dB 交换率（29 CFR 1910.95）。护耳器折减 (NRR−7)/2 为 OSHA 估算口径。示例数据为自写样例。本工具为估算用途，不替代职业卫生检测。纯本地单文件，无外部请求。
+</footer>
+</div>
+
+<script>
+"use strict";
+/*CORE_START*/
+/* 纯函数核心：无 DOM 依赖，可抽取到 Node 运行同一套自检。 */
+var NoiseDose = (function(){
+  var STANDARDS = {
+    niosh: { key:"niosh", name:"NIOSH", lc:85, q:3,
+      desc:"NIOSH 推荐限值：85 dBA（8 小时 TWA），3 dB 交换率——声级每升高 3 dB，允许时长减半。来源：NIOSH《职业噪声暴露推荐标准》（1998）。" },
+    osha:  { key:"osha",  name:"OSHA",  lc:90, q:5,
+      desc:"OSHA 允许限值：90 dBA（8 小时 TWA），5 dB 交换率——声级每升高 5 dB，允许时长减半。来源：美国 OSHA 29 CFR 1910.95。注意 OSHA 另有 85 dBA 的听力保护计划触发水平。" }
+  };
+  function stdOf(stdKey){
+    var s = STANDARDS[stdKey];
+    if (!s) throw new Error("未知标准：" + stdKey + "（应为 niosh 或 osha）");
+    return s;
+  }
+  function checkLevel(level, where){
+    if (typeof level !== "number" || !isFinite(level))
+      throw new Error((where || "声级") + "不是有效数字");
+    if (level < 0 || level > 140)
+      throw new Error((where || "声级") + " " + level + " dBA 超出合理范围 0–140 dBA");
+    return level;
+  }
+  function checkHours(hours, where){
+    if (typeof hours !== "number" || !isFinite(hours))
+      throw new Error((where || "时长") + "不是有效数字");
+    if (hours <= 0)
+      throw new Error((where || "时长") + "必须大于 0 小时（当前 " + hours + "）");
+    return hours;
+  }
+  /* 校验分段数组，返回规范化副本；任一分段非法即抛错并指出第几段。 */
+  function validateSegments(segments){
+    if (!Array.isArray(segments) || segments.length === 0)
+      throw new Error("至少需要一个分段（声级 + 时长）");
+    return segments.map(function(s, i){
+      if (!s || typeof s !== "object")
+        throw new Error("第 " + (i + 1) + " 段格式不对，应为 {level, hours}");
+      return {
+        level: checkLevel(Number(s.level), "第 " + (i + 1) + " 段声级"),
+        hours: checkHours(Number(s.hours), "第 " + (i + 1) + " 段时长")
+      };
+    });
+  }
+  /* 某声级下允许停留时长（小时）：Ti = 8 / 2^((L-Lc)/q) */
+  function allowedHours(level, stdKey){
+    var s = stdOf(stdKey);
+    checkLevel(Number(level), "声级");
+    return 8 / Math.pow(2, (Number(level) - s.lc) / s.q);
+  }
+  /* 各分段明细：允许时长与剂量贡献% */
+  function segmentDetails(segments, stdKey){
+    var segs = validateSegments(segments);
+    return segs.map(function(sg){
+      var ti = allowedHours(sg.level, stdKey);
+      return { level: sg.level, hours: sg.hours, allowed: ti,
+               dosePct: 100 * sg.hours / ti };
+    });
+  }
+  /* 总剂量% = 100 × Σ(Ci/Ti) */
+  function dose(segments, stdKey){
+    return segmentDetails(segments, stdKey).reduce(function(a, d){
+      return a + d.dosePct;
+    }, 0);
+  }
+  /* 由剂量% 折算 8 小时 TWA；剂量为 0 时返回 null（无暴露） */
+  function twaFromDose(dosePct, stdKey){
+    var s = stdOf(stdKey);
+    if (typeof dosePct !== "number" || !isFinite(dosePct) || dosePct < 0)
+      throw new Error("剂量不是有效数字");
+    if (dosePct === 0) return null;
+    return s.lc + s.q * (Math.log(dosePct / 100) / Math.LN2);
+  }
+  function twa(segments, stdKey){
+    return twaFromDose(dose(segments, stdKey), stdKey);
+  }
+  /* Leq 能量平均（dBA）：10·log10(Σ t·10^(L/10) / Σt)，与标准无关 */
+  function leq(segments){
+    var segs = validateSegments(segments);
+    var energy = 0, total = 0;
+    segs.forEach(function(sg){
+      energy += sg.hours * Math.pow(10, sg.level / 10);
+      total += sg.hours;
+    });
+    return 10 * Math.log10(energy / total);
+  }
+  function totalHours(segments){
+    return validateSegments(segments).reduce(function(a, s){ return a + s.hours; }, 0);
+  }
+  /* 已累积剂量 currentDosePct 后，在 level 声级下还能待的小时数；剂量≥100% 为 0 */
+  function remainingHours(currentDosePct, level, stdKey){
+    if (typeof currentDosePct !== "number" || !isFinite(currentDosePct) || currentDosePct < 0)
+      throw new Error("当前剂量不是有效数字");
+    var ti = allowedHours(level, stdKey);
+    if (currentDosePct >= 100) return 0;
+    return (1 - currentDosePct / 100) * ti;
+  }
+  /* 护耳器估算：有效衰减 = (NRR-7)/2（OSHA 折减口径），下限 0。
+     返回 {nrr, attenuation, adjusted:[{level,hours}], dosePct, twa} */
+  function protector(nrr, segments, stdKey){
+    if (typeof nrr !== "number" || !isFinite(nrr))
+      throw new Error("NRR 不是有效数字");
+    if (nrr < 0 || nrr > 40)
+      throw new Error("NRR " + nrr + " 超出合理范围 0–40 dB");
+    var attenuation = Math.max(0, (nrr - 7) / 2);
+    var segs = validateSegments(segments);
+    var adjusted = segs.map(function(sg){
+      return { level: Math.max(0, sg.level - attenuation), hours: sg.hours };
+    });
+    var d = dose(adjusted, stdKey);
+    return { nrr: nrr, attenuation: attenuation, adjusted: adjusted,
+             dosePct: d, twa: twaFromDose(d, stdKey) };
+  }
+  /* 解析 CSV 文本：每行「声级,时长」。逐行报错不整批失败。
+     返回 {segments:[{level,hours}], errors:[{line, raw, reason}]} */
+  function parseCSV(text){
+    var segments = [], errors = [];
+    var lines = String(text == null ? "" : text).split(/\r\n|\r|\n/);
+    var sawContent = false;
+    lines.forEach(function(raw, idx){
+      var line = raw.trim();
+      if (!line) return;
+      sawContent = true;
+      var parts = line.split(/[,，;\t]/).map(function(x){ return x.trim(); })
+                      .filter(function(x){ return x !== ""; });
+      if (parts.length === 1) parts = line.split(/\s+/);
+      /* 表头行：含「声级/时长/level/hours/dBA」等字样则跳过 */
+      if (/声级|时长|level|hours|dba/i.test(line) &&
+          parts.some(function(p){ return isNaN(Number(p)); })) return;
+      if (parts.length !== 2){
+        errors.push({ line: idx + 1, raw: raw,
+          reason: "应为「声级,时长」两列，实际 " + parts.length + " 列" });
+        return;
+      }
+      var level = Number(parts[0]), hours = Number(parts[1]);
+      try {
+        checkLevel(level, "声级");
+        checkHours(hours, "时长");
+      } catch (e) {
+        errors.push({ line: idx + 1, raw: raw, reason: e.message });
+        return;
+      }
+      segments.push({ level: level, hours: hours });
+    });
+    if (!sawContent)
+      errors.push({ line: 0, raw: "", reason: "CSV 内容为空" });
+    return { segments: segments, errors: errors };
+  }
+  /* 已知答案自检：返回 [{name, pass, detail}] */
+  function selfTests(){
+    var out = [];
+    function near(name, actual, expected, tol){
+      var pass = typeof actual === "number" && isFinite(actual) &&
+                 Math.abs(actual - expected) <= tol;
+      out.push({ name: name, pass: pass,
+        detail: "实测 " + (typeof actual === "number" ? actual.toFixed(2) : String(actual)) +
+                "，期望 " + expected.toFixed(2) + " ±" + tol });
+    }
+    function throws(name, fn, expectPart){
+      try {
+        var r = fn();
+        out.push({ name: name, pass: false,
+          detail: "应报错却返回了 " + JSON.stringify(r) });
+      } catch (e) {
+        out.push({ name: name, pass: e.message.indexOf(expectPart) >= 0,
+          detail: "报错：「" + e.message + "」" });
+      }
+    }
+    near("NIOSH 85 dBA×8h 剂量 = 100%", dose([{level:85,hours:8}], "niosh"), 100, 0.01);
+    near("NIOSH 85 dBA×8h TWA = 85.00", twa([{level:85,hours:8}], "niosh"), 85, 0.01);
+    near("NIOSH 88 dBA 允许时长 = 4h", allowedHours(88, "niosh"), 4, 0.001);
+    near("NIOSH 82 dBA 允许时长 = 16h", allowedHours(82, "niosh"), 16, 0.001);
+    near("NIOSH 88×4 + 82×4 剂量 = 125%",
+         dose([{level:88,hours:4},{level:82,hours:4}], "niosh"), 125, 0.01);
+    near("NIOSH 88×4 + 82×4 TWA ≈ 85.97",
+         twa([{level:88,hours:4},{level:82,hours:4}], "niosh"), 85.97, 0.01);
+    near("OSHA 90 dBA×8h 剂量 = 100%", dose([{level:90,hours:8}], "osha"), 100, 0.01);
+    near("OSHA 90 dBA×8h TWA = 90.00", twa([{level:90,hours:8}], "osha"), 90, 0.01);
+    near("OSHA 95 dBA 允许时长 = 4h", allowedHours(95, "osha"), 4, 0.001);
+    near("OSHA 95×4 剂量 = 100%", dose([{level:95,hours:4}], "osha"), 100, 0.01);
+    near("Leq 80×4 + 90×4 ≈ 87.40",
+         leq([{level:80,hours:4},{level:90,hours:4}]), 87.40, 0.01);
+    near("剩余时长：剂量 50% 后在 85 dBA（NIOSH）还能待 4h",
+         remainingHours(50, 85, "niosh"), 4, 0.001);
+    near("剩余时长：剂量已达 100% 时为 0",
+         remainingHours(100, 85, "niosh"), 0, 0.001);
+    near("剩余时长：剂量 150%（已超标）时为 0",
+         remainingHours(150, 70, "niosh"), 0, 0.001);
+    var prot = protector(25, [{level:94,hours:8}], "niosh");
+    near("护耳器 NRR 25 → 有效衰减 9 dB", prot.attenuation, 9, 0.001);
+    near("护耳器 NRR 25、94 dBA×8h 佩戴后等效 85 dBA、剂量 100%",
+         prot.dosePct, 100, 0.01);
+    near("护耳器 NRR 7 以下衰减下限为 0",
+         protector(5, [{level:85,hours:8}], "niosh").attenuation, 0, 0.001);
+    var csv = parseCSV("声级,时长\n88,4\nabc,2\n82,4\n95,-1\n200,1");
+    out.push({ name: "CSV 逐行报错：2 行有效、3 行报错且带行号",
+      pass: csv.segments.length === 2 && csv.errors.length === 3 &&
+            csv.errors[0].line === 3 && csv.errors[1].line === 5 &&
+            csv.errors[2].line === 6,
+      detail: "有效 " + csv.segments.length + " 行，报错行号 " +
+              csv.errors.map(function(e){ return e.line; }).join("/") });
+    throws("空分段报错", function(){ return dose([], "niosh"); }, "至少需要一个分段");
+    throws("0 时长报错", function(){ return dose([{level:85,hours:0}], "niosh"); }, "大于 0");
+    throws("负时长报错", function(){ return dose([{level:85,hours:-2}], "niosh"); }, "大于 0");
+    throws("声级 141 报错", function(){ return dose([{level:141,hours:1}], "niosh"); }, "0–140");
+    throws("声级 -5 报错", function(){ return dose([{level:-5,hours:1}], "niosh"); }, "0–140");
+    throws("非数字声级报错不 NaN",
+           function(){ return dose([{level:"吵",hours:1}], "niosh"); }, "不是有效数字");
+    throws("未知标准报错", function(){ return dose([{level:85,hours:8}], "eu"); }, "未知标准");
+    throws("NRR 非数字报错",
+           function(){ return protector("x", [{level:85,hours:8}], "niosh"); }, "不是有效数字");
+    return out;
+  }
+  return {
+    STANDARDS: STANDARDS,
+    validateSegments: validateSegments,
+    allowedHours: allowedHours,
+    segmentDetails: segmentDetails,
+    dose: dose,
+    twa: twa,
+    twaFromDose: twaFromDose,
+    leq: leq,
+    totalHours: totalHours,
+    remainingHours: remainingHours,
+    protector: protector,
+    parseCSV: parseCSV,
+    selfTests: selfTests
+  };
+})();
+/*CORE_END*/
+if (typeof window !== "undefined") window.NoiseDose = NoiseDose;
+
+/* ---- 页面层 ---- */
+var LS_KEY = "ml_noise_dose_lab_v1";
+var SAMPLE = {
+  standard: "niosh",
+  segments: [ {level:88, hours:3}, {level:84, hours:3}, {level:76, hours:2} ],
+  csv: "88,3\n84,3\n76,2",
+  target: 85,
+  nrr: 25
+};
+var state = { standard: "niosh", lastValid: null };
+function $(id){ return document.getElementById(id); }
+function fmt(x, digits){
+  if (x === null || x === undefined || !isFinite(x)) return "—";
+  return Number(x).toFixed(digits == null ? 2 : digits);
+}
+function fmtHours(h){
+  if (!isFinite(h)) return "—";
+  if (h >= 100) return h.toFixed(0) + " 小时";
+  if (h >= 1) return h.toFixed(2) + " 小时（约 " + Math.round(h * 60) + " 分钟）";
+  return Math.round(h * 60) + " 分钟";
+}
+function showErr(id, msg){
+  var el = $(id);
+  if (msg){ el.textContent = msg; el.classList.add("show"); }
+  else { el.textContent = ""; el.classList.remove("show"); }
+}
+function showOk(id, msg){
+  var el = $(id);
+  if (msg){ el.textContent = msg; el.classList.add("show"); }
+  else { el.textContent = ""; el.classList.remove("show"); }
+}
+function esc(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+
+/* 分段行 */
+function renderSegRows(segments){
+  var box = $("segRows");
+  box.innerHTML = "";
+  segments.forEach(function(sg, i){
+    var row = document.createElement("div");
+    row.className = "segrow";
+    row.innerHTML =
+      '<div class="field"><label>第 ' + (i + 1) + ' 段声级（dBA）</label>' +
+      '<input type="number" inputmode="decimal" step="any" min="0" max="140" ' +
+      'data-role="level" value="' + esc(sg.level) + '" aria-label="第 ' + (i + 1) + ' 段声级 dBA"></div>' +
+      '<div class="field"><label>时长（小时）</label>' +
+      '<input type="number" inputmode="decimal" step="any" min="0" ' +
+      'data-role="hours" value="' + esc(sg.hours) + '" aria-label="第 ' + (i + 1) + ' 段时长小时"></div>' +
+      '<button type="button" class="ghost del" data-role="del" aria-label="删除第 ' + (i + 1) + ' 段">删除</button>';
+    box.appendChild(row);
+  });
+  Array.prototype.forEach.call(box.querySelectorAll("input"), function(inp){
+    inp.addEventListener("input", calcAll);
+  });
+  Array.prototype.forEach.call(box.querySelectorAll('[data-role="del"]'), function(btn, i){
+    btn.addEventListener("click", function(){
+      var cur = readSegRowsRaw();
+      cur.splice(i, 1);
+      renderSegRows(cur.length ? cur : [{level:"", hours:""}]);
+      calcAll();
+    });
+  });
+}
+function readSegRowsRaw(){
+  var rows = $("segRows").querySelectorAll(".segrow");
+  var out = [];
+  Array.prototype.forEach.call(rows, function(row){
+    out.push({
+      level: row.querySelector('[data-role="level"]').value,
+      hours: row.querySelector('[data-role="hours"]').value
+    });
+  });
+  return out;
+}
+/* 读取并校验分段：空行跳过（整行皆空），半填行报错。返回 {segments} 或 {error} */
+function readSegments(){
+  var raw = readSegRowsRaw();
+  var segs = [];
+  for (var i = 0; i < raw.length; i++){
+    var lv = String(raw[i].level).trim(), hr = String(raw[i].hours).trim();
+    if (lv === "" && hr === "") continue;
+    if (lv === "" || hr === "")
+      return { error: "第 " + (i + 1) + " 段声级和时长要都填（或整行清空 / 删除该行）。" };
+    segs.push({ level: Number(lv), hours: Number(hr) });
+  }
+  try {
+    return { segments: NoiseDose.validateSegments(segs) };
+  } catch (e) {
+    return { error: e.message + "。请修正后重试。" };
+  }
+}
+
+function setStandard(key){
+  state.standard = key;
+  $("stdNiosh").classList.toggle("on", key === "niosh");
+  $("stdOsha").classList.toggle("on", key === "osha");
+  $("stdNiosh").setAttribute("aria-pressed", key === "niosh" ? "true" : "false");
+  $("stdOsha").setAttribute("aria-pressed", key === "osha" ? "true" : "false");
+  $("stdNote").textContent = NoiseDose.STANDARDS[key].desc;
+  $("kDoseLabel").textContent = "剂量（" + NoiseDose.STANDARDS[key].name + "）";
+}
+
+function save(){
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify({
+      standard: state.standard,
+      segments: readSegRowsRaw(),
+      csv: $("csvInput").value,
+      target: $("inTarget").value,
+      nrr: $("inNrr").value
+    }));
+  } catch (e) {}
+}
+
+function calcAll(){
+  save();
+  var std = state.standard;
+  var stdInfo = NoiseDose.STANDARDS[std];
+  var r = readSegments();
+  if (r.error){
+    showErr("errSeg", r.error + (state.lastValid ? "\n下方为上次有效输入的结果。" : ""));
+    if (!state.lastValid) clearResults();
+    return;
+  }
+  showErr("errSeg", "");
+  var segs = r.segments;
+  var details = NoiseDose.segmentDetails(segs, std);
+  var dosePct = NoiseDose.dose(segs, std);
+  var twaVal = NoiseDose.twaFromDose(dosePct, std);
+  var leqVal = NoiseDose.leq(segs);
+  var hours = NoiseDose.totalHours(segs);
+  state.lastValid = {
+    standard: std, segments: segs, details: details,
+    dosePct: dosePct, twa: twaVal, leq: leqVal, totalHours: hours
+  };
+
+  $("vDose").innerHTML = fmt(dosePct, 1) + ' <span class="u">%</span>';
+  $("vTwa").innerHTML = fmt(twaVal, 2) + ' <span class="u">dBA</span>';
+  $("vLeq").innerHTML = fmt(leqVal, 2) + ' <span class="u">dBA</span>';
+  $("vHours").innerHTML = fmt(hours, 2) + ' <span class="u">小时</span>';
+  var kpi = $("kpiDose");
+  kpi.classList.toggle("over", dosePct > 100);
+  kpi.classList.toggle("near", dosePct >= 50 && dosePct <= 100);
+  var verdict;
+  if (dosePct > 100)
+    verdict = "❌ 按 " + stdInfo.name + " 标准已超标：剂量 " + fmt(dosePct, 1) +
+      "%（限值 100%），TWA " + fmt(twaVal, 2) + " dBA 高于限值 " + stdInfo.lc +
+      " dBA。应减少高声级段停留、降低声源或全程正确佩戴护耳器，并请用人单位做职业卫生检测。";
+  else if (dosePct >= 50)
+    verdict = "⚠️ 按 " + stdInfo.name + " 标准未超限值，但剂量已达 " + fmt(dosePct, 1) +
+      "%（≥50%）。NIOSH / OSHA 听力保护计划通常以 50% 剂量（TWA 85 dBA @ OSHA 口径）为行动水平，建议纳入听力保护、定期测听。";
+  else
+    verdict = "✅ 按 " + stdInfo.name + " 标准剂量 " + fmt(dosePct, 1) +
+      "%，低于 50% 行动水平。仍请以实测声级为准，声级每高 3 dB（NIOSH）剂量翻倍，小误差影响很大。";
+  if (hours > 24) verdict += "（注意：总时长超过 24 小时，请确认是否把多天数据填在了一起。）";
+  $("verdict").textContent = verdict;
+
+  var html = "<tr><th>分段</th><th>声级 dBA</th><th>时长 h</th><th>允许时长 Ti（" +
+    stdInfo.name + "）</th><th>剂量贡献</th></tr>";
+  details.forEach(function(d, i){
+    html += '<tr' + (d.dosePct > 100 ? ' class="over"' : "") + "><td>第 " + (i + 1) +
+      " 段</td><td>" + fmt(d.level, 1) + "</td><td>" + fmt(d.hours, 2) +
+      "</td><td>" + fmt(d.allowed, 2) + " h</td><td>" + fmt(d.dosePct, 1) + "%</td></tr>";
+  });
+  html += "<tr><td><strong>合计</strong></td><td>Leq " + fmt(leqVal, 2) + "</td><td>" +
+    fmt(hours, 2) + "</td><td>—</td><td><strong>" + fmt(dosePct, 1) + "%</strong></td></tr>";
+  $("segTable").innerHTML = html;
+
+  var rows = ["niosh", "osha"].map(function(k){
+    var d = NoiseDose.dose(segs, k);
+    var t = NoiseDose.twaFromDose(d, k);
+    var info = NoiseDose.STANDARDS[k];
+    return '<tr' + (d > 100 ? ' class="over"' : "") + "><td>" + info.name +
+      "（" + info.lc + " dBA / " + info.q + " dB）</td><td>" + fmt(d, 1) +
+      "%</td><td>" + fmt(t, 2) + " dBA</td><td>" +
+      (d > 100 ? "超标" : d >= 50 ? "≥50% 行动水平" : "低于行动水平") + "</td></tr>";
+  }).join("");
+  $("stdTable").innerHTML =
+    "<tr><th>标准</th><th>剂量</th><th>8 小时 TWA</th><th>判定</th></tr>" + rows;
+
+  drawChart(details, dosePct);
+  calcRemaining(dosePct);
+  calcProtector(segs);
+}
+
+function clearResults(){
+  ["vDose","vTwa","vLeq","vHours"].forEach(function(id){ $(id).textContent = "—"; });
+  $("verdict").textContent = "";
+  $("segTable").innerHTML = "";
+  $("stdTable").innerHTML = "";
+  $("remainOut").textContent = "";
+  drawChart([], 0);
+}
+
+/* 剩余允许时长 */
+function calcRemaining(dosePct){
+  var raw = $("inTarget").value.trim();
+  if (raw === ""){
+    showErr("errRemain", "请填接下来所处的声级（dBA）。");
+    $("remainOut").textContent = "";
+    return;
+  }
+  try {
+    var level = Number(raw);
+    var remain = NoiseDose.remainingHours(dosePct, level, state.standard);
+    var ti = NoiseDose.allowedHours(level, state.standard);
+    showErr("errRemain", "");
+    if (dosePct >= 100){
+      $("remainOut").textContent = "当前剂量已达 " + fmt(dosePct, 1) +
+        "%（≥100%），按 " + NoiseDose.STANDARDS[state.standard].name +
+        " 标准今天不应再暴露于噪声，剩余允许时长为 0。";
+    } else {
+      $("remainOut").textContent = "当前剂量 " + fmt(dosePct, 1) + "%，在 " + fmt(level, 1) +
+        " dBA 下（该声级全天允许 " + fmt(ti, 2) + " 小时）还能待约 " + fmtHours(remain) +
+        "，之后剂量将达 100%。";
+    }
+    if (state.lastValid){
+      state.lastValid.targetLevel = level;
+      state.lastValid.remainingHours = remain;
+    }
+  } catch (e) {
+    showErr("errRemain", e.message + "。");
+    $("remainOut").textContent = "";
+  }
+}
+
+/* 护耳器 */
+function calcProtector(segs){
+  var raw = $("inNrr").value.trim();
+  if (raw === ""){
+    showErr("errProt", "请填护耳器标称 NRR（dB）。");
+    return;
+  }
+  try {
+    var p = NoiseDose.protector(Number(raw), segs, state.standard);
+    showErr("errProt", "");
+    $("vAtten").innerHTML = fmt(p.attenuation, 1) + ' <span class="u">dB</span>';
+    $("vProtDose").innerHTML = fmt(p.dosePct, 1) + ' <span class="u">%</span>';
+    $("vProtTwa").innerHTML = fmt(p.twa, 2) + ' <span class="u">dBA</span>';
+    var kpi = $("kpiProtDose");
+    kpi.classList.toggle("over", p.dosePct > 100);
+    kpi.classList.toggle("near", p.dosePct >= 50 && p.dosePct <= 100);
+    var maxAdj = Math.max.apply(null, p.adjusted.map(function(s){ return s.level; }));
+    $("protOut").textContent =
+      "NRR " + fmt(p.nrr, 0) + " → 估算有效衰减 " + fmt(p.attenuation, 1) +
+      " dB；佩戴后最高段等效声级约 " + fmt(maxAdj, 1) + " dBA，剂量由 " +
+      fmt(state.lastValid.dosePct, 1) + "% 降到 " + fmt(p.dosePct, 1) + "%（" +
+      NoiseDose.STANDARDS[state.standard].name + " 口径估算）。" +
+      (p.dosePct > 100 ? "即便佩戴仍超标，需更高衰减或缩短暴露。" :
+       p.dosePct >= 50 ? "佩戴后仍在 50% 行动水平以上，注意贴合与全程佩戴。" :
+       "估算佩戴后低于 50% 行动水平，前提是全程正确佩戴、贴合良好。");
+    if (state.lastValid) state.lastValid.protector = p;
+  } catch (e) {
+    showErr("errProt", e.message + "。");
+    $("protOut").textContent = "";
+  }
+}
+
+/* Canvas：各分段剂量贡献横向条形图（带数值标签） */
+function drawChart(details, totalDose){
+  var cv = $("chart");
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  var cssW = cv.clientWidth || 640;
+  var rowH = 34, padT = 30, padB = 14;
+  var cssH = Math.max(120, padT + padB + Math.max(1, details.length) * rowH);
+  cv.style.height = cssH + "px";
+  cv.width = Math.round(cssW * dpr);
+  cv.height = Math.round(cssH * dpr);
+  var g = cv.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, cssW, cssH);
+  g.font = "13px sans-serif";
+  if (!details.length){
+    g.fillStyle = "#4d6b74"; g.textAlign = "center";
+    g.fillText("暂无有效分段", cssW / 2, cssH / 2);
+    return;
+  }
+  var labelW = 92, valueW = 64;
+  var barX = labelW, barW = Math.max(40, cssW - labelW - valueW - 8);
+  var maxV = Math.max(100, totalDose,
+    Math.max.apply(null, details.map(function(d){ return d.dosePct; })));
+  g.fillStyle = "#123039"; g.textAlign = "left"; g.font = "bold 13px sans-serif";
+  g.fillText("各分段剂量贡献（%）· 总剂量 " + fmt(totalDose, 1) + "%", 4, 18);
+  /* 100% 参考线 */
+  var x100 = barX + barW * 100 / maxV;
+  g.strokeStyle = "#dc2626"; g.setLineDash([5, 4]); g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(x100, padT - 4); g.lineTo(x100, cssH - padB + 4); g.stroke();
+  g.setLineDash([]);
+  g.fillStyle = "#dc2626"; g.textAlign = "center"; g.font = "12px sans-serif";
+  g.fillText("100%", x100, padT - 8);
+  details.forEach(function(d, i){
+    var y = padT + i * rowH + 5;
+    var h = rowH - 12;
+    var w = Math.max(2, barW * d.dosePct / maxV);
+    g.fillStyle = "#4d6b74"; g.textAlign = "right"; g.font = "13px sans-serif";
+    g.fillText(fmt(d.level, 0) + " dBA×" + fmt(d.hours, 1) + "h", labelW - 8, y + h - 4);
+    g.fillStyle = d.dosePct > 100 ? "#dc2626" : d.dosePct >= 50 ? "#d97706" : "#0e7490";
+    g.fillRect(barX, y, w, h);
+    g.fillStyle = "#123039"; g.textAlign = "left"; g.font = "bold 13px sans-serif";
+    g.fillText(fmt(d.dosePct, 1) + "%", barX + w + 6, y + h - 4);
+  });
+}
+
+/* CSV 导入 */
+function importCSV(){
+  var text = $("csvInput").value;
+  if (text.length > 1024 * 1024){
+    showErr("errCsv", "CSV 内容过大（超过 1 MB），请拆分后再导入。");
+    showOk("okCsv", "");
+    return;
+  }
+  var r = NoiseDose.parseCSV(text);
+  var errMsg = r.errors.map(function(e){
+    return "第 " + e.line + " 行「" + e.raw.trim() + "」：" + e.reason;
+  }).join("\n");
+  if (!r.segments.length){
+    showErr("errCsv", "没有可导入的有效行，原分段已保留。" +
+      (errMsg ? "\n" + errMsg : ""));
+    showOk("okCsv", "");
+    return;
+  }
+  renderSegRows(r.segments);
+  showErr("errCsv", errMsg ? "以下行已跳过：\n" + errMsg : "");
+  showOk("okCsv", "已导入 " + r.segments.length + " 段" +
+    (r.errors.length ? "，跳过 " + r.errors.length + " 行错误（见上方）" : "") + "。");
+  calcAll();
+}
+
+/* 导出 */
+function download(name, blob){
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function requireValid(){
+  if (!state.lastValid){
+    showErr("errExport", "当前没有有效结果可导出，请先修正分段输入。");
+    return null;
+  }
+  showErr("errExport", "");
+  return state.lastValid;
+}
+function exportJSON(){
+  var v = requireValid(); if (!v) return;
+  var payload = {
+    tool: "噪声暴露剂量诊断台 Noise Dose Lab",
+    exportedAt: new Date().toISOString(),
+    standard: v.standard,
+    standardDetail: NoiseDose.STANDARDS[v.standard],
+    segments: v.details,
+    dosePct: v.dosePct, twa: v.twa, leq: v.leq, totalHours: v.totalHours,
+    bothStandards: ["niosh", "osha"].map(function(k){
+      var d = NoiseDose.dose(v.segments, k);
+      return { standard: k, dosePct: d, twa: NoiseDose.twaFromDose(d, k) };
+    }),
+    remaining: v.targetLevel != null ?
+      { targetLevel: v.targetLevel, remainingHours: v.remainingHours } : null,
+    protector: v.protector || null,
+    disclaimer: "按公开标准公式估算，不替代职业卫生检测。"
+  };
+  download("noise-dose-report.json",
+    new Blob([JSON.stringify(payload, null, 2)], {type: "application/json"}));
+}
+function exportCSV(){
+  var v = requireValid(); if (!v) return;
+  var lines = ["分段,声级dBA,时长h,允许时长Ti_h,剂量贡献pct"];
+  v.details.forEach(function(d, i){
+    lines.push([i + 1, d.level, d.hours, d.allowed.toFixed(4),
+                d.dosePct.toFixed(2)].join(","));
+  });
+  lines.push("");
+  lines.push("标准," + v.standard);
+  lines.push("总剂量pct," + v.dosePct.toFixed(2));
+  lines.push("TWA_dBA," + (v.twa == null ? "" : v.twa.toFixed(2)));
+  lines.push("Leq_dBA," + v.leq.toFixed(2));
+  lines.push("总时长h," + v.totalHours.toFixed(2));
+  if (v.protector){
+    lines.push("护耳器NRR," + v.protector.nrr);
+    lines.push("估算有效衰减dB," + v.protector.attenuation.toFixed(1));
+    lines.push("佩戴后剂量pct," + v.protector.dosePct.toFixed(2));
+  }
+  download("noise-dose-report.csv",
+    new Blob(["\ufeff" + lines.join("\r\n")], {type: "text/csv;charset=utf-8"}));
+}
+function exportPNG(){
+  var v = requireValid(); if (!v) return;
+  var W = 960, H = 640;
+  var cv = document.createElement("canvas");
+  cv.width = W; cv.height = H;
+  var g = cv.getContext("2d");
+  g.fillStyle = "#f0f7f9"; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#0e7490"; g.fillRect(0, 0, W, 96);
+  g.fillStyle = "#ffffff"; g.font = "bold 34px sans-serif"; g.textAlign = "left";
+  g.fillText("噪声暴露剂量诊断台", 40, 58);
+  g.font = "20px sans-serif";
+  g.fillText(NoiseDose.STANDARDS[v.standard].name + " 标准 · " +
+    new Date().toLocaleString("zh-CN"), 40, 86);
+  g.fillStyle = "#123039"; g.font = "bold 30px sans-serif";
+  g.fillText("剂量 " + fmt(v.dosePct, 1) + "%" +
+    (v.dosePct > 100 ? "（超标）" : v.dosePct >= 50 ? "（≥50% 行动水平）" : "（低于行动水平）"),
+    40, 150);
+  g.font = "24px sans-serif";
+  g.fillText("8 小时 TWA " + fmt(v.twa, 2) + " dBA · Leq " + fmt(v.leq, 2) +
+    " dBA · 总时长 " + fmt(v.totalHours, 2) + " 小时", 40, 192);
+  var y = 240;
+  g.font = "22px sans-serif";
+  v.details.slice(0, 8).forEach(function(d, i){
+    g.fillStyle = "#123039";
+    g.fillText("第 " + (i + 1) + " 段 " + fmt(d.level, 1) + " dBA × " +
+      fmt(d.hours, 2) + "h（允许 " + fmt(d.allowed, 2) + "h）", 40, y);
+    g.fillStyle = d.dosePct > 100 ? "#dc2626" : d.dosePct >= 50 ? "#d97706" : "#0e7490";
+    var w = Math.min(420, 420 * d.dosePct / Math.max(100, v.dosePct));
+    g.fillRect(520, y - 18, Math.max(3, w), 20);
+    g.fillStyle = "#123039";
+    g.fillText(fmt(d.dosePct, 1) + "%", 520 + Math.max(3, w) + 12, y);
+    y += 40;
+  });
+  if (v.details.length > 8){
+    g.fillStyle = "#4d6b74"; g.font = "20px sans-serif";
+    g.fillText("……另有 " + (v.details.length - 8) + " 段，详见 JSON / CSV 导出", 40, y);
+    y += 36;
+  }
+  if (v.protector){
+    g.fillStyle = "#123039"; g.font = "22px sans-serif";
+    g.fillText("护耳器 NRR " + fmt(v.protector.nrr, 0) + "（估算衰减 " +
+      fmt(v.protector.attenuation, 1) + " dB）佩戴后剂量 " +
+      fmt(v.protector.dosePct, 1) + "%", 40, Math.min(y + 8, H - 70));
+  }
+  g.fillStyle = "#4d6b74"; g.font = "18px sans-serif";
+  g.fillText("按公开标准公式估算，不替代职业卫生检测 · 纯本地计算", 40, H - 32);
+  cv.toBlob(function(blob){
+    if (blob) download("noise-dose-report.png", blob);
+    else showErr("errExport", "PNG 生成失败，请改用 JSON / CSV 导出。");
+  }, "image/png");
+}
+
+/* 自检 */
+function renderTests(){
+  var tests = NoiseDose.selfTests();
+  var passed = tests.filter(function(t){ return t.pass; }).length;
+  $("selfSummary").textContent = "自检 " + passed + " / " + tests.length + " 通过" +
+    (passed === tests.length ? " ✅" : " ❌ 有失败项，见下");
+  $("selfList").innerHTML = tests.map(function(t){
+    return '<li><span class="' + (t.pass ? "pass" : "fail") + '">' +
+      (t.pass ? "✓" : "✗") + "</span><span>" + esc(t.name) +
+      ' <span style="color:var(--muted)">（' + esc(t.detail) + "）</span></span></li>";
+  }).join("");
+}
+
+/* 初始化 */
+(function init(){
+  var restored = null;
+  try {
+    var saved = JSON.parse(localStorage.getItem(LS_KEY) || "null");
+    if (saved && typeof saved === "object" && Array.isArray(saved.segments))
+      restored = saved;
+  } catch (e) {}
+  var initData = restored || SAMPLE;
+  setStandard(initData.standard === "osha" ? "osha" : "niosh");
+  renderSegRows(initData.segments && initData.segments.length ?
+    initData.segments : SAMPLE.segments);
+  $("csvInput").value = initData.csv || "";
+  $("inTarget").value = initData.target != null ? initData.target : SAMPLE.target;
+  $("inNrr").value = initData.nrr != null ? initData.nrr : SAMPLE.nrr;
+  calcAll();
+  renderTests();
+})();
+
+$("stdNiosh").addEventListener("click", function(){ setStandard("niosh"); calcAll(); });
+$("stdOsha").addEventListener("click", function(){ setStandard("osha"); calcAll(); });
+$("btnAdd").addEventListener("click", function(){
+  var cur = readSegRowsRaw();
+  cur.push({level: 85, hours: 1});
+  renderSegRows(cur);
+  calcAll();
+});
+$("btnSample").addEventListener("click", function(){
+  setStandard(SAMPLE.standard);
+  renderSegRows(JSON.parse(JSON.stringify(SAMPLE.segments)));
+  $("csvInput").value = SAMPLE.csv;
+  $("inTarget").value = SAMPLE.target;
+  $("inNrr").value = SAMPLE.nrr;
+  showErr("errCsv", ""); showOk("okCsv", "");
+  calcAll();
+});
+$("btnClear").addEventListener("click", function(){
+  renderSegRows([{level: "", hours: ""}]);
+  $("csvInput").value = "";
+  showErr("errCsv", ""); showOk("okCsv", "");
+  calcAll();
+});
+$("btnCsv").addEventListener("click", importCSV);
+$("csvFile").addEventListener("change", function(ev){
+  var file = ev.target.files && ev.target.files[0];
+  ev.target.value = "";
+  if (!file) return;
+  if (file.size > 1024 * 1024){
+    showErr("errCsv", "文件过大（" + (file.size / 1024 / 1024).toFixed(2) +
+      " MB），上限 1 MB，请拆分后再导入。原分段已保留。");
+    return;
+  }
+  var reader = new FileReader();
+  reader.onerror = function(){ showErr("errCsv", "文件读取失败，请确认文件未损坏后重试。"); };
+  reader.onload = function(){
+    var text = String(reader.result || "");
+    if (!text.trim()){ showErr("errCsv", "导入的文件是空的。"); return; }
+    $("csvInput").value = text;
+    importCSV();
+  };
+  reader.readAsText(file, "UTF-8");
+});
+$("inTarget").addEventListener("input", calcAll);
+$("inNrr").addEventListener("input", calcAll);
+$("csvInput").addEventListener("input", save);
+$("btnJson").addEventListener("click", exportJSON);
+$("btnCsvExport").addEventListener("click", exportCSV);
+$("btnPng").addEventListener("click", exportPNG);
+$("btnTest").addEventListener("click", renderTests);
+var resizeTimer = null;
+window.addEventListener("resize", function(){
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(function(){
+    if (state.lastValid) drawChart(state.lastValid.details, state.lastValid.dosePct);
+  }, 150);
+});
+</script>
+</body>
+</html>

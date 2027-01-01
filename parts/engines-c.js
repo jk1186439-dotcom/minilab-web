@@ -1833,4 +1833,53 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
   if(np.annualDemand!=null)D=clampV(np.annualDemand,12000,1000,100000);
   render();},destroy:function(){}};
 }
+,'noise-dose-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ function clampV(v,d,lo,hi){v=+v;if(!isFinite(v))v=d;return Math.max(lo,Math.min(hi,v));}
+ var level=clampV(p.level,88,60,110);
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;max-width:100%">'
+ +'<div data-role="big" style="font-size:32px;font-weight:900;color:#0e7490;line-height:1.15;overflow-wrap:anywhere"></div>'
+ +'<canvas data-role="cv" width="640" height="300" style="width:100%;height:auto;border-radius:14px;border:1px solid rgba(14,116,144,.25);background:#ecfeff" role="img" aria-label="NIOSH 与 OSHA 两套标准下 8 小时剂量条形图"></canvas>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><a data-role="direct" href="works/noise-dose-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#cffafe;color:#155e75;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(14,116,144,.35)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">预览只拖声级：按 NIOSH（85 dBA/8h、3 dB 交换率）算该声级允许停留时长 Ti=8/2^((L−85)/3)，并与 OSHA（90 dBA/8h、5 dB 交换率）对照待满 8 小时的剂量。完整版可分段输入一整天、粘贴 CSV、算剩余允许时长与护耳器 NRR 折减。估算不替代职业卫生检测。</p></div>';
+ function q(r){return el.querySelector('[data-role="'+r+'"]');}
+ function render(){
+  var tiN=8/Math.pow(2,(level-85)/3);
+  var tiO=8/Math.pow(2,(level-90)/5);
+  var doseN=100*8/tiN, doseO=100*8/tiO;
+  var cv=q('cv'),g=cv.getContext('2d');g.clearRect(0,0,640,300);
+  var bars=[
+   {label:'NIOSH 8h 剂量',val:doseN,color:doseN>100?'#dc2626':doseN>=50?'#d97706':'#0e7490'},
+   {label:'OSHA 8h 剂量',val:doseO,color:doseO>100?'#dc2626':doseO>=50?'#d97706':'#0891b2'}];
+  var padL=150,padR=90,barW=640-padL-padR;
+  var maxV=Math.max(120,doseN,doseO);
+  var x100=padL+barW*100/maxV;
+  g.strokeStyle='#dc2626';g.lineWidth=2;g.setLineDash([6,5]);
+  g.beginPath();g.moveTo(x100,36);g.lineTo(x100,232);g.stroke();g.setLineDash([]);
+  g.fillStyle='#dc2626';g.font='bold 16px sans-serif';g.textAlign='center';
+  g.fillText('限值 100%',x100,26);
+  bars.forEach(function(b,i){
+   var y=64+i*92,h=48;
+   var w=Math.max(3,barW*b.val/maxV);
+   g.fillStyle='#155e75';g.font='bold 17px sans-serif';g.textAlign='right';
+   g.fillText(b.label,padL-12,y+h/2+6);
+   g.fillStyle='#e0f2fe';g.fillRect(padL,y,barW,h);
+   g.fillStyle=b.color;g.fillRect(padL,y,w,h);
+   g.fillStyle='#123039';g.textAlign='left';
+   g.fillText(Math.round(b.val)+'%',padL+w+10,y+h/2+6);});
+  g.fillStyle='#4d6b74';g.font='15px sans-serif';g.textAlign='center';
+  g.fillText('在 '+Math.round(level)+' dBA 待满 8 小时，两套标准的剂量对照',320,282);
+  q('big').textContent=Math.round(level)+' dBA · NIOSH 允许约 '+
+   (tiN>=1?tiN.toFixed(1)+' 小时':Math.round(tiN*60)+' 分钟');
+  q('status').textContent='声级 '+Math.round(level)+' dBA：NIOSH 允许时长 '+
+   tiN.toFixed(2)+' 小时（待满 8 小时剂量 '+Math.round(doseN)+'%'+(doseN>100?'，超标':'')+
+   '）；OSHA 允许时长 '+tiO.toFixed(2)+' 小时（8 小时剂量 '+Math.round(doseO)+'%'+
+   (doseO>100?'，超标':'')+'）。声级每升 3 dB，NIOSH 允许时长减半。';
+  q('direct').href='works/noise-dose-lab/';}
+ render();
+ return{update:function(np){if(!np)return;
+  if(np.level!=null)level=clampV(np.level,88,60,110);
+  render();},destroy:function(){}};
+}
 };

@@ -3461,6 +3461,47 @@
     "运筹学"
    ],
    "tech": "原生 HTML/CSS/JavaScript + EOQ/安全库存/数量折扣运筹学模型、Canvas 成本曲线、CSV 批量解析"
+  },
+  {
+   "added": "2027-01-01",
+   "adjustable": true,
+   "api": false,
+   "cat": "tools",
+   "copyable": true,
+   "desc": "一天噪声暴露一次算清：分段输入声级与时长（可增删行、粘贴 CSV 逐行报错导入），NIOSH（85 dBA/3 dB 交换率）与 OSHA（90 dBA/5 dB 交换率）两套标准切换对照，剂量%、8 小时 TWA、Leq 能量平均、剩余允许时长、护耳器 NRR 折减 (NRR-7)/2 估算，各分段剂量贡献条形图，导出 JSON/CSV/PNG，已知答案自检；估算不替代职业卫生检测",
+   "difficulty": "进阶",
+   "engine": "noise-dose-lab",
+   "flagship": true,
+   "id": "noise-dose-lab",
+   "license": "MIT（自研实现）",
+   "name": "噪声暴露剂量诊断台",
+   "params": [
+    {
+     "key": "level",
+     "label": "声级 dBA",
+     "max": 110,
+     "min": 60,
+     "val": 88
+    }
+   ],
+   "platform": [
+    "网页",
+    "移动端"
+   ],
+   "scene": "车间、工地、乐手排练或戴耳机久听时，想知道今天在几个噪声级各待几小时是否超标、还能待多久、现有耳塞耳罩够不够：先用示例看两套标准差多少，再换自己的实测声级与时长算",
+   "score": 93,
+   "sub": "数据处理",
+   "tags": [
+    "噪声剂量",
+    "职业健康",
+    "NIOSH",
+    "OSHA",
+    "TWA",
+    "Leq",
+    "护耳器NRR",
+    "听力保护"
+   ],
+   "tech": "原生 HTML/CSS/JavaScript + 噪声剂量/TWA/Leq 声学模型（NIOSH 与 OSHA 交换率）、Canvas 剂量贡献条形图、CSV 批量解析"
   }
  ]
 }
