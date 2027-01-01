@@ -3502,6 +3502,47 @@
     "听力保护"
    ],
    "tech": "原生 HTML/CSS/JavaScript + 噪声剂量/TWA/Leq 声学模型（NIOSH 与 OSHA 交换率）、Canvas 剂量贡献条形图、CSV 批量解析"
+  },
+  {
+   "added": "2027-01-01",
+   "adjustable": true,
+   "api": false,
+   "cat": "tools",
+   "copyable": true,
+   "desc": "霍曼转移一次算清：选中心天体（地球/太阳/自定义 μ）与出发、目标圆轨道半径，预设 ISS→GEO 与地球→火星，算转移椭圆半长轴、两次脉冲 Δv（带加速/减速方向）、转移时间、两端圆轨道速度、相位角与会合周期，Canvas 按真实比例画两圆轨道+转移椭圆，CSV 批量逐行报错比较，导出 JSON/CSV/PNG，已知答案自检；二体共面圆轨道脉冲模型，不含平面变化与大气",
+   "difficulty": "进阶",
+   "engine": "orbit-lab",
+   "flagship": true,
+   "id": "orbit-lab",
+   "license": "MIT（自研实现）",
+   "name": "霍曼转移与轨道诊断台",
+   "params": [
+    {
+     "key": "r2",
+     "label": "目标轨道半径 km",
+     "max": 60000,
+     "min": 7000,
+     "val": 42164
+    }
+   ],
+   "platform": [
+    "网页",
+    "移动端"
+   ],
+   "scene": "想知道从 ISS 升到 GEO 要打多少 Δv、去火星为什么约 26 个月才有一次窗口、出发时火星该领先地球多少度：先用预设看已知答案，再换自己的轨道半径或粘贴 CSV 批量比较多个方案",
+   "score": 93,
+   "sub": "科学计算",
+   "tags": [
+    "霍曼转移",
+    "轨道力学",
+    "Δv",
+    "相位角",
+    "会合周期",
+    "航天",
+    "GEO",
+    "火星窗口"
+   ],
+   "tech": "原生 HTML/CSS/JavaScript + 二体霍曼转移模型（vis-viva/开普勒周期/相位角）、Canvas 轨道示意图、CSV 批量解析"
   }
  ]
 }

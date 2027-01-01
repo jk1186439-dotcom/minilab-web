@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>霍曼转移与轨道诊断台 · Orbit Lab</title>
+<meta name="description" content="纯本地霍曼转移计算：两圆轨道间的半长轴、两次脉冲 Δv、转移时间、相位角与会合周期，含轨道示意图、CSV 批量与 JSON/CSV/PNG 导出">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234f46e5'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23fff'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='%23a5b4fc' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='26' fill='none' stroke='%2367e8f9' stroke-width='3' stroke-dasharray='5 5'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#eef0fb;--card:#ffffff;--ink:#17203a;--muted:#55607c;--line:#d5d9f2;--indigo:#4f46e5;--indigo-soft:#e0e7ff;--cyan:#0891b2;--amber:#d97706;--red:#dc2626;--green:#047857;--radius:16px}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(180deg,#d9defa,var(--bg) 220px);color:var(--ink);line-height:1.55}
+.wrap{max-width:960px;margin:0 auto;padding:16px 14px 40px}
+header{padding:10px 2px 4px}
+h1{font-size:clamp(22px,6vw,32px);margin:0 0 4px;letter-spacing:.02em;overflow-wrap:anywhere}
+.sub{color:var(--muted);font-size:14px;margin:0;overflow-wrap:anywhere}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-top:14px;box-shadow:0 6px 24px rgba(79,70,229,.08)}
+.card h2{font-size:17px;margin:0 0 10px}
+.card h3{font-size:15px;margin:16px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.field input,.field select{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fbfbff;color:var(--ink);font-family:inherit}
+.field input:focus,.field select:focus{outline:2px solid var(--indigo);outline-offset:1px;border-color:var(--indigo)}
+textarea{width:100%;min-height:110px;margin-top:4px;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:15px;line-height:1.6;background:#fbfbff;color:var(--ink);resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace}
+textarea:focus{outline:2px solid var(--indigo);outline-offset:1px;border-color:var(--indigo)}
+.btnrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;position:relative}
+button{min-height:44px;padding:10px 18px;border:0;border-radius:12px;font-size:15px;cursor:pointer;background:var(--indigo);color:#fff;font-weight:600;touch-action:manipulation;font-family:inherit}
+button.secondary{background:var(--indigo-soft);color:var(--indigo)}
+button.ghost{background:#fff;color:var(--muted);border:1px solid var(--line)}
+button.small{min-height:44px;padding:8px 14px;font-size:14px}
+button:active{transform:scale(.98)}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.seg button{background:#f1f2fd;color:var(--muted);border:1px solid var(--line);flex:1 1 150px}
+.seg button.on{background:var(--indigo);color:#fff;border-color:var(--indigo)}
+.err{display:none;margin-top:12px;padding:10px 12px;border-radius:10px;background:#fef2f2;color:var(--red);font-size:14px;border:1px solid #fecaca;overflow-wrap:anywhere;white-space:pre-wrap}
+.err.show{display:block}
+.ok{display:none;margin-top:12px;padding:10px 12px;border-radius:10px;background:#ecfdf5;color:#065f46;font-size:14px;border:1px solid #a7f3d0;overflow-wrap:anywhere;white-space:pre-wrap}
+.ok.show{display:block}
+.warnbox{margin-top:12px;padding:10px 12px;border-radius:10px;background:#fffbeb;color:#92400e;font-size:13px;border:1px solid #fde68a;overflow-wrap:anywhere}
+.note{font-size:13px;color:var(--muted);margin:10px 0 0;overflow-wrap:anywhere}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;margin-top:14px}
+.kpi{background:#f1f2fd;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.kpi .k{font-size:12px;color:var(--muted)}
+.kpi .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi .u{font-size:12px;color:var(--muted);font-weight:400}
+.formula{font-family:ui-monospace,Menlo,Consolas,monospace;background:#f1f2fd;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;overflow-wrap:anywhere;white-space:pre-wrap;margin-top:12px}
+canvas.chart{width:100%;display:block;border:1px solid var(--line);border-radius:12px;background:#fbfbff;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;overflow-wrap:anywhere;vertical-align:top}
+th{color:var(--muted);font-weight:600;white-space:nowrap}
+td.num,th.num{text-align:right}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:10px}
+ul.tests{list-style:none;margin:0;padding:0;font-size:14px}
+ul.tests li{padding:7px 0;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:flex-start;overflow-wrap:anywhere}
+.pass{color:var(--green);font-weight:700;flex:none}
+.fail{color:var(--red);font-weight:700;flex:none}
+#selfSummary{font-size:16px;font-weight:700;margin:0 0 8px}
+.filelabel{display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:12px;background:var(--indigo-soft);color:var(--indigo);font-weight:600;font-size:15px;cursor:pointer}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+footer{color:var(--muted);font-size:12px;margin-top:18px;padding:0 2px;overflow-wrap:anywhere}
+@media (max-width:380px){.card{padding:13px}.kpis{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}button:active{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>🛰️ 霍曼转移与轨道诊断台</h1>
+  <p class="sub">纯本地计算：从一条圆轨道到另一条圆轨道，霍曼转移要打多少 Δv、飞多久、出发时目标该在什么位置。数据不上传。</p>
+</header>
+
+<section class="card">
+  <h2>1 · 选预设或自定义</h2>
+  <div class="seg" role="group" aria-label="选择预设">
+    <button type="button" id="presetIss">ISS → GEO（地球中心）</button>
+    <button type="button" id="presetMars">地球轨道 → 火星轨道（太阳中心）</button>
+    <button type="button" id="presetCustom">自定义</button>
+  </div>
+  <div class="grid">
+    <div class="field"><label for="inBody">中心天体（决定引力参数 μ）</label>
+      <select id="inBody">
+        <option value="earth">地球 μ = 398,600 km³/s²</option>
+        <option value="sun">太阳 μ = 1.32712440018×10¹¹ km³/s²</option>
+        <option value="custom">自定义 μ</option>
+      </select></div>
+    <div class="field" id="muField" style="display:none"><label for="inMu">自定义 μ（km³/s²）</label>
+      <input id="inMu" type="number" inputmode="decimal" step="any" min="0" value="398600"></div>
+    <div class="field"><label for="inR1">出发圆轨道半径 r₁（km，从中心天体质心量起）</label>
+      <input id="inR1" type="number" inputmode="decimal" step="any" min="0" value="6771"></div>
+    <div class="field"><label for="inR2">目标圆轨道半径 r₂（km，从中心天体质心量起）</label>
+      <input id="inR2" type="number" inputmode="decimal" step="any" min="0" value="42164"></div>
+  </div>
+  <p class="note" id="radiusHint"></p>
+  <div class="err" id="errMain" role="alert"></div>
+  <div class="ok" id="okMain" role="status"></div>
+  <div class="warnbox">⚠️ 适用边界：<strong>二体问题、共面圆轨道、两次脉冲（瞬时）变轨</strong>的理想模型。不含轨道平面变化（倾角改变通常很费 Δv）、大气阻力、第三天体摄动、有限推力损失与导航误差；半径是距中心天体质心的距离，不是离地高度。结果适合方案估算与教学，<strong>不能直接当真实任务的飞行计划</strong>。</div>
+</section>
+
+<section class="card">
+  <h2>2 · 结果</h2>
+  <div class="kpis">
+    <div class="kpi"><div class="k">总 Δv（两次脉冲之和）</div><div class="v" id="vDvTotal">—</div></div>
+    <div class="kpi"><div class="k">第一次脉冲 Δv₁（出发）</div><div class="v" id="vDv1">—</div></div>
+    <div class="kpi"><div class="k">第二次脉冲 Δv₂（到达圆化）</div><div class="v" id="vDv2">—</div></div>
+    <div class="kpi"><div class="k">转移时间（半个椭圆周期）</div><div class="v" id="vTime">—</div></div>
+  </div>
+  <p class="note" id="verdict" aria-live="polite" style="font-size:15px;color:var(--ink)"></p>
+  <canvas class="chart" id="chart" height="360" role="img" aria-label="两条圆轨道与霍曼转移椭圆示意图"></canvas>
+  <p class="note">图例：<span style="color:#4f46e5;font-weight:700">紫色圆 = 出发轨道 r₁</span>，<span style="color:#0891b2;font-weight:700">青色圆 = 目标轨道 r₂</span>，<span style="color:#d97706;font-weight:700">橙色半椭圆 = 转移轨道</span>；中心点为中心天体，青色小点为出发时刻目标应所在的位置（相位角）。按真实比例（线性尺度）绘制，半径比悬殊时内圈会很小。</p>
+  <div class="scroll"><table id="resultTable" aria-label="霍曼转移逐项结果"></table></div>
+  <div class="formula">转移椭圆半长轴 a = (r₁ + r₂) / 2，偏心率 e = |r₂ − r₁| / (r₁ + r₂)
+圆轨道速度 v_c(r) = √(μ / r)
+转移轨道在 r₁ 处速度 v_t1 = √(μ·(2/r₁ − 1/a))，Δv₁ = |v_t1 − v_c(r₁)|
+转移轨道在 r₂ 处速度 v_t2 = √(μ·(2/r₂ − 1/a))，Δv₂ = |v_c(r₂) − v_t2|
+转移时间 t = π·√(a³/μ)（半个椭圆周期）
+相位角 φ = 180° − ω₂·t（ω₂ = √(μ/r₂³)，归一化到 −180°~180°；正 = 出发时目标应领先出发点的角度）
+会合（会合周期）T_syn = 1 / |1/T₁ − 1/T₂|，T = 2π·√(r³/μ)（发射窗口重复间隔）</div>
+  <p class="note"><strong>相位角怎么读：</strong>转移要飞半圈（180°），这段时间目标也在自己的轨道上走 ω₂·t。所以出发那一刻，目标必须已经领先出发点 φ 度，到达时两者正好在对面相遇。φ 为负表示目标应落后出发点 |φ| 度。窗口错过要等一个会合周期才重复同一几何关系。</p>
+</section>
+
+<section class="card">
+  <h2>3 · CSV 批量比较</h2>
+  <p class="note" style="margin-top:0">每行一个方案：<code>名称,r1,r2</code> 或 <code>名称,r1,r2,mu</code>（μ 可省略，省略时用上方当前中心天体的 μ；也可只写 <code>r1,r2</code>）。可带表头 <code>name,r1,r2,mu</code>，分隔符可用逗号 / 中文逗号 / 分号 / Tab。错误行逐行报错，其余行照常计算，不整批失败。点「载入」可把某行填回上方细看。</p>
+  <label for="csvInput" style="font-size:13px;color:var(--muted)">CSV 内容（半径单位 km，μ 单位 km³/s²）</label>
+  <textarea id="csvInput" placeholder="ISS到GEO,6771,42164&#10;地球到火星,149597870.7,227939366,1.32712440018e11" spellcheck="false"></textarea>
+  <div class="btnrow">
+    <button type="button" id="btnCsv">批量计算</button>
+    <label class="filelabel" for="csvFile">从文件导入</label>
+    <input type="file" id="csvFile" accept=".csv,.txt,text/csv,text/plain">
+  </div>
+  <div class="err" id="errCsv" role="alert"></div>
+  <div class="ok" id="okCsv" role="status"></div>
+  <div class="scroll"><table id="batchTable" aria-label="CSV 批量计算结果"></table></div>
+</section>
+
+<section class="card">
+  <h2>4 · 导出</h2>
+  <div class="btnrow" style="margin-top:0">
+    <button type="button" id="btnJson">导出 JSON</button>
+    <button type="button" id="btnCsvExport" class="secondary">导出 CSV</button>
+    <button type="button" id="btnPng" class="secondary">导出 PNG 报告卡</button>
+  </div>
+  <p class="note">输入自动保存在本机浏览器（localStorage），刷新后恢复；不上传任何服务器。批量结果若已计算，会一并进入 JSON / CSV 导出。</p>
+  <div class="err" id="errExport" role="alert"></div>
+</section>
+
+<section class="card">
+  <h2>页面自检（已知答案）</h2>
+  <p id="selfSummary"></p>
+  <ul class="tests" id="selfList"></ul>
+  <div class="btnrow"><button type="button" id="btnTest" class="ghost">重新运行自检</button></div>
+</section>
+
+<footer>
+  引力参数：地球 μ = 398,600 km³/s²、太阳 μ = 1.32712440018×10¹¹ km³/s²（常用天文常数取值）；1 AU = 149,597,870.7 km，火星轨道半径取 227,939,366 km（≈1.524 AU），ISS 轨道半径取 6,771 km（约 400 km 高度），GEO 半径 42,164 km。公式为经典二体霍曼转移（Hohmann, 1925）。本工具为理想模型估算，不含平面变化、大气与摄动，不替代真实任务设计。纯本地单文件，无外部请求。
+</footer>
+</div>
+
+<script>
+"use strict";
+/*CORE_START*/
+/* 纯函数核心：无 DOM 依赖，可抽取到 Node 运行同一套自检。 */
+var OrbitLab = (function(){
+  var BODIES = {
+    earth: { key:"earth", name:"地球", mu:398600 },
+    sun:   { key:"sun",   name:"太阳", mu:1.32712440018e11 }
+  };
+  var AU_KM = 149597870.7;
+  function checkPositive(x, where){
+    if (typeof x !== "number" || !isFinite(x))
+      throw new Error(where + "不是有效数字");
+    if (x <= 0)
+      throw new Error(where + "必须大于 0（当前 " + x + "）");
+    return x;
+  }
+  function circularSpeed(mu, r){
+    checkPositive(Number(mu), "引力参数 μ");
+    checkPositive(Number(r), "轨道半径 r");
+    return Math.sqrt(Number(mu) / Number(r));
+  }
+  function periodSec(mu, r){
+    checkPositive(Number(mu), "引力参数 μ");
+    checkPositive(Number(r), "轨道半径 r");
+    return 2 * Math.PI * Math.sqrt(Math.pow(Number(r), 3) / Number(mu));
+  }
+  function normalizeDeg180(deg){
+    var d = ((deg % 360) + 360) % 360;
+    return d > 180 ? d - 360 : d;
+  }
+  /* 霍曼转移：mu km^3/s^2，r1/r2 km（距质心）。返回全部中间量。
+     r1===r2 时 noTransfer=true、Δv=0、synodicSec=null。 */
+  function hohmann(mu, r1, r2){
+    mu = checkPositive(Number(mu), "引力参数 μ");
+    r1 = checkPositive(Number(r1), "出发轨道半径 r₁");
+    r2 = checkPositive(Number(r2), "目标轨道半径 r₂");
+    var a = (r1 + r2) / 2;
+    var ecc = Math.abs(r2 - r1) / (r1 + r2);
+    var vc1 = Math.sqrt(mu / r1);
+    var vc2 = Math.sqrt(mu / r2);
+    var vt1 = Math.sqrt(mu * (2 / r1 - 1 / a));
+    var vt2 = Math.sqrt(mu * (2 / r2 - 1 / a));
+    var dv1Signed = vt1 - vc1;   /* 正=加速进入转移轨道，负=减速 */
+    var dv2Signed = vc2 - vt2;   /* 正=加速圆化，负=减速圆化 */
+    var transferSec = Math.PI * Math.sqrt(Math.pow(a, 3) / mu);
+    var t1 = periodSec(mu, r1), t2 = periodSec(mu, r2);
+    var noTransfer = (r1 === r2);
+    var omega2 = Math.sqrt(mu / Math.pow(r2, 3));
+    var phaseDeg = noTransfer ? 0 :
+      normalizeDeg180(180 - omega2 * transferSec * 180 / Math.PI);
+    var synodicSec = noTransfer ? null :
+      1 / Math.abs(1 / t1 - 1 / t2);
+    return {
+      mu: mu, r1: r1, r2: r2,
+      direction: noTransfer ? "same" : (r2 > r1 ? "outward" : "inward"),
+      noTransfer: noTransfer,
+      semiMajorKm: a, eccentricity: ecc,
+      vc1KmS: vc1, vc2KmS: vc2, vt1KmS: vt1, vt2KmS: vt2,
+      dv1KmS: Math.abs(dv1Signed), dv2KmS: Math.abs(dv2Signed),
+      dv1SignedKmS: dv1Signed, dv2SignedKmS: dv2Signed,
+      dvTotalKmS: Math.abs(dv1Signed) + Math.abs(dv2Signed),
+      transferSec: transferSec,
+      period1Sec: t1, period2Sec: t2,
+      phaseDeg: phaseDeg,
+      synodicSec: synodicSec
+    };
+  }
+  /* 秒 -> 中文人读时长 */
+  function formatDuration(sec){
+    if (sec === null || sec === undefined || !isFinite(sec)) return "—";
+    if (sec < 90) return sec.toFixed(1) + " 秒";
+    if (sec < 5400) return (sec / 60).toFixed(1) + " 分钟";
+    if (sec < 172800) return (sec / 3600).toFixed(2) + " 小时";
+    var days = sec / 86400;
+    if (days < 730) return days.toFixed(2) + " 天";
+    return days.toFixed(1) + " 天（约 " + (days / 365.25).toFixed(2) + " 年）";
+  }
+  /* 解析批量 CSV：每行 name,r1,r2[,mu]（或 r1,r2 / r1,r2,mu）。逐行报错不整批失败。
+     返回 {rows:[{line,name,r1,r2,mu,result}], errors:[{line,raw,reason}]} */
+  function parseBatch(text, defaultMu){
+    var rows = [], errors = [];
+    var lines = String(text == null ? "" : text).split(/\r\n|\r|\n/);
+    var sawContent = false;
+    lines.forEach(function(raw, idx){
+      var line = raw.trim();
+      if (!line) return;
+      sawContent = true;
+      if (/r1/i.test(line) && /r2/i.test(line) &&
+          /[a-z\u4e00-\u9fa5]/i.test(line.replace(/e[+-]?\d+/gi, "")) &&
+          isNaN(Number(line.split(/[,，;\t]/)[0].trim()))) return; /* 表头 */
+      var parts = line.split(/[,，;\t]/).map(function(x){ return x.trim(); });
+      var name = null, r1, r2, mu = defaultMu;
+      try {
+        if (parts.length === 2){
+          r1 = Number(parts[0]); r2 = Number(parts[1]);
+        } else if (parts.length === 3){
+          if (parts[0] !== "" && isFinite(Number(parts[0]))){
+            r1 = Number(parts[0]); r2 = Number(parts[1]);
+            mu = parts[2] === "" ? defaultMu : Number(parts[2]);
+          } else {
+            name = parts[0]; r1 = Number(parts[1]); r2 = Number(parts[2]);
+          }
+        } else if (parts.length === 4){
+          name = parts[0]; r1 = Number(parts[1]); r2 = Number(parts[2]);
+          mu = parts[3] === "" ? defaultMu : Number(parts[3]);
+        } else {
+          throw new Error("应为「名称,r1,r2」或「名称,r1,r2,mu」，实际 " +
+            parts.length + " 列");
+        }
+        if (name !== null && name === "") name = null;
+        var result = hohmann(mu, r1, r2);
+        rows.push({ line: idx + 1, name: name || ("行 " + (idx + 1)),
+                    r1: result.r1, r2: result.r2, mu: result.mu, result: result });
+      } catch (e) {
+        errors.push({ line: idx + 1, raw: raw, reason: e.message });
+      }
+    });
+    if (!sawContent)
+      errors.push({ line: 0, raw: "", reason: "CSV 内容为空" });
+    return { rows: rows, errors: errors };
+  }
+  /* 已知答案自检（数值经 Node 独立验算后写死，见 orbit-test-notes.md） */
+  function selfTests(){
+    var out = [];
+    function near(name, actual, expected, tol, digits){
+      var pass = typeof actual === "number" && isFinite(actual) &&
+                 Math.abs(actual - expected) <= tol;
+      out.push({ name: name, pass: pass,
+        detail: "实测 " + (typeof actual === "number" ?
+                  actual.toFixed(digits == null ? 3 : digits) : String(actual)) +
+                "，期望 " + expected + " ±" + tol });
+    }
+    function ok(name, cond, detail){
+      out.push({ name: name, pass: !!cond, detail: detail || "" });
+    }
+    function throws(name, fn, expectPart){
+      try {
+        var r = fn();
+        out.push({ name: name, pass: false,
+          detail: "应报错却返回了 " + JSON.stringify(r) });
+      } catch (e) {
+        out.push({ name: name, pass: e.message.indexOf(expectPart) >= 0,
+          detail: "报错：「" + e.message + "」" });
+      }
+    }
+    var mars = hohmann(BODIES.sun.mu, AU_KM, 227939366);
+    near("地球→火星 Δv₁ ≈ 2.945 km/s", mars.dv1KmS, 2.945, 0.005);
+    near("地球→火星 Δv₂ ≈ 2.649 km/s", mars.dv2KmS, 2.649, 0.005);
+    near("地球→火星 总 Δv ≈ 5.594 km/s", mars.dvTotalKmS, 5.594, 0.005);
+    near("地球→火星 转移时间 ≈ 258.87 天", mars.transferSec / 86400, 258.87, 0.05, 2);
+    near("地球→火星 半长轴 ≈ 188,768,618 km", mars.semiMajorKm, 188768618.35, 1, 1);
+    near("地球圆轨道速度 ≈ 29.785 km/s", mars.vc1KmS, 29.785, 0.005);
+    near("火星圆轨道速度 ≈ 24.129 km/s", mars.vc2KmS, 24.129, 0.005);
+    near("地球→火星 相位角 ≈ 44.34°（火星应领先）", mars.phaseDeg, 44.34, 0.05, 2);
+    near("地火会合周期 ≈ 779.95 天", mars.synodicSec / 86400, 779.95, 0.1, 2);
+    var geo = hohmann(BODIES.earth.mu, 6771, 42164);
+    near("ISS→GEO Δv₁ ≈ 2.399 km/s", geo.dv1KmS, 2.399, 0.002);
+    near("ISS→GEO Δv₂ ≈ 1.457 km/s", geo.dv2KmS, 1.457, 0.002);
+    near("ISS→GEO 总 Δv ≈ 3.857 km/s", geo.dvTotalKmS, 3.857, 0.002);
+    near("ISS→GEO 转移时间 ≈ 5.290 小时", geo.transferSec / 3600, 5.290, 0.005);
+    near("ISS→GEO 半长轴 = 24,467.5 km", geo.semiMajorKm, 24467.5, 0.001, 1);
+    near("ISS→GEO 相位角 ≈ 100.43°", geo.phaseDeg, 100.43, 0.05, 2);
+    near("ISS 圆轨道速度 ≈ 7.673 km/s", geo.vc1KmS, 7.673, 0.002);
+    near("GEO 圆轨道速度 ≈ 3.075 km/s", geo.vc2KmS, 3.075, 0.002);
+    near("ISS→GEO 转移椭圆偏心率 ≈ 0.7233", geo.eccentricity, 0.7233, 0.0005, 4);
+    var inward = hohmann(BODIES.earth.mu, 42164, 6771);
+    near("GEO→ISS（向内）总 Δv 与向外相同 ≈ 3.857 km/s",
+         inward.dvTotalKmS, 3.857, 0.002);
+    ok("GEO→ISS 两次脉冲均为减速（带符号 Δv 为负）",
+       inward.dv1SignedKmS < 0 && inward.dv2SignedKmS < 0,
+       "Δv₁ " + inward.dv1SignedKmS.toFixed(3) + "，Δv₂ " +
+       inward.dv2SignedKmS.toFixed(3) + " km/s");
+    near("GEO→ISS 相位角归一化 ≈ 23.55°", inward.phaseDeg, 23.55, 0.05, 2);
+    var same = hohmann(BODIES.earth.mu, 6771, 6771);
+    ok("r₁ = r₂ 时 Δv = 0 且标记无需转移",
+       same.noTransfer && same.dvTotalKmS === 0 && same.synodicSec === null,
+       "总 Δv " + same.dvTotalKmS + " km/s，会合周期为 null");
+    var leo = hohmann(BODIES.earth.mu, 6771, 8371);
+    near("6771→8371 km 总 Δv ≈ 0.770 km/s", leo.dvTotalKmS, 0.770, 0.002);
+    near("6771→8371 km 转移时间 ≈ 0.911 小时", leo.transferSec / 3600, 0.911, 0.005);
+    throws("r₁ = 0 报错", function(){ return hohmann(398600, 0, 42164); }, "大于 0");
+    throws("r₂ 为负报错", function(){ return hohmann(398600, 6771, -5); }, "大于 0");
+    throws("μ = 0 报错", function(){ return hohmann(0, 6771, 42164); }, "大于 0");
+    throws("r₁ 非数字报错不 NaN",
+           function(){ return hohmann(398600, "远", 42164); }, "不是有效数字");
+    var batch = parseBatch(
+      "name,r1,r2,mu\nISS到GEO,6771,42164\n坏行,abc,42164\n地火,149597870.7,227939366,1.32712440018e11\n负半径,-1,42164",
+      BODIES.earth.mu);
+    ok("CSV 批量：2 行有效、2 行逐行报错且带行号",
+       batch.rows.length === 2 && batch.errors.length === 2 &&
+       batch.errors[0].line === 3 && batch.errors[1].line === 5,
+       "有效 " + batch.rows.length + " 行，报错行号 " +
+       batch.errors.map(function(e){ return e.line; }).join("/"));
+    ok("CSV 省略 μ 时用默认 μ，写明 μ 时用行内 μ",
+       batch.rows.length === 2 && batch.rows[0].mu === BODIES.earth.mu &&
+       batch.rows[1].mu === BODIES.sun.mu,
+       batch.rows.map(function(r){ return r.name + " μ=" + r.mu; }).join("；"));
+    ok("时长格式化：258.87 天 / 5.29 小时",
+       formatDuration(mars.transferSec) === "258.87 天" &&
+       formatDuration(geo.transferSec) === "5.29 小时",
+       formatDuration(mars.transferSec) + " / " + formatDuration(geo.transferSec));
+    return out;
+  }
+  return {
+    BODIES: BODIES, AU_KM: AU_KM,
+    circularSpeed: circularSpeed, periodSec: periodSec,
+    normalizeDeg180: normalizeDeg180,
+    hohmann: hohmann, formatDuration: formatDuration,
+    parseBatch: parseBatch, selfTests: selfTests
+  };
+})();
+/*CORE_END*/
+if (typeof window !== "undefined") window.OrbitLab = OrbitLab;
+
+/* ---- 页面层 ---- */
+var LS_KEY = "ml_orbit_lab_v1";
+var PRESETS = {
+  iss:    { body:"earth", r1:6771,       r2:42164,     label:"ISS → GEO" },
+  mars:   { body:"sun",   r1:149597870.7, r2:227939366, label:"地球轨道 → 火星轨道" },
+  custom: null
+};
+var SAMPLE_CSV = "name,r1,r2,mu\nISS到GEO,6771,42164\n地球到火星,149597870.7,227939366,1.32712440018e11\nLEO抬升到2000km高度,6771,8371";
+var state = { preset:"iss", lastValid:null, batch:null };
+function $(id){ return document.getElementById(id); }
+function fmt(x, digits){
+  if (x === null || x === undefined || !isFinite(x)) return "—";
+  return Number(x).toFixed(digits == null ? 3 : digits);
+}
+function fmtKm(x){
+  if (x === null || x === undefined || !isFinite(x)) return "—";
+  var s = Math.abs(x) >= 1000 ? Math.round(x).toLocaleString("en-US") :
+          Number(x).toFixed(1);
+  return s + " km";
+}
+function fmtMu(mu){
+  if (!isFinite(mu)) return "—";
+  if (mu >= 1e9) return mu.toExponential(6).replace("e+", "×10^") + " km³/s²";
+  return mu.toLocaleString("en-US") + " km³/s²";
+}
+function showErr(id, msg){
+  var el = $(id);
+  if (msg){ el.textContent = msg; el.classList.add("show"); }
+  else { el.textContent = ""; el.classList.remove("show"); }
+}
+function showOk(id, msg){
+  var el = $(id);
+  if (msg){ el.textContent = msg; el.classList.add("show"); }
+  else { el.textContent = ""; el.classList.remove("show"); }
+}
+function esc(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function currentMu(){
+  var body = $("inBody").value;
+  if (body === "custom") return Number($("inMu").value);
+  return OrbitLab.BODIES[body].mu;
+}
+function bodyName(){
+  var body = $("inBody").value;
+  return body === "custom" ? "自定义中心天体" : OrbitLab.BODIES[body].name;
+}
+
+function setPreset(key, applyValues){
+  state.preset = key;
+  $("presetIss").classList.toggle("on", key === "iss");
+  $("presetMars").classList.toggle("on", key === "mars");
+  $("presetCustom").classList.toggle("on", key === "custom");
+  ["presetIss","presetMars","presetCustom"].forEach(function(id){
+    $(id).setAttribute("aria-pressed",
+      $(id).classList.contains("on") ? "true" : "false");
+  });
+  if (applyValues && PRESETS[key]){
+    $("inBody").value = PRESETS[key].body;
+    $("inR1").value = PRESETS[key].r1;
+    $("inR2").value = PRESETS[key].r2;
+  }
+  syncMuField();
+}
+function syncMuField(){
+  $("muField").style.display = $("inBody").value === "custom" ? "" : "none";
+}
+function save(){
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify({
+      preset: state.preset, body: $("inBody").value,
+      mu: $("inMu").value, r1: $("inR1").value, r2: $("inR2").value,
+      csv: $("csvInput").value
+    }));
+  } catch (e) {}
+}
+
+function calcAll(){
+  save();
+  syncMuField();
+  var r1raw = $("inR1").value.trim(), r2raw = $("inR2").value.trim();
+  var mu = currentMu();
+  /* 半径提示：地球中心时换算离地高度，太阳中心时换算 AU */
+  var hint = "";
+  var r1n = Number(r1raw), r2n = Number(r2raw);
+  if ($("inBody").value === "earth" && isFinite(r1n) && isFinite(r2n) && r1n > 0 && r2n > 0)
+    hint = "地球中心参考：r₁ 离地高度约 " + fmtKm(r1n - 6371) +
+           "，r₂ 离地高度约 " + fmtKm(r2n - 6371) + "（地球半径取 6,371 km）。";
+  else if ($("inBody").value === "sun" && isFinite(r1n) && isFinite(r2n) && r1n > 0 && r2n > 0)
+    hint = "太阳中心参考：r₁ ≈ " + (r1n / OrbitLab.AU_KM).toFixed(3) +
+           " AU，r₂ ≈ " + (r2n / OrbitLab.AU_KM).toFixed(3) + " AU。";
+  $("radiusHint").textContent = hint;
+
+  if (r1raw === "" || r2raw === ""){
+    showErr("errMain", "请填出发与目标轨道半径 r₁、r₂（km）。" +
+      (state.lastValid ? "\n下方为上次有效输入的结果。" : ""));
+    showOk("okMain", "");
+    if (!state.lastValid) clearResults();
+    return;
+  }
+  var res;
+  try {
+    res = OrbitLab.hohmann(mu, r1n, r2n);
+  } catch (e) {
+    showErr("errMain", e.message + "。请修正后重试。" +
+      (state.lastValid ? "\n下方为上次有效输入的结果。" : ""));
+    showOk("okMain", "");
+    if (!state.lastValid) clearResults();
+    return;
+  }
+  showErr("errMain", "");
+  state.lastValid = res;
+
+  if (res.noTransfer){
+    showOk("okMain", "r₁ = r₂，两条轨道相同：无需转移，总 Δv = 0。改一个半径即可算转移。");
+  } else {
+    showOk("okMain", "");
+  }
+
+  $("vDvTotal").innerHTML = fmt(res.dvTotalKmS) + ' <span class="u">km/s</span>';
+  $("vDv1").innerHTML = fmt(res.dv1KmS) + ' <span class="u">km/s</span>';
+  $("vDv2").innerHTML = fmt(res.dv2KmS) + ' <span class="u">km/s</span>';
+  $("vTime").innerHTML = res.noTransfer ? "—" :
+    esc(OrbitLab.formatDuration(res.transferSec));
+
+  var dirText = res.direction === "outward" ? "向外转移（升轨）" :
+                res.direction === "inward" ? "向内转移（降轨）" : "同轨道";
+  $("verdict").textContent = res.noTransfer ?
+    "出发与目标是同一条圆轨道（r = " + fmtKm(res.r1) + "），不需要任何脉冲。" :
+    dirText + "：" + fmtKm(res.r1) + " → " + fmtKm(res.r2) + "（" + bodyName() +
+    "中心）。出发时" + (res.dv1SignedKmS >= 0 ? "加速" : "减速") + " " +
+    fmt(res.dv1KmS) + " km/s 进入转移椭圆，飞 " +
+    OrbitLab.formatDuration(res.transferSec) + " 后" +
+    (res.dv2SignedKmS >= 0 ? "加速" : "减速") + " " + fmt(res.dv2KmS) +
+    " km/s 圆化；出发时刻目标应" +
+    (res.phaseDeg >= 0 ? "领先出发点 " + fmt(res.phaseDeg, 1) + "°" :
+     "落后出发点 " + fmt(-res.phaseDeg, 1) + "°") +
+    "，错过窗口约每 " + OrbitLab.formatDuration(res.synodicSec) + " 重复一次。";
+
+  var rows = [
+    ["中心天体 / μ", bodyName() + "，μ = " + fmtMu(res.mu)],
+    ["出发轨道半径 r₁", fmtKm(res.r1)],
+    ["目标轨道半径 r₂", fmtKm(res.r2)],
+    ["转移椭圆半长轴 a = (r₁+r₂)/2", fmtKm(res.semiMajorKm)],
+    ["转移椭圆偏心率 e", fmt(res.eccentricity, 4)],
+    ["出发圆轨道速度 v_c(r₁)", fmt(res.vc1KmS) + " km/s"],
+    ["转移轨道在 r₁ 处速度 v_t1", fmt(res.vt1KmS) + " km/s"],
+    ["第一次脉冲 Δv₁", fmt(res.dv1KmS) + " km/s（" +
+      Math.round(res.dv1KmS * 1000).toLocaleString("en-US") + " m/s，" +
+      (res.dv1SignedKmS > 0 ? "加速" : res.dv1SignedKmS < 0 ? "减速" : "无") + "）"],
+    ["转移轨道在 r₂ 处速度 v_t2", fmt(res.vt2KmS) + " km/s"],
+    ["目标圆轨道速度 v_c(r₂)", fmt(res.vc2KmS) + " km/s"],
+    ["第二次脉冲 Δv₂", fmt(res.dv2KmS) + " km/s（" +
+      Math.round(res.dv2KmS * 1000).toLocaleString("en-US") + " m/s，" +
+      (res.dv2SignedKmS > 0 ? "加速" : res.dv2SignedKmS < 0 ? "减速" : "无") + "）"],
+    ["总 Δv", fmt(res.dvTotalKmS) + " km/s（" +
+      Math.round(res.dvTotalKmS * 1000).toLocaleString("en-US") + " m/s）"],
+    ["转移时间 t = π√(a³/μ)", res.noTransfer ? "—（无需转移）" :
+      OrbitLab.formatDuration(res.transferSec) + "（" +
+      Math.round(res.transferSec).toLocaleString("en-US") + " 秒）"],
+    ["出发轨道周期 T₁", OrbitLab.formatDuration(res.period1Sec)],
+    ["目标轨道周期 T₂", OrbitLab.formatDuration(res.period2Sec)],
+    ["相位角 φ（出发时目标领先角）", res.noTransfer ? "0°（同轨道）" :
+      fmt(res.phaseDeg, 2) + "°" + (res.phaseDeg < 0 ? "（即落后 " +
+      fmt(-res.phaseDeg, 2) + "°）" : "")],
+    ["会合周期（窗口重复间隔）", res.noTransfer ? "—（同轨道，无窗口概念）" :
+      OrbitLab.formatDuration(res.synodicSec)]
+  ];
+  $("resultTable").innerHTML =
+    "<tr><th>项目</th><th>数值</th></tr>" + rows.map(function(r){
+      return "<tr><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td></tr>";
+    }).join("");
+
+  drawChart(res);
+}
+function clearResults(){
+  ["vDvTotal","vDv1","vDv2","vTime"].forEach(function(id){ $(id).textContent = "—"; });
+  $("verdict").textContent = "";
+  $("resultTable").innerHTML = "";
+  drawChart(null);
+}
+
+/* 轨道示意图：出发点在右侧 (+r1,0)，逆时针飞上半椭圆到对面 (-r2,0) */
+function drawOrbitDiagram(g, x0, y0, w, h, res, labelScale){
+  var cx = x0 + w / 2, cy = y0 + h / 2;
+  var maxR = Math.max(res.r1, res.r2);
+  var scale = (Math.min(w, h) / 2 - 34 * labelScale) / maxR;
+  function px(x){ return cx + x * scale; }
+  function py(y){ return cy - y * scale; }
+  g.lineWidth = 1.6 * labelScale;
+  /* 目标轨道 */
+  g.strokeStyle = "#0891b2";
+  g.beginPath(); g.arc(cx, cy, res.r2 * scale, 0, Math.PI * 2); g.stroke();
+  /* 出发轨道 */
+  g.strokeStyle = "#4f46e5";
+  g.beginPath(); g.arc(cx, cy, res.r1 * scale, 0, Math.PI * 2); g.stroke();
+  if (!res.noTransfer){
+    /* 转移半椭圆：中心 ((r1-r2)/2, 0)，a=(r1+r2)/2，b=√(r1·r2) */
+    var ec = (res.r1 - res.r2) / 2;
+    var ea = (res.r1 + res.r2) / 2;
+    var eb = Math.sqrt(res.r1 * res.r2);
+    g.strokeStyle = "#d97706"; g.lineWidth = 2.6 * labelScale;
+    g.beginPath();
+    for (var i = 0; i <= 90; i++){
+      var th = Math.PI * i / 90;           /* 0 -> π：从出发点逆时针到对面 */
+      var ex = ec + ea * Math.cos(th);
+      var ey = eb * Math.sin(th);
+      if (i === 0) g.moveTo(px(ex), py(ey)); else g.lineTo(px(ex), py(ey));
+    }
+    g.stroke();
+    /* 出发时目标位置（相位角方向） */
+    var phi = res.phaseDeg * Math.PI / 180;
+    var tx = res.r2 * Math.cos(phi), ty = res.r2 * Math.sin(phi);
+    g.strokeStyle = "rgba(8,145,178,.45)"; g.lineWidth = 1.2 * labelScale;
+    g.setLineDash([5 * labelScale, 4 * labelScale]);
+    g.beginPath(); g.moveTo(cx, cy); g.lineTo(px(tx), py(ty)); g.stroke();
+    g.setLineDash([]);
+    g.fillStyle = "#0891b2";
+    g.beginPath(); g.arc(px(tx), py(ty), 5 * labelScale, 0, Math.PI * 2); g.fill();
+    g.font = "bold " + Math.round(12 * labelScale) + "px sans-serif";
+    g.textAlign = "center";
+    g.fillText("目标出发时位置", px(tx), py(ty) - 10 * labelScale);
+    /* 到达点 */
+    g.fillStyle = "#d97706";
+    g.beginPath(); g.arc(px(-res.r2), py(0), 5 * labelScale, 0, Math.PI * 2); g.fill();
+    g.fillText("到达 Δv₂", px(-res.r2), py(0) - 10 * labelScale);
+  }
+  /* 出发点 */
+  g.fillStyle = "#4f46e5";
+  g.beginPath(); g.arc(px(res.r1), py(0), 5 * labelScale, 0, Math.PI * 2); g.fill();
+  g.font = "bold " + Math.round(12 * labelScale) + "px sans-serif";
+  g.textAlign = "center";
+  g.fillText(res.noTransfer ? "出发/目标" : "出发 Δv₁",
+             px(res.r1) + 30 * labelScale, py(0) + 20 * labelScale);
+  /* 中心天体 */
+  g.fillStyle = "#17203a";
+  g.beginPath(); g.arc(cx, cy, 6 * labelScale, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#55607c";
+  g.font = Math.round(12 * labelScale) + "px sans-serif";
+  g.fillText("中心天体", cx - 34 * labelScale, cy + 20 * labelScale);
+  /* 半径标注 */
+  g.fillStyle = "#4f46e5"; g.textAlign = "left";
+  g.fillText("r₁", px(res.r1 * 0.72), py(-res.r1 * 0.72) + 14 * labelScale);
+  g.fillStyle = "#0891b2";
+  g.fillText("r₂", px(-res.r2 * 0.72), py(-res.r2 * 0.72) + 14 * labelScale);
+}
+function drawChart(res){
+  var cv = $("chart");
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  var cssW = cv.clientWidth || 640;
+  var cssH = Math.max(280, Math.min(440, Math.round(cssW * 0.82)));
+  cv.style.height = cssH + "px";
+  cv.width = Math.round(cssW * dpr);
+  cv.height = Math.round(cssH * dpr);
+  var g = cv.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, cssW, cssH);
+  if (!res){
+    g.fillStyle = "#55607c"; g.textAlign = "center"; g.font = "14px sans-serif";
+    g.fillText("暂无有效输入", cssW / 2, cssH / 2);
+    return;
+  }
+  drawOrbitDiagram(g, 0, 0, cssW, cssH, res, cssW < 380 ? 0.9 : 1);
+}
+
+/* CSV 批量 */
+function runBatch(){
+  save();
+  var text = $("csvInput").value;
+  if (text.length > 1024 * 1024){
+    showErr("errCsv", "CSV 内容过大（超过 1 MB），请拆分后再计算。");
+    showOk("okCsv", "");
+    return;
+  }
+  var mu = currentMu();
+  if (!isFinite(mu) || mu <= 0){
+    showErr("errCsv", "当前中心天体的 μ 无效，省略 μ 的行无法计算；请先修正上方 μ，或在每行写明 μ。");
+    showOk("okCsv", "");
+    return;
+  }
+  var r = OrbitLab.parseBatch(text, mu);
+  state.batch = r;
+  var errMsg = r.errors.map(function(e){
+    return "第 " + e.line + " 行「" + e.raw.trim() + "」：" + e.reason;
+  }).join("\n");
+  if (!r.rows.length){
+    showErr("errCsv", "没有可计算的有效行。" + (errMsg ? "\n" + errMsg : ""));
+    showOk("okCsv", "");
+    $("batchTable").innerHTML = "";
+    return;
+  }
+  showErr("errCsv", errMsg ? "以下行已跳过：\n" + errMsg : "");
+  showOk("okCsv", "已计算 " + r.rows.length + " 个方案" +
+    (r.errors.length ? "，跳过 " + r.errors.length + " 行错误（见上方）" : "") + "。");
+  var html = "<tr><th>方案</th><th class=\"num\">r₁ (km)</th><th class=\"num\">r₂ (km)</th>" +
+    "<th class=\"num\">总 Δv (km/s)</th><th class=\"num\">Δv₁ / Δv₂</th>" +
+    "<th>转移时间</th><th class=\"num\">相位角</th><th></th></tr>";
+  r.rows.forEach(function(row, i){
+    var res = row.result;
+    html += "<tr><td>" + esc(row.name) + "</td>" +
+      "<td class=\"num\">" + fmtKm(row.r1).replace(" km", "") + "</td>" +
+      "<td class=\"num\">" + fmtKm(row.r2).replace(" km", "") + "</td>" +
+      "<td class=\"num\"><strong>" + fmt(res.dvTotalKmS) + "</strong></td>" +
+      "<td class=\"num\">" + fmt(res.dv1KmS) + " / " + fmt(res.dv2KmS) + "</td>" +
+      "<td>" + (res.noTransfer ? "无需转移" :
+        esc(OrbitLab.formatDuration(res.transferSec))) + "</td>" +
+      "<td class=\"num\">" + fmt(res.phaseDeg, 1) + "°</td>" +
+      "<td><button type=\"button\" class=\"secondary small\" data-load=\"" + i +
+      "\">载入</button></td></tr>";
+  });
+  $("batchTable").innerHTML = html;
+  Array.prototype.forEach.call(
+    $("batchTable").querySelectorAll("[data-load]"), function(btn){
+      btn.addEventListener("click", function(){
+        var row = state.batch.rows[Number(btn.getAttribute("data-load"))];
+        if (!row) return;
+        setPreset("custom", false);
+        if (row.mu === OrbitLab.BODIES.earth.mu) $("inBody").value = "earth";
+        else if (row.mu === OrbitLab.BODIES.sun.mu) $("inBody").value = "sun";
+        else { $("inBody").value = "custom"; $("inMu").value = row.mu; }
+        $("inR1").value = row.r1;
+        $("inR2").value = row.r2;
+        calcAll();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
+}
+
+/* 导出 */
+function download(name, blob){
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function requireValid(){
+  if (!state.lastValid){
+    showErr("errExport", "当前没有有效结果可导出，请先修正半径输入。");
+    return null;
+  }
+  showErr("errExport", "");
+  return state.lastValid;
+}
+function exportJSON(){
+  var v = requireValid(); if (!v) return;
+  var payload = {
+    tool: "霍曼转移与轨道诊断台 Orbit Lab",
+    exportedAt: new Date().toISOString(),
+    preset: state.preset, body: $("inBody").value,
+    result: v,
+    batch: state.batch ? state.batch.rows.map(function(r){
+      return { name: r.name, r1: r.r1, r2: r.r2, mu: r.mu, result: r.result };
+    }) : [],
+    disclaimer: "二体、共面圆轨道、脉冲近似的理想模型，不含平面变化/大气/摄动，不替代真实任务设计。"
+  };
+  download("orbit-lab-report.json",
+    new Blob([JSON.stringify(payload, null, 2)], {type: "application/json"}));
+}
+function exportCSV(){
+  var v = requireValid(); if (!v) return;
+  var lines = ["方案,r1_km,r2_km,mu_km3_s2,半长轴a_km,偏心率e,vc1_km_s,vc2_km_s," +
+    "dv1_km_s,dv2_km_s,总dv_km_s,转移时间_s,转移时间_人读,相位角_deg,会合周期_s"];
+  function line(name, res){
+    return [name, res.r1, res.r2, res.mu, res.semiMajorKm.toFixed(3),
+      res.eccentricity.toFixed(6), res.vc1KmS.toFixed(6), res.vc2KmS.toFixed(6),
+      res.dv1KmS.toFixed(6), res.dv2KmS.toFixed(6), res.dvTotalKmS.toFixed(6),
+      res.noTransfer ? "" : res.transferSec.toFixed(1),
+      res.noTransfer ? "无需转移" : OrbitLab.formatDuration(res.transferSec),
+      res.phaseDeg.toFixed(3),
+      res.synodicSec === null ? "" : res.synodicSec.toFixed(1)].join(",");
+  }
+  lines.push(line("当前方案", v));
+  if (state.batch) state.batch.rows.forEach(function(r){
+    lines.push(line(r.name.replace(/,/g, "，"), r.result));
+  });
+  download("orbit-lab-report.csv",
+    new Blob(["\ufeff" + lines.join("\r\n")], {type: "text/csv;charset=utf-8"}));
+}
+function exportPNG(){
+  var v = requireValid(); if (!v) return;
+  var W = 960, H = 640;
+  var cv = document.createElement("canvas");
+  cv.width = W; cv.height = H;
+  var g = cv.getContext("2d");
+  g.fillStyle = "#eef0fb"; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#4f46e5"; g.fillRect(0, 0, W, 96);
+  g.fillStyle = "#ffffff"; g.font = "bold 34px sans-serif"; g.textAlign = "left";
+  g.fillText("霍曼转移与轨道诊断台", 40, 58);
+  g.font = "20px sans-serif";
+  g.fillText(bodyName() + "中心 · " + new Date().toLocaleString("zh-CN"), 40, 86);
+  drawOrbitDiagram(g, 470, 110, 450, 450, v, 1.15);
+  g.fillStyle = "#17203a"; g.font = "bold 30px sans-serif"; g.textAlign = "left";
+  g.fillText("总 Δv " + fmt(v.dvTotalKmS) + " km/s", 40, 160);
+  g.font = "23px sans-serif";
+  var lines = [
+    "r₁ " + fmtKm(v.r1) + " → r₂ " + fmtKm(v.r2),
+    "半长轴 a " + fmtKm(v.semiMajorKm) + "，e " + fmt(v.eccentricity, 4),
+    "Δv₁ " + fmt(v.dv1KmS) + " km/s（" +
+      (v.dv1SignedKmS > 0 ? "加速" : v.dv1SignedKmS < 0 ? "减速" : "无") + "）",
+    "Δv₂ " + fmt(v.dv2KmS) + " km/s（" +
+      (v.dv2SignedKmS > 0 ? "加速" : v.dv2SignedKmS < 0 ? "减速" : "无") + "）",
+    "圆轨道速度 " + fmt(v.vc1KmS) + " → " + fmt(v.vc2KmS) + " km/s",
+    v.noTransfer ? "同轨道，无需转移" :
+      "转移时间 " + OrbitLab.formatDuration(v.transferSec),
+    v.noTransfer ? "" : "相位角 " + fmt(v.phaseDeg, 1) + "°，会合周期 " +
+      OrbitLab.formatDuration(v.synodicSec)
+  ];
+  var y = 212;
+  lines.forEach(function(s){
+    if (!s) return;
+    g.fillText(s, 40, y); y += 42;
+  });
+  g.fillStyle = "#55607c"; g.font = "18px sans-serif";
+  g.fillText("二体共面圆轨道脉冲模型，不含平面变化/大气/摄动 · 纯本地计算", 40, H - 32);
+  cv.toBlob(function(blob){
+    if (blob) download("orbit-lab-report.png", blob);
+    else showErr("errExport", "PNG 生成失败，请改用 JSON / CSV 导出。");
+  }, "image/png");
+}
+
+/* 自检 */
+function renderTests(){
+  var tests = OrbitLab.selfTests();
+  var passed = tests.filter(function(t){ return t.pass; }).length;
+  $("selfSummary").textContent = "自检 " + passed + " / " + tests.length + " 通过" +
+    (passed === tests.length ? " ✅" : " ❌ 有失败项，见下");
+  $("selfList").innerHTML = tests.map(function(t){
+    return '<li><span class="' + (t.pass ? "pass" : "fail") + '">' +
+      (t.pass ? "✓" : "✗") + "</span><span>" + esc(t.name) +
+      ' <span style="color:var(--muted)">（' + esc(t.detail) + "）</span></span></li>";
+  }).join("");
+}
+
+/* 初始化 */
+(function init(){
+  var restored = null;
+  try {
+    var saved = JSON.parse(localStorage.getItem(LS_KEY) || "null");
+    if (saved && typeof saved === "object" && saved.r1 != null) restored = saved;
+  } catch (e) {}
+  if (restored){
+    setPreset(["iss","mars","custom"].indexOf(restored.preset) >= 0 ?
+      restored.preset : "custom", false);
+    $("inBody").value = ["earth","sun","custom"].indexOf(restored.body) >= 0 ?
+      restored.body : "earth";
+    if (restored.mu != null) $("inMu").value = restored.mu;
+    $("inR1").value = restored.r1;
+    $("inR2").value = restored.r2;
+    $("csvInput").value = restored.csv || SAMPLE_CSV;
+  } else {
+    setPreset("iss", true);
+    $("csvInput").value = SAMPLE_CSV;
+  }
+  syncMuField();
+  calcAll();
+  renderTests();
+})();
+
+$("presetIss").addEventListener("click", function(){ setPreset("iss", true); calcAll(); });
+$("presetMars").addEventListener("click", function(){ setPreset("mars", true); calcAll(); });
+$("presetCustom").addEventListener("click", function(){ setPreset("custom", false); calcAll(); });
+["inR1","inR2","inMu"].forEach(function(id){
+  $(id).addEventListener("input", function(){
+    if (state.preset !== "custom") setPreset("custom", false);
+    calcAll();
+  });
+});
+$("inBody").addEventListener("change", function(){
+  if (state.preset !== "custom") setPreset("custom", false);
+  syncMuField(); calcAll();
+});
+$("csvInput").addEventListener("input", save);
+$("btnCsv").addEventListener("click", runBatch);
+$("csvFile").addEventListener("change", function(ev){
+  var file = ev.target.files && ev.target.files[0];
+  ev.target.value = "";
+  if (!file) return;
+  if (file.size > 1024 * 1024){
+    showErr("errCsv", "文件过大（" + (file.size / 1024 / 1024).toFixed(2) +
+      " MB），上限 1 MB，请拆分后再导入。");
+    return;
+  }
+  var reader = new FileReader();
+  reader.onerror = function(){ showErr("errCsv", "文件读取失败，请确认文件未损坏后重试。"); };
+  reader.onload = function(){
+    var text = String(reader.result || "");
+    if (!text.trim()){ showErr("errCsv", "导入的文件是空的。"); return; }
+    $("csvInput").value = text;
+    runBatch();
+  };
+  reader.readAsText(file, "UTF-8");
+});
+$("btnJson").addEventListener("click", exportJSON);
+$("btnCsvExport").addEventListener("click", exportCSV);
+$("btnPng").addEventListener("click", exportPNG);
+$("btnTest").addEventListener("click", renderTests);
+var resizeTimer = null;
+window.addEventListener("resize", function(){
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(function(){
+    if (state.lastValid) drawChart(state.lastValid);
+  }, 150);
+});
+</script>
+</body>
+</html>

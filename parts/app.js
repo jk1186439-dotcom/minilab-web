@@ -856,6 +856,52 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<div id="xb-count-status" class="gx-note" aria-live="polite">尚未计算。默认已填 2027 年全年样例、参考 2027-07-01，点「算进度」应得已过约 49.73%、剩余 183 天。</div>'
 +'<div id="xb-count-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">进度条、已过百分比与剩余天/时/分会出现在这里</div>'
 +'</div>'
++'<div class="panel" id="yc-panel"><h3>音乐与声学</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">MIDI 音高与频率、BPM 与拍长、音程与频率比、大调音阶、频率与波长。五项都按十二平均律（A4 = 440 Hz）与公开声学公式计算，口径与边界写在每项说明里；输入按本作保存在本机。</p>'
++'<h3 style="margin-top:6px">MIDI 音高 ↔ 频率</h3>'
++'<p class="gx-note" style="margin-top:0">十二平均律：频率 = 440 × 2^((MIDI − 69) ÷ 12)，MIDI 69 = A4、60 = 中央 C（C4）。反查时给出最近的 MIDI 音高与偏差音分（cents，100 音分 = 1 个半音，正数表示比该音偏高）。已知答案：MIDI 69 → A4、440.00 Hz；反查 445 Hz → 最近 MIDI 69（A4）、偏高约 +19.6 音分。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">方向 <select id="yc-midi-dir" aria-label="换算方向" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="m2f" selected>MIDI → 频率</option><option value="f2m">频率 → 最近 MIDI</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">MIDI 音高（0–127 整数） <input id="yc-midi-note" type="number" value="69" min="0" max="127" step="1" aria-label="MIDI 音高，0 到 127 的整数" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">频率（Hz，反查时用） <input id="yc-midi-freq" type="number" value="445" min="0" step="any" aria-label="频率，单位赫兹，反查时用" class="gx-input" style="width:140px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="yc-midi-run" style="min-height:48px">换算音高</button><button class="btn gx-btn" id="yc-midi-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="yc-midi-status" class="gx-note" aria-live="polite">尚未计算。默认方向 MIDI → 频率、已填 69，点「换算音高」应得 A4、440.00 Hz；改方向为反查（频率已填 445）应得最近 MIDI 69、偏高约 +19.6 音分。</div>'
++'<div id="yc-midi-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">音名、频率或最近 MIDI 与音分偏差会出现在这里</div>'
++'<h3 style="margin-top:22px">BPM 与拍长</h3>'
++'<p class="gx-note" style="margin-top:0">BPM 按「每分钟四分音符数」计：一拍（四分音符）= 60000 ÷ BPM 毫秒；小节时长再按拍号折算（分子是每小节拍数，分母是每拍的音符时值，如 6/8 的一小节 = 3 个四分音符长）。已知答案：120 BPM、4/4 → 每拍 500 ms、一小节 2000 ms、八分 250 ms、十六分 125 ms、八分三连音约 166.7 ms、附点八分 375 ms。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">BPM（20–400） <input id="yc-tempo-bpm" type="number" value="120" min="20" max="400" step="any" aria-label="每分钟四分音符数 BPM" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">拍号分子（每小节拍数） <input id="yc-tempo-beats" type="number" value="4" min="1" max="32" step="1" aria-label="拍号分子，每小节拍数" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">拍号分母 <select id="yc-tempo-unit" aria-label="拍号分母，每拍的音符时值" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="2">2（二分）</option><option value="4" selected>4（四分）</option><option value="8">8（八分）</option><option value="16">16（十六分）</option></select></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="yc-tempo-run" style="min-height:48px">算拍长</button><button class="btn gx-btn" id="yc-tempo-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="yc-tempo-status" class="gx-note" aria-live="polite">尚未计算。默认已填 120 BPM、4/4，点「算拍长」应得每拍 500 ms、一小节 2000 ms、附点八分 375 ms。</div>'
++'<div id="yc-tempo-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">每拍、小节与各细分音符的毫秒数会出现在这里</div>'
++'<h3 style="margin-top:22px">音程与频率比</h3>'
++'<p class="gx-note" style="margin-top:0">十二平均律下每个半音频率比相同：目标频率 = 根音 × 2^(半音数 ÷ 12)，音分数 = 半音数 × 100；结果同时给出常用纯律比作对照（个别音程纯律取法不止一种，如三全音）。已知答案：根音 440 Hz 上行纯五度（7 半音）→ 659.26 Hz（精确值 659.255…，部分音高表截尾写作 659.25）、比值 1.4983、700 音分；纯律纯五度为 3:2 = 1.5000（约 702 音分），平均律略窄。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">根音频率（Hz） <input id="yc-interval-root" type="number" value="440" min="0" step="any" aria-label="根音频率，单位赫兹" class="gx-input" style="width:140px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">音程 <select id="yc-interval-name" aria-label="音程名称" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="0">纯一度（0 半音）</option><option value="1">小二度（1 半音）</option><option value="2">大二度（2 半音）</option><option value="3">小三度（3 半音）</option><option value="4">大三度（4 半音）</option><option value="5">纯四度（5 半音）</option><option value="6">三全音（6 半音）</option><option value="7" selected>纯五度（7 半音）</option><option value="8">小六度（8 半音）</option><option value="9">大六度（9 半音）</option><option value="10">小七度（10 半音）</option><option value="11">大七度（11 半音）</option><option value="12">纯八度（12 半音）</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">方向 <select id="yc-interval-dir" aria-label="音程方向" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="up" selected>上行</option><option value="down">下行</option></select></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="yc-interval-run" style="min-height:48px">算音程</button><button class="btn gx-btn" id="yc-interval-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="yc-interval-status" class="gx-note" aria-live="polite">尚未计算。默认已填根音 440 Hz、上行纯五度，点「算音程」应得 659.26 Hz、比值 1.4983、700 音分。</div>'
++'<div id="yc-interval-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">目标频率、频率比与音分数会出现在这里</div>'
++'<h3 style="margin-top:22px">大调音阶生成</h3>'
++'<p class="gx-note" style="margin-top:0">自然大调按「全—全—半—全—全—全—半」排列（半音步进 2、2、1、2、2、2、1），频率按十二平均律 A4 = 440 Hz 算，列到高八度主音共 8 个音。升号调统一用升号拼写（如 F♯ 大调的第七级理论上应写作 E♯，这里显示为 F，频率相同）。已知答案：C 大调（C4 起）→ C D E F G A B C，频率依次约 261.63、293.66、329.63、349.23、392.00、440.00、493.88、523.25 Hz。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">主音 <select id="yc-scale-root" aria-label="大调主音" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="0" selected>C</option><option value="1">C♯</option><option value="2">D</option><option value="3">D♯</option><option value="4">E</option><option value="5">F</option><option value="6">F♯</option><option value="7">G</option><option value="8">G♯</option><option value="9">A</option><option value="10">A♯</option><option value="11">B</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">起始八度（C4 = 中央 C） <input id="yc-scale-octave" type="number" value="4" min="0" max="8" step="1" aria-label="起始八度，4 表示中央 C 所在八度" class="gx-input" style="width:110px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="yc-scale-run" style="min-height:48px">生成音阶</button><button class="btn gx-btn" id="yc-scale-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="yc-scale-status" class="gx-note" aria-live="polite">尚未生成。默认已填 C 大调、起始八度 4，点「生成音阶」应得 C D E F G A B C，C4 约 261.63 Hz、A4 为 440.00 Hz。</div>'
++'<div id="yc-scale-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">各级音名、唱名级数与频率会出现在这里</div>'
++'<h3 style="margin-top:22px">频率 ↔ 波长</h3>'
++'<p class="gx-note" style="margin-top:0">波长 λ = 声速 ÷ 频率。声速默认 343 m/s（约 20°C 干空气；温度变化时可按 c ≈ 331.3 + 0.606 × 摄氏温度估算后改填，水中约 1480 m/s）。1/4 波长对应一端封闭、一端开口管的基频管长，1/2 波长对应两端开口管，<b>均未计管口末端修正</b>，实际管长需再略缩短。已知答案：440 Hz、声速 343 m/s → λ ≈ 0.7795 m，1/4 波长约 0.1949 m（19.49 cm），周期约 2.27 ms。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">频率（Hz） <input id="yc-wavelength-freq" type="number" value="440" min="0" step="any" aria-label="频率，单位赫兹" class="gx-input" style="width:140px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">声速（m/s） <input id="yc-wavelength-speed" type="number" value="343" min="0" step="any" aria-label="声速，单位米每秒" class="gx-input" style="width:140px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="yc-wavelength-run" style="min-height:48px">算波长</button><button class="btn gx-btn" id="yc-wavelength-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="yc-wavelength-status" class="gx-note" aria-live="polite">尚未计算。默认已填 440 Hz、声速 343 m/s，点「算波长」应得波长约 0.7795 m、1/4 波长约 0.1949 m。</div>'
++'<div id="yc-wavelength-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">波长、半波长与四分之一波长管长会出现在这里</div>'
++'</div>'
 +'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
@@ -3691,6 +3737,179 @@ if(xbNowBtn)xbNowBtn.onclick=()=>{
  $('#xb-count-ref').value=now.getFullYear()+'-'+xbPad(now.getMonth()+1)+'-'+xbPad(now.getDate())
   +'T'+xbPad(now.getHours())+':'+xbPad(now.getMinutes());
  $('#xb-count-status').textContent='参考时刻已填入本机当前时间，点「算进度」查看。';};
+}
+/* ===== 音乐与声学：MIDI↔频率/BPM拍长/音程频率比/大调音阶/频率↔波长（2027-01-01 10点轮新增） =====
+   纯函数在前（可 node 直接 require 验证），DOM 绑定在后，仿 xb 面板结构。
+   口径：十二平均律 A4=440Hz（MIDI 69）；BPM 按每分钟四分音符数；大调步进 2,2,1,2,2,2,1，
+   升号统一拼写（F#大调第七级显示 F 而非 E#）；波长 λ=声速/频率，管长未计末端修正。 */
+const ycErr=error=>({ok:false,error});
+const YC_NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const ycNoteName=midi=>YC_NAMES[((midi%12)+12)%12]+(Math.floor(midi/12)-1);
+const ycMidiFreq=midi=>440*Math.pow(2,(midi-69)/12);
+function ycNum(v){if(v===null||v===undefined||String(v).trim()==='')return NaN;return Number(v);}
+/* Y1 MIDI 音高 ↔ 频率 */
+function ycMidi(dir,noteVal,freqVal){
+ if(dir==='f2m'){
+  const f=ycNum(freqVal);
+  if(!isFinite(f)||f<=0)return ycErr('频率无效：请填大于 0 的频率，如 445（单位 Hz）。');
+  if(f>200000)return ycErr('频率过大：请填不超过 200000 Hz 的频率，如 445。');
+  const exact=69+12*Math.log2(f/440);
+  const nearest=Math.round(exact);
+  if(nearest<0||nearest>127)
+   return ycErr('该频率对应的音高超出 MIDI 0–127 范围（约 MIDI '+exact.toFixed(1)+'）：请换一个频率，如 440。');
+  const cents=(exact-nearest)*100;
+  return{ok:true,dir,exact,nearest,name:ycNoteName(nearest),cents,
+   nearestFreq:ycMidiFreq(nearest),freq:f};}
+ if(dir!=='m2f')return ycErr('方向无效：请从下拉里选「MIDI → 频率」或「频率 → 最近 MIDI」。');
+ const m=ycNum(noteVal);
+ if(!isFinite(m)||!Number.isInteger(m)||m<0||m>127)
+  return ycErr('MIDI 音高无效：请填 0–127 的整数，如 69（A4）、60（中央 C）。');
+ return{ok:true,dir,midi:m,name:ycNoteName(m),freq:ycMidiFreq(m)};}
+/* Y2 BPM 与拍长（BPM 按每分钟四分音符数） */
+function ycTempo(bpmVal,beatsVal,unitVal){
+ const bpm=ycNum(bpmVal),beats=ycNum(beatsVal),unit=ycNum(unitVal);
+ if(!isFinite(bpm)||bpm<20||bpm>400)
+  return ycErr('BPM 无效：请填 20–400 之间的速度，如 120。');
+ if(!isFinite(beats)||!Number.isInteger(beats)||beats<1||beats>32)
+  return ycErr('拍号分子无效：请填 1–32 的整数，如 4/4 填 4、6/8 填 6。');
+ if([2,4,8,16].indexOf(unit)<0)
+  return ycErr('拍号分母无效：请从下拉里选 2、4、8 或 16。');
+ const quarter=60000/bpm;/* 一拍=四分音符 */
+ const beat=quarter*4/unit;/* 拍号里一拍的实际时长 */
+ const bar=beat*beats;
+ return{ok:true,bpm,beats,unit,quarter,beat,bar,
+  half:quarter*2,dottedQuarter:quarter*1.5,eighth:quarter/2,
+  dottedEighth:quarter*0.75,sixteenth:quarter/4,
+  eighthTriplet:quarter/3,sixteenthTriplet:quarter/6,
+  barsPerMinute:60000/bar};}
+/* Y3 音程与频率比 */
+const YC_INTERVALS=[
+ {semi:0,name:'纯一度',just:[1,1]},{semi:1,name:'小二度',just:[16,15]},
+ {semi:2,name:'大二度',just:[9,8]},{semi:3,name:'小三度',just:[6,5]},
+ {semi:4,name:'大三度',just:[5,4]},{semi:5,name:'纯四度',just:[4,3]},
+ {semi:6,name:'三全音',just:[45,32]},{semi:7,name:'纯五度',just:[3,2]},
+ {semi:8,name:'小六度',just:[8,5]},{semi:9,name:'大六度',just:[5,3]},
+ {semi:10,name:'小七度',just:[9,5]},{semi:11,name:'大七度',just:[15,8]},
+ {semi:12,name:'纯八度',just:[2,1]}];
+function ycInterval(rootVal,semiVal,dir){
+ const root=ycNum(rootVal),semi=ycNum(semiVal);
+ if(!isFinite(root)||root<=0||root>200000)
+  return ycErr('根音频率无效：请填大于 0 且不超过 200000 的频率，如 440（单位 Hz）。');
+ const iv=YC_INTERVALS.find(x=>x.semi===semi);
+ if(!iv)return ycErr('音程无效：请从下拉里选一个音程，如纯五度（7 半音）。');
+ if(dir!=='up'&&dir!=='down')return ycErr('方向无效：请从下拉里选上行或下行。');
+ const signed=dir==='up'?semi:-semi;
+ const ratio=Math.pow(2,signed/12);
+ const justRatio=dir==='up'?iv.just[0]/iv.just[1]:iv.just[1]/iv.just[0];
+ return{ok:true,root,semi,signed,dir,name:iv.name,ratio,
+  target:root*ratio,cents:signed*100,just:iv.just,justRatio,
+  justCents:1200*Math.log2(justRatio)};}
+/* Y4 大调音阶生成 */
+const YC_MAJOR_STEPS=[0,2,4,5,7,9,11,12];
+const YC_DEGREES=['主音（1）','上主音（2）','中音（3）','下属音（4）',
+ '属音（5）','下中音（6）','导音（7）','高八度主音（8）'];
+function ycScale(rootVal,octaveVal){
+ const pc=ycNum(rootVal),octave=ycNum(octaveVal);
+ if(!isFinite(pc)||!Number.isInteger(pc)||pc<0||pc>11)
+  return ycErr('主音无效：请从下拉里选主音，如 C。');
+ if(!isFinite(octave)||!Number.isInteger(octave)||octave<0||octave>8)
+  return ycErr('起始八度无效：请填 0–8 的整数，如 4（中央 C 所在八度）。');
+ const rootMidi=(octave+1)*12+pc;
+ if(rootMidi+12>127)
+  return ycErr('该音阶超出 MIDI 127 上限：请把起始八度调低，如改成 4。');
+ const notes=YC_MAJOR_STEPS.map((step,i)=>{
+  const midi=rootMidi+step;
+  return{degree:YC_DEGREES[i],step,midi,name:ycNoteName(midi),
+   freq:ycMidiFreq(midi)};});
+ return{ok:true,rootName:YC_NAMES[pc],octave,rootMidi,notes};}
+/* Y5 频率 ↔ 波长 */
+function ycWavelength(freqVal,speedVal){
+ const f=ycNum(freqVal),c=ycNum(speedVal);
+ if(!isFinite(f)||f<=0||f>200000)
+  return ycErr('频率无效：请填大于 0 且不超过 200000 的频率，如 440（单位 Hz）。');
+ if(!isFinite(c)||c<=0||c>20000)
+  return ycErr('声速无效：请填大于 0 的声速，如空气约 343、水中约 1480（单位 m/s）。');
+ const lambda=c/f;
+ return{ok:true,freq:f,speed:c,lambda,half:lambda/2,quarter:lambda/4,
+  periodMs:1000/f};}
+const __yc={ycMidi,ycTempo,ycInterval,ycScale,ycWavelength,ycNoteName,
+ ycMidiFreq,YC_NAMES,YC_INTERVALS,YC_MAJOR_STEPS};
+if(typeof window!=='undefined')window.__yc=__yc;
+if(typeof module!=='undefined'&&module.exports)module.exports=__yc;
+
+if(typeof document!=='undefined'&&typeof $!=='undefined'&&$('#yc-panel')){
+function ycWire(key,ids,runBtn,copyBtn,statusId,outId,compute,okMsg){
+ let result='';
+ try{const saved=store.get('ml2_yc_'+key+'_'+p.id,null);
+  if(saved)ids.forEach(id=>{if(saved[id]!==undefined)$('#'+id).value=saved[id];});}catch(e){}
+ $('#'+runBtn).onclick=()=>{
+  const r=compute();
+  if(r&&typeof r==='object'&&r.error){$('#'+statusId).textContent='❌ '+r.error;return;}
+  result=r;
+  $('#'+outId).textContent=result;
+  $('#'+copyBtn).disabled=false;
+  try{const o={};ids.forEach(id=>o[id]=$('#'+id).value);store.set('ml2_yc_'+key+'_'+p.id,o);}catch(e){}
+  $('#'+statusId).textContent=okMsg+' 输入已按本作保存在本机。';toast(okMsg);};
+ $('#'+copyBtn).onclick=()=>{
+  if(!result){$('#'+statusId).textContent='还没有可复制的结果：先完成一次计算。';return;}
+  copyText(result);};
+ return ()=>result;
+}
+const ycG=id=>$('#'+id).value;
+const ycMs=v=>v.toFixed(1).replace(/\.0$/,'');
+/* Y1 */
+ycWire('midi',['yc-midi-dir','yc-midi-note','yc-midi-freq'],'yc-midi-run','yc-midi-copy','yc-midi-status','yc-midi-out',()=>{
+ const r=ycMidi(ycG('yc-midi-dir'),ycG('yc-midi-note'),ycG('yc-midi-freq'));
+ if(!r.ok)return{error:r.error};
+ if(r.dir==='m2f')
+  return 'MIDI '+r.midi+' = '+r.name+'\n频率 = '+r.freq.toFixed(2)+' Hz（十二平均律，A4 = 440 Hz）\n'
+   +'注：MIDI 60 = 中央 C（C4），每升高 12 个 MIDI 号频率翻倍。';
+ return r.freq+' Hz 对应 MIDI '+r.exact.toFixed(2)+'\n'
+  +'最近的音 = MIDI '+r.nearest+'（'+r.name+'，'+r.nearestFreq.toFixed(2)+' Hz）\n'
+  +'偏差 = '+(r.cents>=0?'+':'')+r.cents.toFixed(1)+' 音分（'
+  +(Math.abs(r.cents)<0.05?'与该音基本一致':r.cents>0?'比该音偏高':'比该音偏低')
+  +'，100 音分 = 1 个半音）';
+},'音高换算完成。');
+/* Y2 */
+ycWire('tempo',['yc-tempo-bpm','yc-tempo-beats','yc-tempo-unit'],'yc-tempo-run','yc-tempo-copy','yc-tempo-status','yc-tempo-out',()=>{
+ const r=ycTempo(ycG('yc-tempo-bpm'),ycG('yc-tempo-beats'),ycG('yc-tempo-unit'));
+ if(!r.ok)return{error:r.error};
+ return r.bpm+' BPM（每分钟四分音符数）、拍号 '+r.beats+'/'+r.unit+'\n'
+  +'每拍（四分音符）= '+ycMs(r.quarter)+' ms，一小节 = '+ycMs(r.bar)+' ms（约 '+r.barsPerMinute.toFixed(1)+' 小节/分钟）\n'
+  +'二分音符 '+ycMs(r.half)+' ms，附点四分 '+ycMs(r.dottedQuarter)+' ms\n'
+  +'八分音符 '+ycMs(r.eighth)+' ms，附点八分 '+ycMs(r.dottedEighth)+' ms，十六分音符 '+ycMs(r.sixteenth)+' ms\n'
+  +'八分三连音 '+ycMs(r.eighthTriplet)+' ms，十六分三连音 '+ycMs(r.sixteenthTriplet)+' ms\n'
+  +'注：细分毫秒数可直接用作延迟效果器的同步时间；拍号分母不是 4 时，小节时长已按分母折算。';
+},'拍长计算完成。');
+/* Y3 */
+ycWire('interval',['yc-interval-root','yc-interval-name','yc-interval-dir'],'yc-interval-run','yc-interval-copy','yc-interval-status','yc-interval-out',()=>{
+ const r=ycInterval(ycG('yc-interval-root'),ycG('yc-interval-name'),ycG('yc-interval-dir'));
+ if(!r.ok)return{error:r.error};
+ return '根音 '+r.root+' Hz '+(r.dir==='up'?'上行':'下行')+r.name+'（'+r.semi+' 半音）\n'
+  +'目标频率 = '+r.target.toFixed(2)+' Hz\n'
+  +'频率比 = '+r.ratio.toFixed(4)+'，音程 = '+r.cents+' 音分（十二平均律）\n'
+  +'对照纯律：'+(r.dir==='up'?r.just[0]+':'+r.just[1]:r.just[1]+':'+r.just[0])
+  +' = '+r.justRatio.toFixed(4)+'（约 '+r.justCents.toFixed(1)+' 音分；个别音程纯律取法不止一种）';
+},'音程计算完成。');
+/* Y4 */
+ycWire('scale',['yc-scale-root','yc-scale-octave'],'yc-scale-run','yc-scale-copy','yc-scale-status','yc-scale-out',()=>{
+ const r=ycScale(ycG('yc-scale-root'),ycG('yc-scale-octave'));
+ if(!r.ok)return{error:r.error};
+ return r.rootName+' 大调（'+r.notes[0].name+' 起）：'
+  +r.notes.map(n=>n.name).join(' ')+'\n'
+  +r.notes.map(n=>n.degree+' '+n.name+'：'+n.freq.toFixed(2)+' Hz（MIDI '+n.midi+'，距主音 '+n.step+' 半音）').join('\n')+'\n'
+  +'注：步进为全—全—半—全—全—全—半；升号统一拼写，频率按十二平均律 A4 = 440 Hz。';
+},'大调音阶生成完成。');
+/* Y5 */
+ycWire('wavelength',['yc-wavelength-freq','yc-wavelength-speed'],'yc-wavelength-run','yc-wavelength-copy','yc-wavelength-status','yc-wavelength-out',()=>{
+ const r=ycWavelength(ycG('yc-wavelength-freq'),ycG('yc-wavelength-speed'));
+ if(!r.ok)return{error:r.error};
+ return r.freq+' Hz、声速 '+r.speed+' m/s，周期约 '+r.periodMs.toFixed(2)+' ms\n'
+  +'波长 λ = '+r.lambda.toFixed(4)+' m（'+(r.lambda*100).toFixed(2)+' cm）\n'
+  +'1/2 波长 = '+r.half.toFixed(4)+' m（'+(r.half*100).toFixed(2)+' cm，两端开口管基频管长）\n'
+  +'1/4 波长 = '+r.quarter.toFixed(4)+' m（'+(r.quarter*100).toFixed(2)+' cm，一端封闭一端开口管基频管长）\n'
+  +'注：管长未计管口末端修正，实际需略缩短；声速随温度变化，空气中约 c ≈ 331.3 + 0.606 × 摄氏温度。';
+},'波长计算完成。');
 }
 $$('#params input').forEach(inp=>inp.addEventListener('input',()=>{
  lxGuardSoon();

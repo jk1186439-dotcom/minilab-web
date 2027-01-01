@@ -1882,4 +1882,56 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
   if(np.level!=null)level=clampV(np.level,88,60,110);
   render();},destroy:function(){}};
 }
+,'orbit-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ function clampV(v,d,lo,hi){v=+v;if(!isFinite(v))v=d;return Math.max(lo,Math.min(hi,v));}
+ var r2=clampV(p.r2,42164,7000,60000);
+ var R1=6771,MU=398600;
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;max-width:100%">'
+ +'<div data-role="big" style="font-size:32px;font-weight:900;color:#4f46e5;line-height:1.15;overflow-wrap:anywhere"></div>'
+ +'<canvas data-role="cv" width="640" height="440" style="width:100%;height:auto;border-radius:14px;border:1px solid rgba(79,70,229,.25);background:#fbfbff" role="img" aria-label="出发圆轨道、目标圆轨道与霍曼转移椭圆示意图"></canvas>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><a data-role="direct" href="works/orbit-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#e0e7ff;color:#3730a3;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(79,70,229,.35)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">预览只拖目标轨道半径：出发轨道固定为 ISS 约 6,771 km（地球中心 μ=398,600 km³/s²），按霍曼转移算两次脉冲 Δv 与转移时间，橙色半椭圆为转移轨道。完整版可换太阳中心算地球→火星、自定义 μ、CSV 批量比较。二体共面圆轨道脉冲模型，不含平面变化与大气。</p></div>';
+ function q(r){return el.querySelector('[data-role="'+r+'"]');}
+ function fmtKm(x){return Math.round(x).toLocaleString('en-US')+' km';}
+ function render(){
+  var a=(R1+r2)/2;
+  var vc1=Math.sqrt(MU/R1),vc2=Math.sqrt(MU/r2);
+  var vt1=Math.sqrt(MU*(2/R1-1/a)),vt2=Math.sqrt(MU*(2/r2-1/a));
+  var dv1=Math.abs(vt1-vc1),dv2=Math.abs(vc2-vt2),dv=dv1+dv2;
+  var tH=Math.PI*Math.sqrt(Math.pow(a,3)/MU)/3600;
+  var phi=180-Math.sqrt(MU/Math.pow(r2,3))*Math.PI*Math.sqrt(Math.pow(a,3)/MU)*180/Math.PI;
+  phi=((phi%360)+360)%360;if(phi>180)phi-=360;
+  var cv=q('cv'),g=cv.getContext('2d');g.clearRect(0,0,640,440);
+  var cx=320,cy=220,maxR=Math.max(R1,r2),scale=(220-40)/maxR;
+  function px(x){return cx+x*scale;}
+  function py(y){return cy-y*scale;}
+  g.lineWidth=3;
+  g.strokeStyle='#0891b2';g.beginPath();g.arc(cx,cy,r2*scale,0,Math.PI*2);g.stroke();
+  g.strokeStyle='#4f46e5';g.beginPath();g.arc(cx,cy,R1*scale,0,Math.PI*2);g.stroke();
+  var ec=(R1-r2)/2,ea=(R1+r2)/2,eb=Math.sqrt(R1*r2);
+  g.strokeStyle='#d97706';g.lineWidth=4;g.beginPath();
+  for(var i=0;i<=90;i++){var th=Math.PI*i/90;
+   var ex=ec+ea*Math.cos(th),ey=eb*Math.sin(th);
+   if(i===0)g.moveTo(px(ex),py(ey));else g.lineTo(px(ex),py(ey));}
+  g.stroke();
+  g.fillStyle='#17203a';g.beginPath();g.arc(cx,cy,8,0,Math.PI*2);g.fill();
+  g.fillStyle='#4f46e5';g.beginPath();g.arc(px(R1),py(0),7,0,Math.PI*2);g.fill();
+  g.fillStyle='#d97706';g.beginPath();g.arc(px(-r2),py(0),7,0,Math.PI*2);g.fill();
+  g.font='bold 19px sans-serif';g.textAlign='center';
+  g.fillStyle='#4f46e5';g.fillText('出发 ISS',px(R1)+52,py(0)+30);
+  g.fillStyle='#b45309';g.fillText('到达 Δv₂',px(-r2),py(0)-18);
+  g.fillStyle='#55607c';g.font='17px sans-serif';
+  g.fillText('目标轨道半径 '+fmtKm(r2),320,424);
+  q('big').textContent='总 Δv '+dv.toFixed(3)+' km/s · 飞 '+tH.toFixed(2)+' 小时';
+  q('status').textContent='ISS（6,771 km）→ '+fmtKm(r2)+'：Δv₁ '+dv1.toFixed(3)+
+   ' km/s（加速）+ Δv₂ '+dv2.toFixed(3)+' km/s（加速圆化），转移椭圆半长轴 '+
+   fmtKm(a)+'，相位角 '+phi.toFixed(1)+'°（出发时目标应领先）。目标半径拖到 42,164 km 即 GEO，总 Δv 3.857 km/s。';
+  q('direct').href='works/orbit-lab/';}
+ render();
+ return{update:function(np){if(!np)return;
+  if(np.r2!=null)r2=clampV(np.r2,42164,7000,60000);
+  render();},destroy:function(){}};
+}
 };
