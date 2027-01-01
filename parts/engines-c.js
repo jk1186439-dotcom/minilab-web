@@ -2052,4 +2052,60 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
   if(np.sigma!=null)sigmaPct=clampV(np.sigma,20,5,80);
   render();},destroy:function(){}};
 }
+,'enzyme-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ function clampV(v,d,lo,hi){v=+v;if(!isFinite(v))v=d;return Math.max(lo,Math.min(hi,v));}
+ var km=clampV(p.km,2,0.2,10);
+ var Vmax=100,S=2;
+ function rate(K){return Vmax*S/(K+S);}
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;max-width:100%">'
+ +'<div data-role="big" style="font-size:32px;font-weight:900;color:#0d7a4a;line-height:1.15;overflow-wrap:anywhere"></div>'
+ +'<canvas data-role="cv" width="640" height="420" style="width:100%;height:auto;border-radius:14px;border:1px solid rgba(20,110,70,.25);background:#f6fbf7" role="img" aria-label="酶促反应速率随 Km 变化的曲线图，含当前点标记"></canvas>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><a data-role="direct" href="works/enzyme-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#e2f2e7;color:#0d5c36;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(20,110,70,.35)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">预览只拖 Km：固定 Vmax=100、S=2，按 Michaelis–Menten v=Vmax·S/(Km+S) 计算，橙点为当前 Km。完整版可改全部参数看饱和度与三种抑制模型、用自己的实验数据非线性拟合 Vmax/Km 并与双倒数法对比、CSV 批量算速率。稳态单底物模型，不替代实验设计。</p></div>';
+ function q(role){return el.querySelector('[data-role="'+role+'"]');}
+ function render(){
+  var v=rate(km);
+  var cv=q('cv'),g=cv.getContext('2d');g.clearRect(0,0,640,420);
+  var padL=76,padR=24,padT=34,padB=52,pw=640-padL-padR,ph=420-padT-padB;
+  var yMax=rate(0.2)*1.12;
+  function X(k){return padL+(k-0.2)/9.8*pw;}
+  function Y(val){return padT+ph-(val/yMax)*ph;}
+  g.font='17px sans-serif';
+  for(var k=0;k<=4;k++){var val=yMax*k/4,yy=Y(val);
+   g.strokeStyle=k===0?'#9db8a8':'#e0ece3';g.lineWidth=1.4;
+   g.beginPath();g.moveTo(X(0.2),yy);g.lineTo(X(10),yy);g.stroke();
+   g.fillStyle='#54637d';g.textAlign='right';
+   g.fillText(val.toFixed(0),X(0.2)-8,yy+6);}
+  g.textAlign='center';
+  [0.2,2,4,6,8,10].forEach(function(kk){
+   g.fillStyle='#54637d';g.fillText(kk,X(kk),padT+ph+26);});
+  g.fillStyle='#16233f';g.font='bold 19px sans-serif';
+  g.fillText('Km',padL+pw/2,412);
+  g.save();g.translate(22,padT+ph/2);g.rotate(-Math.PI/2);
+  g.fillText('速率 v',0,0);g.restore();
+  g.textAlign='left';
+  g.fillText('v 随 Km 变化（Vmax=100，S=2）',X(0.2),24);
+  g.strokeStyle='#0d7a4a';g.lineWidth=4;g.beginPath();
+  for(var i=0;i<=98;i++){var k2=0.2+i*0.1,px=X(k2),py=Y(rate(k2));
+   if(i===0)g.moveTo(px,py);else g.lineTo(px,py);}
+  g.stroke();
+  g.strokeStyle='rgba(217,119,6,.55)';g.lineWidth=2;g.setLineDash([7,6]);
+  g.beginPath();g.moveTo(X(km),Y(0));g.lineTo(X(km),Y(v));
+  g.lineTo(X(0.2),Y(v));g.stroke();g.setLineDash([]);
+  g.fillStyle='#d97706';g.beginPath();g.arc(X(km),Y(v),9,0,Math.PI*2);g.fill();
+  g.fillStyle='#92400e';g.font='bold 19px sans-serif';
+  g.textAlign=km>6.5?'right':'left';
+  g.fillText('Km='+km.toFixed(1)+'，v='+v.toFixed(2),
+   X(km)+(km>6.5?-14:14),Y(v)-14);
+  q('big').textContent='v '+v.toFixed(2)+' · 饱和度 '+(v/Vmax*100).toFixed(1)+'%';
+  q('status').textContent='Km='+km.toFixed(1)+'，Vmax=100，S=2：v='+v.toFixed(4)+
+   '。Km 越小亲和力越高、同一 S 下速率越大——拖到 Km=2 即半饱和已知答案 v=50。';
+  q('direct').href='works/enzyme-lab/';}
+ render();
+ return{update:function(np){if(!np)return;
+  if(np.km!=null)km=clampV(np.km,2,0.2,10);
+  render();},destroy:function(){}};
+}
 };

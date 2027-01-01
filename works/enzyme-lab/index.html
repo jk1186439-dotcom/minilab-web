@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧪</text></svg>">
+<title>酶动力学诊断台 · Enzyme Kinetics Lab</title>
+<meta name="description" content="Michaelis-Menten 速率、三种抑制模型、非线性最小二乘拟合与 Lineweaver-Burk 对比、敏感性扫描与 CSV 批量计算。">
+<style>
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#eef6f1,#f4f8ff 55%,#fdf6ec);color:#17233b;line-height:1.6}
+main{max-width:860px;margin:0 auto;padding:16px 14px 48px}
+h1{font-size:clamp(24px,6vw,36px);margin:8px 0 4px;line-height:1.2}
+.sub{color:#4c5b74;margin:0 0 14px}
+.card{background:rgba(255,255,255,.82);border:1px solid rgba(23,90,60,.16);border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 8px 28px rgba(30,60,90,.08);backdrop-filter:blur(8px)}
+h2{font-size:19px;margin:0 0 10px}h3{font-size:16px;margin:14px 0 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+label{display:block;font-size:13px;font-weight:700;color:#3c4c66}
+input,select,textarea{width:100%;min-height:48px;margin-top:4px;padding:10px 12px;border:1px solid #b9c9bd;border-radius:12px;font-size:16px;background:#fff;color:#17233b}
+textarea{min-height:120px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+button,a.btn{min-height:48px;padding:11px 16px;border-radius:999px;border:1px solid rgba(20,110,70,.35);background:#e2f2e7;color:#0d5c36;font-weight:800;font-size:15px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:active{transform:scale(.98)}
+.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.big{font-size:clamp(24px,6vw,34px);font-weight:900;color:#0d7a4a;overflow-wrap:anywhere;line-height:1.25}
+.err{color:#b42318;font-weight:800;min-height:1.6em}
+.note{color:#4c5b74;font-size:13.5px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:340px}
+th,td{border-bottom:1px solid #dde7df;padding:7px 8px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+canvas{width:100%;height:auto;border:1px solid rgba(20,110,70,.25);border-radius:14px;background:#f7fbf8}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+.kv div{background:#f2f8f3;border-radius:12px;padding:10px}
+.kv b{display:block;font-size:19px;overflow-wrap:anywhere}
+code{background:#eef3ee;padding:1px 5px;border-radius:5px}
+#selfSummary{font-weight:900;color:#0d5c36}
+ul{padding-left:20px}li{margin:4px 0}
+</style></head><body><main>
+<h1>🧪 酶动力学诊断台</h1>
+<p class="sub">Michaelis–Menten 速率、竞争 / 非竞争 / 反竞争抑制、实验数据非线性拟合与双倒数法对比。默认浅色、离线单文件；示例数据已明确标注，换成你自己的数据即可。</p>
+
+<section class="card" aria-label="速率与抑制">
+<h2>1 · 速率与抑制模型</h2>
+<div class="grid">
+<label>Vmax（最大速率，&gt;0）<input id="vmax" type="number" step="any" value="100"></label>
+<label>Km（米氏常数，&gt;0）<input id="km" type="number" step="any" value="2"></label>
+<label>S 底物浓度（≥0）<input id="s" type="number" step="any" value="2"></label>
+<label>I 抑制剂浓度（≥0）<input id="inh" type="number" step="any" value="1"></label>
+<label>Ki 抑制常数（&gt;0）<input id="ki" type="number" step="any" value="1"></label>
+<label>抑制类型<select id="itype">
+<option value="none">无抑制</option>
+<option value="competitive" selected>竞争性</option>
+<option value="noncompetitive">非竞争性</option>
+<option value="uncompetitive">反竞争性</option></select></label>
+</div>
+<p class="err" id="err1" aria-live="polite"></p>
+<div class="big" id="bigOut">—</div>
+<div class="kv" id="kvOut"></div>
+<p class="note">公式 <code>v = Vmax·S/(Km+S)</code>；S=Km 时 v=Vmax/2（半饱和）。饱和度 v/Vmax 越接近 1 越接近最大速率。催化效率常用 <code>kcat/Km</code> 表征（本页无酶浓度输入，不伪造 kcat；Vmax/Km 可作同酶量下的相对效率参考）。竞争性：Km′=Km(1+I/Ki)；非竞争性：Vmax′=Vmax/(1+I/Ki)；反竞争性：Vmax′ 与 Km′ 同除 (1+I/Ki)。</p>
+<canvas id="cv" width="720" height="460" role="img" aria-label="v 随 S 变化的 Michaelis-Menten 曲线，含 Km 与 Vmax/2 标线和当前点"></canvas>
+<h3>S 扫描表（0.1Km … 10Km）</h3>
+<div class="scroll"><table><thead><tr><th>S/Km</th><th>S</th><th>v（无抑制）</th><th>v/Vmax</th><th>v（当前抑制）</th></tr></thead><tbody id="scanBody"></tbody></table></div>
+</section>
+
+<section class="card" aria-label="数据拟合">
+<h2>2 · 实验数据拟合 Vmax / Km</h2>
+<p class="note">每行 <code>S,v</code>。下方预填为<strong>示例数据</strong>：由真值 Vmax=100、Km=2 按确定性噪声（固定乘性扰动）生成，仅供演示；请替换为你自己的实验数据。拟合用 Levenberg–Marquardt 阻尼 Gauss–Newton 非线性最小二乘真实迭代，并与 Lineweaver–Burk 双倒数线性回归对比——双倒数会放大低 S / 低 v 点的权重，参数易偏。</p>
+<label>数据 CSV（S,v 每行）<textarea id="fitData" spellcheck="false"></textarea></label>
+<div class="row">
+<button id="btnExample" type="button">恢复示例数据</button>
+<button id="btnFit" type="button">拟合 Vmax / Km</button>
+</div>
+<p class="err" id="err2" aria-live="polite"></p>
+<div class="kv" id="fitOut"></div>
+<div class="scroll"><table><thead><tr><th>S</th><th>v 实测</th><th>v 拟合</th><th>残差</th></tr></thead><tbody id="resBody"></tbody></table></div>
+</section>
+
+<section class="card" aria-label="CSV批量">
+<h2>3 · CSV 批量算速率</h2>
+<p class="note">每行一个 S，或 <code>名称,S</code>；用上方 Vmax/Km 与抑制设置计算。坏行带行号报错，不中断其余行。</p>
+<label>批量输入<textarea id="batch" spellcheck="false">0.5
+1
+2
+4
+8</textarea></label>
+<div class="row"><button id="btnBatch" type="button">批量计算</button></div>
+<p class="err" id="err3" aria-live="polite"></p>
+<div class="scroll"><table><thead><tr><th>行</th><th>S</th><th>v 无抑制</th><th>v 当前抑制</th><th>抑制率%</th></tr></thead><tbody id="batchBody"></tbody></table></div>
+</section>
+
+<section class="card" aria-label="导出与自检">
+<h2>4 · 导出 / 分享 / 自检</h2>
+<div class="row">
+<button id="btnJson" type="button">导出 JSON</button>
+<button id="btnCsv" type="button">导出 CSV</button>
+<button id="btnPng" type="button">导出 PNG 曲线</button>
+<button id="btnCopy" type="button">复制摘要</button>
+<button id="btnShare" type="button">复制分享链接</button>
+<button id="btnSave" type="button">保存到本机</button>
+<button id="btnLoad" type="button">恢复已保存</button>
+</div>
+<p class="note" id="actionMsg" aria-live="polite"></p>
+<p id="selfSummary">自检运行中…</p>
+<ul class="note" id="selfList"></ul>
+<p class="note">限制：稳态近似、单底物、抑制为理想模型；拟合结果依赖数据范围（S 应跨 Km 两侧）与噪声结构。单位由你输入决定，Vmax 与 v 同单位、Km/S/I/Ki 同浓度单位。本工具不替代实验设计与统计审查。</p>
+</section>
+</main>
+<script>
+/*CORE_START*/
+var EnzymeCore=(function(){
+"use strict";
+function rate(Vmax,Km,S){return Vmax*S/(Km+S);}
+function inhibitedParams(Vmax,Km,I,Ki,type){
+  var f=1+I/Ki;
+  if(type==="competitive")return{Vmax:Vmax,Km:Km*f,factor:f};
+  if(type==="noncompetitive")return{Vmax:Vmax/f,Km:Km,factor:f};
+  if(type==="uncompetitive")return{Vmax:Vmax/f,Km:Km/f,factor:f};
+  return{Vmax:Vmax,Km:Km,factor:1};
+}
+function validate(Vmax,Km,S,I,Ki){
+  if(!isFinite(Vmax)||Vmax<=0)return"Vmax 必须为大于 0 的数字";
+  if(!isFinite(Km)||Km<=0)return"Km 必须为大于 0 的数字";
+  if(!isFinite(S)||S<0)return"S 必须为大于或等于 0 的数字";
+  if(!isFinite(I)||I<0)return"I 必须为大于或等于 0 的数字";
+  if(!isFinite(Ki)||Ki<=0)return"Ki 必须为大于 0 的数字";
+  return"";
+}
+function parsePairs(text){
+  var rows=[],errors=[],lines=String(text).split(/\r?\n/);
+  for(var i=0;i<lines.length;i++){
+    var t=lines[i].trim();if(!t)continue;
+    if(/^s\s*[,，\t ]\s*v$/i.test(t))continue;
+    var parts=t.split(/[,，\t; ]+/).filter(Boolean);
+    if(parts.length!==2){errors.push("第"+(i+1)+"行：需要恰好两列 S,v");continue;}
+    var S=Number(parts[0]),v=Number(parts[1]);
+    if(!isFinite(S)||S<0){errors.push("第"+(i+1)+"行：S 须为 ≥0 的数字");continue;}
+    if(!isFinite(v)||v<0){errors.push("第"+(i+1)+"行：v 须为 ≥0 的数字");continue;}
+    rows.push({S:S,v:v,line:i+1});
+  }
+  return{rows:rows,errors:errors};
+}
+function sse(rows,Vmax,Km){var s=0;for(var i=0;i<rows.length;i++){var d=rows[i].v-rate(Vmax,Km,rows[i].S);s+=d*d;}return s;}
+function fitMM(rows){
+  if(rows.length<3)return{error:"至少需要 3 个数据点才能拟合两个参数"};
+  var pos=rows.filter(function(r){return r.S>0&&r.v>0;});
+  if(pos.length<3)return{error:"至少需要 3 个 S>0 且 v>0 的数据点"};
+  var vmax0=Math.max.apply(null,rows.map(function(r){return r.v;}))*1.2;
+  var ss=rows.map(function(r){return r.S;}).sort(function(a,b){return a-b;});
+  var km0=ss[Math.floor(ss.length/2)]||1;if(km0<=0)km0=1;
+  var V=vmax0,K=km0,lambda=1e-3,cur=sse(rows,V,K),iter=0;
+  for(iter=0;iter<200;iter++){
+    var a11=0,a12=0,a22=0,g1=0,g2=0;
+    for(var i=0;i<rows.length;i++){
+      var S=rows[i].S,den=K+S,pred=V*S/den,res=rows[i].v-pred;
+      var dV=S/den,dK=-V*S/(den*den);
+      a11+=dV*dV;a12+=dV*dK;a22+=dK*dK;g1+=dV*res;g2+=dK*res;
+    }
+    var m11=a11*(1+lambda),m22=a22*(1+lambda),det=m11*m22-a12*a12;
+    if(!isFinite(det)||Math.abs(det)<1e-300)break;
+    var dV2=(g1*m22-g2*a12)/det,dK2=(m11*g2-a12*g1)/det;
+    var Vn=V+dV2,Kn=K+dK2;
+    if(Vn<=0||Kn<=0||!isFinite(Vn)||!isFinite(Kn)){lambda*=10;if(lambda>1e12)break;continue;}
+    var next=sse(rows,Vn,Kn);
+    if(next<cur){
+      var rel=(cur-next)/Math.max(cur,1e-300);
+      V=Vn;K=Kn;cur=next;lambda=Math.max(lambda/3,1e-12);
+      if(rel<1e-14)break;
+    }else{lambda*=10;if(lambda>1e12)break;}
+  }
+  var mean=rows.reduce(function(a,r){return a+r.v;},0)/rows.length;
+  var sst=rows.reduce(function(a,r){return a+(r.v-mean)*(r.v-mean);},0);
+  var residuals=rows.map(function(r){var p=rate(V,K,r.S);return{S:r.S,v:r.v,pred:p,res:r.v-p};});
+  return{Vmax:V,Km:K,rmse:Math.sqrt(cur/rows.length),
+    r2:sst>0?1-cur/sst:1,iterations:iter+1,residuals:residuals,sse:cur};
+}
+function fitLB(rows){
+  var pts=rows.filter(function(r){return r.S>0&&r.v>0;});
+  if(pts.length<2)return{error:"双倒数法至少需要 2 个 S>0 且 v>0 的点"};
+  var n=pts.length,sx=0,sy=0,sxx=0,sxy=0;
+  pts.forEach(function(r){var x=1/r.S,y=1/r.v;sx+=x;sy+=y;sxx+=x*x;sxy+=x*y;});
+  var den=n*sxx-sx*sx;
+  if(Math.abs(den)<1e-300)return{error:"双倒数回归退化（S 无变化）"};
+  var slope=(n*sxy-sx*sy)/den,intercept=(sy-slope*sx)/n;
+  if(intercept<=0)return{error:"双倒数截距 ≤0，无法得到正 Vmax（数据不符合模型或噪声过大）",slope:slope,intercept:intercept};
+  return{Vmax:1/intercept,Km:slope/intercept,slope:slope,intercept:intercept};
+}
+function exampleData(){
+  var truth={Vmax:100,Km:2},factors=[1.03,0.97,1.02,0.98,1.01,0.99,1.005,0.995];
+  var Ss=[0.25,0.5,1,2,4,8,16,32];
+  return Ss.map(function(S,i){return{S:S,v:+(rate(truth.Vmax,truth.Km,S)*factors[i]).toFixed(4)};});
+}
+function scan(Vmax,Km,I,Ki,type){
+  var mult=[0.1,0.2,0.5,1,2,5,10],p=inhibitedParams(Vmax,Km,I,Ki,type);
+  return mult.map(function(m){var S=m*Km;return{mult:m,S:S,v:rate(Vmax,Km,S),sat:rate(Vmax,Km,S)/Vmax,vInh:rate(p.Vmax,p.Km,S)};});
+}
+function parseBatch(text){
+  var rows=[],errors=[],lines=String(text).split(/\r?\n/);
+  for(var i=0;i<lines.length;i++){
+    var t=lines[i].trim();if(!t)continue;
+    var parts=t.split(/[,，\t;]+/).map(function(x){return x.trim();}).filter(Boolean);
+    var raw=parts.length>=2?parts[parts.length-1]:parts[0];
+    var S=Number(raw);
+    if(parts.length>2||!isFinite(S)||S<0){errors.push("第"+(i+1)+"行：S 须为 ≥0 的数字");continue;}
+    rows.push({line:i+1,name:parts.length===2?parts[0]:"",S:S});
+  }
+  return{rows:rows,errors:errors};
+}
+return{rate:rate,inhibitedParams:inhibitedParams,validate:validate,parsePairs:parsePairs,
+ fitMM:fitMM,fitLB:fitLB,exampleData:exampleData,scan:scan,parseBatch:parseBatch,sse:sse};
+})();
+/*CORE_END*/
+if(typeof window!=="undefined")window.EnzymeLab=EnzymeCore;
+if(typeof module!=="undefined"&&module.exports)module.exports=EnzymeCore;
+
+function $(id){return document.getElementById(id);}
+function fmt(x,d){if(!isFinite(x))return"—";d=d==null?4:d;return Number(x.toFixed(d)).toString();}
+var lastResult=null,lastFit=null;
+function readInputs(){
+  return{Vmax:Number($("vmax").value),Km:Number($("km").value),S:Number($("s").value),
+   I:Number($("inh").value),Ki:Number($("ki").value),type:$("itype").value};
+}
+function drawCurve(inp,p){
+  var cv=$("cv"),g=cv.getContext("2d"),W=cv.width,H=cv.height;
+  g.clearRect(0,0,W,H);
+  var padL=70,padR=24,padT=36,padB=56,pw=W-padL-padR,ph=H-padT-padB;
+  var sMax=Math.max(inp.Km*10,inp.S*1.2),yMax=inp.Vmax*1.08;
+  function X(s){return padL+s/sMax*pw;}function Y(v){return padT+ph-v/yMax*ph;}
+  g.font="16px sans-serif";
+  for(var k=0;k<=4;k++){var v=yMax*k/4,yy=Y(v);
+    g.strokeStyle=k===0?"#9db8a8":"#e0ece3";g.beginPath();g.moveTo(X(0),yy);g.lineTo(X(sMax),yy);g.stroke();
+    g.fillStyle="#54637d";g.textAlign="right";g.fillText(fmt(v,0),X(0)-8,yy+5);}
+  g.textAlign="center";
+  [0,0.25,0.5,0.75,1].forEach(function(f){g.fillStyle="#54637d";g.fillText(fmt(sMax*f,1),X(sMax*f),padT+ph+24);});
+  g.fillStyle="#16233f";g.font="bold 17px sans-serif";
+  g.fillText("底物浓度 S",padL+pw/2,H-8);
+  g.save();g.translate(20,padT+ph/2);g.rotate(-Math.PI/2);g.fillText("速率 v",0,0);g.restore();
+  g.textAlign="left";g.fillText("v–S 曲线（绿：无抑制，橙：当前抑制）",X(0),24);
+  function curve(V,K,color){g.strokeStyle=color;g.lineWidth=3.5;g.beginPath();
+    for(var i=0;i<=160;i++){var s=sMax*i/160,px=X(s),py=Y(EnzymeCore.rate(V,K,s));
+      if(i===0)g.moveTo(px,py);else g.lineTo(px,py);}g.stroke();}
+  curve(inp.Vmax,inp.Km,"#0d7a4a");
+  if(inp.type!=="none"&&inp.I>0)curve(p.Vmax,p.Km,"#d97706");
+  g.strokeStyle="rgba(217,119,6,.6)";g.lineWidth=2;g.setLineDash([7,6]);
+  g.beginPath();g.moveTo(X(inp.Km),Y(0));g.lineTo(X(inp.Km),Y(inp.Vmax/2));g.lineTo(X(0),Y(inp.Vmax/2));g.stroke();g.setLineDash([]);
+  g.fillStyle="#92400e";g.font="bold 15px sans-serif";
+  g.fillText("Km, Vmax/2",Math.min(X(inp.Km)+8,W-120),Y(inp.Vmax/2)-8);
+  var v=EnzymeCore.rate(inp.Vmax,inp.Km,inp.S);
+  g.fillStyle="#1d4ed8";g.beginPath();g.arc(X(inp.S),Y(v),8,0,Math.PI*2);g.fill();
+  g.fillText("S="+fmt(inp.S)+", v="+fmt(v),Math.min(X(inp.S)+12,W-170),Math.max(Y(v)-12,20));
+}
+function render(){
+  var inp=readInputs(),err=EnzymeCore.validate(inp.Vmax,inp.Km,inp.S,inp.I,inp.Ki);
+  $("err1").textContent=err;
+  if(err){$("bigOut").textContent="—";$("kvOut").innerHTML="";$("scanBody").innerHTML="";lastResult=null;return;}
+  var p=EnzymeCore.inhibitedParams(inp.Vmax,inp.Km,inp.I,inp.Ki,inp.type);
+  var v=EnzymeCore.rate(inp.Vmax,inp.Km,inp.S);
+  var vInh=EnzymeCore.rate(p.Vmax,p.Km,inp.S);
+  var inhib=v>0?(1-vInh/v)*100:0;
+  lastResult={inputs:inp,apparent:p,v:v,vInhibited:vInh,inhibitionPct:inhib,saturation:v/inp.Vmax};
+  $("bigOut").textContent="v = "+fmt(v)+"（抑制后 "+fmt(vInh)+"）";
+  var items=[["饱和度 v/Vmax",fmt(v/inp.Vmax*100,2)+"%"],["表观 Vmax′",fmt(p.Vmax)],
+   ["表观 Km′",fmt(p.Km)],["抑制率",fmt(inhib,2)+"%"],
+   ["Vmax/Km 相对效率",fmt(inp.Vmax/inp.Km)],["S/Km",fmt(inp.S/inp.Km)]];
+  $("kvOut").innerHTML=items.map(function(it){return"<div>"+it[0]+"<b>"+it[1]+"</b></div>";}).join("");
+  $("scanBody").innerHTML=EnzymeCore.scan(inp.Vmax,inp.Km,inp.I,inp.Ki,inp.type).map(function(r){
+    return"<tr><td>"+r.mult+"×</td><td>"+fmt(r.S)+"</td><td>"+fmt(r.v)+"</td><td>"+fmt(r.sat*100,1)+"%</td><td>"+fmt(r.vInh)+"</td></tr>";}).join("");
+  drawCurve(inp,p);
+}
+function loadExample(){
+  $("fitData").value=EnzymeCore.exampleData().map(function(r){return r.S+","+r.v;}).join("\n");
+}
+function runFit(){
+  var parsed=EnzymeCore.parsePairs($("fitData").value);
+  var fit=EnzymeCore.fitMM(parsed.rows),lb=EnzymeCore.fitLB(parsed.rows);
+  var errs=parsed.errors.slice();
+  if(fit.error)errs.push(fit.error);
+  $("err2").textContent=errs.join("；");
+  if(fit.error){$("fitOut").innerHTML="";$("resBody").innerHTML="";lastFit=null;return;}
+  lastFit={fit:fit,lb:lb,points:parsed.rows.length};
+  var items=[["非线性拟合 Vmax",fmt(fit.Vmax)],["非线性拟合 Km",fmt(fit.Km)],
+   ["RMSE",fmt(fit.rmse)],["R²",fmt(fit.r2,6)],["迭代次数",fit.iterations],
+   ["双倒数 Vmax",lb.error?"—":fmt(lb.Vmax)],["双倒数 Km",lb.error?"—":fmt(lb.Km)],
+   ["数据点",parsed.rows.length]];
+  $("fitOut").innerHTML=items.map(function(it){return"<div>"+it[0]+"<b>"+it[1]+"</b></div>";}).join("")
+   +(lb.error?"<p class='note'>双倒数法："+lb.error+"</p>":"<p class='note'>双倒数法把 1/v 对 1/S 线性回归，低 S 点权重被放大，与非线性拟合的差异即权重偏差的直观证据；报告参数优先用非线性拟合。</p>");
+  $("resBody").innerHTML=fit.residuals.map(function(r){
+    return"<tr><td>"+fmt(r.S)+"</td><td>"+fmt(r.v)+"</td><td>"+fmt(r.pred)+"</td><td>"+fmt(r.res)+"</td></tr>";}).join("");
+}
+function runBatch(){
+  var inp=readInputs(),err=EnzymeCore.validate(inp.Vmax,inp.Km,0,inp.I,inp.Ki);
+  if(err){$("err3").textContent=err;return;}
+  var parsed=EnzymeCore.parseBatch($("batch").value);
+  $("err3").textContent=parsed.errors.join("；");
+  var p=EnzymeCore.inhibitedParams(inp.Vmax,inp.Km,inp.I,inp.Ki,inp.type);
+  $("batchBody").innerHTML=parsed.rows.map(function(r){
+    var v=EnzymeCore.rate(inp.Vmax,inp.Km,r.S),vi=EnzymeCore.rate(p.Vmax,p.Km,r.S);
+    return"<tr><td>"+r.line+(r.name?" · "+r.name.replace(/</g,"&lt;"):"")+"</td><td>"+fmt(r.S)+"</td><td>"+fmt(v)+"</td><td>"+fmt(vi)+"</td><td>"+fmt(v>0?(1-vi/v)*100:0,2)+"</td></tr>";}).join("");
+}
+function download(name,content,type){
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([content],{type:type}));a.download=name;a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},500);
+}
+function summaryText(){
+  if(!lastResult)return"酶动力学诊断台：当前输入无效";
+  var i=lastResult.inputs;
+  var t="酶动力学诊断台：Vmax="+i.Vmax+"，Km="+i.Km+"，S="+i.S+"，v="+fmt(lastResult.v)
+   +"，饱和度 "+fmt(lastResult.saturation*100,2)+"%，抑制类型 "+i.type+"（I="+i.I+"，Ki="+i.Ki
+   +"）抑制后 v="+fmt(lastResult.vInhibited)+"，抑制率 "+fmt(lastResult.inhibitionPct,2)+"%";
+  if(lastFit)t+="；拟合 Vmax="+fmt(lastFit.fit.Vmax)+"，Km="+fmt(lastFit.fit.Km)+"，R²="+fmt(lastFit.fit.r2,6);
+  return t;
+}
+function shareUrl(){
+  var i=readInputs(),q=new URLSearchParams({vmax:i.Vmax,km:i.Km,s:i.S,i:i.I,ki:i.Ki,type:i.type});
+  return location.origin+location.pathname+"?"+q.toString();
+}
+function copyText(t,msg){
+  function done(){$("actionMsg").textContent=msg;}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,function(){$("actionMsg").textContent=t;});
+  else $("actionMsg").textContent=t;
+}
+function applyQuery(){
+  var q=new URLSearchParams(location.search),map={vmax:"vmax",km:"km",s:"s",i:"inh",ki:"ki"};
+  Object.keys(map).forEach(function(k){if(q.get(k)!=null)$(map[k]).value=q.get(k);});
+  if(q.get("type"))$("itype").value=q.get("type");
+}
+function selfTest(){
+  var C=EnzymeCore,tests=[];
+  function near(name,got,want,tol){tests.push({name:name,ok:isFinite(got)&&Math.abs(got-want)<=(tol==null?1e-9:tol),got:got,want:want});}
+  function ok(name,cond){tests.push({name:name,ok:!!cond});}
+  near("Vmax100 Km2 S2 v=50",C.rate(100,2,2),50);
+  near("S=18 v=90",C.rate(100,2,18),90);
+  near("S=2/9 v=10",C.rate(100,2,2/9),10,1e-9);
+  near("S=0 v=0",C.rate(100,2,0),0);
+  near("S=Km 半饱和",C.rate(80,3,3),40);
+  var pc=C.inhibitedParams(100,2,1,1,"competitive");
+  near("竞争 I=Ki Km'=4",pc.Km,4);near("竞争 S2 v=33.333",C.rate(pc.Vmax,pc.Km,2),100/3,1e-9);
+  var pn=C.inhibitedParams(100,2,1,1,"noncompetitive");
+  near("非竞争 Vmax'=50",pn.Vmax,50);near("非竞争 S2 v=25",C.rate(pn.Vmax,pn.Km,2),25);
+  var pu=C.inhibitedParams(100,2,1,1,"uncompetitive");
+  near("反竞争 Vmax'=50",pu.Vmax,50);near("反竞争 Km'=1",pu.Km,1);
+  near("反竞争 S2 v=33.333",C.rate(pu.Vmax,pu.Km,2),100/3,1e-9);
+  near("无抑制参数不变",C.inhibitedParams(100,2,5,1,"none").Km,2);
+  near("I=0 竞争不变",C.inhibitedParams(100,2,0,1,"competitive").Km,2);
+  ok("校验 Vmax≤0 报错",C.validate(0,2,2,0,1)!=="");
+  ok("校验 Km≤0 报错",C.validate(100,0,2,0,1)!=="");
+  ok("校验 S<0 报错",C.validate(100,2,-1,0,1)!=="");
+  ok("校验 S=0 合法",C.validate(100,2,0,0,1)==="");
+  ok("校验 Ki≤0 报错",C.validate(100,2,2,1,0)!=="");
+  ok("校验 NaN 报错",C.validate(NaN,2,2,0,1)!=="");
+  var exact=[0.5,1,2,4,8,16].map(function(S){return{S:S,v:100*S/(2+S)};});
+  var f=C.fitMM(exact);
+  near("无噪声拟合 Vmax≈100",f.Vmax,100,1e-4);
+  near("无噪声拟合 Km≈2",f.Km,2,1e-5);
+  near("无噪声 RMSE≈0",f.rmse,0,1e-6);
+  near("无噪声 R²≈1",f.r2,1,1e-9);
+  var lb=C.fitLB(exact);
+  near("无噪声双倒数 Vmax=100",lb.Vmax,100,1e-6);
+  near("无噪声双倒数 Km=2",lb.Km,2,1e-6);
+  var ex=C.fitMM(C.exampleData());
+  ok("示例数据拟合接近真值",Math.abs(ex.Vmax-100)<5&&Math.abs(ex.Km-2)<0.3);
+  ok("拟合点数不足报错",!!C.fitMM(exact.slice(0,2)).error);
+  var parsed=C.parsePairs("0.5,20\nbad\n2,50\n-1,3");
+  ok("CSV 坏行带行号",parsed.rows.length===2&&parsed.errors.length===2&&/第2行/.test(parsed.errors[0]));
+  var batch=C.parseBatch("a,2\nxyz\n4");
+  ok("批量坏行带行号",batch.rows.length===2&&/第2行/.test(batch.errors[0]));
+  var sc=C.scan(100,2,1,1,"competitive");
+  ok("扫描 7 行",sc.length===7);
+  near("扫描 1Km 饱和度 50%",sc[3].sat,0.5);
+  ok("速率单调递增",C.rate(100,2,1)<C.rate(100,2,2)&&C.rate(100,2,2)<C.rate(100,2,4));
+  ok("速率不超 Vmax",C.rate(100,2,1e9)<=100);
+  ok("双倒数退化报错",!!C.fitLB([{S:1,v:10},{S:1,v:10}]).error);
+  var passed=tests.filter(function(t){return t.ok;}).length;
+  $("selfSummary").textContent="自检 "+passed+" / "+tests.length+" 通过"+(passed===tests.length?"（全部通过）":"");
+  $("selfList").innerHTML=tests.filter(function(t){return!t.ok;}).map(function(t){
+    return"<li>失败："+t.name+"</li>";}).join("");
+  return{passed:passed,total:tests.length};
+}
+["vmax","km","s","inh","ki","itype"].forEach(function(id){
+  $(id).addEventListener("input",render);$(id).addEventListener("change",render);});
+$("btnExample").addEventListener("click",function(){loadExample();runFit();});
+$("btnFit").addEventListener("click",runFit);
+$("btnBatch").addEventListener("click",runBatch);
+$("btnJson").addEventListener("click",function(){
+  download("enzyme-lab.json",JSON.stringify({result:lastResult,fit:lastFit},null,2),"application/json");
+  $("actionMsg").textContent="已导出 JSON";});
+$("btnCsv").addEventListener("click",function(){
+  var inp=readInputs(),rows=CsvRows(inp);
+  download("enzyme-scan.csv",rows,"text/csv");$("actionMsg").textContent="已导出 CSV";});
+function CsvRows(inp){
+  var lines=["S_over_Km,S,v_no_inhibition,saturation,v_inhibited"];
+  EnzymeCore.scan(inp.Vmax,inp.Km,inp.I,inp.Ki,inp.type).forEach(function(r){
+    lines.push([r.mult,r.S,r.v,r.sat,r.vInh].join(","));});
+  return lines.join("\n");
+}
+$("btnPng").addEventListener("click",function(){
+  var a=document.createElement("a");a.href=$("cv").toDataURL("image/png");a.download="enzyme-curve.png";a.click();
+  $("actionMsg").textContent="已导出 PNG";});
+$("btnCopy").addEventListener("click",function(){copyText(summaryText(),"摘要已复制");});
+$("btnShare").addEventListener("click",function(){copyText(shareUrl(),"分享链接已复制");});
+$("btnSave").addEventListener("click",function(){
+  try{localStorage.setItem("enzyme-lab",JSON.stringify({inputs:readInputs(),fit:$("fitData").value,batch:$("batch").value}));
+  $("actionMsg").textContent="已保存到本机浏览器";}catch(e){$("actionMsg").textContent="保存失败："+e.message;}});
+$("btnLoad").addEventListener("click",function(){
+  try{var d=JSON.parse(localStorage.getItem("enzyme-lab")||"null");
+  if(!d){$("actionMsg").textContent="本机没有已保存数据";return;}
+  $("vmax").value=d.inputs.Vmax;$("km").value=d.inputs.Km;$("s").value=d.inputs.S;
+  $("inh").value=d.inputs.I;$("ki").value=d.inputs.Ki;$("itype").value=d.inputs.type;
+  if(d.fit)$("fitData").value=d.fit;if(d.batch)$("batch").value=d.batch;
+  render();runFit();runBatch();$("actionMsg").textContent="已恢复保存的数据";
+  }catch(e){$("actionMsg").textContent="恢复失败："+e.message;}});
+applyQuery();loadExample();render();runFit();runBatch();selfTest();
+</script></body></html>

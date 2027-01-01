@@ -3625,6 +3625,45 @@
     "Put-Call平价"
    ],
    "tech": "原生 HTML/CSS/JavaScript + Black-Scholes 解析定价与希腊字母、mulberry32 + Box-Muller 种子可复现蒙特卡洛（对偶变量）、隐含波动率二分反解、Canvas payoff 曲线、CSV 批量解析"
+  },
+  {
+   "added": "2027-01-01",
+   "adjustable": true,
+   "api": false,
+   "cat": "tools",
+   "copyable": true,
+   "desc": "酶动力学一次算清并可拟合自己的数据：填 Vmax、Km、底物 S 算 Michaelis–Menten 速率 v=Vmax·S/(Km+S)、饱和度 v/Vmax 与相对效率 Vmax/Km（S=Km 时 v=Vmax/2）；填抑制剂 I、Ki 选竞争/非竞争/反竞争，对比表观 Vmax′/Km′、抑制后速率与抑制率%；粘贴实验 CSV（S,v）用 Levenberg–Marquardt 非线性最小二乘真实迭代拟合 Vmax/Km，输出 RMSE、R² 与逐点残差，并与 Lineweaver–Burk 双倒数回归对比说明权重偏差（内置为标注清楚的示例数据，真值 Vmax=100、Km=2 加确定性噪声）；S 扫描表 0.1Km–10Km、Canvas v–S 曲线含 Km/Vmax/2 标线、CSV 批量逐行报错、导出 JSON/CSV/PNG、复制摘要、分享链接与 30+ 项已知答案自检；稳态单底物模型，不替代实验设计",
+   "difficulty": "进阶",
+   "engine": "enzyme-lab",
+   "flagship": true,
+   "id": "enzyme-lab",
+   "license": "MIT（自研实现）",
+   "name": "酶动力学诊断台",
+   "params": [
+    {
+     "key": "km",
+     "label": "Km 米氏常数",
+     "max": 10,
+     "min": 0.2,
+     "val": 2
+    }
+   ],
+   "platform": [
+    "网页",
+    "移动端"
+   ],
+   "scene": "做酶活实验想知道当前底物浓度下速率多快、加了抑制剂掉多少、自己的 S–v 数据拟合出的 Vmax/Km 是多少：先用默认 Vmax=100、Km=2、S=2 看半饱和已知答案 v=50，再换自己的参数、切抑制类型或粘贴实验数据拟合",
+   "score": 92,
+   "sub": "科学计算",
+   "tags": [
+    "酶动力学",
+    "Michaelis-Menten",
+    "抑制动力学",
+    "非线性拟合",
+    "Lineweaver-Burk",
+    "生物化学"
+   ],
+   "tech": "原生 HTML/CSS/JavaScript + Michaelis–Menten 与三种抑制模型、Levenberg–Marquardt 阻尼 Gauss–Newton 非线性最小二乘、Lineweaver–Burk 双倒数回归对比、Canvas v–S 曲线、CSV 批量解析"
   }
  ]
 }

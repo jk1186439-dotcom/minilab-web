@@ -1008,6 +1008,62 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<div id="ae-bat-status" class="gx-note" aria-live="polite">尚未计算。默认已填 10000 mAh、3.7 V、按功率 5 W、效率 85%，点「算续航」应得 37 Wh、理想 7.4 小时、修正约 6.29 小时。</div>'
 +'<div id="ae-bat-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">电池能量与续航会出现在这里</div>'
 +'</div>'
++'<div class="panel" id="bf-panel"><h3>力学与运动</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">抛体运动、圆周运动、动量碰撞、功与功率、弹簧振子。五项都按公开力学公式计算，公式与边界写在每项说明里；输入按本作保存在本机。</p>'
++'<h3 style="margin-top:6px">抛体运动</h3>'
++'<p class="gx-note" style="margin-top:0">初速 v0、发射角 θ（相对水平面，向上为正）、初始高度 h（默认 0）、重力加速度 g（默认 9.8 m/s²）。水平分速 vx = v0·cosθ 不变，竖直分速 vy = v0·sinθ；飞行时间 t = (vy + √(vy² + 2gh)) ÷ g，射程 = vx·t，最大高度 = h + vy² ÷ (2g)（vy ≤ 0 时即 h）。已知答案：v0 = 20 m/s、θ = 45°、h = 0 → 射程约 40.82 m、最大高约 10.20 m、时间约 2.886 s。忽略空气阻力与风，实际射程通常更短。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">初速 v0（m/s） <input id="bf-proj-v0" type="number" value="20" min="0" step="any" aria-label="初速 v0，单位米每秒" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">发射角 θ（°，−90～90） <input id="bf-proj-theta" type="number" value="45" step="any" aria-label="发射角，单位度，负 90 到 90" class="gx-input" style="width:140px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">初始高度 h（m） <input id="bf-proj-h" type="number" value="0" min="0" step="any" aria-label="初始高度 h，单位米" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">g（m/s²，留空默认 9.8） <input id="bf-proj-g" type="number" value="9.8" min="0" step="any" aria-label="重力加速度 g，单位米每二次方秒，留空默认 9.8" class="gx-input" style="width:140px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="bf-proj-run" style="min-height:48px">算抛体运动</button><button class="btn gx-btn" id="bf-proj-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="bf-proj-status" class="gx-note" aria-live="polite">尚未计算。默认已填 v0 = 20、θ = 45°、h = 0、g = 9.8，点「算抛体运动」应得射程约 40.82 m、最大高约 10.20 m、时间约 2.886 s。</div>'
++'<div id="bf-proj-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">射程、最大高度、飞行时间与落地速度会出现在这里</div>'
++'<h3 style="margin-top:22px">圆周运动</h3>'
++'<p class="gx-note" style="margin-top:0">匀速圆周运动：半径 r、线速度 v、质量 m。角速度 ω = v ÷ r，周期 T = 2πr ÷ v，向心加速度 a = v² ÷ r，向心力 F = m·a。已知答案：r = 2 m、v = 4 m/s、m = 0.5 kg → a = 8 m/s²、F = 4 N、T ≈ 3.1416 s、ω = 2 rad/s。向心力是合力指向圆心的分量，不是额外多出的一种力。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">半径 r（m） <input id="bf-circ-r" type="number" value="2" min="0" step="any" aria-label="半径 r，单位米" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">线速度 v（m/s） <input id="bf-circ-v" type="number" value="4" min="0" step="any" aria-label="线速度 v，单位米每秒" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">质量 m（kg） <input id="bf-circ-m" type="number" value="0.5" min="0" step="any" aria-label="质量 m，单位千克" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="bf-circ-run" style="min-height:48px">算圆周运动</button><button class="btn gx-btn" id="bf-circ-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="bf-circ-status" class="gx-note" aria-live="polite">尚未计算。默认已填 r = 2、v = 4、m = 0.5，点「算圆周运动」应得 a = 8 m/s²、F = 4 N、T 约 3.1416 s、ω = 2 rad/s。</div>'
++'<div id="bf-circ-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">向心加速度、向心力、周期与角速度会出现在这里</div>'
++'<h3 style="margin-top:22px">动量碰撞</h3>'
++'<p class="gx-note" style="margin-top:0">一维碰撞，速度带正负号表示方向。弹性碰撞动量与动能都守恒；完全非弹性碰撞碰后粘在一起、只有动量守恒，动能必有损失。已知答案：弹性 m1 = m2 = 1 kg、v1 = 3、v2 = 0 → v1′ = 0、v2′ = 3（交换速度）；完全非弹性 m1 = 2、v1 = 3、m2 = 1、v2 = 0 → 共同速度 2 m/s，动能 9 J → 6 J。默认预填弹性样例。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">碰撞类型 <select id="bf-coll-mode" aria-label="碰撞类型，弹性或完全非弹性" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="elastic" selected>弹性碰撞</option><option value="inelastic">完全非弹性（粘在一起）</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">m1（kg） <input id="bf-coll-m1" type="number" value="1" min="0" step="any" aria-label="物体一质量 m1，单位千克" class="gx-input" style="width:110px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">v1（m/s） <input id="bf-coll-v1" type="number" value="3" step="any" aria-label="物体一初速度 v1，单位米每秒，带方向符号" class="gx-input" style="width:110px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">m2（kg） <input id="bf-coll-m2" type="number" value="1" min="0" step="any" aria-label="物体二质量 m2，单位千克" class="gx-input" style="width:110px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">v2（m/s） <input id="bf-coll-v2" type="number" value="0" step="any" aria-label="物体二初速度 v2，单位米每秒，带方向符号" class="gx-input" style="width:110px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="bf-coll-run" style="min-height:48px">算碰撞</button><button class="btn gx-btn" id="bf-coll-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="bf-coll-status" class="gx-note" aria-live="polite">尚未计算。默认已填弹性、m1 = m2 = 1、v1 = 3、v2 = 0，点「算碰撞」应得 v1′ = 0、v2′ = 3 m/s。</div>'
++'<div id="bf-coll-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">碰后速度、动量核对与动能变化会出现在这里</div>'
++'<h3 style="margin-top:22px">功与功率</h3>'
++'<p class="gx-note" style="margin-top:0">两种模式二选一。恒力做功：W = F·s·cosθ（θ 为力与位移夹角，0～180°），平均功率 P = W ÷ t。爬坡（克服重力）：重力势能增量 ΔEp = m·g·h，平均功率 = ΔEp ÷ t（只算克服重力那部分，不含摩擦与加速）。时间 t 可留空（只算功/势能，不算功率）。已知答案：F = 100 N、s = 10 m、θ = 60°、t = 5 s → W = 500 J、P = 100 W；m = 60 kg、h = 3 m、t = 10 s → ΔEp = 1764 J、P = 176.4 W。默认预填恒力样例，爬坡组已预填第二组数，切换模式即可验算。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">模式 <select id="bf-pow-mode" aria-label="模式，恒力做功或爬坡克服重力" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="force" selected>恒力做功</option><option value="climb">爬坡（克服重力）</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">力 F（N） <input id="bf-pow-f" type="number" value="100" min="0" step="any" aria-label="力 F，单位牛顿" class="gx-input" style="width:110px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">位移 s（m） <input id="bf-pow-s" type="number" value="10" min="0" step="any" aria-label="位移 s，单位米" class="gx-input" style="width:110px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">夹角 θ（°，0～180） <input id="bf-pow-theta" type="number" value="60" step="any" aria-label="力与位移夹角，单位度，0 到 180" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">质量 m（kg，爬坡用） <input id="bf-pow-m" type="number" value="60" min="0" step="any" aria-label="质量 m，单位千克，爬坡模式用" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">升高 h（m，爬坡用） <input id="bf-pow-h" type="number" value="3" step="any" aria-label="升高 h，单位米，爬坡模式用，下降填负数" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">时间 t（s，可留空） <input id="bf-pow-t" type="number" value="5" min="0" step="any" aria-label="时间 t，单位秒，可留空只算功" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">g（m/s²，爬坡用，留空默认 9.8） <input id="bf-pow-g" type="number" value="9.8" min="0" step="any" aria-label="重力加速度 g，单位米每二次方秒，爬坡模式用，留空默认 9.8" class="gx-input" style="width:150px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="bf-pow-run" style="min-height:48px">算功与功率</button><button class="btn gx-btn" id="bf-pow-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="bf-pow-status" class="gx-note" aria-live="polite">尚未计算。默认恒力模式 F = 100、s = 10、θ = 60°、t = 5，点「算功与功率」应得 W = 500 J、P = 100 W；切爬坡并把 t 改 10 应得 ΔEp = 1764 J、P = 176.4 W。</div>'
++'<div id="bf-pow-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">功与平均功率会出现在这里</div>'
++'<h3 style="margin-top:22px">弹簧振子</h3>'
++'<p class="gx-note" style="margin-top:0">水平弹簧振子（忽略摩擦）：劲度系数 k、质量 m、振幅 A。角频率 ω = √(k÷m)，周期 T = 2π√(m÷k)，频率 f = 1÷T，最大速度 vmax = A·ω（在平衡位置），总机械能 E = ½kA²。已知答案：k = 100 N/m、m = 1 kg、A = 0.1 m → T 约 0.6283 s、f 约 1.5915 Hz、vmax = 1 m/s、E = 0.5 J。竖直悬挂时周期公式不变，只是平衡位置下移。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">劲度系数 k（N/m） <input id="bf-spr-k" type="number" value="100" min="0" step="any" aria-label="劲度系数 k，单位牛顿每米" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">质量 m（kg） <input id="bf-spr-m" type="number" value="1" min="0" step="any" aria-label="质量 m，单位千克" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">振幅 A（m） <input id="bf-spr-a" type="number" value="0.1" min="0" step="any" aria-label="振幅 A，单位米" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="bf-spr-run" style="min-height:48px">算弹簧振子</button><button class="btn gx-btn" id="bf-spr-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="bf-spr-status" class="gx-note" aria-live="polite">尚未计算。默认已填 k = 100、m = 1、A = 0.1，点「算弹簧振子」应得 T 约 0.6283 s、f 约 1.5915 Hz、vmax = 1 m/s、E = 0.5 J。</div>'
++'<div id="bf-spr-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">周期、频率、最大速度与总能量会出现在这里</div>'
++'</div>'
 +'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
@@ -4404,6 +4460,205 @@ aeWire('bat',['ae-bat-mah','ae-bat-volt','ae-bat-mode','ae-bat-w','ae-bat-a','ae
   +'按效率 η = '+aeFmt(r.eff,2)+'% 修正：可用能量约 '+aeFmt(r.usableWh,4)+' Wh，续航约 '+aeFmt(r.hours,4)+' 小时\n'
   +'注：这是按标称容量与恒定负载的估算；实际续航还受放电倍率、温度、电池老化与截止电压影响，通常低于理想值。';
 },'电池续航计算完成。');
+}
+/* ===== 力学与运动：抛体/圆周/动量碰撞/功与功率/弹簧振子（2027-01-01 16点轮新增） =====
+   纯函数在前（可 node 直接 require 验证），DOM 绑定在后，仿 ae 面板结构。
+   口径：抛体忽略空气阻力，t=(vy+√(vy²+2gh))/g；匀速圆周 a=v²/r、F=ma；
+   一维弹性碰撞动量+动能守恒、完全非弹性粘连只有动量守恒；
+   恒力功 W=Fs·cosθ，爬坡 ΔEp=mgh；弹簧振子 T=2π√(m/k)、E=½kA²。
+   与已有面板（电学/化学/音乐/时间/统计/健康/生活工程/数理生命/地理校验/
+   校对排版/换算整理/数据专注/校验工具箱/跨端专注/取色体检/稳健留痕/
+   效率批量/迁移协作/演示复盘/复现对照/交付体检）不重复。 */
+const bfErr=error=>({ok:false,error});
+function bfNum(v){if(v===null||v===undefined||String(v).trim()==='')return NaN;return Number(v);}
+function bfBlank(v){return v===null||v===undefined||String(v).trim()==='';}
+function bfFmt(v,dec){return String(parseFloat(v.toFixed(dec===undefined?4:dec)));}
+/* B1 抛体运动：v0 初速、theta 发射角（°，相对水平、向上为正）、h 初始高度、g 留空默认 9.8 */
+function bfProjectile(v0Val,thetaVal,hVal,gVal){
+ const v0=bfNum(v0Val),theta=bfNum(thetaVal);
+ const h=bfBlank(hVal)?0:bfNum(hVal);
+ const g=bfBlank(gVal)?9.8:bfNum(gVal);
+ if(!isFinite(v0)||v0<=0)
+  return bfErr('初速 v0 无效：请填大于 0 的初速（单位 m/s，如 20）。');
+ if(!isFinite(theta)||theta<-90||theta>90)
+  return bfErr('发射角 θ 无效：请填 −90～90 之间的角度（单位 °，如 45；90 为竖直上抛，负数表示向下抛出）。');
+ if(!isFinite(h)||h<0)
+  return bfErr('初始高度 h 无效：请填不小于 0 的高度（单位 m，如 0 或 10），或留空按 0。');
+ if(!isFinite(g)||g<=0)
+  return bfErr('重力加速度 g 无效：请填大于 0 的数（单位 m/s²，如 9.8），或留空按默认 9.8。');
+ const rad=theta*Math.PI/180;
+ const vx=v0*Math.cos(rad),vy=v0*Math.sin(rad);
+ const vyLand=Math.sqrt(vy*vy+2*g*h);
+ const t=(vy+vyLand)/g;
+ const range=vx*t;
+ const maxH=vy>0?h+vy*vy/(2*g):h;
+ const tApex=vy>0?vy/g:0;
+ const vLand=Math.sqrt(vx*vx+vyLand*vyLand);
+ const landAngle=Math.atan2(vyLand,Math.abs(vx))*180/Math.PI;
+ return{ok:true,v0,theta,h,g,vx,vy,t,range,maxH,tApex,vyLand,vLand,landAngle};}
+/* B2 圆周运动：r 半径、v 线速度、m 质量（匀速圆周） */
+function bfCircular(rVal,vVal,mVal){
+ const r=bfNum(rVal),v=bfNum(vVal),m=bfNum(mVal);
+ if(!isFinite(r)||r<=0)
+  return bfErr('半径 r 无效：请填大于 0 的半径（单位 m，如 2）。');
+ if(!isFinite(v)||v<=0)
+  return bfErr('线速度 v 无效：请填大于 0 的线速度（单位 m/s，如 4）；v = 0 时周期无穷大，不参与计算。');
+ if(!isFinite(m)||m<=0)
+  return bfErr('质量 m 无效：请填大于 0 的质量（单位 kg，如 0.5）。');
+ const omega=v/r;
+ const period=2*Math.PI*r/v;
+ return{ok:true,r,v,m,omega,period,freq:1/period,rpm:60/period,
+  a:v*v/r,F:m*v*v/r,circumference:2*Math.PI*r};}
+/* B3 动量碰撞：一维，elastic 弹性 / inelastic 完全非弹性（粘连） */
+function bfCollision(mode,m1Val,v1Val,m2Val,v2Val){
+ if(mode!=='elastic'&&mode!=='inelastic')
+  return bfErr('碰撞类型无效：请从下拉里选弹性碰撞或完全非弹性。');
+ const m1=bfNum(m1Val),v1=bfNum(v1Val),m2=bfNum(m2Val),v2=bfNum(v2Val);
+ if(!isFinite(m1)||m1<=0)
+  return bfErr('质量 m1 无效：请填大于 0 的质量（单位 kg，如 1）。');
+ if(!isFinite(v1))
+  return bfErr('初速度 v1 无效：请填数字（单位 m/s，如 3；负数表示反方向，0 表示静止）。');
+ if(!isFinite(m2)||m2<=0)
+  return bfErr('质量 m2 无效：请填大于 0 的质量（单位 kg，如 1）。');
+ if(!isFinite(v2))
+  return bfErr('初速度 v2 无效：请填数字（单位 m/s，如 0；负数表示反方向）。');
+ const pBefore=m1*v1+m2*v2;
+ const keBefore=0.5*m1*v1*v1+0.5*m2*v2*v2;
+ let v1After,v2After;
+ if(mode==='elastic'){
+  v1After=((m1-m2)*v1+2*m2*v2)/(m1+m2);
+  v2After=((m2-m1)*v2+2*m1*v1)/(m1+m2);
+ }else{
+  v1After=pBefore/(m1+m2);
+  v2After=v1After;}
+ const pAfter=m1*v1After+m2*v2After;
+ const keAfter=0.5*m1*v1After*v1After+0.5*m2*v2After*v2After;
+ return{ok:true,mode,m1,v1,m2,v2,v1After,v2After,
+  pBefore,pAfter,keBefore,keAfter,keDelta:keAfter-keBefore,
+  keLossPercent:keBefore>0?(keBefore-keAfter)/keBefore*100:0};}
+/* B4 功与功率：mode=force 恒力 W=Fs·cosθ；mode=climb 爬坡 ΔEp=mgh。t 可留空（只算功），g 留空默认 9.8 */
+function bfPower(mode,fVal,sVal,thetaVal,mVal,hVal,tVal,gVal){
+ if(mode!=='force'&&mode!=='climb')
+  return bfErr('模式无效：请从下拉里选恒力做功或爬坡（克服重力）。');
+ let t=null;
+ if(!bfBlank(tVal)){
+  t=bfNum(tVal);
+  if(!isFinite(t)||t<=0)
+   return bfErr('时间 t 无效：请填大于 0 的时间（单位 s，如 5），或留空只算功、不算功率。');}
+ if(mode==='force'){
+  const F=bfNum(fVal),s=bfNum(sVal),theta=bfNum(thetaVal);
+  if(!isFinite(F)||F<0)
+   return bfErr('力 F 无效：请填不小于 0 的力（单位 N，如 100；方向由夹角 θ 表示）。');
+  if(!isFinite(s)||s<0)
+   return bfErr('位移 s 无效：请填不小于 0 的位移（单位 m，如 10）。');
+  if(!isFinite(theta)||theta<0||theta>180)
+   return bfErr('夹角 θ 无效：请填 0～180 之间的角度（单位 °，如 60；90 时力不做功，大于 90 做负功）。');
+  const W=F*s*Math.cos(theta*Math.PI/180);
+  return{ok:true,mode,F,s,theta,t,W,P:t===null?null:W/t};}
+ const m=bfNum(mVal),h=bfNum(hVal);
+ const g=bfBlank(gVal)?9.8:bfNum(gVal);
+ if(!isFinite(m)||m<=0)
+  return bfErr('质量 m 无效：请填大于 0 的质量（单位 kg，如 60）。');
+ if(!isFinite(h))
+  return bfErr('升高 h 无效：请填数字（单位 m，如 3；下降填负数）。');
+ if(!isFinite(g)||g<=0)
+  return bfErr('重力加速度 g 无效：请填大于 0 的数（单位 m/s²，如 9.8），或留空按默认 9.8。');
+ const deltaEp=m*g*h;
+ return{ok:true,mode,m,h,g,t,W:deltaEp,deltaEp,P:t===null?null:deltaEp/t};}
+/* B5 弹簧振子：k 劲度系数、m 质量、A 振幅（忽略摩擦） */
+function bfSpring(kVal,mVal,aVal){
+ const k=bfNum(kVal),m=bfNum(mVal),A=bfNum(aVal);
+ if(!isFinite(k)||k<=0)
+  return bfErr('劲度系数 k 无效：请填大于 0 的劲度系数（单位 N/m，如 100）。');
+ if(!isFinite(m)||m<=0)
+  return bfErr('质量 m 无效：请填大于 0 的质量（单位 kg，如 1）。');
+ if(!isFinite(A)||A<0)
+  return bfErr('振幅 A 无效：请填不小于 0 的振幅（单位 m，如 0.1；A = 0 表示静止在平衡位置）。');
+ const omega=Math.sqrt(k/m);
+ const period=2*Math.PI*Math.sqrt(m/k);
+ return{ok:true,k,m,A,omega,period,freq:1/period,
+  vmax:A*omega,amax:A*omega*omega,E:0.5*k*A*A,
+  maxForce:k*A};}
+const __bf={bfProjectile,bfCircular,bfCollision,bfPower,bfSpring,bfFmt};
+if(typeof window!=='undefined')window.__bf=__bf;
+if(typeof module!=='undefined'&&module.exports)module.exports=__bf;
+
+if(typeof document!=='undefined'&&typeof $!=='undefined'&&$('#bf-panel')){
+function bfWire(key,ids,runBtn,copyBtn,statusId,outId,compute,okMsg){
+ let result='';
+ try{const saved=store.get('ml2_bf_'+key+'_'+p.id,null);
+  if(saved)ids.forEach(id=>{if(saved[id]!==undefined)$('#'+id).value=saved[id];});}catch(e){}
+ $('#'+runBtn).onclick=()=>{
+  const r=compute();
+  if(r&&typeof r==='object'&&r.error){$('#'+statusId).textContent='❌ '+r.error;return;}
+  result=r;
+  $('#'+outId).textContent=result;
+  $('#'+copyBtn).disabled=false;
+  try{const o={};ids.forEach(id=>o[id]=$('#'+id).value);store.set('ml2_bf_'+key+'_'+p.id,o);}catch(e){}
+  $('#'+statusId).textContent=okMsg+' 输入已按本作保存在本机。';toast(okMsg);};
+ $('#'+copyBtn).onclick=()=>{
+  if(!result){$('#'+statusId).textContent='还没有可复制的结果：先完成一次计算。';return;}
+  copyText(result);};
+ return ()=>result;
+}
+const bfG=id=>$('#'+id).value;
+/* B1 */
+bfWire('proj',['bf-proj-v0','bf-proj-theta','bf-proj-h','bf-proj-g'],'bf-proj-run','bf-proj-copy','bf-proj-status','bf-proj-out',()=>{
+ const r=bfProjectile(bfG('bf-proj-v0'),bfG('bf-proj-theta'),bfG('bf-proj-h'),bfG('bf-proj-g'));
+ if(!r.ok)return{error:r.error};
+ return '分速：vx = v0·cosθ = '+bfFmt(r.vx,4)+' m/s（全程不变），vy = v0·sinθ = '+bfFmt(r.vy,4)+' m/s\n'
+  +'飞行时间 t = (vy + √(vy² + 2gh)) ÷ g = '+bfFmt(r.t,4)+' s\n'
+  +'射程 = vx·t = '+bfFmt(r.range,4)+' m\n'
+  +'最大高度 = '+bfFmt(r.maxH,4)+' m（在 t = '+bfFmt(r.tApex,4)+' s 到达最高点）\n'
+  +'落地速度 = '+bfFmt(r.vLand,4)+' m/s（竖直分量 '+bfFmt(r.vyLand,4)+' m/s 向下，与水平面夹角约 '+bfFmt(r.landAngle,2)+'°）\n'
+  +'注：忽略空气阻力与风；有阻力时实际射程更短、落地角更陡。θ = 45° 只在 h = 0 且无阻力时射程最大，h > 0 时最佳角度小于 45°。';
+},'抛体运动计算完成。');
+/* B2 */
+bfWire('circ',['bf-circ-r','bf-circ-v','bf-circ-m'],'bf-circ-run','bf-circ-copy','bf-circ-status','bf-circ-out',()=>{
+ const r=bfCircular(bfG('bf-circ-r'),bfG('bf-circ-v'),bfG('bf-circ-m'));
+ if(!r.ok)return{error:r.error};
+ return '角速度 ω = v ÷ r = '+bfFmt(r.omega,4)+' rad/s\n'
+  +'周期 T = 2πr ÷ v = '+bfFmt(r.period,4)+' s（频率 f = '+bfFmt(r.freq,4)+' Hz，约 '+bfFmt(r.rpm,2)+' 转/分钟）\n'
+  +'向心加速度 a = v² ÷ r = '+bfFmt(r.a,4)+' m/s²（指向圆心）\n'
+  +'向心力 F = m·a = '+bfFmt(r.F,4)+' N\n'
+  +'注：这是匀速圆周运动；向心力是合力指向圆心的分量（可由拉力、摩擦力、重力分量等提供），不是额外多出的一种力。速度翻倍时向心加速度与向心力变为 4 倍。';
+},'圆周运动计算完成。');
+/* B3 */
+bfWire('coll',['bf-coll-mode','bf-coll-m1','bf-coll-v1','bf-coll-m2','bf-coll-v2'],'bf-coll-run','bf-coll-copy','bf-coll-status','bf-coll-out',()=>{
+ const r=bfCollision(bfG('bf-coll-mode'),bfG('bf-coll-m1'),bfG('bf-coll-v1'),bfG('bf-coll-m2'),bfG('bf-coll-v2'));
+ if(!r.ok)return{error:r.error};
+ return '碰撞类型：'+(r.mode==='elastic'?'弹性碰撞（动量与动能都守恒）':'完全非弹性碰撞（碰后粘在一起，只有动量守恒）')+'\n'
+  +'碰后速度：v1′ = '+bfFmt(r.v1After,4)+' m/s，v2′ = '+bfFmt(r.v2After,4)+' m/s（负号表示与正方向相反）\n'
+  +'动量核对：碰前 p = m1v1 + m2v2 = '+bfFmt(r.pBefore,4)+' kg·m/s，碰后 p′ = '+bfFmt(r.pAfter,4)+' kg·m/s（守恒）\n'
+  +'动能：碰前 '+bfFmt(r.keBefore,4)+' J → 碰后 '+bfFmt(r.keAfter,4)+' J，变化 '+bfFmt(r.keDelta,4)+' J'
+  +(r.mode==='inelastic'?'（损失约 '+bfFmt(r.keLossPercent,2)+'%，转为形变、热与声）':'（弹性碰撞动能不变）')+'\n'
+  +'注：一维碰撞、忽略碰撞期间的外力冲量（如地面摩擦）；真实碰撞介于弹性与完全非弹性之间。';
+},'碰撞计算完成。');
+/* B4 */
+bfWire('pow',['bf-pow-mode','bf-pow-f','bf-pow-s','bf-pow-theta','bf-pow-m','bf-pow-h','bf-pow-t','bf-pow-g'],'bf-pow-run','bf-pow-copy','bf-pow-status','bf-pow-out',()=>{
+ const r=bfPower(bfG('bf-pow-mode'),bfG('bf-pow-f'),bfG('bf-pow-s'),bfG('bf-pow-theta'),bfG('bf-pow-m'),bfG('bf-pow-h'),bfG('bf-pow-t'),bfG('bf-pow-g'));
+ if(!r.ok)return{error:r.error};
+ if(r.mode==='force'){
+  return '功 W = F·s·cosθ = '+bfFmt(r.F,4)+' N × '+bfFmt(r.s,4)+' m × cos'+bfFmt(r.theta,2)+'° = '+bfFmt(r.W,4)+' J\n'
+   +(r.P===null?'平均功率：未填时间 t，只算功；填 t 后 P = W ÷ t。\n'
+    :'平均功率 P = W ÷ t = '+bfFmt(r.W,4)+' J ÷ '+bfFmt(r.t,4)+' s = '+bfFmt(r.P,4)+' W\n')
+   +'注：θ = 90° 时力与位移垂直、不做功；θ > 90° 做负功（如摩擦力）。这里只算这一个恒力的功，不含其他力。';}
+ return '重力势能增量 ΔEp = m·g·h = '+bfFmt(r.m,4)+' kg × '+bfFmt(r.g,4)+' m/s² × '+bfFmt(r.h,4)+' m = '+bfFmt(r.deltaEp,4)+' J\n'
+  +(r.P===null?'平均功率：未填时间 t，只算势能增量；填 t 后 P = ΔEp ÷ t。\n'
+   :'平均功率（克服重力）P = ΔEp ÷ t = '+bfFmt(r.deltaEp,4)+' J ÷ '+bfFmt(r.t,4)+' s = '+bfFmt(r.P,4)+' W\n')
+  +'注：只算克服重力那部分，不含摩擦、空气阻力与加速耗能；实际人体/电机输出功率通常明显更高。h 为负表示下降，ΔEp 为负。';
+},'功与功率计算完成。');
+/* B5 */
+bfWire('spr',['bf-spr-k','bf-spr-m','bf-spr-a'],'bf-spr-run','bf-spr-copy','bf-spr-status','bf-spr-out',()=>{
+ const r=bfSpring(bfG('bf-spr-k'),bfG('bf-spr-m'),bfG('bf-spr-a'));
+ if(!r.ok)return{error:r.error};
+ return '角频率 ω = √(k÷m) = '+bfFmt(r.omega,4)+' rad/s\n'
+  +'周期 T = 2π√(m÷k) = '+bfFmt(r.period,4)+' s（频率 f = 1÷T = '+bfFmt(r.freq,4)+' Hz）\n'
+  +'最大速度 vmax = A·ω = '+bfFmt(r.vmax,4)+' m/s（经过平衡位置时）\n'
+  +'最大加速度 amax = A·ω² = '+bfFmt(r.amax,4)+' m/s²（在两端），弹簧最大弹力 = k·A = '+bfFmt(r.maxForce,4)+' N\n'
+  +'总机械能 E = ½kA² = '+bfFmt(r.E,4)+' J（动能与弹性势能之间转化，总量不变）\n'
+  +'注：忽略摩擦与弹簧自身质量；周期只由 m、k 决定，与振幅无关（简谐运动）。竖直悬挂时周期公式不变，只是平衡位置下移。';
+},'弹簧振子计算完成。');
 }
 $$('#params input').forEach(inp=>inp.addEventListener('input',()=>{
  lxGuardSoon();
