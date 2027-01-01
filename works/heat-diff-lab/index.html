@@ -1,0 +1,770 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔥</text></svg>">
+<title>一维热传导差分诊断台 · Heat Diffusion FTCS Lab</title>
+<meta name="description" content="一维热传导方程 FTCS 显式差分求解与诊断：稳定性数 r=α·dt/dx² 判定与发散演示、傅里叶级数解析解对照、最大/RMS 误差、网格加密收敛阶实测、时间步敏感性、Dirichlet/绝热 Neumann 边界与热量守恒校验。">
+<style>
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#fdf3e7,#fff8f0 55%,#eef4fb);color:#2b2118;line-height:1.6}
+main{max-width:860px;margin:0 auto;padding:16px 14px 48px}
+h1{font-size:clamp(24px,6vw,36px);margin:8px 0 4px;line-height:1.2}
+.sub{color:#5d4c3a;margin:0 0 14px}
+.card{background:rgba(255,255,255,.88);border:1px solid rgba(150,90,20,.18);border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 8px 28px rgba(120,70,20,.08)}
+h2{font-size:19px;margin:0 0 10px}h3{font-size:16px;margin:14px 0 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+label{display:block;font-size:13px;font-weight:700;color:#5d4c3a}
+input,select,textarea{width:100%;min-height:48px;margin-top:4px;padding:10px 12px;border:1px solid #d9c3a9;border-radius:12px;font-size:16px;background:#fff;color:#2b2118}
+textarea{min-height:110px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+button{min-height:48px;padding:11px 16px;border-radius:999px;border:1px solid rgba(180,90,10,.4);background:#fdeeda;color:#8a4a08;font-weight:800;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+button:active{transform:scale(.98)}
+button[aria-pressed="true"]{background:#f59e0b;color:#fff;border-color:#d97706}
+.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.big{font-size:clamp(21px,5.4vw,31px);font-weight:900;color:#b45309;overflow-wrap:anywhere;line-height:1.3}
+.err{color:#b42318;font-weight:800;min-height:1.6em}
+.warn{color:#92400e;font-weight:700}
+.bad{color:#b42318;font-weight:900}
+.note{color:#5d4c3a;font-size:13.5px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:420px}
+th,td{border-bottom:1px solid #efe0cc;padding:7px 8px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+canvas{width:100%;height:auto;border:1px solid rgba(180,90,10,.28);border-radius:14px;background:#fffaf3}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+.kv div{background:#fdf1e0;border-radius:12px;padding:10px}
+.kv b{display:block;font-size:18px;overflow-wrap:anywhere}
+code{background:#f7ecdc;padding:1px 5px;border-radius:5px}
+#selfSummary{font-weight:900;color:#8a4a08}
+ul{padding-left:20px}li{margin:4px 0}
+.legend{font-size:13px;color:#5d4c3a}
+.sw{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin:0 4px 2px 10px}
+</style></head><body><main>
+<h1>🔥 一维热传导差分诊断台</h1>
+<p class="sub">一根杆子上的温度怎么随时间摊平：用 FTCS 显式差分 <code>u<sub>i</sub><sup>n+1</sup>=u<sub>i</sub>+r(u<sub>i−1</sub>−2u<sub>i</sub>+u<sub>i+1</sub>)</code> 一步步推进，再拿傅里叶级数解析解逐点对照，诊断误差、稳定性与收敛阶。默认浅色、离线单文件。<b>这是均匀热扩散率、无内热源的一维教学模型</b>，不是工程热仿真。</p>
+
+<section class="card" aria-label="参数与求解">
+<h2>1 · 参数与求解</h2>
+<div class="grid">
+<label>杆长 L（m）<input id="L" type="number" step="any" value="1"></label>
+<label>热扩散率 α（×10⁻⁵ m²/s）<input id="alphaE5" type="number" step="any" value="10"></label>
+<label>节点数 N（含两端）<input id="N" type="number" step="1" value="41"></label>
+<label>时间步 dt（s）<input id="dt" type="number" step="any" value="2.5"></label>
+<label>总时长 T（s）<input id="T" type="number" step="any" value="500"></label>
+<label>边界条件<select id="bc">
+<option value="D" selected>Dirichlet：两端定温</option>
+<option value="N">Neumann：两端绝热</option>
+</select></label>
+<label>左端温度 T<sub>L</sub>（°C）<input id="TL" type="number" step="any" value="0"></label>
+<label>右端温度 T<sub>R</sub>（°C）<input id="TR" type="number" step="any" value="0"></label>
+<label>初温分布<select id="preset">
+<option value="mode1" selected>正弦第一模态 100·sin(πx/L)</option>
+<option value="uniform">均匀初温</option>
+<option value="step">阶跃（左半 100 / 右半 0）</option>
+<option value="gauss">高斯峰（基底 20 + 峰 80）</option>
+<option value="custom">CSV 自定义剖面</option>
+</select></label>
+<label>均匀初温 / 模态幅值（°C）<input id="T0" type="number" step="any" value="100"></label>
+</div>
+<p class="note">α 参考（×10⁻⁵ m²/s）：铜≈11、铝≈9.7、钢≈1.2、水≈0.014。默认 α=10×10⁻⁵=1.0×10⁻⁴ m²/s、L=1 m 时第一模态衰减时间常数 τ=L²/(απ²)≈1013 s，所以 T=500 s 约走半个 τ。网格 dx=L/(N−1)，稳定性数 <code>r=α·dt/dx²</code>：<b>r≤0.5 才稳定</b>，超过会出现锯齿振荡并指数发散——这不是物理现象，是显式格式的数值不稳定。</p>
+<div class="row">
+<button id="btnAutoDt" type="button">dt 按 r=0.4 自动设置</button>
+<button id="btnDiverge" type="button">一键演示 r=0.6 发散</button>
+<button id="btnSteady" type="button">稳态示例（100°C / 0°C 长时间）</button>
+<button id="btnInsul" type="button">绝热示例（高斯峰摊平）</button>
+</div>
+<p class="err" id="err1" aria-live="polite"></p>
+<div class="big" id="bigOut">—</div>
+<div class="kv" id="kvOut"></div>
+<p id="stabOut" aria-live="polite"></p>
+<canvas id="cvProfile" width="720" height="440" role="img" aria-label="温度剖面图：数值解与解析解叠加，含初温分布"></canvas>
+<p class="legend">温度剖面：<span class="sw" style="background:#b45309"></span>数值解（FTCS）<span class="sw" style="background:#0d5c9e"></span>解析解（傅里叶级数，虚线）<span class="sw" style="background:#9a8a76"></span>初温（点线）</p>
+<canvas id="cvMid" width="720" height="340" role="img" aria-label="中点温度随时间曲线：数值解与解析解"></canvas>
+<p class="legend">中点温度—时间：<span class="sw" style="background:#b45309"></span>数值<span class="sw" style="background:#0d5c9e"></span>解析（虚线）</p>
+<p class="note">解析解：Dirichlet 时 = 稳态线性分布 T<sub>L</sub>+(T<sub>R</sub>−T<sub>L</sub>)x/L + Σ B<sub>n</sub>·sin(nπx/L)·exp(−α(nπ/L)²t)；绝热时 = 平均温度 + Σ A<sub>n</sub>·cos(nπx/L)·exp(−α(nπ/L)²t)。系数 B<sub>n</sub>/A<sub>n</sub> 由初温数值积分（分段 Simpson，200 项）求得，t&gt;0 时高阶项指数衰减、级数收敛很快；t=0 附近阶跃初温有 Gibbs 振荡，属级数截断现象。绝热边界用镜像法：端点更新 u<sub>0</sub>′=u<sub>0</sub>+2r(u<sub>1</sub>−u<sub>0</sub>)，梯形积分热量严格守恒（见诊断区）。</p>
+</section>
+
+<section class="card" aria-label="误差诊断">
+<h2>2 · 误差诊断：收敛阶与时间步敏感性</h2>
+<div class="scroll"><table><thead><tr><th>网格 N</th><th>dx (m)</th><th>dt (s, r 固定)</th><th>步数</th><th>最大误差 (°C)</th><th>RMS 误差 (°C)</th><th>实测收敛阶</th></tr></thead><tbody id="convBody"></tbody></table></div>
+<p class="note" id="convNote"></p>
+<div class="scroll"><table><thead><tr><th>稳定性数 r</th><th>dt (s)</th><th>步数</th><th>最大误差 (°C)</th><th>RMS 误差 (°C)</th><th>说明</th></tr></thead><tbody id="dtBody"></tbody></table></div>
+<p class="note">FTCS 空间二阶、时间一阶；固定 r 加密网格时 dt∝dx²，时间误差也按 dx² 缩小，总误差预期二阶收敛（dx 减半、误差约降至 1/4）。有个经典巧合：<b>r=1/6 时空间与时间截断误差首项相消</b>，一维情形误差会小几个数量级——在上方时间步表中可直接看到。注意 dt 越小不必然越准：r 太小时间误差占主导，r 接近 0.5 又临近不稳定。阶跃/均匀初温与定温端点不连续时，收敛阶会低于 2（奇性降低正则性），属正常现象。</p>
+</section>
+
+<section class="card" aria-label="CSV导入">
+<h2>3 · CSV 导入自定义初温剖面</h2>
+<p class="note">每行 <code>x,T</code>（m、°C，x 在 [0, L] 内），或每行单个 <code>T</code>（按等距分布在 [0, L] 上）；可带表头。节点间线性插值，范围外取端点值。坏行带行号报错并跳过，其余行正常导入并立即求解。</p>
+<label>初温 CSV<textarea id="csvIn" spellcheck="false">x,T
+0,20
+0.25,65
+0.5,100
+0.75,65
+1,20</textarea></label>
+<div class="row"><button id="btnImport" type="button">导入为初温并求解</button></div>
+<p class="err" id="errCsv" aria-live="polite"></p>
+</section>
+
+<section class="card" aria-label="导出与自检">
+<h2>4 · 导出 / 分享 / 自检</h2>
+<div class="row">
+<button id="btnJson" type="button">导出 JSON</button>
+<button id="btnCsv" type="button">导出 CSV 剖面</button>
+<button id="btnPng" type="button">导出 PNG 剖面图</button>
+<button id="btnCopy" type="button">复制摘要</button>
+<button id="btnShare" type="button">复制分享链接</button>
+<button id="btnSave" type="button">保存到本机</button>
+<button id="btnLoad" type="button">恢复已保存</button>
+</div>
+<p class="note" id="actionMsg" aria-live="polite"></p>
+<p id="selfSummary">自检运行中…</p>
+<ul class="note" id="selfList"></ul>
+<p class="note">模型边界与误差来源：均匀 α、无内热源、无辐射/对流换热、杆截面温度均匀的一维模型；FTCS 截断误差 O(dt)+O(dx²)，r&gt;0.5 数值不稳定；解析解为 200 项傅里叶级数截断，t 接近 0 或初温不连续时有 Gibbs 振荡；CSV 剖面线性插值本身引入近似。示例数据均为公式生成的模拟初温，非实测；结果只用于理解数值方法，不作工程设计依据。真实材料 α 随温度变化，高温段误差会明显大于本页。</p>
+</section>
+</main>
+<script>
+/*CORE_START*/
+var HeatCore=(function(){
+"use strict";
+var MAX_STEPS=200000,TERMS=200;
+function clampNum(v,d,lo,hi){v=+v;if(!isFinite(v))v=d;return Math.max(lo,Math.min(hi,v));}
+function clampParams(raw){
+  raw=raw||{};var notes=[];
+  function c(key,d,lo,hi,label){
+    var v=+raw[key];
+    if(!isFinite(v)){notes.push(label+"不是数字，已用默认值 "+d);return d;}
+    if(v<lo){notes.push(label+"低于下限，已钳制为 "+lo);return lo;}
+    if(v>hi){notes.push(label+"高于上限，已钳制为 "+hi);return hi;}
+    return v;
+  }
+  var p={};
+  p.L=c("L",1,0.01,100,"杆长 L ");
+  p.alphaE5=c("alphaE5",10,0.001,100000,"热扩散率 α ");
+  p.alpha=p.alphaE5*1e-5;
+  p.N=Math.round(c("N",41,5,401,"节点数 N "));
+  p.dt=c("dt",2.5,1e-9,1e9,"时间步 dt ");
+  p.T=c("T",500,0,1e9,"总时长 T ");
+  p.TL=c("TL",0,-273.15,3000,"左端温度 ");
+  p.TR=c("TR",0,-273.15,3000,"右端温度 ");
+  p.T0=c("T0",100,-273.15,3000,"初温/幅值 ");
+  p.bc=(raw.bc==="N")?"N":"D";
+  p.preset=["uniform","mode1","step","gauss","custom"].indexOf(raw.preset)>=0?raw.preset:"mode1";
+  return{params:p,notes:notes};
+}
+function dxOf(p){return p.L/(p.N-1);}
+function rOf(p){var dx=dxOf(p);return p.alpha*p.dt/(dx*dx);}
+function dtForR(p,r){var dx=dxOf(p);return r*dx*dx/p.alpha;}
+function tauOf(p){return p.L*p.L/(p.alpha*Math.PI*Math.PI);}
+function makeInitial(p,customPoints){
+  var L=p.L;
+  if(p.preset==="uniform")return function(){return p.T0;};
+  if(p.preset==="mode1")return function(x){return p.T0*Math.sin(Math.PI*x/L);};
+  if(p.preset==="step")return function(x){return x<L/2?100:0;};
+  if(p.preset==="gauss")return function(x){var z=(x-L/2)/(0.12*L);return 20+80*Math.exp(-z*z);};
+  var pts=(customPoints||[]).slice().sort(function(a,b){return a.x-b.x;});
+  return function(x){return interpPoints(pts,x);};
+}
+function initialBreaks(p,customPoints){
+  if(p.preset==="step")return[p.L/2];
+  if(p.preset==="custom"&&customPoints)return customPoints.map(function(q){return q.x;});
+  return[];
+}
+function interpPoints(pts,x){
+  if(!pts.length)return 0;
+  if(x<=pts[0].x)return pts[0].T;
+  if(x>=pts[pts.length-1].x)return pts[pts.length-1].T;
+  for(var i=1;i<pts.length;i++){
+    if(x<=pts[i].x){
+      var a=pts[i-1],b=pts[i];
+      if(b.x===a.x)return b.T;
+      return a.T+(b.T-a.T)*(x-a.x)/(b.x-a.x);
+    }
+  }
+  return pts[pts.length-1].T;
+}
+function trapIntegral(u,dx){
+  var s=0;for(var i=0;i<u.length;i++)s+=u[i];
+  return dx*(s-0.5*(u[0]+u[u.length-1]));
+}
+function solve(p,f){
+  var N=p.N,dx=dxOf(p),r=rOf(p),i,n;
+  var xs=[],u=[];
+  for(i=0;i<N;i++){xs.push(i*dx);u.push(f(i*dx));}
+  if(p.bc==="D"){u[0]=p.TL;u[N-1]=p.TR;}
+  var u0=u.slice();
+  var steps=p.T>0?Math.max(1,Math.round(p.T/p.dt)):0;
+  if(steps>MAX_STEPS)return{error:"步数 "+steps+" 超过上限 "+MAX_STEPS+"，请增大 dt 或减小 T",r:r,dx:dx,steps:steps};
+  var midIdx=Math.round((N-1)/2);
+  var midSeries=[{t:0,v:u[midIdx]}];
+  var sampleEvery=Math.max(1,Math.floor(steps/400));
+  var blowStep=-1;
+  for(n=1;n<=steps;n++){
+    var v=u.slice();
+    for(i=1;i<N-1;i++)v[i]=u[i]+r*(u[i-1]-2*u[i]+u[i+1]);
+    if(p.bc==="D"){v[0]=p.TL;v[N-1]=p.TR;}
+    else{v[0]=u[0]+2*r*(u[1]-u[0]);v[N-1]=u[N-1]+2*r*(u[N-2]-u[N-1]);}
+    u=v;
+    if((n%sampleEvery===0)||n===steps)midSeries.push({t:n*p.dt,v:u[midIdx]});
+    var bad=false;
+    for(i=0;i<N;i++)if(!isFinite(u[i])||Math.abs(u[i])>1e7){bad=true;break;}
+    if(bad){blowStep=n;break;}
+  }
+  var doneSteps=blowStep>0?blowStep:steps;
+  return{xs:xs,u:u,u0:u0,dx:dx,r:r,steps:steps,doneSteps:doneSteps,
+    tEnd:doneSteps*p.dt,stable:r<=0.5,blowStep:blowStep,midIdx:midIdx,
+    midSeries:midSeries,heat0:trapIntegral(u0,dx),heat1:trapIntegral(u,dx)};
+}
+function segSimpson(fn,a,b,m){
+  if(b<=a)return 0;
+  if(m%2)m++;
+  var h=(b-a)/m,s=fn(a)+fn(b),i;
+  for(i=1;i<m;i++)s+=(i%2?4:2)*fn(a+i*h);
+  return s*h/3;
+}
+function fourierCoeffs(p,f,breaks){
+  var L=p.L,edges=[0],i,n;
+  (breaks||[]).forEach(function(b){if(b>0&&b<L)edges.push(b);});
+  edges.push(L);edges.sort(function(a,b){return a-b;});
+  function integrate(g){
+    var s=0;
+    for(var k=1;k<edges.length;k++){
+      var a=edges[k-1],b=edges[k];
+      var m=Math.max(200,Math.round(4000*(b-a)/L));
+      s+=segSimpson(g,a,b,m);
+    }
+    return s;
+  }
+  var coeffs=[];
+  if(p.bc==="D"){
+    var g=function(x){return f(x)-(p.TL+(p.TR-p.TL)*x/L);};
+    for(n=1;n<=TERMS;n++)(function(n){
+      coeffs.push(2/L*integrate(function(x){return g(x)*Math.sin(n*Math.PI*x/L);}));
+    })(n);
+    return{kind:"D",coeffs:coeffs};
+  }
+  var mean=integrate(f)/L;
+  for(n=1;n<=TERMS;n++)(function(n){
+    coeffs.push(2/L*integrate(function(x){return f(x)*Math.cos(n*Math.PI*x/L);}));
+  })(n);
+  return{kind:"N",mean:mean,coeffs:coeffs};
+}
+function analyticAt(p,fc,x,t){
+  var L=p.L,s,n,decay;
+  if(fc.kind==="D"){
+    s=p.TL+(p.TR-p.TL)*x/L;
+    for(n=1;n<=fc.coeffs.length;n++){
+      decay=Math.exp(-p.alpha*Math.pow(n*Math.PI/L,2)*t);
+      if(t>0&&decay<1e-14)break;
+      s+=fc.coeffs[n-1]*Math.sin(n*Math.PI*x/L)*decay;
+    }
+    return s;
+  }
+  s=fc.mean;
+  for(n=1;n<=fc.coeffs.length;n++){
+    decay=Math.exp(-p.alpha*Math.pow(n*Math.PI/L,2)*t);
+    if(t>0&&decay<1e-14)break;
+    s+=fc.coeffs[n-1]*Math.cos(n*Math.PI*x/L)*decay;
+  }
+  return s;
+}
+function errorStats(sol,p,fc){
+  var mx=0,ss=0,i;
+  for(i=0;i<sol.u.length;i++){
+    var e=Math.abs(sol.u[i]-analyticAt(p,fc,sol.xs[i],sol.tEnd));
+    if(e>mx)mx=e;ss+=e*e;
+  }
+  return{max:mx,rms:Math.sqrt(ss/sol.u.length)};
+}
+function withParams(p,over){
+  var q={},k;for(k in p)q[k]=p[k];
+  for(k in over)q[k]=over[k];
+  q.alpha=q.alphaE5*1e-5;
+  return q;
+}
+function convergence(p,f,breaks,fcIn){
+  var rFix=rOf(p)<=0.5?rOf(p):0.4;
+  var Ns=[11,21,41,81,161],rows=[],prev=null;
+  var fc=fcIn||fourierCoeffs(p,f,breaks);
+  Ns.forEach(function(N){
+    var q=withParams(p,{N:N});
+    q.dt=dtForR(q,rFix);
+    var steps=q.T>0?Math.round(q.T/q.dt):0;
+    if(steps>MAX_STEPS){rows.push({N:N,skip:"步数超限"});return;}
+    var sol=solve(q,f);
+    if(sol.error){rows.push({N:N,skip:sol.error});return;}
+    var es=errorStats(sol,q,fc);
+    var order=(prev&&prev.max>0&&es.max>0)?Math.log(prev.max/es.max)/Math.log(2):null;
+    var row={N:N,dx:sol.dx,dt:q.dt,steps:sol.steps,max:es.max,rms:es.rms,order:order};
+    rows.push(row);prev=row;
+  });
+  return{rFix:rFix,rows:rows};
+}
+function dtSensitivity(p,f,breaks,fcIn){
+  var fc=fcIn||fourierCoeffs(p,f,breaks);
+  return[0.05,1/6,0.25,0.4,0.5].map(function(r){
+    var q=withParams(p,{});q.dt=dtForR(q,r);
+    var steps=q.T>0?Math.round(q.T/q.dt):0;
+    if(steps>MAX_STEPS)return{r:r,dt:q.dt,skip:"步数超限"};
+    var sol=solve(q,f);
+    if(sol.error)return{r:r,dt:q.dt,skip:sol.error};
+    var es=errorStats(sol,q,fc);
+    return{r:r,dt:q.dt,steps:sol.steps,max:es.max,rms:es.rms};
+  });
+}
+function parseProfileCSV(text,L){
+  var lines=String(text||"").split(/\r?\n/),points=[],errors=[],mode=null;
+  lines.forEach(function(raw,idx){
+    var line=idx+1,s=raw.trim();
+    if(!s)return;
+    var parts=s.split(/[,\t;，]/).map(function(z){return z.trim();});
+    var nums=parts.map(Number);
+    var allNum=parts.every(function(z){return z!==""&&isFinite(Number(z));});
+    if(!allNum){
+      if(line===1&&/[a-zA-Z]/.test(s))return; /* 表头 */
+      errors.push({line:line,msg:"第 "+line+" 行不是数字："+s});
+      return;
+    }
+    if(parts.length>2){errors.push({line:line,msg:"第 "+line+" 行列数应为 1 或 2，实际 "+parts.length});return;}
+    var m=parts.length===2?"xy":"y";
+    if(mode&&mode!==m){errors.push({line:line,msg:"第 "+line+" 行列数与前面行不一致"});return;}
+    mode=m;
+    if(m==="xy"){
+      if(nums[0]<0||nums[0]>L){errors.push({line:line,msg:"第 "+line+" 行 x="+nums[0]+" 超出 [0, "+L+"]"});return;}
+      if(points.some(function(q){return Math.abs(q.x-nums[0])<1e-12;})){
+        errors.push({line:line,msg:"第 "+line+" 行 x="+nums[0]+" 与前面重复"});return;}
+      points.push({x:nums[0],T:nums[1]});
+    }else points.push({x:null,T:nums[0]});
+  });
+  if(mode==="y"&&points.length>1)
+    points.forEach(function(q,i){q.x=L*i/(points.length-1);});
+  else if(mode==="y"&&points.length===1)points[0].x=0;
+  points.sort(function(a,b){return a.x-b.x;});
+  return{points:points,errors:errors};
+}
+function encodeState(obj){
+  return btoa(unescape(encodeURIComponent(JSON.stringify(obj))))
+    .replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function decodeState(s){
+  s=String(s).replace(/-/g,"+").replace(/_/g,"/");
+  while(s.length%4)s+="=";
+  return JSON.parse(decodeURIComponent(escape(atob(s))));
+}
+function selfTest(){
+  var out=[];
+  function ck(name,ok,detail){out.push({name:name,ok:!!ok,detail:detail||""});}
+  function near(a,b,tol){return Math.abs(a-b)<=tol;}
+  var base=clampParams({}).params; /* L1 alpha1e-4 N41 dt2.5 T500 D 0/0 mode1 100 */
+  ck("默认 dx=0.025 m",near(dxOf(base),0.025,1e-12),dxOf(base));
+  ck("默认 r=0.4",near(rOf(base),0.4,1e-12),rOf(base));
+  ck("τ=L²/(απ²)≈1013.21 s",near(tauOf(base),1013.2118,0.01),tauOf(base).toFixed(2));
+  ck("dtForR(0.5)=3.125 s",near(dtForR(base,0.5),3.125,1e-12),dtForR(base,0.5));
+  ck("r=0.5 判定稳定",solve(withParams(base,{dt:dtForR(base,0.5),T:25}),makeInitial(base)).stable===true);
+  ck("r=0.5001 判定不稳定",solve(withParams(base,{dt:dtForR(base,0.5001),T:25}),makeInitial(base)).stable===false);
+  var f1=makeInitial(base),fc1=fourierCoeffs(base,f1,[]);
+  ck("第一模态 B1=100",near(fc1.coeffs[0],100,1e-6),fc1.coeffs[0].toFixed(6));
+  ck("第一模态 B2≈0",Math.abs(fc1.coeffs[1])<1e-6,fc1.coeffs[1].toExponential(2));
+  var anaMid=analyticAt(base,fc1,0.5,500);
+  var formula=100*Math.exp(-1e-4*Math.PI*Math.PI*500);
+  ck("解析中点 t=500 =100·exp(−απ²t/L²)≈61.05",near(anaMid,formula,1e-6)&&near(formula,61.0498,1e-3),anaMid.toFixed(4));
+  ck("解析 x=0.25 处 =100·sin(π/4)·衰减",near(analyticAt(base,fc1,0.25,500),100*Math.SQRT1_2*Math.exp(-1e-4*Math.PI*Math.PI*500),1e-6));
+  ck("解析 t=0 中点恢复 100",near(analyticAt(base,fc1,0.5,0),100,1e-6));
+  var ratio=analyticAt(base,fc1,0.5,1000)/analyticAt(base,fc1,0.5,500);
+  ck("衰减比 t→2t 等于 exp(−απ²t/L²)",near(ratio,Math.exp(-1e-4*Math.PI*Math.PI*500),1e-9),ratio.toFixed(6));
+  var sol1=solve(base,f1),es1=errorStats(sol1,base,fc1);
+  ck("数值中点 t=500≈61.03（解析 61.05）",near(sol1.u[sol1.midIdx],61.0281,0.01),sol1.u[sol1.midIdx].toFixed(4));
+  ck("默认最大误差≈0.0217 °C",near(es1.max,0.0217,0.002),es1.max.toExponential(3));
+  ck("RMS 误差 ≤ 最大误差",es1.rms<=es1.max&&es1.rms>0,es1.rms.toExponential(3));
+  ck("步数=200、tEnd=500",sol1.steps===200&&sol1.tEnd===500,sol1.steps+"/"+sol1.tEnd);
+  ck("Dirichlet 两端严格保持 0",sol1.u[0]===0&&sol1.u[sol1.u.length-1]===0);
+  var mxU=Math.max.apply(null,sol1.u);
+  ck("稳定格式满足最大值原理（max≤100）",mxU<=100+1e-9,mxU.toFixed(4));
+  var mono=true;
+  for(var i=1;i<sol1.midSeries.length;i++)if(sol1.midSeries[i].v>sol1.midSeries[i-1].v+1e-12)mono=false;
+  ck("中点温度单调下降",mono);
+  /* 稳态 */
+  var ps=withParams(base,{preset:"uniform",T0:20,TL:100,TR:0,T:20000});
+  var fs=makeInitial(ps),sols=solve(ps,fs),fcs=fourierCoeffs(ps,fs,[]);
+  ck("稳态中点=50",near(sols.u[sols.midIdx],50,1e-4),sols.u[sols.midIdx].toFixed(6));
+  ck("稳态 x=0.25 处=75（线性）",near(sols.u[10],75,1e-4),sols.u[10].toFixed(6));
+  ck("稳态解析中点=50",near(analyticAt(ps,fcs,0.5,20000),50,1e-6));
+  ck("稳态梯形热量=50·L",near(sols.heat1,50,1e-3),sols.heat1.toFixed(4));
+  var pu=withParams(base,{preset:"uniform",T0:100});
+  var fcu=fourierCoeffs(pu,makeInitial(pu),[]);
+  ck("均匀 100 两端 0：B1=400/π≈127.32",near(fcu.coeffs[0],400/Math.PI,1e-4),fcu.coeffs[0].toFixed(4));
+  ck("均匀初温 B2≈0（偶数项消失）",Math.abs(fcu.coeffs[1])<1e-6);
+  /* 发散 */
+  var pd=withParams(base,{preset:"step",dt:dtForR(base,0.6),T:200});
+  var sold=solve(pd,makeInitial(pd));
+  ck("r=0.6 阶跃初温振荡发散被检出",sold.blowStep>0&&sold.stable===false,"第 "+sold.blowStep+" 步");
+  var pd2=withParams(base,{dt:dtForR(base,0.6),T:2000});
+  ck("r=0.6 第一模态也发散",solve(pd2,f1).blowStep>0);
+  var p5=withParams(base,{preset:"step",dt:dtForR(base,0.5),T:200});
+  var sol5=solve(p5,makeInitial(p5));
+  ck("r=0.5 临界稳定不发散",sol5.blowStep===-1&&sol5.stable===true);
+  ck("r=0.5 最大值不超初温上界 100",Math.max.apply(null,sol5.u)<=100+1e-9,Math.max.apply(null,sol5.u).toFixed(3));
+  /* 绝热 */
+  var pn=withParams(base,{bc:"N",preset:"uniform",T0:80});
+  var soln=solve(pn,makeInitial(pn));
+  var dev=Math.max.apply(null,soln.u.map(function(v){return Math.abs(v-80);}));
+  ck("绝热均匀 80°C 保持 80",dev<1e-12,dev.toExponential(2));
+  var pg=withParams(base,{bc:"N",preset:"gauss",T:3000});
+  var fg=makeInitial(pg),solg=solve(pg,fg),fcg=fourierCoeffs(pg,fg,[]);
+  ck("绝热高斯峰热量守恒",near(solg.heat0,solg.heat1,1e-9),solg.heat0.toFixed(6)+"→"+solg.heat1.toFixed(6));
+  ck("绝热长时间趋于平均温度≈37.02",near(solg.u[solg.midIdx],fcg.mean,0.01)&&near(fcg.mean,37.0156,0.01),fcg.mean.toFixed(4));
+  ck("绝热解析平均项=梯形热量/L",near(fcg.mean,solg.heat0/base.L,0.01));
+  var pcos=withParams(base,{bc:"N"});
+  var fcos=function(x){return 50+30*Math.cos(Math.PI*x);};
+  var fccos=fourierCoeffs(pcos,fcos,[]);
+  ck("绝热余弦模态 A0=50、A1=30",near(fccos.mean,50,1e-6)&&near(fccos.coeffs[0],30,1e-6),fccos.mean.toFixed(4)+"/"+fccos.coeffs[0].toFixed(4));
+  ck("绝热余弦模态解析衰减",near(analyticAt(pcos,fccos,0,500),50+30*Math.exp(-1e-4*Math.PI*Math.PI*500),1e-6));
+  /* 一步手算 */
+  var p3=withParams(base,{N:5,dt:dtForR(withParams(base,{N:5}),0.4),T:dtForR(withParams(base,{N:5}),0.4)});
+  var sol3=solve(p3,function(x){return x===0.5?100:0;});
+  ck("FTCS 一步手算：尖峰中心 100→20（r=0.4）",near(sol3.u[2],20,1e-9),sol3.u[2]);
+  ck("FTCS 一步手算：相邻点 0→40",near(sol3.u[1],40,1e-9)&&near(sol3.u[3],40,1e-9),sol3.u[1]);
+  var pn3=withParams(p3,{bc:"N"});
+  var soln3=solve(pn3,function(x){return x===0?100:0;});
+  ck("绝热镜像一步：端点 100→20（2r 项）",near(soln3.u[0],20,1e-9),soln3.u[0]);
+  /* 收敛阶 */
+  var conv=convergence(base,f1,[]);
+  var orders=conv.rows.map(function(r){return r.order;}).filter(function(o){return o!=null;});
+  ck("网格收敛阶均在 1.8–2.2",orders.length>=3&&orders.every(function(o){return o>1.8&&o<2.2;}),orders.map(function(o){return o.toFixed(3);}).join(", "));
+  var errs=conv.rows.map(function(r){return r.max;});
+  ck("加密网格误差单调下降",errs.every(function(e,i){return i===0||e<errs[i-1];}),errs.map(function(e){return e.toExponential(2);}).join(" > "));
+  ck("dx 减半误差约降至 1/4",near(errs[2]/errs[3],4,0.4),(errs[2]/errs[3]).toFixed(3));
+  var dts=dtSensitivity(base,f1,[]);
+  var best=dts.reduce(function(a,b){return b.max<a.max?b:a;});
+  ck("r=1/6 时间步误差最小（截断相消）",Math.abs(best.r-1/6)<1e-9&&best.max<1e-4,best.max.toExponential(2));
+  ck("r=0.5 误差大于 r=0.4",dts[4].max>dts[3].max,dts[4].max.toExponential(2)+" vs "+dts[3].max.toExponential(2));
+  /* 预设与 CSV */
+  ck("高斯峰中心=100、端点≈20.00",near(fg(0.5),100,1e-9)&&near(fg(0),20,0.001),fg(0).toFixed(4));
+  var fst=makeInitial(withParams(base,{preset:"step"}));
+  ck("阶跃初温左 100 右 0",fst(0.25)===100&&fst(0.75)===0);
+  var csv=parseProfileCSV("x,T\n0,20\n0.5,100\nbad,line\n0.5,90\n1.5,30\n1,20",1);
+  ck("CSV 坏行行号 4/5/6 报错",csv.errors.length===3&&csv.errors[0].line===4&&csv.errors[1].line===5&&csv.errors[2].line===6,
+    csv.errors.map(function(e){return e.line;}).join(","));
+  ck("CSV 正常行仍导入 3 点",csv.points.length===3);
+  var csv1=parseProfileCSV("20\n60\n100\n60\n20",1);
+  ck("CSV 单列等距分布",csv1.points.length===5&&near(csv1.points[2].x,0.5,1e-12)&&csv1.points[2].T===100);
+  ck("CSV 插值中点与四分点",near(interpPoints(csv.points,0.5),100,1e-12)&&near(interpPoints(csv.points,0.25),60,1e-12));
+  ck("CSV 混合列数报错",parseProfileCSV("0,20\n30",1).errors.length===1);
+  /* 钳制与标度 */
+  var cl=clampParams({L:-1,alphaE5:"abc",N:2,dt:0,T:-5});
+  ck("非法输入钳制并给出提示",cl.params.L===0.01&&cl.params.alphaE5===10&&cl.params.N===5&&cl.notes.length>=4,cl.notes.length+" 条");
+  ck("α 加倍 τ 减半",near(tauOf(withParams(base,{alphaE5:20})),tauOf(base)/2,1e-9));
+  ck("L 加倍 τ 变 4 倍",near(tauOf(withParams(base,{L:2})),tauOf(base)*4,1e-6));
+  ck("步数超限返回错误而非卡死",!!solve(withParams(base,{dt:1e-6,T:500}),f1).error);
+  var enc=encodeState({L:1,preset:"gauss",note:"绝热"});
+  ck("分享链接编码往返",decodeState(enc).note==="绝热"&&decodeState(enc).preset==="gauss");
+  return out;
+}
+return{clampParams:clampParams,dxOf:dxOf,rOf:rOf,dtForR:dtForR,tauOf:tauOf,
+  makeInitial:makeInitial,initialBreaks:initialBreaks,interpPoints:interpPoints,
+  trapIntegral:trapIntegral,solve:solve,fourierCoeffs:fourierCoeffs,
+  analyticAt:analyticAt,errorStats:errorStats,withParams:withParams,
+  convergence:convergence,dtSensitivity:dtSensitivity,parseProfileCSV:parseProfileCSV,
+  encodeState:encodeState,decodeState:decodeState,selfTest:selfTest,MAX_STEPS:MAX_STEPS};
+})();
+/*CORE_END*/
+(function(){
+"use strict";
+var C=HeatCore;
+function $(id){return document.getElementById(id);}
+function fmt(x,d){if(x==null||!isFinite(x))return"—";d=d==null?3:d;return Number(x.toFixed(d)).toString();}
+function fmtE(x){if(x==null||!isFinite(x))return"—";return x!==0&&Math.abs(x)<0.001?x.toExponential(2):fmt(x,4);}
+var customPoints=null,last=null,lastParams=null,lastFc=null;
+var IDS=["L","alphaE5","N","dt","T","TL","TR","T0"];
+function readRaw(){
+  var raw={bc:$("bc").value,preset:$("preset").value};
+  IDS.forEach(function(id){raw[id]=$(id).value;});
+  return raw;
+}
+function stateObj(){
+  var s=readRaw();s.csv=$("csvIn").value;return s;
+}
+function applyState(s){
+  if(!s)return false;
+  IDS.forEach(function(id){if(s[id]!=null)$(id).value=s[id];});
+  if(s.bc)$("bc").value=s.bc;
+  if(s.preset)$("preset").value=s.preset;
+  if(s.csv!=null)$("csvIn").value=s.csv;
+  if($("preset").value==="custom")importCsv(false);
+  render();
+  return true;
+}
+function kvHTML(pairs){
+  return pairs.map(function(kv){return"<div>"+kv[0]+"<b>"+kv[1]+"</b></div>";}).join("");
+}
+function drawProfile(sol,p,fc){
+  var cv=$("cvProfile"),g=cv.getContext("2d"),W=cv.width,H=cv.height;
+  g.clearRect(0,0,W,H);
+  var vals=sol.u0.concat(sol.u.filter(isFinite));
+  var lo=Math.min.apply(null,vals),hi=Math.max.apply(null,vals);
+  if(hi-lo<1e-9){hi+=1;lo-=1;}
+  var pad=(hi-lo)*0.12;lo-=pad;hi+=pad;
+  var L0=64,R0=W-24,T0=26,B0=H-48;
+  function X(x){return L0+(x/p.L)*(R0-L0);}
+  function Y(v){return B0-(v-lo)/(hi-lo)*(B0-T0);}
+  g.font="15px sans-serif";g.textAlign="right";
+  for(var i=0;i<=4;i++){
+    var v=lo+(hi-lo)*i/4,y=Y(v);
+    g.strokeStyle="#f0e2cd";g.lineWidth=1.2;
+    g.beginPath();g.moveTo(L0,y);g.lineTo(R0,y);g.stroke();
+    g.fillStyle="#5d4c3a";g.fillText(fmt(v,1),L0-8,y+5);
+  }
+  g.textAlign="center";
+  for(var j=0;j<=4;j++){
+    var x=p.L*j/4;
+    g.fillStyle="#5d4c3a";g.fillText(fmt(x,2),X(x),B0+24);
+  }
+  g.fillText("x (m)",(L0+R0)/2,H-6);
+  g.textAlign="left";g.fillText("温度 (°C)",8,18);
+  function plot(fn,color,dash,width){
+    g.strokeStyle=color;g.lineWidth=width;g.setLineDash(dash);
+    g.beginPath();var started=false;
+    for(var k=0;k<=240;k++){
+      var x=p.L*k/240,v=fn(x);
+      if(!isFinite(v)||Math.abs(v)>1e6){started=false;continue;}
+      var yy=Math.max(T0-30,Math.min(B0+10,Y(v)));
+      if(!started){g.moveTo(X(x),yy);started=true;}else g.lineTo(X(x),yy);
+    }
+    g.stroke();g.setLineDash([]);
+  }
+  var u0pts=sol.xs.map(function(xx,ii){return{x:xx,T:sol.u0[ii]};});
+  plot(function(x){return C.interpPoints(u0pts,x);},"#9a8a76",[2,5],2);
+  plot(function(x){return C.analyticAt(p,fc,x,sol.tEnd);},"#0d5c9e",[9,6],2.6);
+  g.strokeStyle="#b45309";g.lineWidth=3.2;g.beginPath();
+  var started=false;
+  sol.u.forEach(function(v,i){
+    if(!isFinite(v)||Math.abs(v)>1e6){started=false;return;}
+    var yy=Math.max(T0-30,Math.min(B0+10,Y(v)));
+    if(!started){g.moveTo(X(sol.xs[i]),yy);started=true;}
+    else g.lineTo(X(sol.xs[i]),yy);
+  });
+  g.stroke();
+}
+function drawMid(sol,p,fc){
+  var cv=$("cvMid"),g=cv.getContext("2d"),W=cv.width,H=cv.height;
+  g.clearRect(0,0,W,H);
+  var series=sol.midSeries.filter(function(q){return isFinite(q.v)&&Math.abs(q.v)<1e6;});
+  if(!series.length)return;
+  var tMax=Math.max(sol.tEnd,series[series.length-1].t,1e-9);
+  var vals=series.map(function(q){return q.v;});
+  var lo=Math.min.apply(null,vals),hi=Math.max.apply(null,vals);
+  if(hi-lo<1e-9){hi+=1;lo-=1;}
+  var pad=(hi-lo)*0.12;lo-=pad;hi+=pad;
+  var L0=64,R0=W-24,T0=26,B0=H-48;
+  function X(t){return L0+t/tMax*(R0-L0);}
+  function Y(v){return B0-(v-lo)/(hi-lo)*(B0-T0);}
+  g.font="15px sans-serif";g.textAlign="right";
+  for(var i=0;i<=4;i++){
+    var v=lo+(hi-lo)*i/4,y=Y(v);
+    g.strokeStyle="#f0e2cd";g.lineWidth=1.2;
+    g.beginPath();g.moveTo(L0,y);g.lineTo(R0,y);g.stroke();
+    g.fillStyle="#5d4c3a";g.fillText(fmt(v,1),L0-8,y+5);
+  }
+  g.textAlign="center";
+  for(var j=0;j<=4;j++)g.fillText(fmt(tMax*j/4,0),X(tMax*j/4),B0+24);
+  g.fillText("时间 t (s)",(L0+R0)/2,H-6);
+  g.textAlign="left";g.fillText("中点温度 (°C)",8,18);
+  g.strokeStyle="#0d5c9e";g.lineWidth=2.6;g.setLineDash([9,6]);g.beginPath();
+  for(var k=0;k<=160;k++){
+    var t=tMax*k/160,v2=C.analyticAt(p,fc,p.L/2,t);
+    if(k===0)g.moveTo(X(t),Y(v2));else g.lineTo(X(t),Y(v2));
+  }
+  g.stroke();g.setLineDash([]);
+  g.strokeStyle="#b45309";g.lineWidth=3.2;g.beginPath();
+  series.forEach(function(q,i){
+    if(i===0)g.moveTo(X(q.t),Y(q.v));else g.lineTo(X(q.t),Y(q.v));
+  });
+  g.stroke();
+}
+function render(){
+  var cl=C.clampParams(readRaw()),p=cl.params;
+  $("err1").textContent=cl.notes.join("；");
+  var f=C.makeInitial(p,customPoints);
+  var breaks=C.initialBreaks(p,customPoints);
+  var sol=C.solve(p,f);
+  if(sol.error){
+    $("bigOut").textContent="无法求解";
+    $("stabOut").innerHTML="<span class='bad'>"+sol.error+"</span>";
+    $("kvOut").innerHTML=kvHTML([["dx (m)",fmt(sol.dx,5)],["r",fmt(sol.r,4)],["所需步数",sol.steps]]);
+    last=null;return;
+  }
+  var fc=C.fourierCoeffs(p,f,breaks);
+  var es=C.errorStats(sol,p,fc);
+  last=sol;lastParams=p;lastFc=fc;
+  var midNum=sol.u[sol.midIdx],midAna=C.analyticAt(p,fc,p.L/2,sol.tEnd);
+  $("bigOut").textContent="中点温度 "+fmt(midNum,2)+" °C（解析 "+fmt(midAna,2)+" °C）· t="+fmt(sol.tEnd,1)+" s";
+  $("kvOut").innerHTML=kvHTML([
+    ["dx (m)",fmt(sol.dx,5)],
+    ["稳定性数 r",fmt(sol.r,4)+(sol.stable?"（稳定）":"（不稳定！）")],
+    ["步数",sol.doneSteps+(sol.blowStep>0?"（第 "+sol.blowStep+" 步发散停止）":"")],
+    ["τ=L²/(απ²) (s)",fmt(C.tauOf(p),1)],
+    ["最大误差 (°C)",fmtE(es.max)],
+    ["RMS 误差 (°C)",fmtE(es.rms)],
+    ["梯形热量 初→末 (°C·m)",fmt(sol.heat0,3)+" → "+fmt(sol.heat1,3)],
+    ["边界",p.bc==="D"?("定温 "+fmt(p.TL,1)+" / "+fmt(p.TR,1)+" °C"):"两端绝热"]
+  ]);
+  if(!sol.stable){
+    $("stabOut").innerHTML="<span class='bad'>⚠ r="+fmt(sol.r,3)+" &gt; 0.5：显式格式不稳定，温度出现锯齿振荡并指数放大"+
+      (sol.blowStep>0?"（第 "+sol.blowStep+" 步已超过 10⁷ °C 停止）":"")+
+      "。这不是物理升温。减小 dt 或减少节点数（增大 dx）使 r≤0.5。</span>";
+  }else if(p.bc==="N"){
+    $("stabOut").innerHTML="<span class='warn'>绝热边界：热量守恒校验 初 "+fmt(sol.heat0,6)+" → 末 "+fmt(sol.heat1,6)+
+      " °C·m（差 "+fmtE(Math.abs(sol.heat1-sol.heat0))+"）；长时间趋于平均温度 "+fmt(fc.mean,3)+" °C。</span>";
+  }else{
+    $("stabOut").innerHTML="<span class='warn'>r="+fmt(sol.r,3)+" ≤ 0.5，格式稳定。数值解与解析解最大差 "+fmtE(es.max)+" °C。</span>";
+  }
+  drawProfile(sol,p,fc);
+  drawMid(sol,p,fc);
+  var conv=C.convergence(p,f,breaks,fc);
+  $("convBody").innerHTML=conv.rows.map(function(r){
+    if(r.skip)return"<tr><td>"+r.N+"</td><td colspan='6'>"+r.skip+"</td></tr>";
+    return"<tr><td>"+r.N+"</td><td>"+fmt(r.dx,5)+"</td><td>"+fmt(r.dt,4)+"</td><td>"+r.steps+
+      "</td><td>"+fmtE(r.max)+"</td><td>"+fmtE(r.rms)+"</td><td>"+(r.order==null?"—":fmt(r.order,3))+"</td></tr>";
+  }).join("");
+  $("convNote").textContent="固定 r="+fmt(conv.rFix,3)+" 加密网格（当前初温与边界，T="+fmt(p.T,1)+" s）。"+
+    (p.preset==="mode1"?"第一模态初温光滑，预期收敛阶≈2。":"当前初温可能不光滑，收敛阶低于 2 属正常。");
+  var dts=C.dtSensitivity(p,f,breaks,fc);
+  $("dtBody").innerHTML=dts.map(function(r){
+    var note=Math.abs(r.r-1/6)<1e-9?"截断误差首项相消":(r.r>=0.5?"临界稳定":"");
+    if(r.skip)return"<tr><td>"+fmt(r.r,3)+"</td><td>"+fmt(r.dt,4)+"</td><td colspan='4'>"+r.skip+"</td></tr>";
+    return"<tr><td>"+fmt(r.r,3)+"</td><td>"+fmt(r.dt,4)+"</td><td>"+r.steps+"</td><td>"+
+      fmtE(r.max)+"</td><td>"+fmtE(r.rms)+"</td><td>"+note+"</td></tr>";
+  }).join("");
+}
+function importCsv(announce){
+  var cl=C.clampParams(readRaw());
+  var res=C.parseProfileCSV($("csvIn").value,cl.params.L);
+  if(res.points.length<2){
+    $("errCsv").textContent=(res.errors.map(function(e){return e.msg;}).join("；")+
+      "；有效点不足 2 个，未导入").replace(/^；/,"");
+    return false;
+  }
+  customPoints=res.points;
+  $("preset").value="custom";
+  $("errCsv").textContent=res.errors.length?
+    res.errors.map(function(e){return e.msg;}).join("；")+"；其余 "+res.points.length+" 点已导入":
+    (announce?"已导入 "+res.points.length+" 点":"");
+  render();
+  return true;
+}
+function download(name,content,type){
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([content],{type:type||"text/plain"}));
+  a.download=name;a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+}
+function copyText(t,msg){
+  function done(){$("actionMsg").textContent=msg;}
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(t).then(done,function(){$("actionMsg").textContent=t;});
+  else $("actionMsg").textContent=t;
+}
+function summaryText(){
+  if(!last)return"尚无求解结果";
+  var p=lastParams,es=C.errorStats(last,p,lastFc);
+  return"一维热传导差分诊断：L="+p.L+" m，α="+p.alpha.toExponential(2)+" m²/s，N="+p.N+
+    "，dt="+p.dt+" s，r="+fmt(last.r,4)+"（"+(last.stable?"稳定":"不稳定")+"），t="+fmt(last.tEnd,1)+
+    " s，中点温度 "+fmt(last.u[last.midIdx],2)+" °C（解析 "+fmt(C.analyticAt(p,lastFc,p.L/2,last.tEnd),2)+
+    " °C），最大误差 "+fmtE(es.max)+" °C，RMS "+fmtE(es.rms)+" °C，边界 "+(p.bc==="D"?"Dirichlet 定温":"Neumann 绝热")+"。";
+}
+function selfTest(){
+  var res=C.selfTest();
+  var passed=res.filter(function(r){return r.ok;}).length;
+  $("selfSummary").textContent="已知答案自检："+passed+"/"+res.length+" 通过"+
+    (passed===res.length?"（稳态线性、第一模态衰减、r 临界/发散、绝热守恒、收敛阶、CSV 坏行、钳制等）":"，失败项见下");
+  $("selfList").innerHTML=res.map(function(r){
+    return"<li>"+(r.ok?"✓":"✗")+" "+r.name+(r.detail?"（"+r.detail+"）":"")+"</li>";
+  }).join("");
+}
+IDS.concat(["bc","preset"]).forEach(function(id){
+  $(id).addEventListener("input",function(){
+    if(id==="preset"&&$("preset").value==="custom"&&!customPoints){importCsv(false);return;}
+    render();
+  });
+  $(id).addEventListener("change",render);
+});
+$("btnAutoDt").addEventListener("click",function(){
+  var p=C.clampParams(readRaw()).params;
+  $("dt").value=Number(C.dtForR(p,0.4).toPrecision(10));
+  render();
+});
+$("btnDiverge").addEventListener("click",function(){
+  var p=C.clampParams(readRaw()).params;
+  if($("preset").value==="mode1")$("preset").value="step";
+  $("dt").value=Number(C.dtForR(p,0.6).toPrecision(10));
+  if(+$("T").value<100)$("T").value=200;
+  render();
+});
+$("btnSteady").addEventListener("click",function(){
+  $("bc").value="D";$("preset").value="uniform";$("T0").value=20;
+  $("TL").value=100;$("TR").value=0;$("T").value=20000;
+  var p=C.clampParams(readRaw()).params;
+  $("dt").value=Number(C.dtForR(p,0.4).toPrecision(10));
+  render();
+});
+$("btnInsul").addEventListener("click",function(){
+  $("bc").value="N";$("preset").value="gauss";$("T").value=3000;
+  var p=C.clampParams(readRaw()).params;
+  $("dt").value=Number(C.dtForR(p,0.4).toPrecision(10));
+  render();
+});
+$("btnImport").addEventListener("click",function(){importCsv(true);});
+$("btnJson").addEventListener("click",function(){
+  if(!last){$("actionMsg").textContent="尚无结果可导出";return;}
+  var p=lastParams,es=C.errorStats(last,p,lastFc);
+  download("heat-diff-lab.json",JSON.stringify({input:stateObj(),params:p,
+    result:{dx:last.dx,r:last.r,stable:last.stable,steps:last.doneSteps,tEnd:last.tEnd,
+      midNumeric:last.u[last.midIdx],midAnalytic:C.analyticAt(p,lastFc,p.L/2,last.tEnd),
+      maxError:es.max,rmsError:es.rms,heat0:last.heat0,heat1:last.heat1},
+    profile:last.xs.map(function(x,i){return{x:x,numeric:last.u[i],
+      analytic:C.analyticAt(p,lastFc,x,last.tEnd),initial:last.u0[i]};})},null,2),
+    "application/json");
+  $("actionMsg").textContent="已导出 JSON";
+});
+$("btnCsv").addEventListener("click",function(){
+  if(!last){$("actionMsg").textContent="尚无结果可导出";return;}
+  var p=lastParams;
+  var lines=["x_m,initial_C,numeric_C,analytic_C,error_C"];
+  last.xs.forEach(function(x,i){
+    var a=C.analyticAt(p,lastFc,x,last.tEnd);
+    lines.push([x,last.u0[i],last.u[i],a,last.u[i]-a].join(","));
+  });
+  download("heat-diff-profile.csv",lines.join("\n"),"text/csv");
+  $("actionMsg").textContent="已导出 CSV 剖面";
+});
+$("btnPng").addEventListener("click",function(){
+  $("cvProfile").toBlob(function(blob){
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);a.download="heat-diff-profile.png";a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+    $("actionMsg").textContent="已导出 PNG 剖面图";
+  });
+});
+$("btnCopy").addEventListener("click",function(){copyText(summaryText(),"已复制摘要");});
+$("btnShare").addEventListener("click",function(){
+  var url=location.origin+location.pathname+"?d="+C.encodeState(stateObj());
+  copyText(url,"已复制分享链接");
+});
+$("btnSave").addEventListener("click",function(){
+  try{localStorage.setItem("heat-diff-lab",JSON.stringify(stateObj()));
+    $("actionMsg").textContent="已保存到本机浏览器";}
+  catch(e){$("actionMsg").textContent="保存失败："+e.message;}
+});
+$("btnLoad").addEventListener("click",function(){
+  try{
+    var d=JSON.parse(localStorage.getItem("heat-diff-lab")||"null");
+    if(d&&applyState(d))$("actionMsg").textContent="已恢复保存的参数";
+    else $("actionMsg").textContent="本机没有已保存的参数";
+  }catch(e){$("actionMsg").textContent="恢复失败："+e.message;}
+});
+var q=new URLSearchParams(location.search),d=q.get("d");
+if(d){
+  try{if(applyState(C.decodeState(d))){selfTest();return;}}catch(e){}
+}
+render();
+selfTest();
+})();
+</script></body></html>

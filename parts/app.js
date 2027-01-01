@@ -1171,6 +1171,52 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<div id="dh-ph-status" class="gx-note" aria-live="polite">尚未计算。默认已填由波长算能量、λ = 550 nm，应得 E ≈ 2.2543 eV；改动输入即自动重算。</div>'
 +'<div id="dh-ph-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">光子能量、波长与波段判断会出现在这里</div>'
 +'</div>'
++'<div class="panel" id="ei-panel"><h3>天文与辐射</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">开普勒第三定律、逃逸速度与圆轨道速度、维恩位移与斯特藩-玻尔兹曼辐射、距离模数与星等、光行时与红移近似。五项都按公开天文公式计算，公式、常数与边界写在每项说明里；改动任意输入即自动重算，也可点按钮计算。输入按本作保存在本机。</p>'
++'<h3 style="margin-top:6px">开普勒第三定律</h3>'
++'<p class="gx-note" style="margin-top:0">绕太阳公转时 P² = a³，即周期 P（年）= a（AU）^1.5，也可由 P 反算 a = P^(2÷3)；另给圆轨道速度约 v = 29.78÷√a km/s。已知答案：木星 a = 5.2 AU → P ≈ 11.8578 年、v ≈ 13.0594 km/s；地球 a = 1 → P = 1 年、v = 29.78 km/s。忽略行星自身质量与轨道偏心率，绕其他恒星不能直接套用。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">换算方向 <select id="ei-kepler-mode" aria-label="换算方向，由半长轴算周期或由周期反算半长轴" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="a" selected>由半长轴 a 算周期</option><option value="period">由周期 P 反算半长轴</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">数值（a 用 AU，P 用年） <input id="ei-kepler-value" type="number" value="5.2" min="0" step="any" aria-label="输入数值，选半长轴时单位天文单位，选周期时单位年" class="gx-input" style="width:170px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="ei-kepler-run" style="min-height:48px">算周期</button><button class="btn gx-btn" id="ei-kepler-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="ei-kepler-status" class="gx-note" aria-live="polite">尚未计算。默认已填由半长轴算周期、a = 5.2 AU，应得 P ≈ 11.8578 年、v ≈ 13.0594 km/s；改动输入即自动重算。</div>'
++'<div id="ei-kepler-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">周期、半长轴与轨道速度会出现在这里</div>'
++'<h3 style="margin-top:22px">逃逸速度与圆轨道速度</h3>'
++'<p class="gx-note" style="margin-top:0">逃逸速度 v_esc = √(2GM÷R)，贴地圆轨道速度 v_circ = √(GM÷R)（恰为逃逸速度的 1÷√2），G = 6.67430×10^-11 SI。可选地球/月球/火星预设，也可手填质量 M（kg，支持 5.972e24 写法）与半径 R（km，改动即自动切到自定义）。已知答案：地球 M = 5.972×10^24 kg、R = 6371 km → v_esc ≈ 11.186 km/s、v_circ ≈ 7.9097 km/s。忽略大气与自转。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">天体预设 <select id="ei-escape-preset" aria-label="天体预设，地球月球火星或自定义手填" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="earth" selected>地球</option><option value="moon">月球</option><option value="mars">火星</option><option value="custom">自定义手填</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">质量 M（kg） <input id="ei-escape-mass" type="number" value="5.972e24" min="0" step="any" aria-label="质量 M，单位千克，可用科学计数法" class="gx-input" style="width:150px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">半径 R（km） <input id="ei-escape-radius" type="number" value="6371" min="0" step="any" aria-label="半径 R，单位千米" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="ei-escape-run" style="min-height:48px">算逃逸速度</button><button class="btn gx-btn" id="ei-escape-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="ei-escape-status" class="gx-note" aria-live="polite">尚未计算。默认已填地球预设，应得 v_esc ≈ 11.186 km/s、v_circ ≈ 7.9097 km/s；改动输入即自动重算。</div>'
++'<div id="ei-escape-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">逃逸速度、圆轨道速度与表面重力会出现在这里</div>'
++'<h3 style="margin-top:22px">维恩位移与斯特藩-玻尔兹曼</h3>'
++'<p class="gx-note" style="margin-top:0">黑体辐射最强波长 λ_max = 2.898×10^-3÷T（m），表面辐射通量 F = σT⁴（σ = 5.670374419×10^-8 W·m^-2·K^-4），T 为绝对温度（K，须大于 0，摄氏度先加 273.15）。已知答案：太阳表面 T = 5778 K → λ_max ≈ 501.5576 nm（蓝绿光附近）、F ≈ 6.3201×10^7 W/m²。F 是每平方米表面的通量，总光度还要乘表面积 4πR²。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">温度 T（K） <input id="ei-wien-temp" type="number" value="5778" min="0" step="any" aria-label="温度 T，单位开尔文，须大于零" class="gx-input" style="width:140px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="ei-wien-run" style="min-height:48px">算辐射峰值</button><button class="btn gx-btn" id="ei-wien-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="ei-wien-status" class="gx-note" aria-live="polite">尚未计算。默认已填 T = 5778 K，应得 λ_max ≈ 501.5576 nm、F ≈ 6.3201×10^7 W/m²；改动输入即自动重算。</div>'
++'<div id="ei-wien-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">峰值波长与表面辐射通量会出现在这里</div>'
++'<h3 style="margin-top:22px">距离模数与星等</h3>'
++'<p class="gx-note" style="margin-top:0">距离模数 m−M = 5·log10(d÷10pc)，即 d = 10^((m−M+5)÷5) pc（1 pc = 3.26156 光年）；也可由 m 与 d 反算绝对星等 M，或由 M 与 d 反算视星等 m，求解目标在下拉里选，不用的输入框会被忽略。星等越小越亮、可为负数。已知答案：织女星约 m = 0.03、M = 0.58 → d ≈ 7.7625 pc ≈ 25.3178 光年。未计星际消光。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">求解目标 <select id="ei-mag-mode" aria-label="求解目标，求距离求绝对星等或求视星等" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="dist" selected>由 m、M 求距离</option><option value="abs">由 m、距离求绝对星等 M</option><option value="app">由 M、距离求视星等 m</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">视星等 m <input id="ei-mag-m" type="number" value="0.03" step="any" aria-label="视星等 m，越小越亮可为负数" class="gx-input" style="width:110px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">绝对星等 M <input id="ei-mag-abs" type="number" value="0.58" step="any" aria-label="绝对星等 M，放在十秒差距处时的视星等" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">距离 d（pc） <input id="ei-mag-dist" type="number" value="7.7625" min="0" step="any" aria-label="距离 d，单位秒差距，求距离时忽略此框" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="ei-mag-run" style="min-height:48px">算星等距离</button><button class="btn gx-btn" id="ei-mag-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="ei-mag-status" class="gx-note" aria-live="polite">尚未计算。默认已填由 m、M 求距离、m = 0.03、M = 0.58，应得 d ≈ 7.7625 pc ≈ 25.3178 光年；改动输入即自动重算。</div>'
++'<div id="ei-mag-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">距离模数、距离与星等会出现在这里</div>'
++'<h3 style="margin-top:22px">光行时与红移近似</h3>'
++'<p class="gx-note" style="margin-top:0">距离用光年时，光行时（年）就等于距离数值；用 pc 时先乘 3.26156 换成光年。退行速度 v（km/s，远离为正、接近为负）远小于光速时红移 z ≈ v÷c；|v| 达到或超过 0.1c（29979.2458 km/s）时近似不可靠，页面会提示并给出相对论式 z = √((1+β)÷(1−β))−1（β = v÷c，c = 299792.458 km/s）为准。已知答案：比邻星 4.2465 光年 → 光行时 4.2465 年；v = 30000 km/s → z 近似 0.100069、相对论式 0.105619。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">距离数值 <input id="ei-light-dist" type="number" value="4.2465" min="0" step="any" aria-label="距离数值，单位由右侧下拉选择" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">距离单位 <select id="ei-light-unit" aria-label="距离单位，光年或秒差距" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="ly" selected>光年</option><option value="pc">秒差距 pc</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">退行速度 v（km/s） <input id="ei-light-velocity" type="number" value="30000" step="any" aria-label="退行速度 v，单位千米每秒，远离填正数接近填负数" class="gx-input" style="width:150px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="ei-light-run" style="min-height:48px">算光行时与红移</button><button class="btn gx-btn" id="ei-light-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="ei-light-status" class="gx-note" aria-live="polite">尚未计算。默认已填 4.2465 光年、v = 30000 km/s，应得光行时 4.2465 年、z 近似 0.100069、相对论式 0.105619；改动输入即自动重算。</div>'
++'<div id="ei-light-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">光行时与红移会出现在这里</div>'
++'</div>'
 +'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
@@ -5181,6 +5227,210 @@ dhWire('ph',['dh-ph-mode','dh-ph-value'],'dh-ph-run','dh-ph-copy','dh-ph-status'
   +'波段：'+r.band+(r.color?'（'+r.color+'）':'')+'\n'
   +'注：波段为常用近似划分（紫外小于 380 nm、可见光 380–750 nm、红外大于 750 nm），颜色约分因人而异；能量与波长成反比，波长越短能量越高。';
 },'光子能量计算完成。');
+}
+/* ===== 天文与辐射：开普勒第三定律/逃逸速度与圆轨道速度/维恩位移与斯特藩-玻尔兹曼/
+   距离模数与星等/光行时与红移近似（2027-01-01 22点轮新增） =====
+   纯函数在前（可 node 直接 require 验证），DOM 绑定在后，仿 dh 面板结构：
+   输入变化即自动重算（input/change 监听，自动重算不弹 toast），手动点按钮才 toast。
+   口径：开普勒 P(年)=a(AU)^1.5（绕太阳、忽略行星自身质量），圆轨道速度
+   v=29.78÷√a km/s（地球轨道速度约值）；逃逸 v_esc=√(2GM÷R)、圆轨道
+   v_circ=√(GM÷R)，G=6.67430×10^-11 SI，预设地球/月球/火星或手填 M、R；
+   维恩 λ_max=2.898×10^-3÷T（m），斯特藩-玻尔兹曼 F=σT^4，
+   σ=5.670374419×10^-8 W·m^-2·K^-4（表面辐射通量，非总光度）；
+   距离模数 m−M=5·log10(d÷10pc)，d 单位 pc，1 pc=3.26156 ly；
+   光行时=距离（ly 数值即年数，pc 先换算），红移近似 z≈v÷c（仅 v 远小于 c），
+   相对论式 z=√((1+β)÷(1−β))−1，β=v÷c，c=299792.458 km/s，
+   v≥0.1c 时明确提示近似不可靠并以相对论式为准。
+   与已有面板（光学/热学/力学/电学/化学/音乐声学/时间历法/统计概率/健康运动/
+   生活工程/数理生命/地理校验/校对排版/换算整理/数据专注/校验工具箱/跨端专注/
+   取色体检/稳健留痕/效率批量/迁移协作/演示复盘/复现对照/交付体检/我的方案）
+   不重复：天文此前仅时间历法面板提及儒略日，无轨道/星等/辐射计算。 */
+const eiErr=error=>({ok:false,error});
+function eiNum(v){if(v===null||v===undefined||String(v).trim()==='')return NaN;return Number(v);}
+function eiFmt(v,dec){return String(parseFloat(v.toFixed(dec===undefined?4:dec)));}
+const EI_G=6.67430e-11;        /* 万有引力常数 SI（CODATA 约值） */
+const EI_SIGMA=5.670374419e-8; /* 斯特藩-玻尔兹曼常数 W·m^-2·K^-4 */
+const EI_WIEN=2.898e-3;        /* 维恩位移常数 m·K（约值） */
+const EI_C_KMS=299792.458;     /* 真空光速 km/s（精确值） */
+const EI_PC_LY=3.26156;        /* 1 pc 的光年数（约值） */
+const EI_EARTH_V=29.78;        /* 地球圆轨道速度约值 km/s */
+const EI_PRESETS={
+ earth:{label:'地球',massKg:5.972e24,radiusKm:6371},
+ moon:{label:'月球',massKg:7.342e22,radiusKm:1737.4},
+ mars:{label:'火星',massKg:6.4171e23,radiusKm:3389.5}};
+/* E1 开普勒第三定律：mode a（value 为半长轴 a，AU）/ period（value 为周期 P，年） */
+function eiKepler(mode,valueVal){
+ if(mode!=='a'&&mode!=='period')
+  return eiErr('换算方向无效：请从下拉里选由半长轴算周期，或由周期反算半长轴。');
+ const value=eiNum(valueVal);
+ if(mode==='a'&&(!isFinite(value)||value<=0))
+  return eiErr('半长轴 a 无效：请填大于 0 的半长轴（单位 AU，1 AU 为日地平均距离；地球约 1、木星约 5.2）。');
+ if(mode==='period'&&(!isFinite(value)||value<=0))
+  return eiErr('周期 P 无效：请填大于 0 的公转周期（单位年；地球 1、木星约 11.86）。');
+ const aAu=mode==='a'?value:Math.pow(value,2/3);
+ const periodYears=mode==='a'?Math.pow(value,1.5):value;
+ return{ok:true,mode,aAu,periodYears,
+  orbitalSpeedKms:EI_EARTH_V/Math.sqrt(aAu)};}
+/* E2 逃逸速度与圆轨道速度：preset earth/moon/mars/custom；
+   custom 时用 massVal（kg）与 radiusVal（km），预设时忽略手填值并回填预设值 */
+function eiEscape(preset,massVal,radiusVal){
+ if(preset!=='earth'&&preset!=='moon'&&preset!=='mars'&&preset!=='custom')
+  return eiErr('天体预设无效：请从下拉里选地球、月球、火星或自定义手填。');
+ let massKg,radiusKm,label;
+ if(preset==='custom'){
+  massKg=eiNum(massVal);radiusKm=eiNum(radiusVal);label='自定义天体';
+  if(!isFinite(massKg)||massKg<=0)
+   return eiErr('质量 M 无效：请填大于 0 的质量（单位 kg，可用科学计数法，如地球 5.972e24）。');
+  if(!isFinite(radiusKm)||radiusKm<=0)
+   return eiErr('半径 R 无效：请填大于 0 的半径（单位 km，如地球 6371；注意不是米）。');
+ }else{
+  massKg=EI_PRESETS[preset].massKg;
+  radiusKm=EI_PRESETS[preset].radiusKm;
+  label=EI_PRESETS[preset].label;}
+ const radiusM=radiusKm*1000;
+ const vCircKms=Math.sqrt(EI_G*massKg/radiusM)/1000;
+ const vEscKms=Math.sqrt(2*EI_G*massKg/radiusM)/1000;
+ return{ok:true,preset,label,massKg,radiusKm,vCircKms,vEscKms,
+  surfaceGravity:EI_G*massKg/(radiusM*radiusM)};}
+/* E3 维恩位移 + 斯特藩-玻尔兹曼：tempVal 表面温度 T（K），须大于 0 */
+function eiWien(tempVal){
+ const tempK=eiNum(tempVal);
+ if(!isFinite(tempK)||tempK<=0)
+  return eiErr('温度 T 无效：请填大于 0 的绝对温度（单位 K，如太阳表面约 5778、室温约 300；摄氏度要先加 273.15）。');
+ const lambdaMaxM=EI_WIEN/tempK;
+ return{ok:true,tempK,
+  lambdaMaxM,lambdaMaxNm:lambdaMaxM*1e9,lambdaMaxUm:lambdaMaxM*1e6,
+  fluxWm2:EI_SIGMA*Math.pow(tempK,4)};}
+/* E4 距离模数与星等：mode dist（m+M→距离）/ abs（m+距离→M）/ app（M+距离→m）；
+   mVal 视星等，absVal 绝对星等，distVal 距离（pc），星等可为负数 */
+function eiMagnitude(mode,mVal,absVal,distVal){
+ if(mode!=='dist'&&mode!=='abs'&&mode!=='app')
+  return eiErr('求解目标无效：请从下拉里选求距离、求绝对星等或求视星等。');
+ const m=eiNum(mVal),absMag=eiNum(absVal),distPc=eiNum(distVal);
+ if(mode!=='app'&&!isFinite(m))
+  return eiErr('视星等 m 无效：请填数字（星等越小越亮，可为负数，如织女星约 0.03、天狼星约 −1.46）。');
+ if(mode!=='abs'&&!isFinite(absMag))
+  return eiErr('绝对星等 M 无效：请填数字（恒星放在 10 pc 处的视星等，可为负数，如织女星约 0.58）。');
+ if(mode!=='dist'&&(!isFinite(distPc)||distPc<=0))
+  return eiErr('距离 d 无效：请填大于 0 的距离（单位 pc，如织女星约 7.76；1 pc 约 3.26156 光年）。');
+ let outM,outAbs,outDistPc;
+ if(mode==='dist'){
+  outM=m;outAbs=absMag;
+  outDistPc=Math.pow(10,(m-absMag+5)/5);
+ }else if(mode==='abs'){
+  outM=m;outDistPc=distPc;
+  outAbs=m-5*Math.log10(distPc)+5;
+ }else{
+  outAbs=absMag;outDistPc=distPc;
+  outM=absMag+5*Math.log10(distPc)-5;}
+ return{ok:true,mode,m:outM,absMag:outAbs,distPc:outDistPc,
+  distLy:outDistPc*EI_PC_LY,modulus:outM-outAbs};}
+/* E5 光行时与红移近似：distVal 距离数值，unit ly/pc；
+   velocityVal 退行速度 v（km/s，正为远离、负为接近，绝对值须小于 c） */
+function eiLight(distVal,unit,velocityVal){
+ if(unit!=='ly'&&unit!=='pc')
+  return eiErr('距离单位无效：请从下拉里选光年或秒差距（pc）。');
+ const dist=eiNum(distVal),v=eiNum(velocityVal);
+ if(!isFinite(dist)||dist<0)
+  return eiErr('距离无效：请填不小于 0 的距离（如比邻星 4.2465 光年；注意选对单位，光年与 pc 差约 3.26 倍）。');
+ if(!isFinite(v))
+  return eiErr('退行速度 v 无效：请填数字（单位 km/s，远离填正数、接近填负数，如 30000）。');
+ if(Math.abs(v)>=EI_C_KMS)
+  return eiErr('退行速度 v 无效：速度绝对值必须小于光速 c = 299792.458 km/s，请检查数值与单位（本框单位 km/s，不是 m/s）。');
+ const distLy=unit==='ly'?dist:dist*EI_PC_LY;
+ const beta=v/EI_C_KMS;
+ return{ok:true,dist,unit,distLy,distPc:distLy/EI_PC_LY,
+  lightYears:distLy,velocityKms:v,beta,
+  zApprox:beta,
+  zRelativistic:Math.sqrt((1+beta)/(1-beta))-1,
+  approxUnreliable:Math.abs(beta)>=0.1};}
+const __ei={eiKepler,eiEscape,eiWien,eiMagnitude,eiLight,eiFmt,
+ EI_G,EI_SIGMA,EI_WIEN,EI_C_KMS,EI_PC_LY,EI_EARTH_V,EI_PRESETS};
+if(typeof window!=='undefined')window.__ei=__ei;
+if(typeof module!=='undefined'&&module.exports)module.exports=__ei;
+
+if(typeof document!=='undefined'&&typeof $!=='undefined'&&$('#ei-panel')){
+function eiWire(key,ids,runBtn,copyBtn,statusId,outId,compute,okMsg){
+ let result='';
+ try{const saved=store.get('ml2_ei_'+key+'_'+p.id,null);
+  if(saved)ids.forEach(id=>{if(saved[id]!==undefined)$('#'+id).value=saved[id];});}catch(e){}
+ function run(auto){
+  const r=compute();
+  if(r&&typeof r==='object'&&r.error){
+   result='';$('#'+copyBtn).disabled=true;
+   $('#'+statusId).textContent='❌ '+r.error;return;}
+  result=r;
+  $('#'+outId).textContent=result;
+  $('#'+copyBtn).disabled=false;
+  try{const o={};ids.forEach(id=>o[id]=$('#'+id).value);store.set('ml2_ei_'+key+'_'+p.id,o);}catch(e){}
+  $('#'+statusId).textContent=okMsg+' 输入已按本作保存在本机。';
+  if(!auto)toast(okMsg);}
+ $('#'+runBtn).onclick=()=>run(false);
+ ids.forEach(id=>{
+  const el=$('#'+id);
+  el.addEventListener('input',()=>run(true));
+  el.addEventListener('change',()=>run(true));});
+ $('#'+copyBtn).onclick=()=>{
+  if(!result){$('#'+statusId).textContent='还没有可复制的结果：先完成一次计算。';return;}
+  copyText(result);};
+ return ()=>result;
+}
+const eiG=id=>$('#'+id).value;
+/* E1 */
+eiWire('kepler',['ei-kepler-mode','ei-kepler-value'],'ei-kepler-run','ei-kepler-copy','ei-kepler-status','ei-kepler-out',()=>{
+ const r=eiKepler(eiG('ei-kepler-mode'),eiG('ei-kepler-value'));
+ if(!r.ok)return{error:r.error};
+ return '开普勒第三定律 P² = a³（P 单位年，a 单位 AU，绕太阳）：半长轴 a = '+eiFmt(r.aAu,4)+' AU，公转周期 P = a^1.5 = '+eiFmt(r.periodYears,4)+' 年\n'
+  +'圆轨道速度约 v = 29.78÷√a = '+eiFmt(r.orbitalSpeedKms,4)+' km/s（以地球 29.78 km/s 为基准按 1÷√a 缩放）\n'
+  +'注：此式忽略行星自身质量与轨道偏心率，a 为椭圆轨道半长轴；绕其他恒星时 P² = a³÷(M÷M太阳)，不能直接套用。';
+},'开普勒计算完成。');
+/* E2：手填 M/R 前先把预设切到自定义（监听先于 eiWire 注册，先执行），
+   避免预设值把手填覆盖回去；选预设时把预设 M/R 回填进输入框便于查看修改 */
+['ei-escape-mass','ei-escape-radius'].forEach(id=>{
+ const el=$('#'+id);
+ if(el)el.addEventListener('input',()=>{const s=$('#ei-escape-preset');if(s)s.value='custom';});});
+eiWire('escape',['ei-escape-preset','ei-escape-mass','ei-escape-radius'],'ei-escape-run','ei-escape-copy','ei-escape-status','ei-escape-out',()=>{
+ const r=eiEscape(eiG('ei-escape-preset'),eiG('ei-escape-mass'),eiG('ei-escape-radius'));
+ if(!r.ok)return{error:r.error};
+ if(r.preset!=='custom'){
+  $('#ei-escape-mass').value=String(r.massKg);
+  $('#ei-escape-radius').value=String(r.radiusKm);}
+ return r.label+'：质量 M = '+r.massKg.toExponential(4)+' kg，半径 R = '+eiFmt(r.radiusKm,4)+' km\n'
+  +'逃逸速度 v_esc = √(2GM÷R) = '+eiFmt(r.vEscKms,4)+' km/s（从表面出发、不再回来所需的最小初速，忽略大气与自转）\n'
+  +'贴地圆轨道速度 v_circ = √(GM÷R) = '+eiFmt(r.vCircKms,4)+' km/s（恰为逃逸速度的 1÷√2）\n'
+  +'表面重力加速度 g = GM÷R² = '+eiFmt(r.surfaceGravity,4)+' m/s²\n'
+  +'注：G = 6.67430×10^-11 SI；真实发射还要克服大气阻力、并可借自转与高空发射省速。改 M 或 R 会自动切到自定义。';
+},'逃逸速度计算完成。');
+/* E3 */
+eiWire('wien',['ei-wien-temp'],'ei-wien-run','ei-wien-copy','ei-wien-status','ei-wien-out',()=>{
+ const r=eiWien(eiG('ei-wien-temp'));
+ if(!r.ok)return{error:r.error};
+ return '温度 T = '+eiFmt(r.tempK,4)+' K\n'
+  +'维恩位移 λ_max = 2.898×10^-3÷T = '+eiFmt(r.lambdaMaxNm,4)+' nm（'+eiFmt(r.lambdaMaxUm,4)+' μm，辐射最强的波长）\n'
+  +'斯特藩-玻尔兹曼表面辐射通量 F = σT⁴ = '+r.fluxWm2.toExponential(4)+' W/m²（每平方米表面辐射出的功率，σ = 5.670374419×10^-8）\n'
+  +'注：按理想黑体计算；F 是单位面积通量，总光度还要乘表面积 4πR²。温度翻倍时 λ_max 减半、F 变为 16 倍。';
+},'维恩与辐射计算完成。');
+/* E4 */
+eiWire('mag',['ei-mag-mode','ei-mag-m','ei-mag-abs','ei-mag-dist'],'ei-mag-run','ei-mag-copy','ei-mag-status','ei-mag-out',()=>{
+ const r=eiMagnitude(eiG('ei-mag-mode'),eiG('ei-mag-m'),eiG('ei-mag-abs'),eiG('ei-mag-dist'));
+ if(!r.ok)return{error:r.error};
+ return '距离模数 m−M = '+eiFmt(r.m,4)+' − ('+eiFmt(r.absMag,4)+') = '+eiFmt(r.modulus,4)+'（公式 m−M = 5·log10(d÷10pc)）\n'
+  +'距离 d = '+eiFmt(r.distPc,4)+' pc = '+eiFmt(r.distLy,4)+' 光年（1 pc = 3.26156 光年）\n'
+  +'视星等 m = '+eiFmt(r.m,4)+'，绝对星等 M = '+eiFmt(r.absMag,4)+'（放在 10 pc 处时的视星等；星等越小越亮，每差 5 等亮度差 100 倍）\n'
+  +'注：未计星际消光（尘埃会让星看起来更暗、推出的距离偏大）；d = 10 pc 时 m 恰等于 M。';
+},'星等与距离计算完成。');
+/* E5 */
+eiWire('light',['ei-light-dist','ei-light-unit','ei-light-velocity'],'ei-light-run','ei-light-copy','ei-light-status','ei-light-out',()=>{
+ const r=eiLight(eiG('ei-light-dist'),eiG('ei-light-unit'),eiG('ei-light-velocity'));
+ if(!r.ok)return{error:r.error};
+ return '距离 = '+eiFmt(r.distLy,4)+' 光年（'+eiFmt(r.distPc,4)+' pc），光行时 = '+eiFmt(r.lightYears,4)+' 年（我们看到的是它 '+eiFmt(r.lightYears,4)+' 年前的样子）\n'
+  +'退行速度 v = '+eiFmt(r.velocityKms,4)+' km/s，β = v÷c = '+eiFmt(r.beta,6)+'（c = 299792.458 km/s）\n'
+  +'红移近似 z ≈ v÷c = '+eiFmt(r.zApprox,6)+'；相对论式 z = √((1+β)÷(1−β))−1 = '+eiFmt(r.zRelativistic,6)+'\n'
+  +(r.approxUnreliable
+   ?'⚠️ |v| 已达或超过 0.1c（29979.2458 km/s），z≈v÷c 近似不可靠，请以相对论式为准。\n'
+   :'|v| 小于 0.1c，z≈v÷c 近似可用（与相对论式差约 '+eiFmt(Math.abs(r.zRelativistic-r.zApprox),6)+'）。\n')
+  +'注：z 为波长相对增量 Δλ÷λ；宇宙学红移源于空间膨胀，此处相对论式仅作速度对照，不等同于宇宙学距离换算。';
+},'光行时与红移计算完成。');
 }
 $$('#params input').forEach(inp=>inp.addEventListener('input',()=>{
  lxGuardSoon();

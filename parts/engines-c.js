@@ -2268,4 +2268,75 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
   if(np.Vp!=null)Vp=clampV(np.Vp,6,3,9);
   render();},destroy:function(){}};
 }
+,'heat-diff-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ function clampV(v,d,lo,hi){v=+v;if(!isFinite(v))v=d;return Math.max(lo,Math.min(hi,v));}
+ var alphaE5=clampV(p.alpha,10,1,50);
+ /* 固定场景：L=1 m、N=41、r=0.4、T=500 s、两端 0°C、初温 100·sin(πx)；
+    拖动的是热扩散率 α（×10⁻⁵ m²/s），数值解与解析衰减 100·exp(−απ²t) 对照 */
+ var L=1,N=41,T=500,dx=L/(N-1);
+ function run(){
+  var alpha=alphaE5*1e-5,dt=0.4*dx*dx/alpha,steps=Math.round(T/dt),r=0.4;
+  var u=[],i,n;
+  for(i=0;i<N;i++)u.push(100*Math.sin(Math.PI*i*dx/L));
+  u[0]=0;u[N-1]=0;
+  for(n=0;n<steps;n++){
+   var v=u.slice();
+   for(i=1;i<N-1;i++)v[i]=u[i]+r*(u[i-1]-2*u[i]+u[i+1]);
+   v[0]=0;v[N-1]=0;u=v;
+  }
+  var decay=Math.exp(-alpha*Math.PI*Math.PI*T/L/L);
+  var midNum=u[(N-1)/2],midAna=100*decay,mx=0;
+  for(i=0;i<N;i++){
+   var e=Math.abs(u[i]-100*Math.sin(Math.PI*i*dx/L)*decay);
+   if(e>mx)mx=e;
+  }
+  return{u:u,alpha:alpha,dt:dt,steps:steps,decay:decay,
+   midNum:midNum,midAna:midAna,maxErr:mx,tau:L*L/(alpha*Math.PI*Math.PI)};
+ }
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;max-width:100%">'
+ +'<div data-role="big" style="font-size:30px;font-weight:900;color:#b45309;line-height:1.2;overflow-wrap:anywhere"></div>'
+ +'<canvas data-role="cv" width="640" height="420" style="width:100%;height:auto;border-radius:14px;border:1px solid rgba(180,90,10,.3);background:#fffaf3" role="img" aria-label="温度剖面：FTCS 数值解与解析解叠加，含初温正弦分布"></canvas>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><a data-role="direct" href="works/heat-diff-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#fdeeda;color:#8a4a08;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(180,90,10,.4)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">预览只拖热扩散率 α：1 m 杆、两端 0°C、初温 100·sin(πx/L)，FTCS 显式差分（N=41、r=0.4）推进 500 s，橙线数值解、蓝虚线解析解 100·sin(πx/L)·exp(−απ²t/L²)、灰点线初温。α 越大温度摊平越快，中点按指数衰减。完整版可调网格与时间步看收敛阶、演示 r&gt;0.5 发散、切换绝热边界验热量守恒、CSV 导入自定义初温。均匀 α 一维教学模型。</p></div>';
+ function q(role){return el.querySelector('[data-role="'+role+'"]');}
+ function render(){
+  var s=run();
+  var cv=q('cv'),g=cv.getContext('2d');g.clearRect(0,0,640,420);
+  var L0=56,R0=616,T0=24,B0=368,hi=112;
+  function X(x){return L0+x/L*(R0-L0);}
+  function Y(v){return B0-v/hi*(B0-T0);}
+  g.font='15px sans-serif';g.textAlign='right';
+  for(var i=0;i<=4;i++){
+   var v=hi*i/4;
+   g.strokeStyle='#f0e2cd';g.lineWidth=1.2;
+   g.beginPath();g.moveTo(L0,Y(v));g.lineTo(R0,Y(v));g.stroke();
+   g.fillStyle='#5d4c3a';g.fillText(Math.round(v),L0-8,Y(v)+5);}
+  g.textAlign='center';
+  for(var j=0;j<=4;j++)g.fillText((L*j/4).toFixed(2),X(L*j/4),B0+24);
+  g.fillStyle='#5d4c3a';g.fillText('x (m)',(L0+R0)/2,412);
+  function plot(fn,color,dash,width){
+   g.strokeStyle=color;g.lineWidth=width;g.setLineDash(dash);g.beginPath();
+   for(var k=0;k<=200;k++){
+    var x=L*k/200;
+    if(k===0)g.moveTo(X(x),Y(fn(x)));else g.lineTo(X(x),Y(fn(x)));}
+   g.stroke();g.setLineDash([]);}
+  plot(function(x){return 100*Math.sin(Math.PI*x/L);},'#9a8a76',[2,5],2);
+  plot(function(x){return 100*Math.sin(Math.PI*x/L)*s.decay;},'#0d5c9e',[9,6],2.6);
+  g.strokeStyle='#b45309';g.lineWidth=3.2;g.beginPath();
+  s.u.forEach(function(v,i){
+   if(i===0)g.moveTo(X(i*dx),Y(v));else g.lineTo(X(i*dx),Y(v));});
+  g.stroke();
+  q('big').textContent='中点温度 '+s.midNum.toFixed(1)+' °C（解析 '+s.midAna.toFixed(1)+' °C）';
+  q('status').textContent='α='+alphaE5.toFixed(1)+'×10⁻⁵ m²/s：τ=L²/(απ²)≈'+s.tau.toFixed(0)
+   +' s，500 s 后衰减因子 exp(−500/τ)='+s.decay.toFixed(3)
+   +'，数值与解析最大差 '+s.maxErr.toFixed(3)+' °C（dt='+s.dt.toFixed(2)+' s、'+s.steps+' 步、r=0.4 稳定）。'
+   +'拖大 α 看温度更快摊平，拖小 α 看热量「跑不动」。';
+  q('direct').href='works/heat-diff-lab/';}
+ render();
+ return{update:function(np){if(!np)return;
+  if(np.alpha!=null)alphaE5=clampV(np.alpha,10,1,50);
+  render();},destroy:function(){}};
+}
 };
