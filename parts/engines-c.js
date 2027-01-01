@@ -2524,4 +2524,102 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
   if(np.threshold!=null)threshold=clampV(np.threshold,300,10,1000);
   render();},destroy:function(){}};
 }
+,'mc-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ function clampV(v,d,lo,hi){v=+v;if(!isFinite(v))v=d;return Math.max(lo,Math.min(hi,v));}
+ var muR=clampV(p.muR,100,70,140);
+ var sigmaS=clampV(p.sigmaS,15,5,40);
+ /* 固定场景：R~N(muR,10)，S~N(60,sigmaS)，极限状态 g=R-S。
+    解析 beta=(muR-60)/sqrt(100+sigmaS^2)，Pf=Phi(-beta)；
+    同时跑种子 42、N=20000 的蒙特卡洛对照（mulberry32+Box-Muller，可复现）。
+    muR=100、sigmaS=15 时 beta=2.2188、解析 Pf=1.3250%。模拟估算，非真实结构评估。 */
+ function normPdf(x){return Math.exp(-x*x/2)/Math.sqrt(2*Math.PI);}
+ function normCdf(x){
+  if(x<-8.3)return 0;if(x>8.3)return 1;
+  var ax=Math.abs(x),t=1/(1+0.2316419*ax);
+  var poly=t*(0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));
+  var upper=normPdf(ax)*poly;
+  return x>=0?1-upper:upper;
+ }
+ function mulberry32(a){
+  a=a|0;
+  return function(){
+   a=a+0x6D2B79F5|0;
+   var t=Math.imul(a^a>>>15,1|a);
+   t=t+Math.imul(t^t>>>7,61|t)^t;
+   return ((t^t>>>14)>>>0)/4294967296;
+  };
+ }
+ function mcPf(){
+  var rng=mulberry32(42),spare=null,fail=0,N=20000,i;
+  function nextZ(){
+   if(spare!==null){var s=spare;spare=null;return s;}
+   var u=0;do{u=rng();}while(u<=0);
+   var r=Math.sqrt(-2*Math.log(u)),t=2*Math.PI*rng();
+   spare=r*Math.sin(t);return r*Math.cos(t);
+  }
+  for(i=0;i<N;i++){
+   var r=muR+10*nextZ(),s=60+sigmaS*nextZ();
+   if(r-s<0)fail++;
+  }
+  return {pf:fail/N,fail:fail,n:N};
+ }
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;max-width:100%">'
+ +'<div data-role="big" style="font-size:30px;font-weight:900;color:#1d4ed8;line-height:1.2;overflow-wrap:anywhere"></div>'
+ +'<canvas data-role="cv" width="640" height="400" style="width:100%;height:auto;border-radius:14px;border:1px solid rgba(37,99,235,.3);background:#fbfdff" role="img" aria-label="抗力 R 与荷载 S 的正态密度曲线，重叠区为失效来源"></canvas>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><a data-role="direct" href="works/mc-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#e3edfd;color:#174a9e;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(37,99,235,.45)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">预览拖两个参数：抗力均值 μR（R~N(μR,10)）与荷载标准差 σS（S~N(60,σS)）。蓝/橙曲线为 R/S 密度，红色重叠区越宽失效概率越高；大字为解析 Pf=Φ(−β)，状态行给出种子 42、2 万样本的蒙特卡洛对照。完整版可换对数正态、跑到 100 万样本看收敛曲线与 Wilson 区间、做串并联系统与 Weibull 寿命、敏感性龙卷风图。模拟估算，非真实结构安全评估。</p></div>';
+ function q(role){return el.querySelector('[data-role="'+role+'"]');}
+ function render(){
+  var beta=(muR-60)/Math.sqrt(100+sigmaS*sigmaS);
+  var pf=normCdf(-beta);
+  var mc=mcPf();
+  var cv=q('cv'),g=cv.getContext('2d');
+  g.clearRect(0,0,640,400);
+  var lo=Math.min(muR-36,60-3.6*sigmaS),hi=Math.max(muR+36,60+3.6*sigmaS);
+  var L=44,Rr=16,T=40,B=40,pw=640-L-Rr,ph=400-T-B;
+  function pdfR(x){return normPdf((x-muR)/10)/10;}
+  function pdfS(x){return normPdf((x-60)/sigmaS)/sigmaS;}
+  var maxPdf=0,i,x;
+  for(i=0;i<=200;i++){x=lo+(hi-lo)*i/200;
+   maxPdf=Math.max(maxPdf,pdfR(x),pdfS(x));}
+  function X(v){return L+(v-lo)/(hi-lo)*pw;}
+  function Y(v){return T+ph-v/maxPdf*ph;}
+  g.strokeStyle='#c7d7ef';g.lineWidth=1;
+  g.beginPath();g.moveTo(L,T);g.lineTo(L,T+ph);g.lineTo(L+pw,T+ph);g.stroke();
+  g.beginPath();g.moveTo(X(lo),Y(0));
+  for(i=0;i<=200;i++){x=lo+(hi-lo)*i/200;
+   g.lineTo(X(x),Y(Math.min(pdfR(x),pdfS(x))));}
+  g.lineTo(X(hi),Y(0));g.closePath();
+  g.fillStyle='rgba(220,38,38,.28)';g.fill();
+  function curve(fn,color){
+   g.beginPath();
+   for(var i2=0;i2<=200;i2++){var x2=lo+(hi-lo)*i2/200;
+    if(i2===0)g.moveTo(X(x2),Y(fn(x2)));else g.lineTo(X(x2),Y(fn(x2)));}
+   g.strokeStyle=color;g.lineWidth=2.6;g.stroke();
+  }
+  curve(pdfS,'#ea8600');curve(pdfR,'#2563eb');
+  g.font='700 16px sans-serif';g.textAlign='left';
+  g.fillStyle='#2563eb';g.fillText('■ R 抗力 N('+Math.round(muR)+',10)',L+6,26);
+  g.fillStyle='#ea8600';g.fillText('■ S 荷载 N(60,'+Math.round(sigmaS)+')',L+210,26);
+  g.fillStyle='#b42318';g.fillText('■ 重叠区',L+410,26);
+  g.font='14px sans-serif';g.fillStyle='#40536b';g.textAlign='center';
+  for(i=0;i<=4;i++){x=lo+(hi-lo)*i/4;
+   g.fillText(String(Math.round(x)),X(x),T+ph+24);}
+  g.textAlign='left';
+  q('big').textContent='解析失效概率 Pf = '+(pf*100).toPrecision(4)+'%';
+  var verdict=pf<0.001?'Pf 已很小：2 万样本模拟多半抽不到失效，这正是稀有事件需要大样本的原因':
+   (pf>0.1?'两条曲线大面积重叠，失效概率很高':
+   '解析与模拟应接近，差值来自抽样误差（CoV 约 '+
+    (mc.fail>0?(Math.sqrt((1-mc.pf)/(mc.n*mc.pf))*100).toFixed(1):'∞')+'%）');
+  q('status').textContent='β = '+beta.toFixed(4)+'；蒙特卡洛（种子 42，N=20,000）Pf ≈ '+
+   (mc.pf*100).toPrecision(4)+'%（失效 '+mc.fail+' 次）。'+verdict+'。';
+  q('direct').href='works/mc-lab/';}
+ render();
+ return{update:function(np){if(!np)return;
+  if(np.muR!=null)muR=clampV(np.muR,100,70,140);
+  if(np.sigmaS!=null)sigmaS=clampV(np.sigmaS,15,5,40);
+  render();},destroy:function(){}};
+}
 };

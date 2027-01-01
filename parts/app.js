@@ -1331,6 +1331,70 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<div id="gk-safe-status" class="gx-note" aria-live="polite">尚未计算。默认已填屈服基准 σs = 235 MPa、n = 1.5、实际应力 120 MPa，应得 [σ] ≈ 156.6667 MPa、利用率 ≈ 76.5957% 通过；改动输入即自动重算。</div>'
 +'<div id="gk-safe-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">许用应力、利用率与校核结论会出现在这里</div>'
 +'</div>'
++'<div class="panel" id="hl-panel"><h3>地基与土工</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">一维固结度与沉降时间、Rankine 主动/被动土压力、Darcy 渗透与临界水力梯度、条形基础极限承载力（Terzaghi）、固结沉降量（e-log p）。五项都按公开土力学公式计算，公式、单位与边界写在每项说明里；改动任意输入即自动重算，也可点按钮计算。输入按本作保存在本机。均为教学估算，实际工程须结合勘察资料并按规范校核。</p>'
++'<h3 style="margin-top:6px">一维固结度与沉降时间</h3>'
++'<p class="gx-note" style="margin-top:0">时间因数 Tv = cv·t÷H²（cv 填 m²/年、t 填年或天，1 年按 365 天换算、H 为排水距离 m：单面排水 H = 层厚，双面排水 H = 层厚÷2，所以双面排水比单面快约 4 倍）。平均固结度用近似式：Tv &lt; 0.2827（U 约小于 60%）时 U ≈ √(4Tv÷π)，否则 U ≈ 1 − (8÷π²)exp(−π²Tv÷4)，两段在分界附近有约 0.35 个百分点的近似差。反算达到目标 U 所需时间用对应段的反函数，如 U = 90% 时 Tv ≈ 0.848。已知答案：cv = 2 m²/年、双面排水层厚 4 m（H = 2 m）、t = 1 年 → Tv = 0.5、U ≈ 76.40%；达到 U = 90% 需 t ≈ 1.696 年。目标 U 须在 0~100 之间（不含两端）。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">固结系数 cv（m²/年） <input id="hl-cons-cv" type="number" value="2" min="0" step="any" aria-label="固结系数 cv，单位平方米每年，如 2" class="gx-input" style="width:150px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">排水方式 <select id="hl-cons-drain" aria-label="排水方式，单面排水排水距离等于层厚，双面排水等于层厚一半" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="single">单面排水 H=层厚</option><option value="double" selected>双面排水 H=层厚÷2</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">土层厚度（m） <input id="hl-cons-thick" type="number" value="4" min="0" step="any" aria-label="压缩土层厚度，单位米，如 4" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">已历时间 t <input id="hl-cons-time" type="number" value="1" min="0" step="any" aria-label="已历固结时间，单位按右侧下拉选年或天" class="gx-input" style="width:110px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">时间单位 <select id="hl-cons-time-unit" aria-label="已历时间的单位，年或天，1 年按 365 天换算" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="year" selected>年</option><option value="day">天</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">目标固结度 U（%） <input id="hl-cons-target" type="number" value="90" min="0" max="100" step="any" aria-label="目标平均固结度，百分数，如 90 表示百分之九十" class="gx-input" style="width:150px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="hl-cons-run" style="min-height:48px">算固结度</button><button class="btn gx-btn" id="hl-cons-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="hl-cons-status" class="gx-note" aria-live="polite">尚未计算。默认已填 cv = 2 m²/年、双面排水层厚 4 m、t = 1 年、目标 U = 90%，应得 Tv = 0.5、U ≈ 76.40%、达到 90% 需约 1.696 年；改动输入即自动重算。</div>'
++'<div id="hl-cons-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">时间因数、固结度与达到目标所需时间会出现在这里</div>'
++'<h3 style="margin-top:22px">Rankine 主动/被动土压力</h3>'
++'<p class="gx-note" style="margin-top:0">竖直墙背、水平填土面、无墙摩擦时：主动系数 Ka = tan²(45° − φ÷2)，被动系数 Kp = tan²(45° + φ÷2)（Ka×Kp = 1）。γ 填 kN/m³、H 填 m、φ 填度（0~45）、c 填 kPa（砂土填 0）。主动压力强度 σa = γzKa − 2c√Ka，临界深度 z0 = 2c÷(γ√Ka)（z0 以上为张拉区，工程上按开裂不计），主动总推力 Pa = ½γH²Ka − 2cH√Ka + 2c²÷γ（c = 0 时 Pa = ½γH²Ka，合力作用点在墙底以上 H÷3）；被动总抗力 Pp = ½γH²Kp + 2cH√Kp。已知答案：φ = 30° → Ka = 1/3 ≈ 0.3333、Kp = 3；γ = 18 kN/m³、H = 5 m、c = 0 → Pa = 75 kN/m、Pp = 675 kN/m。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">土重度 γ（kN/m³） <input id="hl-earth-gamma" type="number" value="18" min="0" step="any" aria-label="土重度，单位千牛每立方米，如 18" class="gx-input" style="width:140px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">挡土高度 H（m） <input id="hl-earth-h" type="number" value="5" min="0" step="any" aria-label="挡土墙高度，单位米，如 5" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">内摩擦角 φ（°） <input id="hl-earth-phi" type="number" value="30" min="0" max="45" step="any" aria-label="内摩擦角，单位度，0 到 45 之间，如 30" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">黏聚力 c（kPa） <input id="hl-earth-c" type="number" value="0" min="0" step="any" aria-label="黏聚力，单位千帕，砂土填 0，黏土如 10" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="hl-earth-run" style="min-height:48px">算土压力</button><button class="btn gx-btn" id="hl-earth-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="hl-earth-status" class="gx-note" aria-live="polite">尚未计算。默认已填 γ = 18 kN/m³、H = 5 m、φ = 30°、c = 0，应得 Ka ≈ 0.3333、Kp = 3、Pa = 75 kN/m；改动输入即自动重算。</div>'
++'<div id="hl-earth-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">土压力系数、临界深度与总推力会出现在这里</div>'
++'<h3 style="margin-top:22px">Darcy 渗透与临界水力梯度</h3>'
++'<p class="gx-note" style="margin-top:0">渗流速度 v = k·i，流量 Q = v·A（k 可选单位 cm/s 或 m/day，1 cm/s = 864 m/day；i 为水力梯度 = 水头差÷渗径长度，无量纲；A 填 m²）。临界梯度 icr = (Gs − 1)÷(1 + e)（Gs 土粒比重，常见约 2.65；e 孔隙比），抗管涌安全系数 = icr÷i：i ≥ icr 时管涌/流土报警，安全系数小于 1.5 时裕度偏低警告。已知答案：k = 0.0001 cm/s = 0.0864 m/day、i = 0.5 → v = 0.0432 m/day；Gs = 2.65、e = 0.65 → icr = 1.0，安全系数 = 2.0。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">渗透系数 k <input id="hl-seep-k" type="number" value="0.0001" min="0" step="any" aria-label="渗透系数 k，单位按右侧下拉选厘米每秒或米每天，如 0.0001 厘米每秒" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">k 单位 <select id="hl-seep-k-unit" aria-label="渗透系数单位，厘米每秒或米每天" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="cms" selected>cm/s</option><option value="mday">m/day</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">水力梯度 i <input id="hl-seep-i" type="number" value="0.5" min="0" step="any" aria-label="水力梯度，无量纲，水头差除以渗径长度，如 0.5" class="gx-input" style="width:110px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">过水断面 A（m²） <input id="hl-seep-a" type="number" value="10" min="0" step="any" aria-label="过水断面面积，单位平方米，如 10" class="gx-input" style="width:140px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">土粒比重 Gs <input id="hl-seep-gs" type="number" value="2.65" min="0" step="any" aria-label="土粒比重，常见约 2.65" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">孔隙比 e <input id="hl-seep-e" type="number" value="0.65" min="0" step="any" aria-label="孔隙比，无量纲，如 0.65，注意不是孔隙率" class="gx-input" style="width:110px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="hl-seep-run" style="min-height:48px">算渗透与临界梯度</button><button class="btn gx-btn" id="hl-seep-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="hl-seep-status" class="gx-note" aria-live="polite">尚未计算。默认已填 k = 0.0001 cm/s、i = 0.5、A = 10 m²、Gs = 2.65、e = 0.65，应得 v = 0.0432 m/day、icr = 1.0、安全系数 2.0；改动输入即自动重算。</div>'
++'<div id="hl-seep-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">渗流速度、流量与临界梯度会出现在这里</div>'
++'<h3 style="margin-top:22px">条形基础极限承载力（Terzaghi）</h3>'
++'<p class="gx-note" style="margin-top:0">qu = cNc + qNq + 0.5γBNγ，其中 q = γDf（c 填 kPa、φ 填度 0~45、γ 填 kN/m³、Df 基础埋深 m 可填 0、B 基础宽度 m）。承载力系数：Nq = e^(πtanφ)·tan²(45° + φ÷2)、Nc = (Nq − 1)cotφ（Prandtl/Reissner 式；φ = 0 时取 Nc = 5.14、Nq = 1、Nγ = 0），Nγ 用 Vesic 式 2(Nq − 1)tanφ——各家 Nγ 公式差异较大，本项注明选用 Vesic 口径。容许承载力 qa = qu÷FS（FS 常用约 2.5~3）。已知答案：φ = 30° → Nq ≈ 18.4011、Nc ≈ 30.1396、Nγ ≈ 20.0931；c = 10 kPa、γ = 18 kN/m³、Df = 1.5 m（q = 27 kPa）、B = 2 m → qu ≈ 1159.90 kPa，FS = 3 时 qa ≈ 386.63 kPa。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">黏聚力 c（kPa） <input id="hl-bear-c" type="number" value="10" min="0" step="any" aria-label="黏聚力，单位千帕，砂土填 0，如 10" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">内摩擦角 φ（°） <input id="hl-bear-phi" type="number" value="30" min="0" max="45" step="any" aria-label="内摩擦角，单位度，0 到 45 之间，如 30" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">土重度 γ（kN/m³） <input id="hl-bear-gamma" type="number" value="18" min="0" step="any" aria-label="土重度，单位千牛每立方米，如 18" class="gx-input" style="width:140px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">埋深 Df（m） <input id="hl-bear-df" type="number" value="1.5" min="0" step="any" aria-label="基础埋深，单位米，地表基础填 0，如 1.5" class="gx-input" style="width:110px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">基础宽度 B（m） <input id="hl-bear-b" type="number" value="2" min="0" step="any" aria-label="条形基础宽度，单位米，如 2" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">安全系数 FS <input id="hl-bear-fs" type="number" value="3" min="0" step="any" aria-label="安全系数，无量纲，承载力常用约 2.5 到 3，如 3" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="hl-bear-run" style="min-height:48px">算承载力</button><button class="btn gx-btn" id="hl-bear-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="hl-bear-status" class="gx-note" aria-live="polite">尚未计算。默认已填 c = 10 kPa、φ = 30°、γ = 18 kN/m³、Df = 1.5 m、B = 2 m、FS = 3，应得 qu ≈ 1159.90 kPa、qa ≈ 386.63 kPa；改动输入即自动重算。</div>'
++'<div id="hl-bear-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">承载力系数、极限与容许承载力会出现在这里</div>'
++'<h3 style="margin-top:22px">固结沉降量（e-log p）</h3>'
++'<p class="gx-note" style="margin-top:0">正常固结：s = H0÷(1 + e0)·Cc·log10((σ′0 + Δσ)÷σ′0)。超固结：σ′0 + Δσ ≤ σ′p（先期固结压力）时全程按回弹指数 Cs 计算；跨越 σ′p 时分段相加 s = H0÷(1 + e0)·[Cs·log10(σ′p÷σ′0) + Cc·log10((σ′0 + Δσ)÷σ′p)]，并给出超固结比 OCR = σ′p÷σ′0。压缩模量法备选：s = Δσ·H÷Es（Δσ 填 kPa、H 填 m、Es 填 MPa）。H0 填 m、e0/Cc/Cs 无量纲、应力填 kPa；当前方法用不到的输入框会被忽略。已知答案：H0 = 4 m、e0 = 0.9、Cc = 0.36、σ′0 = 80 kPa、Δσ = 40 kPa → s ≈ 133.46 mm；压缩模量法 Δσ = 40 kPa、H = 4 m、Es = 5 MPa → s = 32 mm。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">计算方法 <select id="hl-sett-mode" aria-label="沉降计算方法，正常固结或超固结的 e-log p 法，或压缩模量法" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="nc" selected>正常固结（e-log p）</option><option value="oc">超固结（e-log p）</option><option value="es">压缩模量法</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">土层厚 H0（m） <input id="hl-sett-h0" type="number" value="4" min="0" step="any" aria-label="压缩土层厚度，单位米，如 4" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">初始孔隙比 e0 <input id="hl-sett-e0" type="number" value="0.9" min="0" step="any" aria-label="初始孔隙比，无量纲，如 0.9，压缩模量法时忽略" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">压缩指数 Cc <input id="hl-sett-cc" type="number" value="0.36" min="0" step="any" aria-label="压缩指数，无量纲，如 0.36，压缩模量法时忽略" class="gx-input" style="width:110px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">回弹指数 Cs <input id="hl-sett-cs" type="number" value="0.04" min="0" step="any" aria-label="回弹指数，无量纲，如 0.04，仅超固结时使用" class="gx-input" style="width:110px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">现有有效应力 σ′0（kPa） <input id="hl-sett-sigma0" type="number" value="80" min="0" step="any" aria-label="土层中点现有自重有效应力，单位千帕，如 80，压缩模量法时忽略" class="gx-input" style="width:190px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">附加应力 Δσ（kPa） <input id="hl-sett-dsigma" type="number" value="40" min="0" step="any" aria-label="附加应力增量，单位千帕，如 40" class="gx-input" style="width:160px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">先期固结压力 σ′p（kPa） <input id="hl-sett-sigmap" type="number" value="120" min="0" step="any" aria-label="先期固结压力，单位千帕，如 120，仅超固结时使用" class="gx-input" style="width:190px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">压缩模量 Es（MPa） <input id="hl-sett-es" type="number" value="5" min="0" step="any" aria-label="压缩模量，单位兆帕，如 5，仅压缩模量法时使用" class="gx-input" style="width:160px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="hl-sett-run" style="min-height:48px">算沉降量</button><button class="btn gx-btn" id="hl-sett-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="hl-sett-status" class="gx-note" aria-live="polite">尚未计算。默认已填正常固结、H0 = 4 m、e0 = 0.9、Cc = 0.36、σ′0 = 80 kPa、Δσ = 40 kPa，应得 s ≈ 133.46 mm；改动输入即自动重算。</div>'
++'<div id="hl-sett-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">沉降量与计算分支会出现在这里</div>'
++'</div>'
 +'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
@@ -6057,6 +6121,319 @@ gkWire('safe',['gk-safe-basis','gk-safe-strength','gk-safe-n','gk-safe-actual'],
   +(r.warning?'⚠️ '+r.warning+'\n':'')
   +'注：本项只做算术校核；实际工程的安全系数与强度取值须按相应规范，不能只凭利用率判定结构安全。';
 },'安全系数与许用应力校核完成。');
+}
+/* ===== 地基与土工：一维固结度与沉降时间/Rankine 主动被动土压力/
+   Darcy 渗透与临界水力梯度/条形基础极限承载力（Terzaghi）/
+   固结沉降量（e-log p）（2027-01-02 04点轮新增） =====
+   纯函数在前（可 node 直接 require 验证），DOM 绑定在后，仿 gk 面板结构：
+   输入变化即自动重算（input/change 监听，自动重算不弹 toast），手动点按钮才 toast。
+   口径（均为土力学公开公式，教学估算，实际工程须勘察与规范校核）：
+   H1 一维固结：时间因数 Tv=cv·t/H²（cv 填 m²/年、t 填年或天，1 年按 365 天换算、
+   H 为排水距离 m：单面排水 H=层厚、双面排水 H=层厚/2）。平均固结度近似式：
+   Tv<0.2827（U 约小于 60%）用 U≈√(4Tv/π)，否则 U≈1−(8/π²)exp(−π²Tv/4)；
+   两段在 Tv=0.2827 附近有约 0.0035 的近似差。反算目标 U 所需时间用对应段反函数
+   （U=90% 时 Tv≈0.848）。
+   H2 Rankine 土压力（竖直墙背、水平填土面、无墙摩擦）：Ka=tan²(45°−φ/2)、
+   Kp=tan²(45°+φ/2)；主动 σa=γzKa−2c√Ka，临界深度 z0=2c/(γ√Ka)（z0 以上为
+   张拉区，工程上按开裂不计），总推力 Pa=½γH²Ka−2cH√Ka+2c²/γ（z0≥H 时 Pa 取 0）；
+   被动 Pp=½γH²Kp+2cH√Kp。γ 填 kN/m³、H 填 m、φ 填度（0~45）、c 填 kPa。
+   H3 Darcy 渗透：v=k·i、Q=v·A（k 可填 cm/s 或 m/day，1 cm/s=864 m/day；
+   i 为水力梯度无量纲、A 填 m²）；临界梯度 icr=(Gs−1)/(1+e)（Gs 土粒比重、
+   e 孔隙比），安全系数 FS=icr/i，i≥icr 时管涌/流土报警。
+   H4 条形基础极限承载力（Terzaghi 形式）：qu=cNc+qNq+0.5γBNγ，q=γDf
+   （Df 基础埋深 m、B 基础宽度 m、c 填 kPa、γ 填 kN/m³、φ 填度 0~45）；
+   Nq=e^(πtanφ)·tan²(45°+φ/2)、Nc=(Nq−1)cotφ（Prandtl/Reissner 式，
+   φ=0 时取 Nc=5.14、Nq=1、Nγ=0），Nγ 用 Vesic 式 2(Nq−1)tanφ
+   （各家 Nγ 公式差异较大，本面板注明选用 Vesic 口径）；容许承载力 qa=qu/FS。
+   H5 固结沉降量（e-log p 法）：正常固结 s=H0/(1+e0)·Cc·log10((σ′0+Δσ)/σ′0)；
+   超固结且 σ′0+Δσ≤σ′p 时 Cc 换回弹指数 Cs，跨越先期固结压力 σ′p 时分段相加
+   s=H0/(1+e0)·[Cs·log10(σ′p/σ′0)+Cc·log10((σ′0+Δσ)/σ′p)]；
+   压缩模量法备选 s=Δσ·H/Es（Δσ 填 kPa、H 填 m、Es 填 MPa）。
+   与历史面板不重复：土力学/地基此前未覆盖。 */
+const hlErr=error=>({ok:false,error});
+function hlNum(v){if(v===null||v===undefined||String(v).trim()==='')return NaN;return Number(v);}
+function hlFmt(v,dec){return String(parseFloat(v.toFixed(dec===undefined?4:dec)));}
+const HL_TV_SPLIT=0.2827; /* 固结度近似式分段点 Tv，对应 U 约 60% */
+const HL_U_SPLIT=Math.sqrt(4*HL_TV_SPLIT/Math.PI); /* 反算时与正算同口径的分段 U */
+const HL_DAYS_PER_YEAR=365;
+function hlUFromTv(tv){
+ if(tv<HL_TV_SPLIT)return Math.sqrt(4*tv/Math.PI);
+ return 1-(8/(Math.PI*Math.PI))*Math.exp(-Math.PI*Math.PI*tv/4);}
+function hlTvFromU(u){
+ if(u<=HL_U_SPLIT)return Math.PI*u*u/4;
+ return -(4/(Math.PI*Math.PI))*Math.log((1-u)*Math.PI*Math.PI/8);}
+/* H1 一维固结度与沉降时间：cvVal 固结系数 cv（m²/年）；drainMode single 单面/
+   double 双面排水；thickVal 土层厚度（m）；timeVal 已历时间，timeUnit year 年/day 天；
+   targetUVal 目标固结度（%） */
+function hlConsolidation(cvVal,drainMode,thickVal,timeVal,timeUnit,targetUVal){
+ if(drainMode!=='single'&&drainMode!=='double')
+  return hlErr('排水方式无效：请从下拉里选单面排水（H = 层厚）或双面排水（H = 层厚÷2）。');
+ if(timeUnit!=='year'&&timeUnit!=='day')
+  return hlErr('时间单位无效：请从下拉里选年或天（1 年按 365 天换算）。');
+ const cv=hlNum(cvVal),thickM=hlNum(thickVal),timeIn=hlNum(timeVal),targetUPercent=hlNum(targetUVal);
+ if(!isFinite(cv)||cv<=0)
+  return hlErr('固结系数 cv 无效：请填大于 0 的 cv（单位 m²/年，如软黏土常在 0.5~5 m²/年量级；注意不是 cm²/s）。');
+ if(!isFinite(thickM)||thickM<=0)
+  return hlErr('土层厚度无效：请填大于 0 的压缩层厚度（单位 m，如 4；双面排水时排水距离自动取一半）。');
+ if(!isFinite(timeIn)||timeIn<=0)
+  return hlErr('已历时间 t 无效：请填大于 0 的时间（单位按下拉选年或天，如 1 年）。');
+ if(!isFinite(targetUPercent)||targetUPercent<=0||targetUPercent>=100)
+  return hlErr('目标固结度无效：请填 0~100 之间（不含 0 和 100）的百分数，如 90 表示 U = 90%。');
+ const drainM=drainMode==='double'?thickM/2:thickM;
+ const timeYears=timeUnit==='day'?timeIn/HL_DAYS_PER_YEAR:timeIn;
+ const tv=cv*timeYears/(drainM*drainM);
+ const u=hlUFromTv(tv);
+ const targetU=targetUPercent/100;
+ const tvTarget=hlTvFromU(targetU);
+ const tTargetYears=tvTarget*drainM*drainM/cv;
+ return{ok:true,cv,drainMode,
+  drainLabel:drainMode==='double'?'双面排水':'单面排水',
+  thickM,drainM,timeIn,timeUnit,timeYears,
+  timeDays:timeYears*HL_DAYS_PER_YEAR,
+  tv,u,uPercent:u*100,remainPercent:(1-u)*100,
+  formulaSegment:tv<HL_TV_SPLIT?'early':'late',
+  targetUPercent,tvTarget,tTargetYears,
+  tTargetDays:tTargetYears*HL_DAYS_PER_YEAR,
+  targetReached:u>=targetU};}
+/* H2 Rankine 主动/被动土压力：gammaVal 土重度 γ（kN/m³），hVal 挡土高度 H（m），
+   phiVal 内摩擦角 φ（度，0~45），cVal 黏聚力 c（kPa，可为 0） */
+function hlEarthPressure(gammaVal,hVal,phiVal,cVal){
+ const gamma=hlNum(gammaVal),hM=hlNum(hVal),phiDeg=hlNum(phiVal),cKpa=hlNum(cVal);
+ if(!isFinite(gamma)||gamma<=0)
+  return hlErr('土重度 γ 无效：请填大于 0 的重度（单位 kN/m³，如 18；注意不是密度 kg/m³）。');
+ if(!isFinite(hM)||hM<=0)
+  return hlErr('挡土高度 H 无效：请填大于 0 的墙高（单位 m，如 5）。');
+ if(!isFinite(phiDeg)||phiDeg<0||phiDeg>45)
+  return hlErr('内摩擦角 φ 无效：请填 0~45 之间的角度（单位度，如砂土约 30°、黏土可低至 0°~15°）。');
+ if(!isFinite(cKpa)||cKpa<0)
+  return hlErr('黏聚力 c 无效：请填大于等于 0 的黏聚力（单位 kPa，砂土填 0，黏土如 10~30）。');
+ const phi=phiDeg*Math.PI/180;
+ const ka=Math.pow(Math.tan(Math.PI/4-phi/2),2);
+ const kp=Math.pow(Math.tan(Math.PI/4+phi/2),2);
+ const sqrtKa=Math.sqrt(ka),sqrtKp=Math.sqrt(kp);
+ const z0M=cKpa>0?2*cKpa/(gamma*sqrtKa):0;
+ const tensionFull=z0M>=hM;
+ let paKnM=0.5*gamma*hM*hM*ka-2*cKpa*hM*sqrtKa+2*cKpa*cKpa/gamma;
+ if(tensionFull)paKnM=0;
+ const ppKnM=0.5*gamma*hM*hM*kp+2*cKpa*hM*sqrtKp;
+ return{ok:true,gamma,hM,phiDeg,cKpa,ka,kp,sqrtKa,sqrtKp,z0M,tensionFull,
+  paKnM,ppKnM,
+  sigmaABaseKpa:gamma*hM*ka-2*cKpa*sqrtKa,
+  sigmaPBaseKpa:gamma*hM*kp+2*cKpa*sqrtKp,
+  warning:tensionFull?'临界深度 z0 已不小于墙高 H，墙后土体全高处于张拉区，主动推力按 0 计；实际会开裂进水，不能据此认为墙体不受力，工程上须按规范另行考虑。':''};}
+/* H3 Darcy 渗透与临界水力梯度：kVal 渗透系数 k，kUnit cms（cm/s）/ mday（m/day），
+   iVal 水力梯度 i（无量纲），aVal 过水断面 A（m²），gsVal 土粒比重 Gs，eVal 孔隙比 e */
+function hlSeepage(kVal,kUnit,iVal,aVal,gsVal,eVal){
+ if(kUnit!=='cms'&&kUnit!=='mday')
+  return hlErr('渗透系数单位无效：请从下拉里选 cm/s 或 m/day（1 cm/s = 864 m/day）。');
+ const kIn=hlNum(kVal),iGrad=hlNum(iVal),areaM2=hlNum(aVal),gs=hlNum(gsVal),e=hlNum(eVal);
+ if(!isFinite(kIn)||kIn<=0)
+  return hlErr('渗透系数 k 无效：请填大于 0 的 k（单位按下拉选，如粉质黏土约 1e-5~1e-4 cm/s、砂土可达 1e-2 cm/s 以上）。');
+ if(!isFinite(iGrad)||iGrad<=0)
+  return hlErr('水力梯度 i 无效：请填大于 0 的梯度（无量纲，i = 水头差÷渗径长度，如 0.5）。');
+ if(!isFinite(areaM2)||areaM2<=0)
+  return hlErr('过水断面 A 无效：请填大于 0 的断面面积（单位 m²，如 10）。');
+ if(!isFinite(gs)||gs<=1)
+  return hlErr('土粒比重 Gs 无效：请填大于 1 的比重（常见约 2.65~2.75，如 2.65）。');
+ if(!isFinite(e)||e<=0)
+  return hlErr('孔隙比 e 无效：请填大于 0 的孔隙比（无量纲，如 0.65；注意不是孔隙率 n）。');
+ const kMday=kUnit==='cms'?kIn*864:kIn;
+ const kCms=kMday/864;
+ const vMday=kMday*iGrad;
+ const qM3Day=vMday*areaM2;
+ const icr=(gs-1)/(1+e);
+ const fs=icr/iGrad;
+ let riskLevel,riskText;
+ if(iGrad>=icr){riskLevel='alarm';
+  riskText='⚠️ 水力梯度 i 已达到或超过临界梯度 icr，土体可能发生管涌/流土破坏，必须降低梯度或采取反滤、压重等措施。';}
+ else if(fs<1.5){riskLevel='low';
+  riskText='⚠️ 安全系数 icr÷i 小于 1.5，抗管涌裕度偏低，工程上通常要求更高裕度并按规范校核。';}
+ else{riskLevel='ok';
+  riskText='安全系数 icr÷i 不小于 1.5，初步判断抗管涌裕度相对充足（仍须按规范结合土类与反滤条件校核）。';}
+ return{ok:true,kIn,kUnit,kMday,kCms,iGrad,areaM2,gs,e,
+  vMday,vCms:kCms*iGrad,qM3Day,
+  qLitersPerSec:qM3Day*1000/86400,
+  icr,fs,riskLevel,riskText};}
+/* H4 条形基础极限承载力（Terzaghi）：cVal 黏聚力 c（kPa，可为 0），
+   phiVal 内摩擦角 φ（度，0~45），gammaVal 土重度 γ（kN/m³），
+   dfVal 基础埋深 Df（m，可为 0），bVal 基础宽度 B（m），fsVal 安全系数 FS */
+function hlBearing(cVal,phiVal,gammaVal,dfVal,bVal,fsVal){
+ const cKpa=hlNum(cVal),phiDeg=hlNum(phiVal),gamma=hlNum(gammaVal),
+  dfM=hlNum(dfVal),bM=hlNum(bVal),fs=hlNum(fsVal);
+ if(!isFinite(cKpa)||cKpa<0)
+  return hlErr('黏聚力 c 无效：请填大于等于 0 的黏聚力（单位 kPa，砂土填 0，黏土如 10~30）。');
+ if(!isFinite(phiDeg)||phiDeg<0||phiDeg>45)
+  return hlErr('内摩擦角 φ 无效：请填 0~45 之间的角度（单位度，如 30；纯黏土不排水可取 φ = 0）。');
+ if(!isFinite(gamma)||gamma<=0)
+  return hlErr('土重度 γ 无效：请填大于 0 的重度（单位 kN/m³，如 18；注意不是密度 kg/m³）。');
+ if(!isFinite(dfM)||dfM<0)
+  return hlErr('基础埋深 Df 无效：请填大于等于 0 的埋深（单位 m，地表基础填 0，如 1.5）。');
+ if(!isFinite(bM)||bM<=0)
+  return hlErr('基础宽度 B 无效：请填大于 0 的条形基础宽度（单位 m，如 2）。');
+ if(!isFinite(fs)||fs<=0)
+  return hlErr('安全系数 FS 无效：请填大于 0 的安全系数（无量纲，承载力常用约 2.5~3，如 3）。');
+ const phi=phiDeg*Math.PI/180;
+ let nq,nc,ngamma;
+ if(phiDeg===0){nq=1;nc=5.14;ngamma=0;}
+ else{
+  nq=Math.exp(Math.PI*Math.tan(phi))*Math.pow(Math.tan(Math.PI/4+phi/2),2);
+  nc=(nq-1)/Math.tan(phi);
+  ngamma=2*(nq-1)*Math.tan(phi);}
+ const qKpa=gamma*dfM;
+ const termC=cKpa*nc,termQ=qKpa*nq,termG=0.5*gamma*bM*ngamma;
+ const quKpa=termC+termQ+termG;
+ return{ok:true,cKpa,phiDeg,gamma,dfM,bM,fs,qKpa,nq,nc,ngamma,
+  termC,termQ,termG,quKpa,qaKpa:quKpa/fs,
+  warning:fs<1?'安全系数 FS 小于 1，容许承载力超过极限承载力本身，不构成安全裕度，请检查 FS 取值。':''};}
+/* H5 固结沉降量（e-log p）：mode nc 正常固结 / oc 超固结 / es 压缩模量法；
+   h0Val 土层厚 H0（m），e0Val 初始孔隙比 e0，ccVal 压缩指数 Cc，csVal 回弹指数 Cs，
+   sigma0Val 现有有效应力 σ′0（kPa），dsigmaVal 附加应力 Δσ（kPa），
+   sigmapVal 先期固结压力 σ′p（kPa），esVal 压缩模量 Es（MPa）；不用项忽略 */
+function hlSettlement(mode,h0Val,e0Val,ccVal,csVal,sigma0Val,dsigmaVal,sigmapVal,esVal){
+ if(mode!=='nc'&&mode!=='oc'&&mode!=='es')
+  return hlErr('计算方法无效：请从下拉里选正常固结（e-log p）、超固结（e-log p）或压缩模量法。');
+ const h0M=hlNum(h0Val),e0=hlNum(e0Val),cc=hlNum(ccVal),cs=hlNum(csVal),
+  sigma0=hlNum(sigma0Val),dsigma=hlNum(dsigmaVal),sigmap=hlNum(sigmapVal),esMpa=hlNum(esVal);
+ if(!isFinite(h0M)||h0M<=0)
+  return hlErr('土层厚度 H0 无效：请填大于 0 的压缩层厚度（单位 m，如 4）。');
+ if(!isFinite(dsigma)||dsigma<=0)
+  return hlErr('附加应力 Δσ 无效：请填大于 0 的应力增量（单位 kPa，如 40）。');
+ if(mode==='es'){
+  if(!isFinite(esMpa)||esMpa<=0)
+   return hlErr('压缩模量 Es 无效：请填大于 0 的压缩模量（单位 MPa，如 5；注意不是 kPa）。');
+  const sM=dsigma*h0M/(esMpa*1000);
+  return{ok:true,mode,branch:'es',branchLabel:'压缩模量法',
+   h0M,dsigma,esMpa,sM,sMm:sM*1000};}
+ if(!isFinite(e0)||e0<=0)
+  return hlErr('初始孔隙比 e0 无效：请填大于 0 的孔隙比（无量纲，如 0.9；注意不是孔隙率 n）。');
+ if(!isFinite(cc)||cc<=0)
+  return hlErr('压缩指数 Cc 无效：请填大于 0 的压缩指数（无量纲，软黏土常约 0.2~0.5，如 0.36）。');
+ if(!isFinite(sigma0)||sigma0<=0)
+  return hlErr('现有有效应力 σ′0 无效：请填大于 0 的土层中点自重有效应力（单位 kPa，如 80）。');
+ const factor=h0M/(1+e0);
+ if(mode==='nc'){
+  const sM=factor*cc*Math.log10((sigma0+dsigma)/sigma0);
+  return{ok:true,mode,branch:'nc',branchLabel:'正常固结（e-log p）',
+   h0M,e0,cc,sigma0,dsigma,factor,sM,sMm:sM*1000};}
+ if(!isFinite(cs)||cs<=0)
+  return hlErr('回弹指数 Cs 无效：请填大于 0 的回弹（再压缩）指数（无量纲，常约为 Cc 的 1/10~1/5，如 0.04）。');
+ if(!isFinite(sigmap)||sigmap<=0)
+  return hlErr('先期固结压力 σ′p 无效：请填大于 0 的先期固结压力（单位 kPa，如 120）。');
+ if(sigmap<sigma0)
+  return hlErr('先期固结压力 σ′p 小于现有有效应力 σ′0，这不是超固结状态（OCR < 1 为欠固结）；请核对数值，或改用正常固结方法估算。');
+ const ocr=sigmap/sigma0;
+ if(sigma0+dsigma<=sigmap){
+  const sM=factor*cs*Math.log10((sigma0+dsigma)/sigma0);
+  return{ok:true,mode,branch:'oc-recompression',
+   branchLabel:'超固结且未越过 σ′p（全程按 Cs）',
+   h0M,e0,cc,cs,sigma0,dsigma,sigmap,ocr,factor,sM,sMm:sM*1000};}
+ const partCs=factor*cs*Math.log10(sigmap/sigma0);
+ const partCc=factor*cc*Math.log10((sigma0+dsigma)/sigmap);
+ const sM=partCs+partCc;
+ return{ok:true,mode,branch:'oc-crossing',
+  branchLabel:'超固结且越过 σ′p（Cs 与 Cc 分段相加）',
+  h0M,e0,cc,cs,sigma0,dsigma,sigmap,ocr,factor,partCs,partCc,sM,sMm:sM*1000};}
+const __hl={hlConsolidation,hlEarthPressure,hlSeepage,hlBearing,hlSettlement,
+ hlFmt,hlUFromTv,hlTvFromU,HL_TV_SPLIT,HL_U_SPLIT,HL_DAYS_PER_YEAR};
+if(typeof window!=='undefined')window.__hl=__hl;
+if(typeof module!=='undefined'&&module.exports)module.exports=__hl;
+
+if(typeof document!=='undefined'&&typeof $!=='undefined'&&$('#hl-panel')){
+function hlWire(key,ids,runBtn,copyBtn,statusId,outId,compute,okMsg){
+ let result='';
+ try{const saved=store.get('ml2_hl_'+key+'_'+p.id,null);
+  if(saved)ids.forEach(id=>{if(saved[id]!==undefined)$('#'+id).value=saved[id];});}catch(e){}
+ function run(auto){
+  const r=compute();
+  if(r&&typeof r==='object'&&r.error){
+   result='';$('#'+copyBtn).disabled=true;
+   $('#'+outId).textContent='❌ '+r.error;
+   $('#'+statusId).textContent='❌ '+r.error;return;}
+  result=r;
+  $('#'+outId).textContent=result;
+  $('#'+copyBtn).disabled=false;
+  try{const o={};ids.forEach(id=>o[id]=$('#'+id).value);store.set('ml2_hl_'+key+'_'+p.id,o);}catch(e){}
+  $('#'+statusId).textContent=okMsg+' 输入已按本作保存在本机。';
+  if(!auto)toast(okMsg);}
+ $('#'+runBtn).onclick=()=>run(false);
+ ids.forEach(id=>{
+  const el=$('#'+id);
+  el.addEventListener('input',()=>run(true));
+  el.addEventListener('change',()=>run(true));});
+ $('#'+copyBtn).onclick=()=>{
+  if(!result){$('#'+statusId).textContent='还没有可复制的结果：先完成一次计算。';return;}
+  copyText(result);};
+ return ()=>result;
+}
+const hlG=id=>$('#'+id).value;
+/* H1 */
+hlWire('cons',['hl-cons-cv','hl-cons-drain','hl-cons-thick','hl-cons-time','hl-cons-time-unit','hl-cons-target'],'hl-cons-run','hl-cons-copy','hl-cons-status','hl-cons-out',()=>{
+ const r=hlConsolidation(hlG('hl-cons-cv'),hlG('hl-cons-drain'),hlG('hl-cons-thick'),hlG('hl-cons-time'),hlG('hl-cons-time-unit'),hlG('hl-cons-target'));
+ if(!r.ok)return{error:r.error};
+ return '一维固结：时间因数 Tv = cv·t÷H²，平均固结度 U 按近似式（Tv < 0.2827 用 √(4Tv÷π)，否则用 1−(8÷π²)exp(−π²Tv÷4)）\n'
+  +'cv = '+hlFmt(r.cv,4)+' m²/年，'+r.drainLabel+'：层厚 '+hlFmt(r.thickM,4)+' m，排水距离 H = '+hlFmt(r.drainM,4)+' m\n'
+  +'已历时间 t = '+hlFmt(r.timeYears,4)+' 年（约 '+hlFmt(r.timeDays,2)+' 天，1 年按 365 天换算）\n'
+  +'Tv = '+hlFmt(r.cv,4)+' × '+hlFmt(r.timeYears,4)+' ÷ '+hlFmt(r.drainM,4)+'² = '+hlFmt(r.tv,4)+'，U ≈ '+hlFmt(r.uPercent,2)+'%（'+(r.formulaSegment==='early'?'早期段近似式':'后期段近似式')+'），尚余约 '+hlFmt(r.remainPercent,2)+'% 未固结\n'
+  +'达到目标 U = '+hlFmt(r.targetUPercent,2)+'% 需 Tv ≈ '+hlFmt(r.tvTarget,4)+'，所需时间约 '+hlFmt(r.tTargetYears,4)+' 年（约 '+hlFmt(r.tTargetDays,1)+' 天）'+(r.targetReached?'，按已历时间判断已达到该目标。':'，按已历时间判断尚未达到该目标。')+'\n'
+  +'注：教学估算。实际固结还受排水边界、加载过程与 cv 随应力变化影响，工程沉降预测须结合勘察参数与规范方法。';
+},'固结度与沉降时间计算完成。');
+/* H2 */
+hlWire('earth',['hl-earth-gamma','hl-earth-h','hl-earth-phi','hl-earth-c'],'hl-earth-run','hl-earth-copy','hl-earth-status','hl-earth-out',()=>{
+ const r=hlEarthPressure(hlG('hl-earth-gamma'),hlG('hl-earth-h'),hlG('hl-earth-phi'),hlG('hl-earth-c'));
+ if(!r.ok)return{error:r.error};
+ return 'Rankine 土压力（竖直墙背、水平填土面、无墙摩擦）：Ka = tan²(45°−φ÷2)，Kp = tan²(45°+φ÷2)\n'
+  +'γ = '+hlFmt(r.gamma,4)+' kN/m³，H = '+hlFmt(r.hM,4)+' m，φ = '+hlFmt(r.phiDeg,4)+'°，c = '+hlFmt(r.cKpa,4)+' kPa\n'
+  +'Ka = '+hlFmt(r.ka,4)+'，Kp = '+hlFmt(r.kp,4)+'（Ka×Kp = 1）\n'
+  +(r.cKpa>0?'临界深度 z0 = 2c÷(γ√Ka) = '+hlFmt(r.z0M,4)+' m（z0 以上为张拉区，按开裂不计）\n':'c = 0，无张拉区，主动压力沿深度三角形分布，合力作用点在墙底以上 H÷3 = '+hlFmt(r.hM/3,4)+' m 处\n')
+  +'主动总推力 Pa = ½γH²Ka − 2cH√Ka + 2c²÷γ = '+hlFmt(r.paKnM,4)+' kN/m，墙底主动压力强度 σa = '+hlFmt(r.sigmaABaseKpa,4)+' kPa\n'
+  +'被动总抗力 Pp = ½γH²Kp + 2cH√Kp = '+hlFmt(r.ppKnM,4)+' kN/m，墙底被动压力强度 σp = '+hlFmt(r.sigmaPBaseKpa,4)+' kPa\n'
+  +(r.warning?'⚠️ '+r.warning+'\n':'')
+  +'注：教学估算。实际挡土结构还须考虑墙摩擦、填土坡面、水压力与地震等，按规范校核。';
+},'Rankine 土压力计算完成。');
+/* H3 */
+hlWire('seep',['hl-seep-k','hl-seep-k-unit','hl-seep-i','hl-seep-a','hl-seep-gs','hl-seep-e'],'hl-seep-run','hl-seep-copy','hl-seep-status','hl-seep-out',()=>{
+ const r=hlSeepage(hlG('hl-seep-k'),hlG('hl-seep-k-unit'),hlG('hl-seep-i'),hlG('hl-seep-a'),hlG('hl-seep-gs'),hlG('hl-seep-e'));
+ if(!r.ok)return{error:r.error};
+ return 'Darcy 渗透：渗流速度 v = k·i，流量 Q = v·A（1 cm/s = 864 m/day）\n'
+  +'k = '+hlFmt(r.kCms,8)+' cm/s = '+hlFmt(r.kMday,6)+' m/day，水力梯度 i = '+hlFmt(r.iGrad,4)+'，过水断面 A = '+hlFmt(r.areaM2,4)+' m²\n'
+  +'v = '+hlFmt(r.vMday,6)+' m/day（'+hlFmt(r.vCms,8)+' cm/s），Q = '+hlFmt(r.qM3Day,4)+' m³/day（约 '+hlFmt(r.qLitersPerSec,4)+' L/s）\n'
+  +'临界梯度 icr = (Gs−1)÷(1+e) = ('+hlFmt(r.gs,4)+'−1)÷(1+'+hlFmt(r.e,4)+') = '+hlFmt(r.icr,4)+'，安全系数 icr÷i = '+hlFmt(r.fs,4)+'\n'
+  +r.riskText+'\n'
+  +'注：教学估算。管涌判别还与土的级配、反滤层与出逸条件有关，工程上须按规范校核。';
+},'Darcy 渗透与临界梯度计算完成。');
+/* H4 */
+hlWire('bear',['hl-bear-c','hl-bear-phi','hl-bear-gamma','hl-bear-df','hl-bear-b','hl-bear-fs'],'hl-bear-run','hl-bear-copy','hl-bear-status','hl-bear-out',()=>{
+ const r=hlBearing(hlG('hl-bear-c'),hlG('hl-bear-phi'),hlG('hl-bear-gamma'),hlG('hl-bear-df'),hlG('hl-bear-b'),hlG('hl-bear-fs'));
+ if(!r.ok)return{error:r.error};
+ return '条形基础极限承载力 qu = cNc + qNq + 0.5γBNγ（Terzaghi 形式；Nq、Nc 用 Prandtl/Reissner 式，Nγ 用 Vesic 式 2(Nq−1)tanφ）\n'
+  +'c = '+hlFmt(r.cKpa,4)+' kPa，φ = '+hlFmt(r.phiDeg,4)+'°，γ = '+hlFmt(r.gamma,4)+' kN/m³，埋深 Df = '+hlFmt(r.dfM,4)+' m，宽度 B = '+hlFmt(r.bM,4)+' m\n'
+  +'承载力系数：Nc = '+hlFmt(r.nc,4)+'，Nq = '+hlFmt(r.nq,4)+'，Nγ = '+hlFmt(r.ngamma,4)+'；基底以上土压力 q = γDf = '+hlFmt(r.qKpa,4)+' kPa\n'
+  +'三项分量：cNc = '+hlFmt(r.termC,2)+' kPa，qNq = '+hlFmt(r.termQ,2)+' kPa，0.5γBNγ = '+hlFmt(r.termG,2)+' kPa\n'
+  +'极限承载力 qu = '+hlFmt(r.quKpa,2)+' kPa，容许承载力 qa = qu÷FS = '+hlFmt(r.quKpa,2)+' ÷ '+hlFmt(r.fs,4)+' = '+hlFmt(r.qaKpa,2)+' kPa\n'
+  +(r.warning?'⚠️ '+r.warning+'\n':'')
+  +'注：教学估算。各家 Nγ 公式差异较大（本项用 Vesic 式）；实际地基承载力须按勘察资料与规范（深度/宽度修正、地下水等）确定。';
+},'条形基础承载力计算完成。');
+/* H5 */
+hlWire('sett',['hl-sett-mode','hl-sett-h0','hl-sett-e0','hl-sett-cc','hl-sett-cs','hl-sett-sigma0','hl-sett-dsigma','hl-sett-sigmap','hl-sett-es'],'hl-sett-run','hl-sett-copy','hl-sett-status','hl-sett-out',()=>{
+ const r=hlSettlement(hlG('hl-sett-mode'),hlG('hl-sett-h0'),hlG('hl-sett-e0'),hlG('hl-sett-cc'),hlG('hl-sett-cs'),hlG('hl-sett-sigma0'),hlG('hl-sett-dsigma'),hlG('hl-sett-sigmap'),hlG('hl-sett-es'));
+ if(!r.ok)return{error:r.error};
+ if(r.branch==='es')
+  return '压缩模量法沉降 s = Δσ·H÷Es\n'
+   +'Δσ = '+hlFmt(r.dsigma,4)+' kPa，H = '+hlFmt(r.h0M,4)+' m，Es = '+hlFmt(r.esMpa,4)+' MPa（= '+hlFmt(r.esMpa*1000,4)+' kPa）\n'
+   +'s = '+hlFmt(r.dsigma,4)+' × '+hlFmt(r.h0M,4)+' ÷ '+hlFmt(r.esMpa*1000,4)+' = '+hlFmt(r.sM,4)+' m = '+hlFmt(r.sMm,2)+' mm\n'
+   +'注：教学估算。Es 随应力水平变化，实际分层总和法须按各层应力范围取 Es 并按规范修正。';
+ let head='固结沉降量（e-log p）：'+r.branchLabel+'\n'
+  +'H0 = '+hlFmt(r.h0M,4)+' m，e0 = '+hlFmt(r.e0,4)+'，Cc = '+hlFmt(r.cc,4)
+  +(r.mode==='oc'?'，Cs = '+hlFmt(r.cs,4)+'，σ′p = '+hlFmt(r.sigmap,4)+' kPa，OCR = σ′p÷σ′0 = '+hlFmt(r.ocr,4):'')
+  +'，σ′0 = '+hlFmt(r.sigma0,4)+' kPa，Δσ = '+hlFmt(r.dsigma,4)+' kPa，H0÷(1+e0) = '+hlFmt(r.factor,4)+' m\n';
+ if(r.branch==='nc')
+  head+='s = H0÷(1+e0)·Cc·log10((σ′0+Δσ)÷σ′0) = '+hlFmt(r.factor,4)+' × '+hlFmt(r.cc,4)+' × log10('+hlFmt((r.sigma0+r.dsigma)/r.sigma0,4)+') = '+hlFmt(r.sM,4)+' m = '+hlFmt(r.sMm,2)+' mm\n';
+ else if(r.branch==='oc-recompression')
+  head+='σ′0+Δσ = '+hlFmt(r.sigma0+r.dsigma,4)+' kPa ≤ σ′p，全程再压缩：s = H0÷(1+e0)·Cs·log10((σ′0+Δσ)÷σ′0) = '+hlFmt(r.sM,4)+' m = '+hlFmt(r.sMm,2)+' mm\n';
+ else
+  head+='σ′0+Δσ = '+hlFmt(r.sigma0+r.dsigma,4)+' kPa > σ′p，分段相加：Cs 段 '+hlFmt(r.partCs*1000,2)+' mm + Cc 段 '+hlFmt(r.partCc*1000,2)+' mm = '+hlFmt(r.sM,4)+' m = '+hlFmt(r.sMm,2)+' mm\n';
+ return head+'注：教学估算。实际沉降须分层计算并考虑次固结与施工加载过程，按勘察参数与规范校核。';
+},'固结沉降量计算完成。');
 }
 $$('#params input').forEach(inp=>inp.addEventListener('input',()=>{
  lxGuardSoon();

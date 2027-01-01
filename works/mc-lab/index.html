@@ -1,0 +1,1078 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎲</text></svg>">
+<title>蒙特卡洛可靠性台 · Monte Carlo Reliability Lab</title>
+<meta name="description" content="结构可靠性蒙特卡洛仿真：极限状态 g=R−S、正态/对数正态抗力与荷载、种子化 PRNG 可复现、失效概率与 Wilson 置信区间、收敛曲线、串并联系统可靠性、Weibull 寿命分布、单因素敏感性龙卷风图与已知答案自检。">
+<style>
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#e9f0fb,#f6f9fd 55%,#fdf3e7);color:#17263a;line-height:1.6}
+main{max-width:920px;margin:0 auto;padding:16px 14px 48px}
+h1{font-size:clamp(24px,6vw,36px);margin:8px 0 4px;line-height:1.2}
+.sub{color:#40536b;margin:0 0 14px}
+.card{background:rgba(255,255,255,.92);border:1px solid rgba(37,99,235,.2);border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 8px 28px rgba(30,70,140,.08);backdrop-filter:blur(8px)}
+h2{font-size:19px;margin:0 0 10px}h3{font-size:16px;margin:14px 0 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label{display:block;font-size:13px;font-weight:700;color:#40536b}
+input,select{width:100%;min-height:48px;margin-top:4px;padding:10px 12px;border:1px solid #b9cbe6;border-radius:12px;font-size:16px;background:#fff;color:#17263a}
+button{min-height:48px;padding:11px 16px;border-radius:999px;border:1px solid rgba(37,99,235,.45);background:#e3edfd;color:#174a9e;font-weight:800;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+button:active{transform:scale(.98)}
+button.on{background:#2563eb;color:#fff}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.big{font-size:clamp(20px,5.2vw,30px);font-weight:900;color:#1d4ed8;overflow-wrap:anywhere;line-height:1.3}
+.err{color:#b42318;font-weight:800;min-height:1.6em}
+.warn{color:#8a5a08;font-weight:700}
+.good{color:#0b7a43;font-weight:900}
+.note{color:#40536b;font-size:13.5px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;font-size:13.5px}
+th,td{border-bottom:1px solid #dbe6f5;padding:6px 8px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+canvas{width:100%;height:auto;display:block;border:1px solid rgba(37,99,235,.3);border-radius:14px;background:#fbfdff}
+figure{margin:0;min-width:0}
+figcaption{font-size:13px;font-weight:800;color:#40536b;margin:0 0 6px;overflow-wrap:anywhere}
+.prog{height:14px;border-radius:999px;background:#dbe6f5;overflow:hidden;margin-top:10px}
+.prog>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2563eb,#0ea5a4);transition:width .15s}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:10px}
+.kv div{background:#f2f7fe;border:1px solid #dbe6f5;border-radius:14px;padding:10px 12px}
+.kv b{display:block;font-size:12.5px;color:#40536b}
+.kv span{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.torn{margin-top:8px}
+.torn .tr{display:grid;grid-template-columns:88px 1fr;gap:8px;align-items:center;margin:8px 0;font-size:13px;font-weight:700}
+.torn .bar{position:relative;height:26px;background:#eef3fb;border-radius:8px}
+.torn .bar i{position:absolute;top:3px;bottom:3px;border-radius:6px}
+.torn .mid{position:absolute;top:0;bottom:0;width:2px;background:#40536b;opacity:.55}
+.torn .val{grid-column:2;font-weight:600;color:#40536b;font-variant-numeric:tabular-nums}
+@media (max-width:520px){.torn .tr{grid-template-columns:72px 1fr}}
+</style></head>
+<body><main>
+<h1>🎲 蒙特卡洛可靠性台</h1>
+<p class="sub">极限状态 <b>g = R − S</b>（抗力 − 荷载效应），g &lt; 0 即失效。用种子化伪随机数抽样估计失效概率
+P<sub>f</sub>，与解析解对照，看收敛曲线、置信区间和敏感性。另含串/并联系统可靠性与 Weibull 寿命分布。
+<b>这是概率仿真教学工具：输入分布是假设，输出是该假设下的模拟估算，不构成任何真实结构的安全评估。</b></p>
+
+<section class="card" aria-labelledby="h-mc">
+<h2 id="h-mc">① 极限状态蒙特卡洛</h2>
+<div class="grid">
+<label>抗力 R 分布<select id="rType"><option value="normal">正态 Normal</option><option value="lognormal">对数正态 Lognormal</option></select></label>
+<label>R 均值 μ<sub>R</sub><input id="rMean" type="number" step="any" value="100" inputmode="decimal"></label>
+<label>R 标准差 σ<sub>R</sub><input id="rSd" type="number" step="any" value="10" inputmode="decimal"></label>
+<label>荷载 S 分布<select id="sType"><option value="normal">正态 Normal</option><option value="lognormal">对数正态 Lognormal</option></select></label>
+<label>S 均值 μ<sub>S</sub><input id="sMean" type="number" step="any" value="60" inputmode="decimal"></label>
+<label>S 标准差 σ<sub>S</sub><input id="sSd" type="number" step="any" value="15" inputmode="decimal"></label>
+<label>样本数 N<select id="nSel">
+<option value="1000">1,000</option><option value="10000">10,000</option>
+<option value="100000" selected>100,000</option><option value="500000">500,000</option>
+<option value="1000000">1,000,000</option></select></label>
+<label>随机种子 seed（可复现）<input id="seed" type="number" step="1" value="42" inputmode="numeric"></label>
+</div>
+<p class="note">对数正态按「均值、标准差」填写，内部换算 μ<sub>ln</sub>=ln μ−σ<sub>ln</sub>²/2、σ<sub>ln</sub>²=ln(1+(σ/μ)²)。
+同种子 + 同参数 ⇒ 结果逐位一致（mulberry32 + Box–Muller）。大样本分批异步计算，可取消。</p>
+<div class="row">
+<button id="runBtn" type="button">▶ 运行蒙特卡洛</button>
+<button id="cancelBtn" type="button" disabled>取消</button>
+<button id="presetBtn" type="button">恢复已知答案预设</button>
+</div>
+<div class="prog" aria-hidden="true"><i id="progBar"></i></div>
+<p class="note" id="runStatus" aria-live="polite">尚未运行。默认预设 μ<sub>R</sub>=100、σ<sub>R</sub>=10、μ<sub>S</sub>=60、σ<sub>S</sub>=15（双正态），解析 β≈2.2188、P<sub>f</sub>≈0.013250。</p>
+<p class="err" id="mcErr" role="alert"></p>
+<div class="big" id="pfBig" aria-live="polite"></div>
+<div class="kv" id="mcKv"></div>
+<p class="warn" id="rareWarn" aria-live="polite"></p>
+<figure style="margin-top:14px"><figcaption>抗力 R 与荷载 S 的概率密度（重叠区即失效来源的直观图景；曲线为所设分布的解析密度，非样本直方图）</figcaption>
+<canvas id="pdfCv" width="920" height="420" role="img" aria-label="R 与 S 概率密度曲线"></canvas></figure>
+<figure style="margin-top:14px"><figcaption>收敛曲线：累计失效概率估计 vs 样本数（横轴 log 尺度；虚线为解析 P<sub>f</sub>，无闭式解析时不画）</figcaption>
+<canvas id="convCv" width="920" height="420" role="img" aria-label="蒙特卡洛收敛曲线"></canvas></figure>
+</section>
+
+<section class="card" aria-labelledby="h-sys">
+<h2 id="h-sys">② 系统可靠性（串联 / 并联）</h2>
+<div class="grid">
+<label>系统类型<select id="sysType"><option value="series">串联（任一失效即失效）</option><option value="parallel">并联（全部失效才失效）</option></select></label>
+<label>部件数（2–5）<select id="sysCount"><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+<label>模拟样本数<select id="sysN"><option value="10000">10,000</option><option value="100000" selected>100,000</option><option value="1000000">1,000,000</option></select></label>
+</div>
+<div class="grid" id="piGrid" style="margin-top:10px"></div>
+<p class="note">假设各部件失效相互独立。串联解析 P<sub>f</sub>=1−∏(1−p<sub>i</sub>)，并联 P<sub>f</sub>=∏p<sub>i</sub>；
+模拟为伯努利抽样（同一种子）。默认 p=(0.01, 0.02, 0.03)：串联 0.058906，并联 6×10<sup>−6</sup>（模拟几乎抽不到，正好演示稀有事件）。</p>
+<div class="row"><button id="sysBtn" type="button">计算系统可靠性</button></div>
+<p class="err" id="sysErr" role="alert"></p>
+<div class="kv" id="sysKv"></div>
+<p class="warn" id="sysWarn" aria-live="polite"></p>
+</section>
+
+<section class="card" aria-labelledby="h-wei">
+<h2 id="h-wei">③ Weibull 寿命分布</h2>
+<div class="grid">
+<label>形状参数 k<input id="wK" type="number" step="any" value="2" inputmode="decimal"></label>
+<label>尺度参数 λ（特征寿命）<input id="wL" type="number" step="any" value="1000" inputmode="decimal"></label>
+<label>时刻 t<input id="wT" type="number" step="any" value="1000" inputmode="decimal"></label>
+<label>分位概率 p<input id="wP" type="number" step="any" value="0.1" inputmode="decimal"></label>
+</div>
+<p class="note">F(t)=1−exp(−(t/λ)<sup>k</sup>)；t<sub>p</sub>=λ[−ln(1−p)]<sup>1/k</sup>；平均寿命 λΓ(1+1/k)（Lanczos 近似）；
+k&lt;1 失效率递减（早期失效）、k=1 指数分布、k&gt;1 磨损失效。F(λ)=1−e<sup>−1</sup>≈63.21% 与 k 无关。</p>
+<p class="err" id="weiErr" role="alert"></p>
+<div class="kv" id="weiKv"></div>
+<figure style="margin-top:14px"><figcaption>累积失效概率 F(t) 曲线（竖线为当前 t）</figcaption>
+<canvas id="weiCv" width="920" height="380" role="img" aria-label="Weibull 累积失效概率曲线"></canvas></figure>
+</section>
+
+<section class="card" aria-labelledby="h-sens">
+<h2 id="h-sens">④ 敏感性（单因素 ±10%，公共随机数）</h2>
+<p class="note">对 μ<sub>R</sub>、σ<sub>R</sub>、μ<sub>S</sub>、σ<sub>S</sub> 逐一扰动 ±10%，四组扰动共用同一批标准正态抽样
+（common random numbers，同种子），差异只来自参数本身。条形为 P<sub>f</sub> 相对基准的变化，按跨度排序（龙卷风图）。
+样本数固定 20,000 以保证手机上即时完成。</p>
+<div class="row"><button id="sensBtn" type="button">运行敏感性分析</button></div>
+<p class="err" id="sensErr" role="alert"></p>
+<div class="torn" id="tornado" aria-live="polite"></div>
+</section>
+
+<section class="card" aria-labelledby="h-out">
+<h2 id="h-out">⑤ 导出与分享</h2>
+<div class="row">
+<button id="expJson" type="button">导出 JSON</button>
+<button id="expCsv" type="button">导出 CSV（收敛点+敏感性）</button>
+<button id="copyBtn" type="button">复制摘要</button>
+<button id="shareBtn" type="button">复制分享链接</button>
+<button id="resetBtn" type="button">清除本机保存</button>
+</div>
+<p class="note" id="saveInfo" aria-live="polite">参数自动存入本机 localStorage，下次打开恢复；分享链接只编码参数，不含结果。</p>
+</section>
+
+<section class="card" aria-labelledby="h-self">
+<h2 id="h-self">⑥ 已知答案自检</h2>
+<p class="note">页面加载时用同一套纯函数核心逐项核对教科书已知答案（解析 β/P<sub>f</sub>、串并联、Weibull、Φ 函数值、
+同种子复现、固定种子大样本落点等）。Φ 用 Abramowitz–Stegun 26.2.17 近似（绝对误差 &lt;7.5×10<sup>−8</sup>），
+Γ 用 Lanczos 近似。</p>
+<div class="big" id="selfBig" aria-live="polite"></div>
+<div class="scroll"><table id="selfTable"><thead><tr><th>检查项</th><th>结果</th><th>实测 / 期望</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<p class="note">口径声明：本页所有 P<sub>f</sub> 均为「所设分布假设 + 独立性假设」下的模拟/解析估算；
+真实结构可靠性需实测数据、荷载组合规范与专业评估，本工具不替代之。方法来源见同目录 README。</p>
+</main>
+<script>
+/*CORE_START*/
+var McCore=(function(){
+'use strict';
+/* ---------- 种子化 PRNG: mulberry32（32 位状态，周期 2^32，输出 [0,1)） ---------- */
+function mulberry32(a){
+ a=a|0;
+ return function(){
+  a=a+0x6D2B79F5|0;
+  var t=Math.imul(a^a>>>15,1|a);
+  t=t+Math.imul(t^t>>>7,61|t)^t;
+  return ((t^t>>>14)>>>0)/4294967296;
+ };
+}
+/* ---------- Box-Muller: 一对均匀数 -> 一对独立标准正态，缓存 spare ---------- */
+function makeNormal(rng){
+ var spare=null;
+ return function(){
+  if(spare!==null){var s=spare;spare=null;return s;}
+  var u=0;
+  do{u=rng();}while(u<=0); /* rng 可返回 0，log(0) 无定义，重抽 */
+  var v=rng();
+  var r=Math.sqrt(-2*Math.log(u)),t=2*Math.PI*v;
+  spare=r*Math.sin(t);
+  return r*Math.cos(t);
+ };
+}
+/* ---------- 标准正态 pdf / cdf / 分位数 ---------- */
+function normPdf(x){return Math.exp(-x*x/2)/Math.sqrt(2*Math.PI);}
+/* Phi: Abramowitz & Stegun 26.2.17，绝对误差 < 7.5e-8 */
+function normCdf(x){
+ if(x<-8.3)return 0;
+ if(x>8.3)return 1;
+ var ax=Math.abs(x);
+ var t=1/(1+0.2316419*ax);
+ var poly=t*(0.319381530+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));
+ var upper=normPdf(ax)*poly; /* P(Z>ax) */
+ return x>=0?1-upper:upper;
+}
+/* Phi^-1: Acklam 有理近似，相对误差约 <1.15e-9（分位数本身） */
+function normInv(p){
+ if(!(p>0&&p<1))return NaN;
+ var a=[-3.969683028665376e+01,2.209460984245205e+02,-2.759285104469687e+02,
+        1.383577518672690e+02,-3.066479806614716e+01,2.506628277459239e+00];
+ var b=[-5.447609879822406e+01,1.615858368580409e+02,-1.556989798598866e+02,
+        6.680131188771972e+01,-1.328068155288572e+01];
+ var c=[-7.784894002430293e-03,-3.223964580411365e-01,-2.400758277161838e+00,
+        -2.549732539343734e+00,4.374664141464968e+00,2.938163982698783e+00];
+ var d=[7.784695709041462e-03,3.224671290700398e-01,2.445134137142996e+00,
+        3.754408661907416e+00];
+ var plow=0.02425,phigh=1-plow,q,r;
+ if(p<plow){
+  q=Math.sqrt(-2*Math.log(p));
+  return (((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/
+         ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+ }
+ if(p<=phigh){
+  q=p-0.5;r=q*q;
+  return (((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/
+         (((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+ }
+ q=Math.sqrt(-2*Math.log(1-p));
+ return -(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/
+         ((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+}
+/* ---------- Gamma: Lanczos (g=7, n=9)，反射公式处理 x<0.5 ---------- */
+function gamma(x){
+ var p=[0.99999999999980993,676.5203681218851,-1259.1392167224028,
+        771.32342877765313,-176.61502916214059,12.507343278686905,
+        -0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+ if(x<0.5)return Math.PI/(Math.sin(Math.PI*x)*gamma(1-x));
+ x-=1;
+ var a=p[0],t=x+7.5,i;
+ for(i=1;i<9;i++)a+=p[i]/(x+i);
+ return Math.sqrt(2*Math.PI)*Math.pow(t,x+0.5)*Math.exp(-t)*a;
+}
+/* ---------- 分布参数换算与抽样 ---------- */
+/* 对数正态: 给定均值 m、标准差 s -> ln X ~ N(muLn, sgLn^2) */
+function lognormalParams(m,s){
+ var v=Math.log(1+(s/m)*(s/m));
+ return {muLn:Math.log(m)-v/2,sgLn:Math.sqrt(v)};
+}
+function prepDist(type,mean,sd){
+ var d={type:type,mean:mean,sd:sd,muLn:NaN,sgLn:NaN};
+ if(type==='lognormal'){var lp=lognormalParams(mean,sd);d.muLn=lp.muLn;d.sgLn=lp.sgLn;}
+ return d;
+}
+function distFromZ(d,z){
+ return d.type==='lognormal'?Math.exp(d.muLn+d.sgLn*z):d.mean+d.sd*z;
+}
+function distPdf(d,x){
+ if(d.type==='lognormal'){
+  if(x<=0)return 0;
+  var z=(Math.log(x)-d.muLn)/d.sgLn;
+  return Math.exp(-z*z/2)/(x*d.sgLn*Math.sqrt(2*Math.PI));
+ }
+ return normPdf((x-d.mean)/d.sd)/d.sd;
+}
+/* ---------- 校验: 返回中文错误数组，空数组=通过 ---------- */
+function validateLimitState(cfg){
+ var e=[];
+ [['抗力 R',cfg.rType,cfg.rMean,cfg.rSd],['荷载 S',cfg.sType,cfg.sMean,cfg.sSd]].forEach(function(it){
+  var name=it[0],type=it[1],mean=it[2],sd=it[3];
+  if(type!=='normal'&&type!=='lognormal')e.push(name+' 分布类型无效');
+  if(!isFinite(mean))e.push(name+' 均值必须是有限数');
+  else if(type==='lognormal'&&mean<=0)e.push(name+' 为对数正态时均值必须 > 0（当前 '+mean+'）');
+  if(!isFinite(sd)||sd<=0)e.push(name+' 标准差必须 > 0（当前 '+sd+'）');
+ });
+ return e;
+}
+function validateN(n){
+ if(!isFinite(n)||Math.floor(n)!==n||n<1000||n>1000000)
+  return ['样本数必须是 1,000–1,000,000 的整数（当前 '+n+'）'];
+ return [];
+}
+function validateSeed(seed){
+ if(!isFinite(seed)||Math.floor(seed)!==seed)return ['种子必须是整数（当前 '+seed+'）'];
+ return [];
+}
+function validateSystem(pis){
+ var e=[];
+ if(!Array.isArray(pis)||pis.length<2||pis.length>5)e.push('部件数必须在 2–5 之间');
+ (pis||[]).forEach(function(p,i){
+  if(!isFinite(p)||p<=0||p>=1)e.push('部件 '+(i+1)+' 失效概率必须在 (0,1) 内（当前 '+p+'）');
+ });
+ return e;
+}
+function validateWeibull(k,lambda,t,p){
+ var e=[];
+ if(!isFinite(k)||k<=0)e.push('形状参数 k 必须 > 0（当前 '+k+'）');
+ if(!isFinite(lambda)||lambda<=0)e.push('尺度参数 λ 必须 > 0（当前 '+lambda+'）');
+ if(t!=null&&(!isFinite(t)||t<0))e.push('时刻 t 必须 ≥ 0（当前 '+t+'）');
+ if(p!=null&&(!isFinite(p)||p<=0||p>=1))e.push('分位概率 p 必须在 (0,1) 内（当前 '+p+'）');
+ return e;
+}
+/* ---------- 解析解 ---------- */
+/* 双正态: g 正态; 双对数正态: lnR-lnS 正态。混合分布无闭式解析，返回 null。 */
+function analytic(cfg){
+ if(cfg.rType==='normal'&&cfg.sType==='normal'){
+  var b=(cfg.rMean-cfg.sMean)/Math.sqrt(cfg.rSd*cfg.rSd+cfg.sSd*cfg.sSd);
+  return {beta:b,pf:normCdf(-b),method:'双正态闭式 β=(μR−μS)/√(σR²+σS²)'};
+ }
+ if(cfg.rType==='lognormal'&&cfg.sType==='lognormal'){
+  var R=lognormalParams(cfg.rMean,cfg.rSd),S=lognormalParams(cfg.sMean,cfg.sSd);
+  var b2=(R.muLn-S.muLn)/Math.sqrt(R.sgLn*R.sgLn+S.sgLn*S.sgLn);
+  return {beta:b2,pf:normCdf(-b2),method:'双对数正态闭式（lnR−lnS 为正态）'};
+ }
+ return null;
+}
+/* ---------- 蒙特卡洛: 可分批步进的 runner（UI 异步分批与同步测试共用同一抽样序） ---------- */
+function createRunner(cfg,seed){
+ var R=prepDist(cfg.rType,cfg.rMean,cfg.rSd);
+ var S=prepDist(cfg.sType,cfg.sMean,cfg.sSd);
+ var nextZ=makeNormal(mulberry32(seed));
+ var done=0,fail=0;
+ return {
+  step:function(chunk){
+   for(var i=0;i<chunk;i++){
+    var r=distFromZ(R,nextZ());
+    var s=distFromZ(S,nextZ());
+    if(r-s<0)fail++;
+    done++;
+   }
+   return {done:done,fail:fail,pf:done?fail/done:NaN};
+  },
+  state:function(){return {done:done,fail:fail,pf:done?fail/done:NaN};}
+ };
+}
+var Z95=1.959963984540054;
+/* Wilson score 95% 置信区间（k 次失效 / n 样本），k=0 时上界>0 而非把 0 当真值 */
+function wilson(k,n){
+ var p=k/n,z=Z95,d=1+z*z/n;
+ var c=(p+z*z/(2*n))/d;
+ var h=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/d;
+ return [Math.max(0,c-h),Math.min(1,c+h)];
+}
+/* 估计量变异系数 CoV = sqrt((1-Pf)/(N*Pf))；k=0 时为 Infinity（无信息） */
+function covPf(k,n){
+ if(k<=0)return Infinity;
+ var p=k/n;
+ return Math.sqrt((1-p)/(n*p));
+}
+/* 达到目标 CoV 所需样本量 n ≈ (1-Pf)/(Pf*CoV^2)，CoV=0.1 时约 100/Pf */
+function requiredSamples(pf,covTarget){
+ if(!(pf>0&&pf<1)||!(covTarget>0))return Infinity;
+ return Math.ceil((1-pf)/(pf*covTarget*covTarget));
+}
+function betaImplied(pf){
+ if(pf<=0)return Infinity;
+ if(pf>=1)return -Infinity;
+ return -normInv(pf);
+}
+function summarize(k,n){
+ var pf=n?k/n:NaN;
+ return {n:n,fail:k,pf:pf,wilson:wilson(k,n),cov:covPf(k,n),beta:betaImplied(pf)};
+}
+function runMC(cfg,n,seed){
+ var r=createRunner(cfg,seed);
+ var st=r.step(n);
+ return summarize(st.fail,st.done);
+}
+/* ---------- 系统可靠性 ---------- */
+function systemAnalytic(pis,type){
+ if(type==='parallel'){
+  var prod=1;pis.forEach(function(p){prod*=p;});
+  return prod;
+ }
+ var surv=1;pis.forEach(function(p){surv*=1-p;});
+ return 1-surv;
+}
+function systemMC(pis,type,n,seed){
+ var rng=mulberry32(seed),fail=0,i,j;
+ for(i=0;i<n;i++){
+  var anyFail=false,allFail=true;
+  for(j=0;j<pis.length;j++){
+   var f=rng()<pis[j];
+   if(f)anyFail=true;else allFail=false;
+  }
+  if(type==='parallel'?allFail:anyFail)fail++;
+ }
+ return summarize(fail,n);
+}
+/* ---------- Weibull ---------- */
+function weibullCdf(k,lambda,t){
+ if(t<=0)return 0;
+ return 1-Math.exp(-Math.pow(t/lambda,k));
+}
+function weibullQuantile(k,lambda,p){
+ return lambda*Math.pow(-Math.log(1-p),1/k);
+}
+function weibullMean(k,lambda){return lambda*gamma(1+1/k);}
+function weibullMedian(k,lambda){return lambda*Math.pow(Math.LN2,1/k);}
+function weibullMode(k,lambda){
+ return k>1?lambda*Math.pow((k-1)/k,1/k):0;
+}
+function weibullHazard(k,lambda,t){
+ if(t<=0)return k<1?Infinity:(k===1?1/lambda:0);
+ return (k/lambda)*Math.pow(t/lambda,k-1);
+}
+/* ---------- 敏感性: 公共随机数单因素 ±10% ---------- */
+function evalWithZ(cfg,zR,zS){
+ var R=prepDist(cfg.rType,cfg.rMean,cfg.rSd);
+ var S=prepDist(cfg.sType,cfg.sMean,cfg.sSd);
+ var fail=0;
+ for(var i=0;i<zR.length;i++){
+  if(distFromZ(R,zR[i])-distFromZ(S,zS[i])<0)fail++;
+ }
+ return fail/zR.length;
+}
+function sensitivity(cfg,n,seed){
+ var nextZ=makeNormal(mulberry32(seed));
+ var zR=new Float64Array(n),zS=new Float64Array(n),i;
+ for(i=0;i<n;i++){zR[i]=nextZ();zS[i]=nextZ();}
+ var base=evalWithZ(cfg,zR,zS);
+ var defs=[
+  {key:'rMean',label:'μR 抗力均值'},
+  {key:'rSd',label:'σR 抗力标准差'},
+  {key:'sMean',label:'μS 荷载均值'},
+  {key:'sSd',label:'σS 荷载标准差'}
+ ];
+ var rows=defs.map(function(d){
+  var lo=Object.assign({},cfg),hi=Object.assign({},cfg);
+  lo[d.key]=cfg[d.key]*0.9;
+  hi[d.key]=cfg[d.key]*1.1;
+  var pfMinus=evalWithZ(lo,zR,zS);
+  var pfPlus=evalWithZ(hi,zR,zS);
+  return {key:d.key,label:d.label,base:base,pfMinus:pfMinus,pfPlus:pfPlus,
+          span:pfPlus-pfMinus};
+ });
+ rows.sort(function(a,b){return Math.abs(b.span)-Math.abs(a.span);});
+ return {base:base,n:n,seed:seed,rows:rows};
+}
+/* ---------- 已知答案自检 ---------- */
+var EXPECTED_FAIL_200K=2625; /* seed=42,N=200000,双正态预设实测，见 mc-test-notes.md */
+function selfTest(){
+ var out=[];
+ function chk(name,cond,detail){out.push({name:name,pass:!!cond,detail:detail||''});}
+ function approx(a,b,eps){return Math.abs(a-b)<=eps;}
+ var DEF={rType:'normal',rMean:100,rSd:10,sType:'normal',sMean:60,sSd:15};
+ chk('Φ(0)=0.5',approx(normCdf(0),0.5,2e-7),normCdf(0).toFixed(9));
+ chk('Φ(−1.96)≈0.02499790',approx(normCdf(-1.96),0.0249978951482179,2e-7),
+     normCdf(-1.96).toFixed(9));
+ chk('Φ(1)≈0.84134475',approx(normCdf(1),0.841344746068542,2e-7),
+     normCdf(1).toFixed(9));
+ chk('Φ(−2.5)≈0.00620967',approx(normCdf(-2.5),0.0062096653257761,2e-7),
+     normCdf(-2.5).toFixed(9));
+ chk('Φ(x)+Φ(−x)=1（x=1.37）',approx(normCdf(1.37)+normCdf(-1.37),1,1e-12),
+     (normCdf(1.37)+normCdf(-1.37)).toFixed(12));
+ chk('Φ⁻¹(0.975)≈1.959964',approx(normInv(0.975),1.959963984540054,1e-7),
+     normInv(0.975).toFixed(9));
+ chk('Φ⁻¹(0.5)=0',approx(normInv(0.5),0,1e-9),normInv(0.5).toExponential(2));
+ chk('Φ(Φ⁻¹(0.01325))≈0.01325',approx(normCdf(normInv(0.01325)),0.01325,1e-6),
+     normCdf(normInv(0.01325)).toFixed(9));
+ var an=analytic(DEF);
+ chk('① 双正态 β=40/√325≈2.21880078',approx(an.beta,2.21880078490092,1e-9),
+     an.beta.toFixed(10));
+ chk('① 双正态 Pf=Φ(−β)≈0.01325014',approx(an.pf,0.0132501403012522,2e-7),
+     an.pf.toFixed(10));
+ var lp=lognormalParams(100,10);
+ chk('对数正态换算 μln≈4.60019502 σln≈0.09975135',
+     approx(lp.muLn,4.600195020561507,1e-9)&&approx(lp.sgLn,0.0997513451195927,1e-9),
+     lp.muLn.toFixed(8)+' / '+lp.sgLn.toFixed(8));
+ var ll=analytic({rType:'lognormal',rMean:100,rSd:10,sType:'lognormal',sMean:60,sSd:15});
+ chk('双对数正态 β≈2.01823325',approx(ll.beta,2.01823324537902,1e-9),ll.beta.toFixed(10));
+ chk('双对数正态 Pf≈0.02178349',approx(ll.pf,0.0217834876352819,2e-7),ll.pf.toFixed(10));
+ chk('混合分布（正态×对数正态）无闭式解析→null',
+     analytic({rType:'normal',rMean:100,rSd:10,sType:'lognormal',sMean:60,sSd:15})===null);
+ chk('② 串联 p=(.01,.02,.03) Pf=0.058906',
+     approx(systemAnalytic([0.01,0.02,0.03],'series'),0.058906,1e-12),
+     systemAnalytic([0.01,0.02,0.03],'series').toFixed(9));
+ chk('② 并联 p=(.01,.02,.03) Pf=6×10⁻⁶',
+     approx(systemAnalytic([0.01,0.02,0.03],'parallel'),6e-6,1e-15),
+     systemAnalytic([0.01,0.02,0.03],'parallel').toExponential(4));
+ chk('单部件串/并联退化为 p 本身',
+     approx(systemAnalytic([0.07],'series'),0.07,1e-15)&&
+     approx(systemAnalytic([0.07],'parallel'),0.07,1e-15));
+ chk('③ Weibull F(λ)=1−e⁻¹≈0.63212056（k=2,λ=1000,t=1000）',
+     approx(weibullCdf(2,1000,1000),0.6321205588285577,1e-12),
+     weibullCdf(2,1000,1000).toFixed(10));
+ chk('③ Weibull 中位寿命 λ(ln2)^(1/k)≈832.5546',
+     approx(weibullMedian(2,1000),832.5546111576977,1e-6),
+     weibullMedian(2,1000).toFixed(4));
+ chk('F(中位寿命)=0.5',approx(weibullCdf(2,1000,weibullMedian(2,1000)),0.5,1e-12));
+ chk('③ Weibull 平均寿命 λΓ(1.5)≈886.2269',
+     approx(weibullMean(2,1000),886.226925452758,1e-6),
+     weibullMean(2,1000).toFixed(4));
+ chk('Γ(5)=24，Γ(0.5)=√π',
+     approx(gamma(5),24,1e-9)&&approx(gamma(0.5),Math.sqrt(Math.PI),1e-9),
+     gamma(5).toFixed(9)+' / '+gamma(0.5).toFixed(9));
+ chk('Weibull t₀.₁≈324.5928（k=2,λ=1000）',
+     approx(weibullQuantile(2,1000,0.1),324.59284597450124,1e-6),
+     weibullQuantile(2,1000,0.1).toFixed(4));
+ chk('F(t_p)=p 往返（p=0.1）',
+     approx(weibullCdf(2,1000,weibullQuantile(2,1000,0.1)),0.1,1e-12));
+ chk('Weibull 失效率 h(1000)=0.002（k=2,λ=1000）',
+     approx(weibullHazard(2,1000,1000),0.002,1e-15),
+     weibullHazard(2,1000,1000).toExponential(4));
+ chk('k=1 退化为指数分布：平均寿命=λ',
+     approx(weibullMean(1,500),500,1e-9),weibullMean(1,500).toFixed(6));
+ chk('mulberry32(42) 首值=0.601103751920164',
+     approx(mulberry32(42)(),0.601103751920164,1e-15),
+     mulberry32(42)().toPrecision(15));
+ var m1=runMC(DEF,50000,42),m2=runMC(DEF,50000,42);
+ chk('⑤ 同种子两次 MC 失效计数完全一致',m1.fail===m2.fail,
+     m1.fail+' vs '+m2.fail+' / 50000');
+ var runner=createRunner(DEF,42),st=null,left=50000;
+ while(left>0){var c=Math.min(7000,left);st=runner.step(c);left-=c;}
+ chk('分批步进与一次跑完结果一致（抽样序不变）',st.fail===m1.fail,
+     st.fail+' vs '+m1.fail);
+ var big=runMC(DEF,200000,42);
+ chk('⑥ 固定种子大样本失效计数（seed=42,N=200000）',
+     big.fail===EXPECTED_FAIL_200K,big.fail+' / 200000，Pf='+big.pf.toFixed(6));
+ chk('⑥ 解析 Pf 落入 MC 的 Wilson 95% 区间',
+     an.pf>=big.wilson[0]&&an.pf<=big.wilson[1],
+     '解析 '+an.pf.toFixed(6)+' ∈ ['+big.wilson[0].toFixed(6)+', '+big.wilson[1].toFixed(6)+']');
+ chk('⑥ MC Pf 与解析相对误差 <5%',
+     Math.abs(big.pf-an.pf)/an.pf<0.05,
+     (Math.abs(big.pf-an.pf)/an.pf*100).toFixed(2)+'%');
+ var nz=makeNormal(mulberry32(7)),sum=0,sum2=0,NN=200000,i,z;
+ for(i=0;i<NN;i++){z=nz();sum+=z;sum2+=z*z;}
+ var mean=sum/NN,vari=sum2/NN-mean*mean;
+ chk('Box–Muller 样本均值≈0、方差≈1（seed=7,N=200000）',
+     Math.abs(mean)<0.01&&Math.abs(vari-1)<0.02,
+     '均值 '+mean.toFixed(5)+'，方差 '+vari.toFixed(5));
+ var w0=wilson(0,1000);
+ chk('Wilson(0/1000) 上界≈0.00382676（0 不是真值）',
+     approx(w0[1],0.0038267584855551234,1e-9)&&w0[0]>=0&&w0[0]<1e-12,
+     '['+w0[0].toExponential(2)+', '+w0[1].toFixed(8)+']');
+ var w50=wilson(50,1000);
+ chk('Wilson(50/1000)≈[0.03813026,0.06531382]',
+     approx(w50[0],0.03813026239274882,1e-9)&&approx(w50[1],0.06531382024425081,1e-9),
+     '['+w50[0].toFixed(8)+', '+w50[1].toFixed(8)+']');
+ chk('CoV(100/10000)=√0.0099≈0.09949874',
+     approx(covPf(100,10000),0.099498743710662,1e-9),covPf(100,10000).toFixed(9));
+ chk('所需样本量 Pf=0.001,CoV=0.1 → 99,900',
+     requiredSamples(0.001,0.1)===99900,String(requiredSamples(0.001,0.1)));
+ var rare=runMC({rType:'normal',rMean:1000,rSd:1,sType:'normal',sMean:0,sSd:1},1000,42);
+ chk('稀有事件：失效 0 次时 CoV=∞、β 推断=∞（不报 Pf=0 为真值）',
+     rare.fail===0&&rare.cov===Infinity&&rare.beta===Infinity&&rare.wilson[1]>0,
+     'fail='+rare.fail+'，Wilson 上界 '+rare.wilson[1].toFixed(6));
+ var sens=sensitivity(DEF,20000,42);
+ var byKey={};sens.rows.forEach(function(r){byKey[r.key]=r;});
+ chk('敏感性方向：μR↑⇒Pf↓，μS↑⇒Pf↑（公共随机数单调）',
+     byKey.rMean.pfPlus<sens.base&&sens.base<byKey.rMean.pfMinus&&
+     byKey.sMean.pfMinus<sens.base&&sens.base<byKey.sMean.pfPlus,
+     '基准 '+sens.base.toFixed(5)+'，μR+10% '+byKey.rMean.pfPlus.toFixed(5)+
+     '，μS+10% '+byKey.sMean.pfPlus.toFixed(5));
+ chk('敏感性按 |跨度| 降序排列',
+     Math.abs(sens.rows[0].span)>=Math.abs(sens.rows[3].span),
+     sens.rows.map(function(r){return r.key;}).join(' > '));
+ chk('校验：σ≤0 被检出',
+     validateLimitState({rType:'normal',rMean:100,rSd:0,sType:'normal',sMean:60,sSd:15}).length>0);
+ chk('校验：对数正态均值≤0 被检出',
+     validateLimitState({rType:'lognormal',rMean:-5,rSd:10,sType:'normal',sMean:60,sSd:15}).length>0);
+ chk('校验：p_i 不在 (0,1) 被检出',
+     validateSystem([0.01,1]).length>0&&validateSystem([0,0.02]).length>0);
+ chk('校验：k≤0 / λ≤0 / p≥1 被检出',
+     validateWeibull(0,1000,100,0.1).length>0&&
+     validateWeibull(2,-1,100,0.1).length>0&&
+     validateWeibull(2,1000,100,1).length>0);
+ chk('校验：样本数越界被检出',
+     validateN(10).length>0&&validateN(2000000).length>0&&validateN(100000).length===0);
+ chk('校验：合法参数无报错',
+     validateLimitState(DEF).length===0&&validateSystem([0.01,0.02,0.03]).length===0&&
+     validateWeibull(2,1000,1000,0.1).length===0);
+ var pass=out.filter(function(x){return x.pass;}).length;
+ return {pass:pass,total:out.length,items:out};
+}
+return {
+ mulberry32:mulberry32,makeNormal:makeNormal,
+ normPdf:normPdf,normCdf:normCdf,normInv:normInv,gamma:gamma,
+ lognormalParams:lognormalParams,prepDist:prepDist,distFromZ:distFromZ,distPdf:distPdf,
+ validateLimitState:validateLimitState,validateN:validateN,validateSeed:validateSeed,
+ validateSystem:validateSystem,validateWeibull:validateWeibull,
+ analytic:analytic,createRunner:createRunner,wilson:wilson,covPf:covPf,
+ requiredSamples:requiredSamples,betaImplied:betaImplied,summarize:summarize,
+ runMC:runMC,systemAnalytic:systemAnalytic,systemMC:systemMC,
+ weibullCdf:weibullCdf,weibullQuantile:weibullQuantile,weibullMean:weibullMean,
+ weibullMedian:weibullMedian,weibullMode:weibullMode,weibullHazard:weibullHazard,
+ sensitivity:sensitivity,selfTest:selfTest
+};
+})();
+/*CORE_END*/
+/* ---------- UI ---------- */
+var C=McCore;
+function $(id){return document.getElementById(id);}
+function fmtPf(p){
+ if(!isFinite(p))return String(p);
+ if(p===0)return '0';
+ if(p<0.0001)return p.toExponential(3);
+ return p.toPrecision(5);
+}
+function fmtNum(x,d){
+ if(!isFinite(x))return x===Infinity?'∞':String(x);
+ return Number(x.toFixed(d==null?4:d)).toLocaleString('zh-CN',{maximumFractionDigits:d==null?4:d});
+}
+var state={
+ rType:'normal',rMean:100,rSd:10,sType:'normal',sMean:60,sSd:15,
+ n:100000,seed:42,sysType:'series',sysCount:3,sysN:100000,
+ pis:[0.01,0.02,0.03,0.05,0.1],wK:2,wL:1000,wT:1000,wP:0.1
+};
+var lastMc=null,lastPoints=[],lastSys=null,lastSens=null,lastAnalytic=null;
+function readInputs(){
+ state.rType=$('rType').value;state.sType=$('sType').value;
+ state.rMean=parseFloat($('rMean').value);state.rSd=parseFloat($('rSd').value);
+ state.sMean=parseFloat($('sMean').value);state.sSd=parseFloat($('sSd').value);
+ state.n=parseInt($('nSel').value,10);state.seed=parseFloat($('seed').value);
+ state.sysType=$('sysType').value;state.sysCount=parseInt($('sysCount').value,10);
+ state.sysN=parseInt($('sysN').value,10);
+ for(var i=0;i<state.sysCount;i++){
+  var el=$('pi'+i);if(el)state.pis[i]=parseFloat(el.value);
+ }
+ state.wK=parseFloat($('wK').value);state.wL=parseFloat($('wL').value);
+ state.wT=parseFloat($('wT').value);state.wP=parseFloat($('wP').value);
+}
+function cfgOf(){return {rType:state.rType,rMean:state.rMean,rSd:state.rSd,
+ sType:state.sType,sMean:state.sMean,sSd:state.sSd};}
+function save(){
+ try{localStorage.setItem('mc-lab-v1',JSON.stringify(state));}catch(e){}
+}
+function applyState(){
+ $('rType').value=state.rType;$('sType').value=state.sType;
+ $('rMean').value=state.rMean;$('rSd').value=state.rSd;
+ $('sMean').value=state.sMean;$('sSd').value=state.sSd;
+ $('nSel').value=String(state.n);$('seed').value=state.seed;
+ $('sysType').value=state.sysType;$('sysCount').value=String(state.sysCount);
+ $('sysN').value=String(state.sysN);
+ $('wK').value=state.wK;$('wL').value=state.wL;$('wT').value=state.wT;$('wP').value=state.wP;
+ renderPiInputs();
+}
+function renderPiInputs(){
+ var html='';
+ for(var i=0;i<state.sysCount;i++){
+  html+='<label>部件 '+(i+1)+' 失效概率 p'+(i+1)+
+   '<input id="pi'+i+'" type="number" step="any" inputmode="decimal" value="'+state.pis[i]+'"></label>';
+ }
+ $('piGrid').innerHTML=html;
+ for(var j=0;j<state.sysCount;j++){
+  $('pi'+j).addEventListener('input',function(){readInputs();save();});
+ }
+}
+/* 参数恢复: URL 优先，其次 localStorage */
+(function restore(){
+ try{
+  var saved=JSON.parse(localStorage.getItem('mc-lab-v1')||'null');
+  if(saved)Object.assign(state,saved);
+ }catch(e){}
+ var qs=new URLSearchParams(location.search);
+ var map={rt:'rType',rm:'rMean',rsd:'rSd',st:'sType',sm:'sMean',ssd:'sSd',
+          n:'n',seed:'seed',sys:'sysType',wk:'wK',wl:'wL',wt:'wT',wp:'wP'};
+ Object.keys(map).forEach(function(k){
+  if(!qs.has(k))return;
+  var v=qs.get(k),key=map[k];
+  state[key]=(key==='rType'||key==='sType'||key==='sysType')?v:parseFloat(v);
+ });
+ if(qs.has('pis')){
+  var arr=qs.get('pis').split(',').map(Number).filter(function(x){return isFinite(x);});
+  if(arr.length>=2&&arr.length<=5){state.pis=arr.concat(state.pis.slice(arr.length));
+   state.sysCount=arr.length;}
+ }
+ if([1000,10000,100000,500000,1000000].indexOf(state.n)<0)state.n=100000;
+ if([10000,100000,1000000].indexOf(state.sysN)<0)state.sysN=100000;
+})();
+/* ---------- Canvas 通用 ---------- */
+function setupCanvas(cv,ratio){
+ var w=cv.clientWidth||640,dpr=Math.min(2,window.devicePixelRatio||1);
+ cv.width=Math.round(w*dpr);cv.height=Math.round(w*ratio*dpr);
+ var g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+ return {g:g,w:w,h:w*ratio};
+}
+function drawPdf(){
+ var cv=$('pdfCv'),s=setupCanvas(cv,420/920),g=s.g,W=s.w,H=s.h;
+ g.clearRect(0,0,W,H);
+ readInputs();
+ var errs=C.validateLimitState(cfgOf());
+ g.font='13px sans-serif';
+ if(errs.length){g.fillStyle='#b42318';g.fillText('参数有误，修正后显示密度曲线',16,28);return;}
+ var R=C.prepDist(state.rType,state.rMean,state.rSd);
+ var S=C.prepDist(state.sType,state.sMean,state.sSd);
+ var lo=Math.min(C.distFromZ(R,-3.6),C.distFromZ(S,-3.6));
+ var hi=Math.max(C.distFromZ(R,3.6),C.distFromZ(S,3.6));
+ if(!(hi>lo)){hi=lo+1;}
+ var pad=(hi-lo)*0.04;lo-=pad;hi+=pad;
+ var L=46,Rr=14,T=26,B=34,pw=W-L-Rr,ph=H-T-B;
+ var maxPdf=0,i,x,pr,ps;
+ for(i=0;i<=240;i++){x=lo+(hi-lo)*i/240;
+  maxPdf=Math.max(maxPdf,C.distPdf(R,x),C.distPdf(S,x));}
+ if(!(maxPdf>0))maxPdf=1;
+ function X(v){return L+(v-lo)/(hi-lo)*pw;}
+ function Y(v){return T+ph-v/maxPdf*ph;}
+ g.strokeStyle='#c7d7ef';g.lineWidth=1;
+ g.beginPath();g.moveTo(L,T);g.lineTo(L,T+ph);g.lineTo(L+pw,T+ph);g.stroke();
+ /* 重叠区 min(pdfR,pdfS) 填充 */
+ g.beginPath();g.moveTo(X(lo),Y(0));
+ for(i=0;i<=240;i++){x=lo+(hi-lo)*i/240;
+  g.lineTo(X(x),Y(Math.min(C.distPdf(R,x),C.distPdf(S,x))));}
+ g.lineTo(X(hi),Y(0));g.closePath();
+ g.fillStyle='rgba(220,38,38,.28)';g.fill();
+ function curve(d,color){
+  g.beginPath();
+  for(i=0;i<=240;i++){x=lo+(hi-lo)*i/240;
+   var px=X(x),py=Y(C.distPdf(d,x));
+   if(i===0)g.moveTo(px,py);else g.lineTo(px,py);}
+  g.strokeStyle=color;g.lineWidth=2.4;g.stroke();
+ }
+ curve(S,'#ea8600');curve(R,'#2563eb');
+ g.fillStyle='#2563eb';g.fillText('■ R 抗力',L+6,T+4);
+ g.fillStyle='#ea8600';g.fillText('■ S 荷载',L+76,T+4);
+ g.fillStyle='#b42318';g.fillText('■ 重叠区',L+146,T+4);
+ g.fillStyle='#40536b';g.textAlign='center';
+ for(i=0;i<=4;i++){x=lo+(hi-lo)*i/4;
+  g.fillText(fmtNum(x,1),X(x),T+ph+20);}
+ g.textAlign='left';
+}
+function drawConv(){
+ var cv=$('convCv'),s=setupCanvas(cv,420/920),g=s.g,W=s.w,H=s.h;
+ g.clearRect(0,0,W,H);
+ g.font='13px sans-serif';
+ var L=64,Rr=16,T=24,B=36,pw=W-L-Rr,ph=H-T-B;
+ g.strokeStyle='#c7d7ef';g.lineWidth=1;
+ g.strokeRect(L,T,pw,ph);
+ if(lastPoints.length<2){
+  g.fillStyle='#40536b';
+  g.fillText('运行蒙特卡洛后，这里显示累计 Pf 估计随样本数的收敛过程',L+10,T+30);
+  return;
+ }
+ var pts=lastPoints.filter(function(p){return p.pf>0;});
+ var nMax=lastPoints[lastPoints.length-1].n;
+ var xLo=Math.log10(Math.max(100,lastPoints[0].n)),xHi=Math.log10(Math.max(nMax,1000));
+ if(xHi<=xLo)xHi=xLo+1;
+ var vals=pts.map(function(p){return p.pf;});
+ if(lastAnalytic)vals.push(lastAnalytic.pf);
+ var yMin=Math.min.apply(null,vals),yMax=Math.max.apply(null,vals);
+ var yPad=(yMax-yMin)*0.25||yMax*0.2||0.001;
+ yMin=Math.max(0,yMin-yPad);yMax=yMax+yPad;
+ function X(n){return L+(Math.log10(Math.max(n,1))-xLo)/(xHi-xLo)*pw;}
+ function Y(v){return T+ph-(v-yMin)/(yMax-yMin)*ph;}
+ g.fillStyle='#40536b';g.textAlign='right';
+ for(var i=0;i<=4;i++){
+  var v=yMin+(yMax-yMin)*i/4;
+  g.fillText(fmtPf(v),L-6,Y(v)+4);
+  g.strokeStyle='#e3ecf9';g.beginPath();g.moveTo(L,Y(v));g.lineTo(L+pw,Y(v));g.stroke();
+ }
+ g.textAlign='center';
+ for(var e=Math.ceil(xLo);e<=xHi;e++){
+  var n=Math.pow(10,e);
+  g.fillText('10^'+e,X(n),T+ph+20);
+ }
+ g.textAlign='left';
+ if(lastAnalytic){
+  g.strokeStyle='#0b7a43';g.lineWidth=1.8;g.setLineDash([6,4]);
+  g.beginPath();g.moveTo(L,Y(lastAnalytic.pf));g.lineTo(L+pw,Y(lastAnalytic.pf));g.stroke();
+  g.setLineDash([]);
+  g.fillStyle='#0b7a43';
+  g.fillText('解析 Pf='+fmtPf(lastAnalytic.pf),L+8,Y(lastAnalytic.pf)-6);
+ }
+ g.strokeStyle='#2563eb';g.lineWidth=2.4;g.beginPath();
+ pts.forEach(function(p,i){
+  if(i===0)g.moveTo(X(p.n),Y(p.pf));else g.lineTo(X(p.n),Y(p.pf));
+ });
+ g.stroke();
+ var last=pts[pts.length-1];
+ if(last){
+  g.fillStyle='#2563eb';
+  g.beginPath();g.arc(X(last.n),Y(last.pf),4.5,0,7);g.fill();
+  g.fillText('MC Pf='+fmtPf(last.pf)+'（N='+last.n.toLocaleString()+'）',
+   Math.max(L,Math.min(X(last.n)-150,L+pw-190)),Math.max(T+14,Y(last.pf)-12));
+ }
+}
+function drawWeibull(){
+ var cv=$('weiCv'),s=setupCanvas(cv,380/920),g=s.g,W=s.w,H=s.h;
+ g.clearRect(0,0,W,H);g.font='13px sans-serif';
+ readInputs();
+ if(C.validateWeibull(state.wK,state.wL,null,null).length){
+  g.fillStyle='#b42318';g.fillText('k / λ 有误，修正后显示曲线',16,28);return;
+ }
+ var k=state.wK,lam=state.wL;
+ var tMax=Math.max(lam*2.2,C.weibullQuantile(k,lam,0.99),state.wT*1.15);
+ var L=46,Rr=14,T=24,B=34,pw=W-L-Rr,ph=H-T-B;
+ function X(t){return L+t/tMax*pw;}
+ function Y(f){return T+ph-f*ph;}
+ g.strokeStyle='#c7d7ef';g.strokeRect(L,T,pw,ph);
+ g.fillStyle='#40536b';g.textAlign='right';
+ [0,0.25,0.5,0.75,1].forEach(function(f){
+  g.fillText(f.toFixed(2),L-6,Y(f)+4);
+  g.strokeStyle='#e3ecf9';g.beginPath();g.moveTo(L,Y(f));g.lineTo(L+pw,Y(f));g.stroke();
+ });
+ g.textAlign='center';
+ for(var i=0;i<=4;i++)g.fillText(fmtNum(tMax*i/4,0),X(tMax*i/4),T+ph+20);
+ g.textAlign='left';
+ g.strokeStyle='#7c3aed';g.lineWidth=2.6;g.beginPath();
+ for(i=0;i<=240;i++){
+  var t=tMax*i/240;
+  if(i===0)g.moveTo(X(t),Y(C.weibullCdf(k,lam,t)));
+  else g.lineTo(X(t),Y(C.weibullCdf(k,lam,t)));
+ }
+ g.stroke();
+ if(isFinite(state.wT)&&state.wT>=0){
+  var f=C.weibullCdf(k,lam,state.wT);
+  g.strokeStyle='#ea8600';g.lineWidth=1.8;g.setLineDash([5,4]);
+  g.beginPath();g.moveTo(X(state.wT),T+ph);g.lineTo(X(state.wT),Y(f));
+  g.lineTo(L,Y(f));g.stroke();g.setLineDash([]);
+  g.fillStyle='#b45309';
+  g.fillText('t='+fmtNum(state.wT,1)+'，F='+fmtPf(f),
+   Math.min(X(state.wT)+8,L+pw-150),Math.max(T+14,Y(f)-8));
+ }
+}
+/* ---------- 蒙特卡洛运行（分批异步 + 取消） ---------- */
+var running=false,cancelFlag=false;
+function kvHtml(pairs){
+ return pairs.map(function(p){
+  return '<div><b>'+p[0]+'</b><span>'+p[1]+'</span></div>';
+ }).join('');
+}
+function renderMcResult(sum,cfg,cancelled){
+ lastMc=sum;lastAnalytic=C.analytic(cfg);
+ $('pfBig').textContent='失效概率估计 Pf ≈ '+fmtPf(sum.pf)+
+  '（'+(sum.pf*100).toPrecision(4)+'%）'+(cancelled?'（已取消，基于已完成样本）':'');
+ var pairs=[
+  ['失效次数 / 样本数',sum.fail.toLocaleString()+' / '+sum.n.toLocaleString()],
+  ['Wilson 95% 置信区间','['+fmtPf(sum.wilson[0])+', '+fmtPf(sum.wilson[1])+']'],
+  ['估计变异系数 CoV',isFinite(sum.cov)?(sum.cov*100).toFixed(2)+'%':'∞（失效 0 次）'],
+  ['MC 推断可靠指标 β',isFinite(sum.beta)?sum.beta.toFixed(4):'∞（失效 0 次）']
+ ];
+ if(lastAnalytic){
+  pairs.push(['解析 β',lastAnalytic.beta.toFixed(4)]);
+  pairs.push(['解析 Pf',fmtPf(lastAnalytic.pf)]);
+  pairs.push(['解析方法',lastAnalytic.method]);
+  if(sum.pf>0)pairs.push(['MC 相对误差',
+   (Math.abs(sum.pf-lastAnalytic.pf)/lastAnalytic.pf*100).toFixed(2)+'%']);
+  pairs.push(['解析值在 Wilson 区间内',
+   (lastAnalytic.pf>=sum.wilson[0]&&lastAnalytic.pf<=sum.wilson[1])?'是':'否']);
+ }else{
+  pairs.push(['解析对照','混合分布（正态×对数正态）无闭式解析，仅 MC 估计']);
+ }
+ $('mcKv').innerHTML=kvHtml(pairs);
+ var warn='';
+ if(sum.fail===0){
+  warn='⚠ 稀有事件：'+sum.n.toLocaleString()+' 个样本失效 0 次，Pf 估计为 0 不代表真实 Pf=0。'+
+   'Wilson 95% 上界为 '+fmtPf(sum.wilson[1])+'（约 3/N 量级）。';
+  if(lastAnalytic&&lastAnalytic.pf>0){
+   warn+='按解析 Pf≈'+fmtPf(lastAnalytic.pf)+' 估算，达到 CoV=10% 约需 N≈'+
+    C.requiredSamples(lastAnalytic.pf,0.1).toLocaleString()+'（约 100/Pf 量级），请加大样本数。';
+  }else{
+   warn+='请加大样本数（CoV=10% 约需 N≈100/Pf），或改用重要抽样等稀有事件方法（本台未实现）。';
+  }
+ }else if(sum.fail<10){
+  warn='⚠ 失效计数仅 '+sum.fail+' 次（<10），CoV≈'+(sum.cov*100).toFixed(0)+
+   '%，估计很不稳定。按当前 Pf 估算，CoV=10% 约需 N≈'+
+   C.requiredSamples(sum.pf,0.1).toLocaleString()+'。';
+ }
+ $('rareWarn').textContent=warn;
+ drawConv();drawPdf();
+}
+function runMc(){
+ if(running)return;
+ readInputs();save();
+ var cfg=cfgOf();
+ var errs=C.validateLimitState(cfg).concat(C.validateN(state.n),C.validateSeed(state.seed));
+ $('mcErr').textContent=errs.join('；');
+ if(errs.length)return;
+ running=true;cancelFlag=false;
+ $('runBtn').disabled=true;$('cancelBtn').disabled=false;
+ lastPoints=[];lastAnalytic=C.analytic(cfg);
+ var runner=C.createRunner(cfg,state.seed);
+ var target=state.n,chunk=target<=10000?1000:20000;
+ var t0=performance.now();
+ function stepFn(){
+  if(cancelFlag){
+   running=false;$('runBtn').disabled=false;$('cancelBtn').disabled=true;
+   var st0=runner.state();
+   $('runStatus').textContent='已取消，完成 '+st0.done.toLocaleString()+' / '+target.toLocaleString()+'。';
+   if(st0.done>0)renderMcResult(C.summarize(st0.fail,st0.done),cfg,true);
+   return;
+  }
+  var st=runner.state();
+  var c=Math.min(chunk,target-st.done);
+  st=runner.step(c);
+  lastPoints.push({n:st.done,pf:st.pf,fail:st.fail});
+  $('progBar').style.width=(st.done/target*100)+'%';
+  $('runStatus').textContent='计算中… '+st.done.toLocaleString()+' / '+target.toLocaleString()+
+   '，累计失效 '+st.fail.toLocaleString()+'，当前 Pf≈'+fmtPf(st.pf);
+  drawConv();
+  if(st.done<target){setTimeout(stepFn,0);return;}
+  running=false;$('runBtn').disabled=false;$('cancelBtn').disabled=true;
+  var ms=Math.round(performance.now()-t0);
+  $('runStatus').textContent='完成：'+target.toLocaleString()+' 个样本，种子 '+state.seed+
+   '，耗时约 '+ms+' ms（本机实测）。同种子重跑结果完全一致。';
+  renderMcResult(C.summarize(st.fail,st.done),cfg,false);
+ }
+ stepFn();
+}
+/* ---------- 系统可靠性 ---------- */
+function runSystem(){
+ readInputs();save();
+ var pis=state.pis.slice(0,state.sysCount);
+ var errs=C.validateSystem(pis).concat(C.validateSeed(state.seed));
+ $('sysErr').textContent=errs.join('；');
+ if(errs.length)return;
+ var an=C.systemAnalytic(pis,state.sysType);
+ var mc=C.systemMC(pis,state.sysType,state.sysN,state.seed);
+ lastSys={type:state.sysType,pis:pis,analytic:an,mc:mc};
+ $('sysKv').innerHTML=kvHtml([
+  ['解析 Pf（'+(state.sysType==='series'?'串联 1−∏(1−pi)':'并联 ∏pi')+'）',fmtPf(an)],
+  ['MC Pf（种子 '+state.seed+'）',fmtPf(mc.pf)],
+  ['失效次数 / 样本数',mc.fail.toLocaleString()+' / '+mc.n.toLocaleString()],
+  ['Wilson 95% 区间','['+fmtPf(mc.wilson[0])+', '+fmtPf(mc.wilson[1])+']'],
+  ['CoV',isFinite(mc.cov)?(mc.cov*100).toFixed(2)+'%':'∞']
+ ]);
+ $('sysWarn').textContent=mc.fail<10?
+  '⚠ 模拟失效计数仅 '+mc.fail+' 次，MC 估计不可靠；解析 Pf='+fmtPf(an)+
+  '，CoV=10% 约需 N≈'+C.requiredSamples(an,0.1).toLocaleString()+'。解析值才是此处的准绳。':'';
+}
+/* ---------- Weibull ---------- */
+function renderWeibull(){
+ readInputs();
+ var errs=C.validateWeibull(state.wK,state.wL,state.wT,state.wP);
+ $('weiErr').textContent=errs.join('；');
+ if(errs.length){$('weiKv').innerHTML='';drawWeibull();return;}
+ var k=state.wK,lam=state.wL,t=state.wT,p=state.wP;
+ var F=C.weibullCdf(k,lam,t);
+ $('weiKv').innerHTML=kvHtml([
+  ['F(t) 累积失效概率',fmtPf(F)+'（'+(F*100).toPrecision(4)+'%）'],
+  ['可靠度 R(t)=1−F(t)',fmtPf(1-F)],
+  ['t_p 分位寿命（p='+p+'）',fmtNum(C.weibullQuantile(k,lam,p),3)],
+  ['平均寿命 λΓ(1+1/k)',fmtNum(C.weibullMean(k,lam),3)],
+  ['中位寿命',fmtNum(C.weibullMedian(k,lam),3)],
+  ['众数寿命',k>1?fmtNum(C.weibullMode(k,lam),3):'0（k≤1）'],
+  ['失效率 h(t)',fmtPf(C.weibullHazard(k,lam,t))+' /单位时间'],
+  ['F(λ)（与 k 无关）','0.63212']
+ ]);
+ drawWeibull();
+}
+/* ---------- 敏感性龙卷风 ---------- */
+function runSensitivity(){
+ readInputs();save();
+ var cfg=cfgOf();
+ var errs=C.validateLimitState(cfg).concat(C.validateSeed(state.seed));
+ $('sensErr').textContent=errs.join('；');
+ if(errs.length)return;
+ var res=C.sensitivity(cfg,20000,state.seed);
+ lastSens=res;
+ var scale=0;
+ res.rows.forEach(function(r){
+  scale=Math.max(scale,Math.abs(r.pfMinus-res.base),Math.abs(r.pfPlus-res.base));
+ });
+ if(!(scale>0))scale=1;
+ var html='<p class="note">基准 Pf≈'+fmtPf(res.base)+'（N=20,000，种子 '+res.seed+
+  '，公共随机数）。绿=该方向 Pf 下降，红=Pf 上升；条长为相对基准的变化量。</p>';
+ res.rows.forEach(function(r){
+  var dMinus=r.pfMinus-res.base,dPlus=r.pfPlus-res.base;
+  var lo=Math.min(dMinus,dPlus),hi=Math.max(dMinus,dPlus);
+  var leftPct=50+lo/scale*48,rightPct=50+hi/scale*48;
+  var greenEnd=Math.min(50,rightPct),redStart=Math.max(50,leftPct);
+  html+='<div class="tr"><span>'+r.label+'</span><div class="bar">'+
+   '<i style="left:'+leftPct+'%;width:'+Math.max(0,greenEnd-leftPct)+'%;background:#22a06b"></i>'+
+   '<i style="left:'+redStart+'%;width:'+Math.max(0,rightPct-redStart)+'%;background:#dc2626"></i>'+
+   '<span class="mid" style="left:50%"></span></div>'+
+   '<span class="val">−10% → Pf='+fmtPf(r.pfMinus)+'；+10% → Pf='+fmtPf(r.pfPlus)+
+   '；跨度 '+fmtPf(Math.abs(r.span))+'</span></div>';
+ });
+ $('tornado').innerHTML=html;
+}
+/* ---------- 导出 / 复制 / 分享 ---------- */
+function download(name,text,type){
+ var blob=new Blob([text],{type:type});
+ var a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download=name;
+ document.body.appendChild(a);a.click();
+ setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},400);
+}
+function copyText(text,okMsg){
+ function done(){$('saveInfo').textContent=okMsg;}
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(text).then(done,function(){fallback();});
+ }else fallback();
+ function fallback(){
+  var ta=document.createElement('textarea');
+  ta.value=text;document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');done();}
+  catch(e){$('saveInfo').textContent='复制失败，请手动复制：'+text;}
+  ta.remove();
+ }
+}
+function summaryText(){
+ readInputs();
+ var lines=['【蒙特卡洛可靠性台】模拟估算，非真实结构安全评估',
+  'R: '+state.rType+' μ='+state.rMean+' σ='+state.rSd+
+  '；S: '+state.sType+' μ='+state.sMean+' σ='+state.sSd+
+  '；N='+state.n+'；种子='+state.seed];
+ if(lastMc){
+  lines.push('MC Pf≈'+fmtPf(lastMc.pf)+'（失效 '+lastMc.fail+'/'+lastMc.n+
+   '，Wilson 95% ['+fmtPf(lastMc.wilson[0])+', '+fmtPf(lastMc.wilson[1])+']，CoV='+
+   (isFinite(lastMc.cov)?(lastMc.cov*100).toFixed(2)+'%':'∞')+'）');
+ }
+ if(lastAnalytic)lines.push('解析 β='+lastAnalytic.beta.toFixed(4)+
+  '，Pf='+fmtPf(lastAnalytic.pf)+'（'+lastAnalytic.method+'）');
+ else if(lastMc)lines.push('混合分布无闭式解析，仅 MC。');
+ if(lastSys)lines.push('系统（'+lastSys.type+'，p='+lastSys.pis.join(',')+
+  '）解析 Pf='+fmtPf(lastSys.analytic)+'，MC Pf='+fmtPf(lastSys.mc.pf));
+ lines.push('Weibull k='+state.wK+' λ='+state.wL+'：F('+state.wT+')='+
+  fmtPf(C.weibullCdf(state.wK,state.wL,state.wT))+
+  '，平均寿命='+fmtNum(C.weibullMean(state.wK,state.wL),2));
+ return lines.join('\n');
+}
+/* ---------- 事件绑定与初始化 ---------- */
+$('runBtn').addEventListener('click',runMc);
+$('cancelBtn').addEventListener('click',function(){cancelFlag=true;});
+$('presetBtn').addEventListener('click',function(){
+ Object.assign(state,{rType:'normal',rMean:100,rSd:10,sType:'normal',
+  sMean:60,sSd:15,n:100000,seed:42});
+ applyState();save();drawPdf();
+ $('runStatus').textContent='已恢复已知答案预设：解析 β≈2.2188、Pf≈0.013250，点「运行」核对。';
+});
+$('sysBtn').addEventListener('click',runSystem);
+$('sensBtn').addEventListener('click',runSensitivity);
+$('sysCount').addEventListener('change',function(){
+ readInputs();renderPiInputs();save();
+});
+['rType','sType','rMean','rSd','sMean','sSd','nSel','seed','sysType','sysN'].forEach(function(id){
+ $(id).addEventListener('input',function(){readInputs();save();drawPdf();});
+ $(id).addEventListener('change',function(){readInputs();save();drawPdf();});
+});
+['wK','wL','wT','wP'].forEach(function(id){
+ $(id).addEventListener('input',function(){renderWeibull();save();});
+});
+$('expJson').addEventListener('click',function(){
+ readInputs();
+ var data={tool:'mc-lab',exportedAt:new Date().toISOString(),
+  note:'模拟估算，非真实结构安全评估',params:state,
+  mc:lastMc,analytic:lastAnalytic,convergence:lastPoints,
+  system:lastSys,sensitivity:lastSens,
+  weibull:{k:state.wK,lambda:state.wL,t:state.wT,p:state.wP,
+   F:C.weibullCdf(state.wK,state.wL,state.wT),
+   mean:C.weibullMean(state.wK,state.wL)},
+  selfTest:(function(){var s=C.selfTest();return {pass:s.pass,total:s.total};})()};
+ download('mc-lab-result.json',JSON.stringify(data,null,2),'application/json');
+ $('saveInfo').textContent='已导出 JSON（含参数、结果、收敛点与自检计数）。';
+});
+$('expCsv').addEventListener('click',function(){
+ var rows=['section,n_or_param,pf_or_value,extra'];
+ lastPoints.forEach(function(p){rows.push('convergence,'+p.n+','+p.pf+',fail='+p.fail);});
+ if(lastSens)lastSens.rows.forEach(function(r){
+  rows.push('sensitivity,'+r.key+'_minus10pct,'+r.pfMinus+',base='+lastSens.base);
+  rows.push('sensitivity,'+r.key+'_plus10pct,'+r.pfPlus+',span='+r.span);
+ });
+ if(rows.length===1)rows.push('note,0,0,请先运行蒙特卡洛或敏感性分析');
+ download('mc-lab-result.csv',rows.join('\n'),'text/csv;charset=utf-8');
+ $('saveInfo').textContent='已导出 CSV（收敛点 + 敏感性）。';
+});
+$('copyBtn').addEventListener('click',function(){
+ copyText(summaryText(),'摘要已复制。');
+});
+$('shareBtn').addEventListener('click',function(){
+ readInputs();save();
+ var qs=new URLSearchParams({
+  rt:state.rType,rm:state.rMean,rsd:state.rSd,st:state.sType,sm:state.sMean,
+  ssd:state.sSd,n:state.n,seed:state.seed,sys:state.sysType,
+  pis:state.pis.slice(0,state.sysCount).join(','),
+  wk:state.wK,wl:state.wL,wt:state.wT,wp:state.wP});
+ copyText(location.origin+location.pathname+'?'+qs.toString(),
+  '分享链接已复制（只编码参数）。');
+});
+$('resetBtn').addEventListener('click',function(){
+ try{localStorage.removeItem('mc-lab-v1');}catch(e){}
+ $('saveInfo').textContent='已清除本机保存的参数（当前页面数值不变，刷新后恢复默认）。';
+});
+var resizeTimer=null;
+window.addEventListener('resize',function(){
+ clearTimeout(resizeTimer);
+ resizeTimer=setTimeout(function(){drawPdf();drawConv();drawWeibull();},180);
+});
+applyState();
+drawPdf();drawConv();renderWeibull();
+var self=C.selfTest();
+$('selfBig').textContent='自检 '+self.pass+' / '+self.total+
+ (self.pass===self.total?' 全部通过':' 有失败项，见下表');
+$('selfBig').className='big '+(self.pass===self.total?'good':'err');
+document.querySelector('#selfTable tbody').innerHTML=self.items.map(function(it){
+ return '<tr><td>'+it.name+'</td><td class="'+(it.pass?'good':'err')+'">'+
+  (it.pass?'✓ 通过':'✗ 失败')+'</td><td>'+it.detail+'</td></tr>';
+}).join('');
+</script>
+</body></html>
