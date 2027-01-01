@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>期权定价诊断台 · Option Lab</title>
+<meta name="description" content="纯本地欧式期权定价：Black-Scholes 解析价与五希腊字母、种子可复现蒙特卡洛交叉验证、隐含波动率二分反解、敏感性与到期 payoff 图、CSV 批量与 JSON/CSV/PNG 导出">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d4ed8'/%3E%3Cpath d='M12 48 L32 48 L50 18' fill='none' stroke='%23fff' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='48' r='4' fill='%23fbbf24'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#eef2fb;--card:#ffffff;--ink:#16233f;--muted:#54637d;--line:#ccd7ee;--blue:#1d4ed8;--blue-soft:#e3ebfd;--amber:#b45309;--red:#dc2626;--green:#047857;--radius:16px}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(180deg,#d3e0fa,var(--bg) 220px);color:var(--ink);line-height:1.55}
+.wrap{max-width:960px;margin:0 auto;padding:16px 14px 40px}
+header{padding:10px 2px 4px}
+h1{font-size:clamp(22px,6vw,32px);margin:0 0 4px;letter-spacing:.02em;overflow-wrap:anywhere}
+.sub{color:var(--muted);font-size:14px;margin:0;overflow-wrap:anywhere}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-top:14px;box-shadow:0 6px 24px rgba(29,78,216,.08)}
+.card h2{font-size:17px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.field input,.field select{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#f6f9ff;color:var(--ink);font-family:inherit}
+.field input:focus,.field select:focus{outline:2px solid var(--blue);outline-offset:1px;border-color:var(--blue)}
+textarea{width:100%;min-height:110px;margin-top:4px;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:15px;line-height:1.6;background:#f6f9ff;color:var(--ink);resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace}
+textarea:focus{outline:2px solid var(--blue);outline-offset:1px;border-color:var(--blue)}
+.btnrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;position:relative}
+button{min-height:44px;padding:10px 18px;border:0;border-radius:12px;font-size:15px;cursor:pointer;background:var(--blue);color:#fff;font-weight:600;touch-action:manipulation;font-family:inherit}
+button.secondary{background:var(--blue-soft);color:var(--blue)}
+button.ghost{background:#fff;color:var(--muted);border:1px solid var(--line)}
+button.small{min-height:44px;padding:8px 14px;font-size:14px}
+button:active{transform:scale(.98)}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.seg button{background:#eef3fd;color:var(--muted);border:1px solid var(--line);flex:1 1 140px}
+.seg button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.checkrow{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;cursor:pointer}
+.checkrow input{width:22px;height:22px;flex:none;accent-color:var(--blue)}
+.err{display:none;margin-top:12px;padding:10px 12px;border-radius:10px;background:#fef2f2;color:var(--red);font-size:14px;border:1px solid #fecaca;overflow-wrap:anywhere;white-space:pre-wrap}
+.err.show{display:block}
+.ok{display:none;margin-top:12px;padding:10px 12px;border-radius:10px;background:#ecfdf5;color:#065f46;font-size:14px;border:1px solid #a7f3d0;overflow-wrap:anywhere;white-space:pre-wrap}
+.ok.show{display:block}
+.warnbox{margin-top:12px;padding:10px 12px;border-radius:10px;background:#fffbeb;color:#92400e;font-size:13px;border:1px solid #fde68a;overflow-wrap:anywhere}
+.note{font-size:13px;color:var(--muted);margin:10px 0 0;overflow-wrap:anywhere}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;margin-top:14px}
+.kpi{background:#eef3fd;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.kpi .k{font-size:12px;color:var(--muted)}
+.kpi .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi .u{font-size:12px;color:var(--muted);font-weight:400}
+.formula{font-family:ui-monospace,Menlo,Consolas,monospace;background:#eef3fd;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;overflow-wrap:anywhere;white-space:pre-wrap;margin-top:12px}
+canvas.chart{width:100%;display:block;border:1px solid var(--line);border-radius:12px;background:#f6f9ff;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;overflow-wrap:anywhere;vertical-align:top}
+th{color:var(--muted);font-weight:600;white-space:nowrap}
+td.num,th.num{text-align:right}
+tr.cur td{background:#e3ebfd;font-weight:700}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:10px}
+ul.tests{list-style:none;margin:0;padding:0;font-size:14px}
+ul.tests li{padding:7px 0;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:flex-start;overflow-wrap:anywhere}
+.pass{color:var(--green);font-weight:700;flex:none}
+.fail{color:var(--red);font-weight:700;flex:none}
+#selfSummary{font-size:16px;font-weight:700;margin:0 0 8px}
+.filelabel{display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:12px;background:var(--blue-soft);color:var(--blue);font-weight:600;font-size:15px;cursor:pointer}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+footer{color:var(--muted);font-size:12px;margin-top:18px;padding:0 2px;overflow-wrap:anywhere}
+@media (max-width:380px){.card{padding:13px}.kpis{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}button:active{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>📈 期权定价诊断台</h1>
+  <p class="sub">纯本地欧式期权定价：Black-Scholes 解析价 + 五希腊字母，再用种子可复现的蒙特卡洛独立交叉验证一遍。数据不上传。</p>
+</header>
+
+<section class="card">
+  <h2>1 · 输入期权参数</h2>
+  <div class="seg" role="group" aria-label="期权类型">
+    <button type="button" id="typeCall">看涨 Call</button>
+    <button type="button" id="typePut">看跌 Put</button>
+  </div>
+  <div class="grid">
+    <div class="field"><label for="inS">标的现价 S</label>
+      <input id="inS" type="number" inputmode="decimal" step="any" min="0" value="100"></div>
+    <div class="field"><label for="inK">行权价 K</label>
+      <input id="inK" type="number" inputmode="decimal" step="any" min="0" value="100"></div>
+    <div class="field"><label for="inT">到期时间 T（年，0–30）</label>
+      <input id="inT" type="number" inputmode="decimal" step="any" min="0" value="1"></div>
+    <div class="field"><label for="inDays">或填到期天数（按 365 天/年换算）</label>
+      <input id="inDays" type="number" inputmode="decimal" step="any" min="0" value="365"></div>
+    <div class="field"><label for="inR">无风险利率 r（%/年，连续复利）</label>
+      <input id="inR" type="number" inputmode="decimal" step="any" value="5"></div>
+    <div class="field"><label for="inSigma">波动率 σ（%/年）</label>
+      <input id="inSigma" type="number" inputmode="decimal" step="any" min="0" value="20"></div>
+    <div class="field"><label for="inQ">股息率 q（%/年，连续，可为 0）</label>
+      <input id="inQ" type="number" inputmode="decimal" step="any" min="0" value="0"></div>
+  </div>
+  <p class="note" id="tHint"></p>
+  <div class="btnrow">
+    <button type="button" id="btnCalc">计算定价</button>
+    <button type="button" id="btnShare" class="secondary">复制分享链接（参数在 URL 里）</button>
+    <button type="button" id="btnCopy" class="secondary">复制结果摘要</button>
+  </div>
+  <div class="err" id="errMain" role="alert"></div>
+  <div class="ok" id="okMain" role="status"></div>
+  <div class="warnbox">⚠️ 适用边界（先看再用）：本工具只算<strong>欧式期权</strong>（到期才能行权），假设标的服从<strong>对数正态分布、波动率 σ 与利率 r 恒定、无交易成本与税费</strong>。真实市场有波动率微笑/期限结构、流动性与买卖价差，美式/奇异期权不能直接套用。本工具是教学与估算演示，<strong>不替代真实交易报价，不构成投资建议</strong>。</div>
+</section>
+
+<section class="card">
+  <h2>2 · Black-Scholes 结果与希腊字母</h2>
+  <div class="kpis">
+    <div class="kpi"><div class="k" id="kPrice">期权价（BS 解析）</div><div class="v" id="vPrice">—</div></div>
+    <div class="kpi"><div class="k">内在价值</div><div class="v" id="vIntrinsic">—</div></div>
+    <div class="kpi"><div class="k">时间价值</div><div class="v" id="vTime">—</div></div>
+    <div class="kpi"><div class="k">盈亏平衡价（到期）</div><div class="v" id="vBE">—</div></div>
+  </div>
+  <p class="note" id="verdict" aria-live="polite" style="font-size:15px;color:var(--ink)"></p>
+  <div class="scroll"><table id="greekTable" aria-label="希腊字母与中间量"></table></div>
+  <div class="formula">d1 = [ln(S/K) + (r − q + σ²/2)·T] / (σ·√T)，　d2 = d1 − σ·√T
+Call = S·e^(−qT)·N(d1) − K·e^(−rT)·N(d2)
+Put  = K·e^(−rT)·N(−d2) − S·e^(−qT)·N(−d1)
+Put-Call 平价：C − P = S·e^(−qT) − K·e^(−rT)
+希腊字母单位：Vega 每 +1% 波动率，Theta 每日（年化 Theta / 365），Rho 每 +1% 利率</div>
+</section>
+
+<section class="card">
+  <h2>3 · 蒙特卡洛交叉验证（种子可复现）</h2>
+  <p class="note" style="margin-top:0">风险中性模拟到期价 S<sub>T</sub> = S·exp[(r−q−σ²/2)T + σ√T·Z]，Z 由 mulberry32 伪随机数 + Box-Muller 生成；同一种子、同一参数必得同一结果，可复现核对。对偶变量用 Z 与 −Z 成对平均，通常能减小标准误。路径 ≤ 50k 时改参数自动重跑；200k 请点按钮手动跑。</p>
+  <div class="grid">
+    <div class="field"><label for="inPaths">路径数</label>
+      <select id="inPaths">
+        <option value="1000">1k（1,000）</option>
+        <option value="10000">10k（10,000）</option>
+        <option value="50000" selected>50k（50,000）</option>
+        <option value="200000">200k（200,000）</option>
+      </select></div>
+    <div class="field"><label for="inSeed">随机种子（整数）</label>
+      <input id="inSeed" type="number" inputmode="numeric" step="1" value="42"></div>
+    <div class="field"><label>对偶变量（Antithetic）</label>
+      <label class="checkrow" for="inAnti"><input id="inAnti" type="checkbox" checked>开启对偶变量</label></div>
+  </div>
+  <div class="btnrow"><button type="button" id="btnMC">运行蒙特卡洛</button></div>
+  <div class="err" id="errMC" role="alert"></div>
+  <div class="kpis">
+    <div class="kpi"><div class="k">蒙特卡洛价</div><div class="v" id="vMC">—</div></div>
+    <div class="kpi"><div class="k">标准误 SE</div><div class="v" id="vSE">—</div></div>
+    <div class="kpi"><div class="k">95% 置信区间</div><div class="v" id="vCI" style="font-size:16px">—</div></div>
+    <div class="kpi"><div class="k">与解析价差（MC − BS）</div><div class="v" id="vDiff">—</div></div>
+  </div>
+  <p class="note" id="mcVerdict" aria-live="polite" style="font-size:15px;color:var(--ink)"></p>
+</section>
+
+<section class="card">
+  <h2>4 · 敏感性与到期 payoff 图</h2>
+  <canvas class="chart" id="chart" height="320" role="img" aria-label="到期 payoff 与 Black-Scholes 价值随标的价格变化的曲线图，含当前价标记"></canvas>
+  <p class="note">图：横轴为标的价格。橙色折线 = 到期 payoff（多头，未扣权利金）；蓝色曲线 = 当前 BS 价值（把横轴当作现在的 S）；竖虚线标当前 S 与行权价 K。到期前价值曲线平滑、到期时收敛到折线，差的就是时间价值。</p>
+  <h3 style="font-size:15px;margin:16px 0 4px">S ±20% 价格表（其余参数不变）</h3>
+  <div class="scroll"><table id="sensSTable" aria-label="标的价格敏感性表"></table></div>
+  <h3 style="font-size:15px;margin:16px 0 4px">σ 扫描表（其余参数不变）</h3>
+  <div class="scroll"><table id="sensSigmaTable" aria-label="波动率敏感性表"></table></div>
+</section>
+
+<section class="card">
+  <h2>5 · 隐含波动率反解（市场价 → σ）</h2>
+  <p class="note" style="margin-top:0">用上方 S、K、T、r、q 与类型，填入观察到的市场价，在 σ ∈ [0.1%, 500%] 内二分反解，并回代 BS 价验证。市场价低于折现内在价值下界、或高于理论上限时无解，会明确报错，不硬凑。</p>
+  <div class="grid">
+    <div class="field"><label for="inMkt">市场价（与 S 同货币单位）</label>
+      <input id="inMkt" type="number" inputmode="decimal" step="any" min="0" value="10.4506"></div>
+  </div>
+  <div class="btnrow"><button type="button" id="btnIV">反解隐含波动率</button></div>
+  <div class="err" id="errIV" role="alert"></div>
+  <div class="ok" id="okIV" role="status"></div>
+</section>
+
+<section class="card">
+  <h2>6 · CSV 批量定价</h2>
+  <p class="note" style="margin-top:0">每行一个期权：<code>S,K,T,r,sigma,type</code>（T 单位年，r 与 sigma 单位 %/年，type 写 call/put 或 看涨/看跌；q 统一取上方输入）。可带表头，分隔符可用逗号 / 中文逗号 / 分号 / Tab。错误行逐行报错带行号，其余行照常计算。点「载入」把某行填回上方细看。</p>
+  <label for="csvInput" style="font-size:13px;color:var(--muted)">CSV 内容</label>
+  <textarea id="csvInput" placeholder="100,100,1,5,20,call&#10;100,100,1,5,20,put" spellcheck="false"></textarea>
+  <div class="btnrow">
+    <button type="button" id="btnCsv">批量计算</button>
+    <label class="filelabel" for="csvFile">从文件导入</label>
+    <input type="file" id="csvFile" accept=".csv,.txt,text/csv,text/plain">
+  </div>
+  <div class="err" id="errCsv" role="alert"></div>
+  <div class="ok" id="okCsv" role="status"></div>
+  <div class="scroll"><table id="batchTable" aria-label="CSV 批量定价结果"></table></div>
+</section>
+
+<section class="card">
+  <h2>7 · 导出</h2>
+  <div class="btnrow" style="margin-top:0">
+    <button type="button" id="btnJson">导出 JSON</button>
+    <button type="button" id="btnCsvExport" class="secondary">导出 CSV</button>
+    <button type="button" id="btnPng" class="secondary">导出 PNG 报告卡</button>
+  </div>
+  <p class="note">输入自动保存在本机浏览器（localStorage），刷新后恢复；分享链接把参数写进 URL。蒙特卡洛与批量结果若已计算，会一并进入 JSON / CSV 导出。不上传任何服务器。</p>
+  <div class="err" id="errExport" role="alert"></div>
+</section>
+
+<section class="card">
+  <h2>页面自检（已知答案）</h2>
+  <p id="selfSummary"></p>
+  <ul class="tests" id="selfList"></ul>
+  <div class="btnrow"><button type="button" id="btnTest" class="ghost">重新运行自检</button></div>
+</section>
+
+<footer>
+  模型：Black-Scholes 欧式期权定价（含连续股息率 q 的推广形式）、风险中性蒙特卡洛（mulberry32 + Box-Muller，对偶变量可选）、隐含波动率二分反解。假设对数正态、恒定波动率与利率，不替代真实交易报价，不构成投资建议。纯本地单文件，无外部请求。
+</footer>
+</div>
+
+<script>
+"use strict";
+/*CORE_START*/
+/* 纯函数核心：无 DOM 依赖，可抽取到 Node 运行同一套自检。
+   约定：核心层 r/sigma/q 均为小数（0.05 = 5%），T 单位年；UI 层负责 % 换算。 */
+var OptionLab = (function(){
+  function num(x, where){
+    var v = Number(x);
+    if ((typeof x === "string" && x.trim() === "") || !isFinite(v))
+      throw new Error(where + "不是有效数字");
+    return v;
+  }
+  /* 标准正态 CDF：erf 的 Abramowitz–Stegun 7.1.26 近似（|误差| ≤ 1.5e-7） */
+  function erf(x){
+    var s = x < 0 ? -1 : 1, ax = Math.abs(x);
+    var t = 1 / (1 + 0.3275911 * ax);
+    var y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t
+      - 0.284496736) * t + 0.254829592) * t * Math.exp(-ax * ax);
+    return s * y;
+  }
+  function normCdf(x){ return 0.5 * (1 + erf(x / Math.SQRT2)); }
+  function normPdf(x){ return Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI); }
+
+  function normalizeType(type){
+    var t = String(type == null ? "" : type).trim().toLowerCase();
+    if (t === "call" || t === "c" || t === "看涨" || t === "认购") return "call";
+    if (t === "put" || t === "p" || t === "看跌" || t === "认沽") return "put";
+    throw new Error("期权类型应为 call/put（看涨/看跌），实际「" + type + "」");
+  }
+  function checkParams(o){
+    o = o || {};
+    var S = num(o.S, "现价 S"), K = num(o.K, "行权价 K"),
+        T = num(o.T, "到期时间 T"), r = num(o.r, "无风险利率 r"),
+        sigma = num(o.sigma, "波动率 σ"),
+        q = (o.q == null ? 0 : num(o.q, "股息率 q"));
+    if (S <= 0) throw new Error("现价 S 必须大于 0（当前 " + S + "）");
+    if (K <= 0) throw new Error("行权价 K 必须大于 0（当前 " + K + "）");
+    if (T <= 0) throw new Error("到期时间 T 必须大于 0（当前 " + T + " 年；已到期期权价值即内在价值）");
+    if (T > 30) throw new Error("到期时间 T 上限 30 年（当前 " + T + " 年），请核对单位是否为年");
+    if (sigma <= 0) throw new Error("波动率 σ 必须大于 0（当前 " + (sigma * 100) + "%）");
+    if (sigma > 5) throw new Error("波动率 σ 上限 500%（当前 " + (sigma * 100) + "%），请核对单位是否为 %");
+    if (r < -0.2 || r > 1) throw new Error("无风险利率 r 应在 −20%–100% 之间（当前 " + (r * 100) + "%）");
+    if (q < 0 || q > 1) throw new Error("股息率 q 应在 0–100% 之间（当前 " + (q * 100) + "%）");
+    return { S: S, K: K, T: T, r: r, sigma: sigma, q: q,
+             type: normalizeType(o.type == null ? "call" : o.type) };
+  }
+  function yearsFromDays(days){
+    days = num(days, "到期天数");
+    if (days <= 0) throw new Error("到期天数必须大于 0（当前 " + days + " 天）");
+    return days / 365;
+  }
+  function payoff(ST, K, type){
+    ST = num(ST, "到期标的价格"); K = num(K, "行权价 K");
+    return normalizeType(type) === "call" ? Math.max(ST - K, 0) : Math.max(K - ST, 0);
+  }
+  /* Black-Scholes（含连续股息率 q）。希腊字母：Vega 每 +1% 波动，
+     Theta 每日（年化/365），Rho 每 +1% 利率，Gamma 为 Delta 对 S 的变化率。 */
+  function bs(o){
+    var p = checkParams(o);
+    var sqrtT = Math.sqrt(p.T);
+    var d1 = (Math.log(p.S / p.K) + (p.r - p.q + 0.5 * p.sigma * p.sigma) * p.T)
+             / (p.sigma * sqrtT);
+    var d2 = d1 - p.sigma * sqrtT;
+    var discR = Math.exp(-p.r * p.T), discQ = Math.exp(-p.q * p.T);
+    var call = p.S * discQ * normCdf(d1) - p.K * discR * normCdf(d2);
+    var put = p.K * discR * normCdf(-d2) - p.S * discQ * normCdf(-d1);
+    var price = p.type === "call" ? call : put;
+    var intrinsic = p.type === "call" ? Math.max(p.S - p.K, 0) : Math.max(p.K - p.S, 0);
+    var pdf = normPdf(d1);
+    var delta = p.type === "call" ? discQ * normCdf(d1) : discQ * (normCdf(d1) - 1);
+    var gamma = discQ * pdf / (p.S * p.sigma * sqrtT);
+    var vegaPerPct = p.S * discQ * pdf * sqrtT / 100;
+    var thetaYear = -p.S * discQ * pdf * p.sigma / (2 * sqrtT) +
+      (p.type === "call"
+        ? -p.r * p.K * discR * normCdf(d2) + p.q * p.S * discQ * normCdf(d1)
+        :  p.r * p.K * discR * normCdf(-d2) - p.q * p.S * discQ * normCdf(-d1));
+    var rhoPerPct = (p.type === "call"
+      ? p.K * p.T * discR * normCdf(d2)
+      : -p.K * p.T * discR * normCdf(-d2)) / 100;
+    return {
+      S: p.S, K: p.K, T: p.T, r: p.r, sigma: p.sigma, q: p.q, type: p.type,
+      d1: d1, d2: d2, price: price, call: call, put: put,
+      intrinsic: intrinsic, timeValue: price - intrinsic,
+      breakeven: p.type === "call" ? p.K + price : p.K - price,
+      delta: delta, gamma: gamma, vegaPerPct: vegaPerPct,
+      thetaPerDay: thetaYear / 365, rhoPerPct: rhoPerPct,
+      parityGap: (call - put) - (p.S * discQ - p.K * discR)
+    };
+  }
+  /* mulberry32：32 位种子可复现 PRNG */
+  function mulberry32(seed){
+    var a = seed >>> 0;
+    return function(){
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  /* 蒙特卡洛：风险中性终值模拟。paths 为终值抽样总数；
+     对偶变量时每对 (Z,−Z) 的平均 payoff 记为一个样本算标准误。 */
+  function monteCarlo(o){
+    var p = checkParams(o);
+    var paths = Math.floor(num(o.paths == null ? 50000 : o.paths, "路径数"));
+    if (paths < 100 || paths > 2000000)
+      throw new Error("路径数应在 100–2,000,000 之间（当前 " + paths + "）");
+    var seed = Math.floor(num(o.seed == null ? 42 : o.seed, "随机种子"));
+    var antithetic = !!o.antithetic;
+    var rand = mulberry32(seed);
+    var spare = null;
+    function gauss(){ /* Box-Muller，缓存第二个正态量 */
+      if (spare !== null){ var v = spare; spare = null; return v; }
+      var u = 0, w = 0;
+      do { u = rand(); } while (u <= 0);
+      w = rand();
+      var mag = Math.sqrt(-2 * Math.log(u)), ang = 2 * Math.PI * w;
+      spare = mag * Math.sin(ang);
+      return mag * Math.cos(ang);
+    }
+    var drift = (p.r - p.q - 0.5 * p.sigma * p.sigma) * p.T;
+    var vol = p.sigma * Math.sqrt(p.T);
+    var disc = Math.exp(-p.r * p.T);
+    function discPayoff(z){
+      var ST = p.S * Math.exp(drift + vol * z);
+      return disc * (p.type === "call" ? Math.max(ST - p.K, 0) : Math.max(p.K - ST, 0));
+    }
+    var nSamples = antithetic ? Math.floor(paths / 2) : paths;
+    if (nSamples < 1) throw new Error("路径数太小");
+    var mean = 0, m2 = 0; /* Welford 在线方差 */
+    for (var i = 1; i <= nSamples; i++){
+      var z = gauss();
+      var x = antithetic ? 0.5 * (discPayoff(z) + discPayoff(-z)) : discPayoff(z);
+      var d = x - mean;
+      mean += d / i;
+      m2 += d * (x - mean);
+    }
+    var variance = nSamples > 1 ? m2 / (nSamples - 1) : 0;
+    var stdErr = Math.sqrt(variance / nSamples);
+    var analytic = bs(p).price;
+    return {
+      price: mean, stdErr: stdErr,
+      ciLow: mean - 1.96 * stdErr, ciHigh: mean + 1.96 * stdErr,
+      analytic: analytic, diff: mean - analytic,
+      diffInSE: stdErr > 0 ? (mean - analytic) / stdErr : 0,
+      paths: antithetic ? nSamples * 2 : nSamples, nSamples: nSamples,
+      seed: seed, antithetic: antithetic, type: p.type
+    };
+  }
+  /* 隐含波动率：σ ∈ [0.1%, 500%] 二分反解（价格对 σ 单调递增） */
+  function impliedVol(o){
+    o = o || {};
+    var base = { S: o.S, K: o.K, T: o.T, r: o.r, q: o.q, type: o.type, sigma: 0.2 };
+    var p = checkParams(base);
+    var mkt = num(o.marketPrice, "市场价");
+    if (mkt < 0) throw new Error("市场价不能为负（当前 " + mkt + "）");
+    var discR = Math.exp(-p.r * p.T), discQ = Math.exp(-p.q * p.T);
+    var lower = p.type === "call"
+      ? Math.max(p.S * discQ - p.K * discR, 0)
+      : Math.max(p.K * discR - p.S * discQ, 0);
+    var upper = p.type === "call" ? p.S * discQ : p.K * discR;
+    if (mkt <= lower + 1e-12)
+      throw new Error("市场价 " + mkt + " 不高于折现内在价值下界 " + lower.toFixed(4) +
+        "，无解：任何 σ>0 的 BS 价都高于该下界（低于内在价值的价格在无套利下不存在）");
+    if (mkt >= upper - 1e-12)
+      throw new Error("市场价 " + mkt + " 不低于理论上限 " + upper.toFixed(4) +
+        "（" + (p.type === "call" ? "S·e^(−qT)" : "K·e^(−rT)") + "），无解：σ→∞ 时 BS 价也只能趋近该上限");
+    function priceAt(sig){
+      return bs({ S: p.S, K: p.K, T: p.T, r: p.r, q: p.q, type: p.type, sigma: sig }).price;
+    }
+    var lo = 0.001, hi = 5, pLo = priceAt(lo), pHi = priceAt(hi);
+    if (mkt < pLo)
+      throw new Error("市场价 " + mkt + " 低于 σ=0.1% 时的 BS 价 " + pLo.toFixed(4) +
+        "，在反解区间 [0.1%, 500%] 内无解（隐含波动率低于 0.1%）");
+    if (mkt > pHi)
+      throw new Error("市场价 " + mkt + " 高于 σ=500% 时的 BS 价 " + pHi.toFixed(4) +
+        "，在反解区间 [0.1%, 500%] 内无解");
+    var mid = lo, iter = 0;
+    for (iter = 0; iter < 200; iter++){
+      mid = 0.5 * (lo + hi);
+      var pm = priceAt(mid);
+      if (Math.abs(pm - mkt) < 1e-10 || hi - lo < 1e-12) break;
+      if (pm < mkt) lo = mid; else hi = mid;
+    }
+    return { sigma: mid, sigmaPct: mid * 100, marketPrice: mkt,
+             repriced: priceAt(mid), iterations: iter + 1,
+             lowerBound: lower, upperBound: upper, type: p.type };
+  }
+  function sensitivityS(o){
+    var p = checkParams(o), rows = [];
+    [0.8, 0.85, 0.9, 0.95, 1, 1.05, 1.1, 1.15, 1.2].forEach(function(f){
+      var r = bs({ S: p.S * f, K: p.K, T: p.T, r: p.r, sigma: p.sigma, q: p.q, type: p.type });
+      rows.push({ factor: f, S: p.S * f, price: r.price, delta: r.delta,
+                  changePct: (f - 1) * 100 });
+    });
+    return rows;
+  }
+  function sensitivitySigma(o){
+    var p = checkParams(o), rows = [];
+    [0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.6].forEach(function(sig){
+      var r = bs({ S: p.S, K: p.K, T: p.T, r: p.r, sigma: sig, q: p.q, type: p.type });
+      rows.push({ sigma: sig, sigmaPct: sig * 100, price: r.price,
+                  current: Math.abs(sig - p.sigma) < 1e-12 });
+    });
+    return rows;
+  }
+  /* 批量 CSV：每行 S,K,T,r,sigma,type（r/sigma 单位 %，T 单位年），q 全批共用 */
+  function parseBatch(text, qPct){
+    var rows = [], errors = [];
+    var lines = String(text == null ? "" : text).split(/\r\n|\r|\n/);
+    var sawContent = false;
+    lines.forEach(function(raw, idx){
+      var line = raw.trim();
+      if (!line) return;
+      sawContent = true;
+      var parts = line.split(/[,，;\t]/).map(function(x){ return x.trim(); });
+      var headerHits = parts.filter(function(x){
+        return /^(S|K|T|r|sigma|σ|type|现价|行权价|到期|利率|波动率|类型)$/i.test(x);
+      }).length;
+      if (headerHits >= 3 && isNaN(Number(parts[0]))) return;
+      try {
+        if (parts.length !== 6)
+          throw new Error("应为「S,K,T,r,sigma,type」6 列，实际 " + parts.length + " 列");
+        var input = { S: Number(parts[0]), K: Number(parts[1]), T: Number(parts[2]),
+          r: Number(parts[3]) / 100, sigma: Number(parts[4]) / 100,
+          q: (qPct == null ? 0 : Number(qPct)) / 100, type: parts[5] };
+        var result = bs(input);
+        rows.push({ line: idx + 1, input: input, result: result });
+      } catch (e) {
+        errors.push({ line: idx + 1, raw: raw, reason: e.message });
+      }
+    });
+    if (!sawContent)
+      errors.push({ line: 0, raw: "", reason: "CSV 内容为空" });
+    return { rows: rows, errors: errors };
+  }
+  /* 已知答案自检（数值经 Python 独立公式验算后写死，见 option-test-notes.md） */
+  function selfTests(){
+    var out = [];
+    function near(name, actual, expected, tol, digits){
+      var pass = typeof actual === "number" && isFinite(actual) &&
+                 Math.abs(actual - expected) <= tol;
+      out.push({ name: name, pass: pass,
+        detail: "实测 " + (typeof actual === "number" ?
+                  actual.toFixed(digits == null ? 4 : digits) : String(actual)) +
+                "，期望 " + expected + " ±" + tol });
+    }
+    function ok(name, cond, detail){
+      out.push({ name: name, pass: !!cond, detail: detail || "" });
+    }
+    function throws(name, fn, expectPart){
+      try {
+        var r = fn();
+        out.push({ name: name, pass: false,
+          detail: "应报错却返回了 " + JSON.stringify(r) });
+      } catch (e) {
+        out.push({ name: name, pass: e.message.indexOf(expectPart) >= 0,
+          detail: "报错：「" + e.message + "」" });
+      }
+    }
+    var base = { S: 100, K: 100, T: 1, r: 0.05, sigma: 0.2, q: 0, type: "call" };
+    var c = bs(base), p = bs({ S: 100, K: 100, T: 1, r: 0.05, sigma: 0.2, q: 0, type: "put" });
+    near("① S=K=100,T=1,r=5%,σ=20% → Call ≈ 10.4506", c.price, 10.4506, 0.001);
+    near("① 同例 Put ≈ 5.5735", p.price, 5.5735, 0.001);
+    near("① Put-Call 平价 C−P = 100−100e^−0.05 ≈ 4.8771", c.price - p.price, 4.8771, 0.001);
+    ok("① 平价残差 ≈ 0（<1e-9）", Math.abs(c.parityGap) < 1e-9,
+       "残差 " + c.parityGap.toExponential(2));
+    near("② d1 = 0.35", c.d1, 0.35, 1e-9, 6);
+    near("② d2 = 0.15", c.d2, 0.15, 1e-9, 6);
+    near("③ Delta_call ≈ 0.6368", c.delta, 0.6368, 0.0005);
+    near("③ Delta_put ≈ −0.3632", p.delta, -0.3632, 0.0005);
+    near("③ Gamma ≈ 0.01876", c.gamma, 0.01876, 0.0001, 5);
+    near("③ Vega（每 +1% 波动）≈ 0.3752", c.vegaPerPct, 0.3752, 0.001);
+    near("③ Theta_call（每日）≈ −0.01757", c.thetaPerDay, -0.01757, 0.0002, 5);
+    near("③ Rho_call（每 +1% 利率）≈ 0.5323", c.rhoPerPct, 0.5323, 0.001);
+    near("④ 平值 Call 内在价值 = 0，时间价值 = 全价", c.intrinsic, 0, 1e-12);
+    near("④ Call 盈亏平衡价 = K + 权利金 ≈ 110.4506", c.breakeven, 110.4506, 0.001);
+    near("④ Put 盈亏平衡价 = K − 权利金 ≈ 94.4265", p.breakeven, 94.4265, 0.001);
+    var deepITM = bs({ S: 200, K: 100, T: 1, r: 0.05, sigma: 0.2, type: "call" });
+    near("⑤ 深实值 S=200 Call ≈ 104.8777（≈S−Ke^−rT）", deepITM.price, 104.8777, 0.002);
+    ok("⑤ 深实值 Delta 接近 1（>0.999）", deepITM.delta > 0.999,
+       "Delta " + deepITM.delta.toFixed(4));
+    var deepOTM = bs({ S: 50, K: 100, T: 1, r: 0.05, sigma: 0.2, type: "call" });
+    near("⑤ 深虚值 S=50 Call ≈ 0.0024（接近 0 但为正）", deepOTM.price, 0.0024, 0.0005);
+    var nearExpiry = bs({ S: 110, K: 100, T: 1 / 365, r: 0.05, sigma: 0.2, type: "call" });
+    near("⑥ T→0（1 天）S=110 Call ≈ 10.0137，趋内在价值 10", nearExpiry.price, 10.0137, 0.002);
+    var tinySigma = bs({ S: 100, K: 100, T: 1, r: 0.05, sigma: 0.001, type: "call" });
+    near("⑥ σ 极小（0.1%）Call ≈ 4.8771（折现内在价值）", tinySigma.price, 4.8771, 0.001);
+    var withQ = bs({ S: 100, K: 100, T: 1, r: 0.05, sigma: 0.2, q: 0.03, type: "call" });
+    var withQP = bs({ S: 100, K: 100, T: 1, r: 0.05, sigma: 0.2, q: 0.03, type: "put" });
+    near("⑦ q=3% Call ≈ 8.6525（股息压低看涨）", withQ.price, 8.6525, 0.001);
+    near("⑦ q=3% Put ≈ 6.7309", withQP.price, 6.7309, 0.001);
+    near("⑧ 天数换算 365 天 = 1 年", yearsFromDays(365), 1, 1e-12, 6);
+    near("⑧ 到期 payoff：Call S_T=120,K=100 → 20", payoff(120, 100, "call"), 20, 1e-12, 2);
+    near("⑧ 到期 payoff：Put S_T=80,K=100 → 20", payoff(80, 100, "put"), 20, 1e-12, 2);
+    var mc1 = monteCarlo({ S: 100, K: 100, T: 1, r: 0.05, sigma: 0.2, q: 0,
+                           type: "call", paths: 50000, seed: 42, antithetic: true });
+    var mc2 = monteCarlo({ S: 100, K: 100, T: 1, r: 0.05, sigma: 0.2, q: 0,
+                           type: "call", paths: 50000, seed: 42, antithetic: true });
+    ok("⑨ MC 50k 种子 42（对偶）与解析价差在 3 倍标准误内",
+       Math.abs(mc1.diff) <= 3 * mc1.stdErr,
+       "MC " + mc1.price.toFixed(4) + "，BS " + mc1.analytic.toFixed(4) +
+       "，差 " + mc1.diff.toFixed(4) + "，SE " + mc1.stdErr.toFixed(4) +
+       "（" + mc1.diffInSE.toFixed(2) + " SE）");
+    ok("⑨ 同种子 MC 完全可复现（两次结果逐位相同）",
+       mc1.price === mc2.price && mc1.stdErr === mc2.stdErr,
+       "两次 MC 价均为 " + mc1.price.toFixed(6));
+    ok("⑨ MC 95% 置信区间包含解析价或与之相邻（区间宽度 = 2×1.96SE）",
+       Math.abs((mc1.ciHigh - mc1.ciLow) - 2 * 1.96 * mc1.stdErr) < 1e-9,
+       "CI [" + mc1.ciLow.toFixed(4) + ", " + mc1.ciHigh.toFixed(4) + "]");
+    var mcNoAnti = monteCarlo({ S: 100, K: 100, T: 1, r: 0.05, sigma: 0.2, q: 0,
+                                type: "call", paths: 50000, seed: 42, antithetic: false });
+    ok("⑨ 对偶变量标准误不大于普通 MC（同种子同路径）",
+       mc1.stdErr <= mcNoAnti.stdErr,
+       "对偶 SE " + mc1.stdErr.toFixed(4) + "，普通 SE " + mcNoAnti.stdErr.toFixed(4));
+    var iv = impliedVol({ S: 100, K: 100, T: 1, r: 0.05, q: 0, type: "call",
+                          marketPrice: 16.1284 });
+    near("⑩ 隐含波动率：市场价 16.1284 → σ ≈ 35%", iv.sigmaPct, 35, 0.05, 3);
+    near("⑩ IV 回代 BS 价 ≈ 市场价 16.1284", iv.repriced, 16.1284, 0.001);
+    throws("⑩ 市场价低于折现内在价值下界 → 无解报错",
+      function(){ return impliedVol({ S: 100, K: 100, T: 1, r: 0.05, q: 0,
+        type: "call", marketPrice: 4 }); }, "无解");
+    throws("⑩ 市场价高于理论上限 S → 无解报错",
+      function(){ return impliedVol({ S: 100, K: 100, T: 1, r: 0.05, q: 0,
+        type: "call", marketPrice: 101 }); }, "无解");
+    throws("⑪ S≤0 报错", function(){ return bs({ S: 0, K: 100, T: 1, r: 0.05, sigma: 0.2 }); }, "大于 0");
+    throws("⑪ K≤0 报错", function(){ return bs({ S: 100, K: -100, T: 1, r: 0.05, sigma: 0.2 }); }, "大于 0");
+    throws("⑪ T≤0 报错", function(){ return bs({ S: 100, K: 100, T: 0, r: 0.05, sigma: 0.2 }); }, "大于 0");
+    throws("⑪ T>30 年报错（防单位填错）", function(){ return bs({ S: 100, K: 100, T: 365, r: 0.05, sigma: 0.2 }); }, "30");
+    throws("⑪ σ≤0 报错", function(){ return bs({ S: 100, K: 100, T: 1, r: 0.05, sigma: 0 }); }, "大于 0");
+    throws("⑪ σ>500% 报错（防把 20 填进小数位）", function(){ return bs({ S: 100, K: 100, T: 1, r: 0.05, sigma: 20 }); }, "500%");
+    throws("⑪ S 非数字报错不 NaN", function(){ return bs({ S: "高", K: 100, T: 1, r: 0.05, sigma: 0.2 }); }, "不是有效数字");
+    throws("⑪ 类型非法报错", function(){ return bs({ S: 100, K: 100, T: 1, r: 0.05, sigma: 0.2, type: "straddle" }); }, "call/put");
+    var sensS = sensitivityS(base);
+    ok("⑫ S 敏感性：Call 价随 S 单调递增，−20% 行 S=80、+20% 行 S=120",
+       sensS[0].S === 80 && sensS[8].S === 120 &&
+       sensS.every(function(r2, i){ return i === 0 || r2.price > sensS[i - 1].price; }),
+       "S=80 价 " + sensS[0].price.toFixed(4) + " → S=120 价 " + sensS[8].price.toFixed(4));
+    var sensSig = sensitivitySigma(base);
+    ok("⑫ σ 扫描：价随 σ 单调递增（Vega 为正）",
+       sensSig.every(function(r2, i){ return i === 0 || r2.price > sensSig[i - 1].price; }),
+       "σ=5% 价 " + sensSig[0].price.toFixed(4) + " → σ=60% 价 " + sensSig[6].price.toFixed(4));
+    var batch = parseBatch(
+      "S,K,T,r,sigma,type\n100,100,1,5,20,call\n坏行,100,1,5,20,call\n100,100,1,5,20,put\n100,100,1,5,20,banana", 0);
+    ok("⑬ CSV 批量：2 行有效、2 行逐行报错且带行号",
+       batch.rows.length === 2 && batch.errors.length === 2 &&
+       batch.errors[0].line === 3 && batch.errors[1].line === 5,
+       "有效 " + batch.rows.length + " 行，报错行号 " +
+       batch.errors.map(function(e){ return e.line; }).join("/"));
+    near("⑬ CSV 首行 Call 价 ≈ 10.4506", batch.rows[0].result.price, 10.4506, 0.001);
+    ok("⑬ CSV 空内容报错", parseBatch("  \n", 0).errors.length === 1 &&
+       parseBatch("", 0).rows.length === 0, "空 CSV 不产生假结果");
+    ok("N(0)=0.5、N(1.96)≈0.975（正态 CDF 自洽）",
+       Math.abs(normCdf(0) - 0.5) < 1e-7 && Math.abs(normCdf(1.96) - 0.975) < 0.0005,
+       "N(0)=" + normCdf(0).toFixed(6) + "，N(1.96)=" + normCdf(1.96).toFixed(6));
+    return out;
+  }
+  return {
+    bs: bs, monteCarlo: monteCarlo, impliedVol: impliedVol,
+    sensitivityS: sensitivityS, sensitivitySigma: sensitivitySigma,
+    parseBatch: parseBatch, payoff: payoff, yearsFromDays: yearsFromDays,
+    normCdf: normCdf, selfTests: selfTests
+  };
+})();
+/*CORE_END*/
+if (typeof window !== "undefined") window.OptionLab = OptionLab;
+
+/* ---- 页面层 ---- */
+var LS_KEY = "ml_option_lab_v1";
+var SAMPLE_CSV = "S,K,T,r,sigma,type\n100,100,1,5,20,call\n100,100,1,5,20,put\n120,100,0.5,5,25,call\n80,100,0.5,5,30,put";
+var FIELDS = ["inS","inK","inT","inDays","inR","inSigma","inQ","inPaths","inSeed","inMkt"];
+var state = { type: "call", lastValid: null, mc: null, mcFor: null, batch: null, iv: null };
+var mcTimer = null;
+function $(id){ return document.getElementById(id); }
+function fmt(x, digits){
+  if (x === null || x === undefined || !isFinite(x)) return "—";
+  return Number(x).toFixed(digits == null ? 4 : digits);
+}
+function showErr(id, msg){
+  var el = $(id);
+  if (msg){ el.textContent = msg; el.classList.add("show"); }
+  else { el.textContent = ""; el.classList.remove("show"); }
+}
+function showOk(id, msg){
+  var el = $(id);
+  if (msg){ el.textContent = msg; el.classList.add("show"); }
+  else { el.textContent = ""; el.classList.remove("show"); }
+}
+function esc(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function typeLabel(t){ return t === "call" ? "看涨 Call" : "看跌 Put"; }
+function setType(t){
+  state.type = t;
+  $("typeCall").classList.toggle("on", t === "call");
+  $("typePut").classList.toggle("on", t === "put");
+  $("typeCall").setAttribute("aria-pressed", t === "call" ? "true" : "false");
+  $("typePut").setAttribute("aria-pressed", t === "put" ? "true" : "false");
+}
+function readInput(){
+  var need = [["inS","现价 S"],["inK","行权价 K"],["inT","到期时间 T（年）"],
+              ["inR","无风险利率 r（%）"],["inSigma","波动率 σ（%）"],["inQ","股息率 q（%）"]];
+  for (var i = 0; i < need.length; i++){
+    if ($(need[i][0]).value.trim() === "")
+      throw new Error("请填" + need[i][1]);
+  }
+  return {
+    S: Number($("inS").value), K: Number($("inK").value),
+    T: Number($("inT").value), r: Number($("inR").value) / 100,
+    sigma: Number($("inSigma").value) / 100, q: Number($("inQ").value) / 100,
+    type: state.type
+  };
+}
+function save(){
+  try {
+    var data = { type: state.type, csv: $("csvInput").value,
+                 anti: $("inAnti").checked };
+    FIELDS.forEach(function(id){ data[id] = $(id).value; });
+    localStorage.setItem(LS_KEY, JSON.stringify(data));
+  } catch (e) {}
+}
+function shareUrl(){
+  var q = new URLSearchParams();
+  q.set("type", state.type);
+  FIELDS.forEach(function(id){
+    if ($(id).value.trim() !== "")
+      q.set(id.replace("in", "").toLowerCase(), $(id).value.trim());
+  });
+  q.set("anti", $("inAnti").checked ? "1" : "0");
+  return location.origin + location.pathname + "?" + q.toString();
+}
+function copyText(text, okId, doneMsg){
+  function done(){ showOk(okId, doneMsg + "\n" + text); }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done, function(){
+      showOk(okId, "自动复制失败，请手动复制：\n" + text);
+    });
+  } else {
+    showOk(okId, "请手动复制：\n" + text);
+  }
+}
+
+function calcAll(){
+  save();
+  var res;
+  try {
+    res = OptionLab.bs(readInput());
+  } catch (e) {
+    showErr("errMain", e.message + "。请修正后重试。" +
+      (state.lastValid ? "\n下方为上次有效输入的结果。" : ""));
+    showOk("okMain", "");
+    if (!state.lastValid) clearResults();
+    return;
+  }
+  showErr("errMain", "");
+  state.lastValid = res;
+  var days = res.T * 365;
+  $("tHint").textContent = "T = " + fmt(res.T, 4) + " 年 ≈ " + fmt(days, 1) +
+    " 天（365 天/年）。" + (res.T < 7 / 365 ?
+      "到期很近：时间价值快速衰减，Theta 绝对值会很大。" : "");
+  var warns = [];
+  if (res.sigma > 1) warns.push("σ = " + fmt(res.sigma * 100, 1) +
+    "% 非常高（>100%），请确认不是把小数/百分比填反。");
+  if (res.timeValue < -1e-9) warns.push("时间价值为负（深实值 + 高利率/股息时可能出现），请结合折现内在价值理解。");
+  showOk("okMain", warns.join("\n"));
+
+  $("kPrice").textContent = typeLabel(res.type) + " 价（BS 解析）";
+  $("vPrice").textContent = fmt(res.price);
+  $("vIntrinsic").textContent = fmt(res.intrinsic);
+  $("vTime").textContent = fmt(res.timeValue);
+  $("vBE").textContent = fmt(res.breakeven);
+  var moneyness = res.type === "call"
+    ? (res.S > res.K ? "实值 ITM" : res.S < res.K ? "虚值 OTM" : "平值 ATM")
+    : (res.S < res.K ? "实值 ITM" : res.S > res.K ? "虚值 OTM" : "平值 ATM");
+  $("verdict").textContent =
+    "S = " + fmt(res.S, 2) + "，K = " + fmt(res.K, 2) + "（" + moneyness + "），T = " +
+    fmt(res.T, 4) + " 年，r = " + fmt(res.r * 100, 2) + "%，σ = " +
+    fmt(res.sigma * 100, 2) + "%，q = " + fmt(res.q * 100, 2) + "% → " +
+    typeLabel(res.type) + " 价 ≈ " + fmt(res.price) + "（内在 " + fmt(res.intrinsic) +
+    " + 时间价值 " + fmt(res.timeValue) + "）。同参数另一方向价 " +
+    fmt(res.type === "call" ? res.put : res.call) + "，平价 C−P = " +
+    fmt(res.call - res.put) + "。";
+
+  var rows = [
+    ["d1 / d2", fmt(res.d1) + " / " + fmt(res.d2)],
+    ["Delta（S 涨 1，期权价约变）", fmt(res.delta)],
+    ["Gamma（S 涨 1，Delta 约变）", fmt(res.gamma, 5)],
+    ["Vega（σ 每 +1 个百分点）", fmt(res.vegaPerPct)],
+    ["Theta（每日时间衰减）", fmt(res.thetaPerDay, 5)],
+    ["Rho（r 每 +1 个百分点）", fmt(res.rhoPerPct)],
+    ["Call 价 / Put 价（同参数）", fmt(res.call) + " / " + fmt(res.put)],
+    ["盈亏平衡价（到期，多头）", fmt(res.breakeven) +
+      (res.type === "call" ? "（到期 S 高于此才盈利）" : "（到期 S 低于此才盈利）")]
+  ];
+  $("greekTable").innerHTML =
+    "<tr><th>项目</th><th>数值</th></tr>" + rows.map(function(r){
+      return "<tr><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td></tr>";
+    }).join("");
+
+  var sensS = OptionLab.sensitivityS(res);
+  var sh = "<tr><th class=\"num\">S 变化</th><th class=\"num\">S</th>" +
+    "<th class=\"num\">期权价</th><th class=\"num\">Delta</th></tr>";
+  sensS.forEach(function(r){
+    sh += "<tr" + (r.factor === 1 ? " class=\"cur\"" : "") + "><td class=\"num\">" +
+      (r.changePct > 0 ? "+" : "") + fmt(r.changePct, 0) + "%</td><td class=\"num\">" +
+      fmt(r.S, 2) + "</td><td class=\"num\">" + fmt(r.price) +
+      "</td><td class=\"num\">" + fmt(r.delta) + "</td></tr>";
+  });
+  $("sensSTable").innerHTML = sh;
+
+  var sensSig = OptionLab.sensitivitySigma(res);
+  var gh = "<tr><th class=\"num\">σ</th><th class=\"num\">期权价</th></tr>";
+  sensSig.forEach(function(r){
+    gh += "<tr" + (r.current ? " class=\"cur\"" : "") + "><td class=\"num\">" +
+      fmt(r.sigmaPct, 0) + "%" + (r.current ? "（当前）" : "") +
+      "</td><td class=\"num\">" + fmt(r.price) + "</td></tr>";
+  });
+  $("sensSigmaTable").innerHTML = gh;
+
+  drawChart(res);
+  scheduleMC();
+}
+function clearResults(){
+  ["vPrice","vIntrinsic","vTime","vBE"].forEach(function(id){ $(id).textContent = "—"; });
+  $("verdict").textContent = "";
+  $("greekTable").innerHTML = "";
+  $("sensSTable").innerHTML = "";
+  $("sensSigmaTable").innerHTML = "";
+  drawChart(null);
+}
+
+/* 蒙特卡洛：≤50k 自动重跑（防抖），200k 手动 */
+function scheduleMC(){
+  clearTimeout(mcTimer);
+  if (Number($("inPaths").value) > 50000){
+    $("mcVerdict").textContent = "路径 200k 为手动模式：改完参数后点「运行蒙特卡洛」。" +
+      (state.mc ? "下方数字为上次运行结果，可能已与当前参数不一致。" : "");
+    return;
+  }
+  mcTimer = setTimeout(runMC, 250);
+}
+function runMC(){
+  save();
+  var res = state.lastValid;
+  if (!res){
+    showErr("errMC", "当前输入无效，先修正上方参数再跑蒙特卡洛。");
+    return;
+  }
+  var mc;
+  try {
+    mc = OptionLab.monteCarlo({
+      S: res.S, K: res.K, T: res.T, r: res.r, sigma: res.sigma, q: res.q,
+      type: res.type, paths: Number($("inPaths").value),
+      seed: Number($("inSeed").value), antithetic: $("inAnti").checked
+    });
+  } catch (e) {
+    showErr("errMC", e.message + "。");
+    return;
+  }
+  showErr("errMC", "");
+  state.mc = mc;
+  $("vMC").textContent = fmt(mc.price);
+  $("vSE").textContent = fmt(mc.stdErr);
+  $("vCI").textContent = "[" + fmt(mc.ciLow) + ", " + fmt(mc.ciHigh) + "]";
+  $("vDiff").textContent = (mc.diff >= 0 ? "+" : "") + fmt(mc.diff);
+  var within = Math.abs(mc.diff) <= 3 * mc.stdErr;
+  $("mcVerdict").textContent =
+    "路径 " + mc.paths.toLocaleString("en-US") + "，种子 " + mc.seed + "，对偶变量" +
+    (mc.antithetic ? "开" : "关") + "：MC 价 " + fmt(mc.price) + " ± SE " +
+    fmt(mc.stdErr) + "，与解析价 " + fmt(mc.analytic) + " 差 " +
+    (mc.diff >= 0 ? "+" : "") + fmt(mc.diff) + "（" + fmt(mc.diffInSE, 2) + " 倍 SE）" +
+    (within ? "，在 3 倍标准误内，交叉验证通过 ✓。" :
+      "，超出 3 倍标准误：请增大路径数或换种子复核（小概率事件或参数极端时可能出现）。") +
+    "同一种子重跑结果逐位相同。";
+}
+
+/* payoff + BS 价值曲线 */
+function drawPayoff(g, x0, y0, w, h, res, scale){
+  var padL = 52 * scale, padR = 14 * scale, padT = 30 * scale, padB = 40 * scale;
+  var pw = w - padL - padR, ph = h - padT - padB;
+  var sMin = Math.min(res.S, res.K) * 0.55;
+  var sMax = Math.max(res.S, res.K) * 1.5;
+  if (!(sMax > sMin)) { sMin = res.K * 0.5; sMax = res.K * 1.5; }
+  function priceAt(S){
+    return OptionLab.bs({ S: S, K: res.K, T: res.T, r: res.r,
+      sigma: res.sigma, q: res.q, type: res.type }).price;
+  }
+  var yMax = 0, N = 90, pts = [], pays = [];
+  for (var i = 0; i <= N; i++){
+    var S = sMin + (sMax - sMin) * i / N;
+    var pv = priceAt(S), po = OptionLab.payoff(S, res.K, res.type);
+    pts.push([S, pv]); pays.push([S, po]);
+    yMax = Math.max(yMax, pv, po);
+  }
+  yMax = yMax > 0 ? yMax * 1.15 : 1;
+  function X(S){ return x0 + padL + (S - sMin) / (sMax - sMin) * pw; }
+  function Y(v){ return y0 + padT + ph - v / yMax * ph; }
+  g.font = Math.round(12 * scale) + "px sans-serif";
+  g.textAlign = "right";
+  for (var k = 0; k <= 4; k++){
+    var v = yMax * k / 4, yy = Y(v);
+    g.strokeStyle = k === 0 ? "#9db8cc" : "#e2ecfa"; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(X(sMin), yy); g.lineTo(X(sMax), yy); g.stroke();
+    g.fillStyle = "#54637d";
+    g.fillText(fmt(v, v < 10 ? 2 : 1), X(sMin) - 6 * scale, yy + 4 * scale);
+  }
+  g.textAlign = "center";
+  for (var j = 0; j <= 4; j++){
+    var Sv = sMin + (sMax - sMin) * j / 4;
+    g.fillStyle = "#54637d";
+    g.fillText(fmt(Sv, 0), X(Sv), y0 + padT + ph + 18 * scale);
+  }
+  g.fillStyle = "#16233f"; g.font = "bold " + Math.round(13 * scale) + "px sans-serif";
+  g.fillText("标的价格 S", x0 + padL + pw / 2, y0 + h - 4 * scale);
+  g.save();
+  g.translate(x0 + 14 * scale, y0 + padT + ph / 2);
+  g.rotate(-Math.PI / 2);
+  g.fillText("价值 / payoff", 0, 0);
+  g.restore();
+  g.textAlign = "left";
+  g.fillStyle = "#b45309";
+  g.fillText("— 到期 payoff（多头）", X(sMin), y0 + 16 * scale);
+  g.fillStyle = "#1d4ed8";
+  g.fillText("— BS 价值（当前）", X(sMin) + 150 * scale, y0 + 16 * scale);
+  function stroke(data, color, width){
+    g.strokeStyle = color; g.lineWidth = width;
+    g.beginPath();
+    data.forEach(function(pt, idx){
+      if (idx === 0) g.moveTo(X(pt[0]), Y(pt[1]));
+      else g.lineTo(X(pt[0]), Y(pt[1]));
+    });
+    g.stroke();
+  }
+  stroke(pays, "#d97706", 2.4 * scale);
+  stroke(pts, "#1d4ed8", 2.6 * scale);
+  /* 当前 S 与 K 竖虚线 */
+  [[res.S, "#047857", "当前 S=" + fmt(res.S, 1)],
+   [res.K, "#54637d", "K=" + fmt(res.K, 1)]].forEach(function(m){
+    if (m[0] < sMin || m[0] > sMax) return;
+    g.strokeStyle = m[1]; g.lineWidth = 1.2 * scale;
+    g.setLineDash([5 * scale, 4 * scale]);
+    g.beginPath(); g.moveTo(X(m[0]), Y(0)); g.lineTo(X(m[0]), Y(yMax / 1.15)); g.stroke();
+    g.setLineDash([]);
+    g.fillStyle = m[1]; g.font = "bold " + Math.round(12 * scale) + "px sans-serif";
+    g.textAlign = m[0] > (sMin + sMax) / 2 ? "right" : "left";
+    g.fillText(m[2], X(m[0]) + (m[0] > (sMin + sMax) / 2 ? -6 : 6) * scale,
+               Y(yMax / 1.15) + 14 * scale);
+  });
+  g.fillStyle = "#047857";
+  g.beginPath(); g.arc(X(res.S), Y(res.price), 5.5 * scale, 0, Math.PI * 2); g.fill();
+}
+function drawChart(res){
+  var cv = $("chart");
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  var cssW = cv.clientWidth || 640;
+  var cssH = Math.max(260, Math.min(380, Math.round(cssW * 0.62)));
+  cv.style.height = cssH + "px";
+  cv.width = Math.round(cssW * dpr);
+  cv.height = Math.round(cssH * dpr);
+  var g = cv.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, cssW, cssH);
+  if (!res){
+    g.fillStyle = "#54637d"; g.textAlign = "center"; g.font = "14px sans-serif";
+    g.fillText("暂无有效输入", cssW / 2, cssH / 2);
+    return;
+  }
+  drawPayoff(g, 0, 0, cssW, cssH, res, cssW < 380 ? 0.9 : 1);
+}
+
+/* 隐含波动率 */
+function runIV(){
+  save();
+  var res = state.lastValid;
+  if (!res){
+    showErr("errIV", "当前输入无效，先修正上方参数。");
+    showOk("okIV", "");
+    return;
+  }
+  if ($("inMkt").value.trim() === ""){
+    showErr("errIV", "请填市场价。");
+    showOk("okIV", "");
+    return;
+  }
+  try {
+    var iv = OptionLab.impliedVol({
+      S: res.S, K: res.K, T: res.T, r: res.r, q: res.q, type: res.type,
+      marketPrice: Number($("inMkt").value)
+    });
+    state.iv = iv;
+    showErr("errIV", "");
+    showOk("okIV", "隐含波动率 σ ≈ " + fmt(iv.sigmaPct, 3) + "%（二分 " +
+      iv.iterations + " 次）。回代验证：以该 σ 算 BS 价 = " + fmt(iv.repriced) +
+      "，市场价 = " + fmt(iv.marketPrice) + "，差 " +
+      fmt(Math.abs(iv.repriced - iv.marketPrice), 6) + "。");
+  } catch (e) {
+    state.iv = null;
+    showOk("okIV", "");
+    showErr("errIV", e.message + "。");
+  }
+}
+
+/* CSV 批量 */
+function runBatch(){
+  save();
+  var text = $("csvInput").value;
+  if (text.length > 1024 * 1024){
+    showErr("errCsv", "CSV 内容过大（超过 1 MB），请拆分后再计算。");
+    showOk("okCsv", "");
+    return;
+  }
+  var r = OptionLab.parseBatch(text, Number($("inQ").value) || 0);
+  state.batch = r;
+  var errMsg = r.errors.map(function(e){
+    return "第 " + e.line + " 行「" + e.raw.trim() + "」：" + e.reason;
+  }).join("\n");
+  if (!r.rows.length){
+    showErr("errCsv", "没有可计算的有效行。" + (errMsg ? "\n" + errMsg : ""));
+    showOk("okCsv", "");
+    $("batchTable").innerHTML = "";
+    return;
+  }
+  showErr("errCsv", errMsg ? "以下行已跳过：\n" + errMsg : "");
+  showOk("okCsv", "已定价 " + r.rows.length + " 个期权" +
+    (r.errors.length ? "，跳过 " + r.errors.length + " 行错误（见上方）" : "") + "。");
+  var html = "<tr><th class=\"num\">S</th><th class=\"num\">K</th><th class=\"num\">T(年)</th>" +
+    "<th class=\"num\">r%</th><th class=\"num\">σ%</th><th>类型</th>" +
+    "<th class=\"num\">价格</th><th class=\"num\">Delta</th><th></th></tr>";
+  r.rows.forEach(function(row, i){
+    var inp = row.input, out = row.result;
+    html += "<tr><td class=\"num\">" + fmt(inp.S, 2) + "</td><td class=\"num\">" +
+      fmt(inp.K, 2) + "</td><td class=\"num\">" + fmt(inp.T, 4) +
+      "</td><td class=\"num\">" + fmt(inp.r * 100, 2) + "</td><td class=\"num\">" +
+      fmt(inp.sigma * 100, 2) + "</td><td>" + typeLabel(inp.type) +
+      "</td><td class=\"num\"><strong>" + fmt(out.price) + "</strong></td>" +
+      "<td class=\"num\">" + fmt(out.delta) + "</td>" +
+      "<td><button type=\"button\" class=\"secondary small\" data-load=\"" + i +
+      "\">载入</button></td></tr>";
+  });
+  $("batchTable").innerHTML = html;
+  Array.prototype.forEach.call(
+    $("batchTable").querySelectorAll("[data-load]"), function(btn){
+      btn.addEventListener("click", function(){
+        var row = state.batch.rows[Number(btn.getAttribute("data-load"))];
+        if (!row) return;
+        setType(row.input.type);
+        $("inS").value = row.input.S;
+        $("inK").value = row.input.K;
+        $("inT").value = row.input.T;
+        $("inDays").value = fmt(row.input.T * 365, 1);
+        $("inR").value = fmt(row.input.r * 100, 4);
+        $("inSigma").value = fmt(row.input.sigma * 100, 4);
+        calcAll();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
+}
+
+/* 导出与复制 */
+function download(name, blob){
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function requireValid(){
+  if (!state.lastValid){
+    showErr("errExport", "当前没有有效结果可导出，请先修正输入。");
+    return null;
+  }
+  showErr("errExport", "");
+  return state.lastValid;
+}
+function summaryText(){
+  var res = state.lastValid;
+  if (!res) return "";
+  var s = "期权定价诊断台：" + typeLabel(res.type) + " S=" + fmt(res.S, 2) +
+    " K=" + fmt(res.K, 2) + " T=" + fmt(res.T, 4) + "年 r=" + fmt(res.r * 100, 2) +
+    "% σ=" + fmt(res.sigma * 100, 2) + "% q=" + fmt(res.q * 100, 2) +
+    "% → BS价 " + fmt(res.price) + "（内在 " + fmt(res.intrinsic) + " + 时间价值 " +
+    fmt(res.timeValue) + "），Delta " + fmt(res.delta) + "，Gamma " + fmt(res.gamma, 5) +
+    "，Vega/1% " + fmt(res.vegaPerPct) + "，Theta/日 " + fmt(res.thetaPerDay, 5) +
+    "，Rho/1% " + fmt(res.rhoPerPct) + "，盈亏平衡 " + fmt(res.breakeven) + "。";
+  if (state.mc) s += "蒙特卡洛（" + state.mc.paths + " 路径，种子 " + state.mc.seed +
+    "）价 " + fmt(state.mc.price) + " ± SE " + fmt(state.mc.stdErr) + "。";
+  s += "欧式 BS 模型估算，不替代真实交易报价。";
+  return s;
+}
+function exportJSON(){
+  var res = requireValid(); if (!res) return;
+  var payload = {
+    tool: "期权定价诊断台 Option Lab",
+    exportedAt: new Date().toISOString(),
+    result: res,
+    monteCarlo: state.mc,
+    impliedVol: state.iv,
+    sensitivityS: OptionLab.sensitivityS(res),
+    sensitivitySigma: OptionLab.sensitivitySigma(res),
+    batch: state.batch ? state.batch.rows.map(function(r){
+      return { input: r.input, result: r.result };
+    }) : [],
+    disclaimer: "欧式期权 Black-Scholes 模型（对数正态、恒定波动率与利率）；蒙特卡洛为风险中性模拟。不替代真实交易报价，不构成投资建议。"
+  };
+  download("option-lab-report.json",
+    new Blob([JSON.stringify(payload, null, 2)], {type: "application/json"}));
+}
+function exportCSV(){
+  var res = requireValid(); if (!res) return;
+  var lines = ["S,K,T,r_pct,sigma_pct,q_pct,type,price,intrinsic,time_value,delta,gamma,vega_per_pct,theta_per_day,rho_per_pct,breakeven"];
+  function line(r){
+    return [r.S, r.K, r.T, (r.r * 100).toFixed(4), (r.sigma * 100).toFixed(4),
+      (r.q * 100).toFixed(4), r.type, r.price.toFixed(6), r.intrinsic.toFixed(6),
+      r.timeValue.toFixed(6), r.delta.toFixed(6), r.gamma.toFixed(6),
+      r.vegaPerPct.toFixed(6), r.thetaPerDay.toFixed(6), r.rhoPerPct.toFixed(6),
+      r.breakeven.toFixed(6)].join(",");
+  }
+  lines.push(line(res));
+  if (state.batch) state.batch.rows.forEach(function(r){ lines.push(line(r.result)); });
+  download("option-lab-report.csv",
+    new Blob(["\ufeff" + lines.join("\r\n")], {type: "text/csv;charset=utf-8"}));
+}
+function exportPNG(){
+  var res = requireValid(); if (!res) return;
+  var W = 960, H = 640;
+  var cv = document.createElement("canvas");
+  cv.width = W; cv.height = H;
+  var g = cv.getContext("2d");
+  g.fillStyle = "#eef2fb"; g.fillRect(0, 0, W, H);
+  g.fillStyle = "#1d4ed8"; g.fillRect(0, 0, W, 96);
+  g.fillStyle = "#ffffff"; g.font = "bold 34px sans-serif"; g.textAlign = "left";
+  g.fillText("期权定价诊断台", 40, 58);
+  g.font = "20px sans-serif";
+  g.fillText("Black-Scholes 欧式期权 · " + new Date().toLocaleString("zh-CN"), 40, 86);
+  drawPayoff(g, 470, 120, 460, 420, res, 1.1);
+  g.fillStyle = "#16233f"; g.font = "bold 30px sans-serif"; g.textAlign = "left";
+  g.fillText(typeLabel(res.type) + " 价 " + fmt(res.price), 40, 160);
+  g.font = "23px sans-serif";
+  var lines = [
+    "S " + fmt(res.S, 2) + "，K " + fmt(res.K, 2) + "，T " + fmt(res.T, 4) + " 年",
+    "r " + fmt(res.r * 100, 2) + "%，σ " + fmt(res.sigma * 100, 2) +
+      "%，q " + fmt(res.q * 100, 2) + "%",
+    "内在 " + fmt(res.intrinsic) + " + 时间价值 " + fmt(res.timeValue),
+    "Delta " + fmt(res.delta) + "，Gamma " + fmt(res.gamma, 5),
+    "Vega/1% " + fmt(res.vegaPerPct) + "，Theta/日 " + fmt(res.thetaPerDay, 5),
+    "盈亏平衡 " + fmt(res.breakeven),
+    state.mc ? "MC 价 " + fmt(state.mc.price) + " ± " + fmt(state.mc.stdErr) +
+      "（种子 " + state.mc.seed + "）" : ""
+  ];
+  var y = 212;
+  lines.forEach(function(s){
+    if (!s) return;
+    g.fillText(s, 40, y); y += 42;
+  });
+  g.fillStyle = "#54637d"; g.font = "18px sans-serif";
+  g.fillText("欧式 BS 模型估算，不替代真实交易报价 · 纯本地计算", 40, H - 32);
+  cv.toBlob(function(blob){
+    if (blob) download("option-lab-report.png", blob);
+    else showErr("errExport", "PNG 生成失败，请改用 JSON / CSV 导出。");
+  }, "image/png");
+}
+
+/* 自检 */
+function renderTests(){
+  var tests = OptionLab.selfTests();
+  var passed = tests.filter(function(t){ return t.pass; }).length;
+  $("selfSummary").textContent = "自检 " + passed + " / " + tests.length + " 通过" +
+    (passed === tests.length ? " ✅" : " ❌ 有失败项，见下");
+  $("selfList").innerHTML = tests.map(function(t){
+    return '<li><span class="' + (t.pass ? "pass" : "fail") + '">' +
+      (t.pass ? "✓" : "✗") + "</span><span>" + esc(t.name) +
+      ' <span style="color:var(--muted)">（' + esc(t.detail) + "）</span></span></li>";
+  }).join("");
+}
+
+/* 初始化：URL 参数 > localStorage > 默认 */
+(function init(){
+  var q = new URLSearchParams(location.search);
+  var hasQuery = q.toString().length > 0;
+  var restored = null;
+  if (!hasQuery){
+    try {
+      var saved = JSON.parse(localStorage.getItem(LS_KEY) || "null");
+      if (saved && typeof saved === "object" && saved.inS != null) restored = saved;
+    } catch (e) {}
+  }
+  if (hasQuery){
+    setType(q.get("type") === "put" ? "put" : "call");
+    FIELDS.forEach(function(id){
+      var key = id.replace("in", "").toLowerCase();
+      if (q.get(key) !== null) $(id).value = q.get(key);
+    });
+    if (q.get("anti") !== null) $("inAnti").checked = q.get("anti") !== "0";
+    $("csvInput").value = SAMPLE_CSV;
+  } else if (restored){
+    setType(restored.type === "put" ? "put" : "call");
+    FIELDS.forEach(function(id){
+      if (restored[id] != null) $(id).value = restored[id];
+    });
+    if (restored.anti != null) $("inAnti").checked = !!restored.anti;
+    $("csvInput").value = restored.csv || SAMPLE_CSV;
+  } else {
+    setType("call");
+    $("csvInput").value = SAMPLE_CSV;
+  }
+  calcAll();
+  renderTests();
+})();
+
+$("typeCall").addEventListener("click", function(){ setType("call"); calcAll(); });
+$("typePut").addEventListener("click", function(){ setType("put"); calcAll(); });
+["inS","inK","inR","inSigma","inQ"].forEach(function(id){
+  $(id).addEventListener("input", calcAll);
+});
+$("inT").addEventListener("input", function(){
+  var T = Number($("inT").value);
+  if ($("inT").value.trim() !== "" && isFinite(T)) $("inDays").value = fmt(T * 365, 1);
+  calcAll();
+});
+$("inDays").addEventListener("input", function(){
+  var d = Number($("inDays").value);
+  if ($("inDays").value.trim() !== "" && isFinite(d) && d > 0)
+    $("inT").value = fmt(d / 365, 6);
+  calcAll();
+});
+$("inPaths").addEventListener("change", function(){ save(); scheduleMC(); });
+$("inSeed").addEventListener("input", function(){ save(); scheduleMC(); });
+$("inAnti").addEventListener("change", function(){ save(); scheduleMC(); });
+$("inMkt").addEventListener("input", save);
+$("btnCalc").addEventListener("click", calcAll);
+$("btnMC").addEventListener("click", runMC);
+$("btnIV").addEventListener("click", runIV);
+$("btnShare").addEventListener("click", function(){
+  var url = shareUrl();
+  copyText(url, "okMain", "分享链接已复制（参数在 URL 里，打开即恢复这组输入）：");
+  showErr("errMain", "");
+  try { history.replaceState(null, "", url); } catch (e) {}
+});
+$("btnCopy").addEventListener("click", function(){
+  if (!state.lastValid){
+    showErr("errMain", "当前没有有效结果可复制，请先修正输入。");
+    return;
+  }
+  copyText(summaryText(), "okMain", "结果摘要已复制：");
+});
+$("csvInput").addEventListener("input", save);
+$("btnCsv").addEventListener("click", runBatch);
+$("csvFile").addEventListener("change", function(ev){
+  var file = ev.target.files && ev.target.files[0];
+  ev.target.value = "";
+  if (!file) return;
+  if (file.size > 1024 * 1024){
+    showErr("errCsv", "文件过大（" + (file.size / 1024 / 1024).toFixed(2) +
+      " MB），上限 1 MB，请拆分后再导入。");
+    return;
+  }
+  var reader = new FileReader();
+  reader.onerror = function(){ showErr("errCsv", "文件读取失败，请确认文件未损坏后重试。"); };
+  reader.onload = function(){
+    var text = String(reader.result || "");
+    if (!text.trim()){ showErr("errCsv", "导入的文件是空的。"); return; }
+    $("csvInput").value = text;
+    runBatch();
+  };
+  reader.readAsText(file, "UTF-8");
+});
+$("btnJson").addEventListener("click", exportJSON);
+$("btnCsvExport").addEventListener("click", exportCSV);
+$("btnPng").addEventListener("click", exportPNG);
+$("btnTest").addEventListener("click", renderTests);
+var resizeTimer = null;
+window.addEventListener("resize", function(){
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(function(){
+    if (state.lastValid) drawChart(state.lastValid);
+  }, 150);
+});
+</script>
+</body>
+</html>

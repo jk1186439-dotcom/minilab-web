@@ -1987,4 +1987,69 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
   if(np.c!=null)C=clampV(np.c,0.8,0.05,0.95);
   render();},destroy:function(){}};
 }
+,'option-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ function clampV(v,d,lo,hi){v=+v;if(!isFinite(v))v=d;return Math.max(lo,Math.min(hi,v));}
+ var sigmaPct=clampV(p.sigma,20,5,80);
+ var S=100,K=100,T=1,r=0.05;
+ function erf(x){var s=x<0?-1:1,ax=Math.abs(x),t=1/(1+0.3275911*ax);
+  var y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-ax*ax);
+  return s*y;}
+ function N(x){return 0.5*(1+erf(x/Math.SQRT2));}
+ function callPrice(sig){
+  var d1=(Math.log(S/K)+(r+0.5*sig*sig)*T)/(sig*Math.sqrt(T)),d2=d1-sig*Math.sqrt(T);
+  return S*N(d1)-K*Math.exp(-r*T)*N(d2);}
+ function delta(sig){
+  var d1=(Math.log(S/K)+(r+0.5*sig*sig)*T)/(sig*Math.sqrt(T));return N(d1);}
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;max-width:100%">'
+ +'<div data-role="big" style="font-size:32px;font-weight:900;color:#1d4ed8;line-height:1.15;overflow-wrap:anywhere"></div>'
+ +'<canvas data-role="cv" width="640" height="420" style="width:100%;height:auto;border-radius:14px;border:1px solid rgba(29,78,216,.25);background:#f6f9ff" role="img" aria-label="看涨期权价格随波动率变化的曲线图，含当前点标记"></canvas>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><a data-role="direct" href="works/option-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#e3ebfd;color:#1e3a8a;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(29,78,216,.35)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">预览只拖波动率 σ：固定 S=K=100、T=1 年、r=5%、q=0，按 Black-Scholes 算欧式看涨价，橙点为当前 σ。完整版可改全部参数看五希腊字母、用种子可复现蒙特卡洛交叉验证、填市场价反解隐含波动率、CSV 批量定价。欧式/对数正态/恒定波动率模型，不替代真实交易报价。</p></div>';
+ function q(role){return el.querySelector('[data-role="'+role+'"]');}
+ function render(){
+  var sig=sigmaPct/100,price=callPrice(sig);
+  var cv=q('cv'),g=cv.getContext('2d');g.clearRect(0,0,640,420);
+  var padL=76,padR=24,padT=34,padB=52,pw=640-padL-padR,ph=420-padT-padB;
+  var yMax=callPrice(0.8)*1.12;
+  function X(s){return padL+(s-5)/75*pw;}
+  function Y(v){return padT+ph-(v/yMax)*ph;}
+  g.font='17px sans-serif';
+  for(var k=0;k<=4;k++){var v=yMax*k/4,yy=Y(v);
+   g.strokeStyle=k===0?'#9db8cc':'#e2ecfa';g.lineWidth=1.4;
+   g.beginPath();g.moveTo(X(5),yy);g.lineTo(X(80),yy);g.stroke();
+   g.fillStyle='#54637d';g.textAlign='right';
+   g.fillText(v.toFixed(0),X(5)-8,yy+6);}
+  g.textAlign='center';
+  [5,20,35,50,65,80].forEach(function(s){
+   g.fillStyle='#54637d';g.fillText(s+'%',X(s),padT+ph+26);});
+  g.fillStyle='#16233f';g.font='bold 19px sans-serif';
+  g.fillText('波动率 σ',padL+pw/2,412);
+  g.save();g.translate(22,padT+ph/2);g.rotate(-Math.PI/2);
+  g.fillText('看涨期权价',0,0);g.restore();
+  g.textAlign='left';
+  g.fillText('Call 价随 σ 变化（S=K=100，T=1，r=5%）',X(5),24);
+  g.strokeStyle='#1d4ed8';g.lineWidth=4;g.beginPath();
+  for(var i=0;i<=75;i++){var s2=5+i,px=X(s2),py=Y(callPrice(s2/100));
+   if(i===0)g.moveTo(px,py);else g.lineTo(px,py);}
+  g.stroke();
+  g.strokeStyle='rgba(217,119,6,.55)';g.lineWidth=2;g.setLineDash([7,6]);
+  g.beginPath();g.moveTo(X(sigmaPct),Y(0));g.lineTo(X(sigmaPct),Y(price));
+  g.lineTo(X(5),Y(price));g.stroke();g.setLineDash([]);
+  g.fillStyle='#d97706';g.beginPath();g.arc(X(sigmaPct),Y(price),9,0,Math.PI*2);g.fill();
+  g.fillStyle='#92400e';g.font='bold 19px sans-serif';
+  g.textAlign=sigmaPct>58?'right':'left';
+  g.fillText('σ='+sigmaPct.toFixed(0)+'%，Call='+price.toFixed(4),
+   X(sigmaPct)+(sigmaPct>58?-14:14),Y(price)-14);
+  q('big').textContent='Call 价 '+price.toFixed(4)+' · Delta '+delta(sig).toFixed(4);
+  q('status').textContent='σ='+sigmaPct.toFixed(0)+'%，S=K=100，T=1 年，r=5%，q=0：'+
+   'Black-Scholes 看涨价 '+price.toFixed(4)+'。波动率越高期权越贵（Vega 为正）——'+
+   '拖到 σ=20% 即已知答案 10.4506。';
+  q('direct').href='works/option-lab/';}
+ render();
+ return{update:function(np){if(!np)return;
+  if(np.sigma!=null)sigmaPct=clampV(np.sigma,20,5,80);
+  render();},destroy:function(){}};
+}
 };

@@ -956,6 +956,58 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<div id="zd-decay-status" class="gx-note" aria-live="polite">尚未计算。默认已填 N0 = 100、t½ = 10、t = 30（小时），点「算衰变」应得剩余 12.5、已衰变 87.5、k ≈ 0.0693 小时^-1。</div>'
 +'<div id="zd-decay-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">剩余量、已衰变量与速率常数 k 会出现在这里</div>'
 +'</div>'
++'<div class="panel" id="ae-panel"><h3>电学与电路</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">欧姆定律与电功率、串并联电阻、RC 充放电、分压器、电池容量与续航。五项都按公开电学公式计算，口径与边界写在每项说明里；输入按本作保存在本机。</p>'
++'<h3 style="margin-top:6px">欧姆定律与电功率</h3>'
++'<p class="gx-note" style="margin-top:0">V = I·R（V 单位 V，I 单位 A，R 单位 Ω），电功率 P = V·I（单位 W）。V、I、R 三者中填任意两个、第三个留空，即可求出第三个并算功率；三个都填时会先核对是否自洽。已知答案：V = 12、I = 2 → R = 6 Ω、P = 24 W。填的量须大于 0，少于两个、负数或 0 都会报错。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">电压 V（V） <input id="ae-ohm-v" type="number" value="12" min="0" step="any" aria-label="电压 V，单位伏特" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">电流 I（A） <input id="ae-ohm-i" type="number" value="2" min="0" step="any" aria-label="电流 I，单位安培" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">电阻 R（Ω，求 R 时留空） <input id="ae-ohm-r" type="number" value="" min="0" step="any" aria-label="电阻 R，单位欧姆，求电阻时留空" class="gx-input" style="width:150px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="ae-ohm-run" style="min-height:48px">算欧姆定律</button><button class="btn gx-btn" id="ae-ohm-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="ae-ohm-status" class="gx-note" aria-live="polite">尚未计算。默认已填 V = 12、I = 2、R 留空，点「算欧姆定律」应得 R = 6 Ω、P = 24 W。</div>'
++'<div id="ae-ohm-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">电压、电流、电阻与电功率会出现在这里</div>'
++'<h3 style="margin-top:22px">串并联电阻</h3>'
++'<p class="gx-note" style="margin-top:0">串联等效电阻 = 各电阻之和；并联等效电阻 = 1 ÷ 各电阻倒数之和（必小于最小的单个电阻）。电阻用逗号分隔、单位 Ω，一次最多 50 个，每个须大于 0。已知答案：10,20,30 串联 = 60 Ω；并联 = 1/(1/10+1/20+1/30) = 60/11 ≈ 5.4545 Ω。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">电阻列表（Ω，逗号分隔） <input id="ae-res-list" type="text" value="10,20,30" aria-label="电阻列表，单位欧姆，逗号分隔" class="gx-input" style="width:200px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">连接方式 <select id="ae-res-mode" aria-label="连接方式" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="series" selected>串联</option><option value="parallel">并联</option></select></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="ae-res-run" style="min-height:48px">算等效电阻</button><button class="btn gx-btn" id="ae-res-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="ae-res-status" class="gx-note" aria-live="polite">尚未计算。默认已填 10,20,30、串联，点「算等效电阻」应得 60 Ω；改选并联应得约 5.4545 Ω。</div>'
++'<div id="ae-res-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">等效电阻会出现在这里</div>'
++'<h3 style="margin-top:22px">RC 充放电</h3>'
++'<p class="gx-note" style="margin-top:0">时间常数 τ = R·C（R 直接填 Ω，1 kΩ = 1000 Ω；C 填 µF）。充电（从 0 V 起）电容电压 Vc = Vs(1−e^(−t/τ))，放电（从 Vs 起）Vc = Vs·e^(−t/τ)，充到 99% 约需 τ·ln100 ≈ 4.605τ。已知答案：R = 1000 Ω、C = 1000 µF → τ = 1 s；t = 1 s、Vs = 5 V → 充电约 3.1606 V，放电约 1.8394 V。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">电阻 R（Ω） <input id="ae-rc-r" type="number" value="1000" min="0" step="any" aria-label="电阻 R，单位欧姆，1 千欧填 1000" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">电容 C（µF） <input id="ae-rc-c" type="number" value="1000" min="0" step="any" aria-label="电容 C，单位微法" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">电源电压 Vs（V） <input id="ae-rc-vs" type="number" value="5" min="0" step="any" aria-label="电源电压 Vs，单位伏特" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">时间 t（s） <input id="ae-rc-t" type="number" value="1" min="0" step="any" aria-label="时间 t，单位秒" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="ae-rc-run" style="min-height:48px">算 RC 充放电</button><button class="btn gx-btn" id="ae-rc-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="ae-rc-status" class="gx-note" aria-live="polite">尚未计算。默认已填 R = 1000 Ω、C = 1000 µF、Vs = 5 V、t = 1 s，点「算 RC 充放电」应得 τ = 1 s、充电约 3.1606 V、放电约 1.8394 V。</div>'
++'<div id="ae-rc-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">时间常数与充、放电电压会出现在这里</div>'
++'<h3 style="margin-top:22px">分压器</h3>'
++'<p class="gx-note" style="margin-top:0">空载输出 Vout = Vin·R2/(R1+R2)（R1 上臂、R2 下臂，单位 Ω），电流 I = Vin/(R1+R2)，并给出 R1、R2 各自功耗。注意边界：一旦接上负载，负载会与 R2 并联、把 Vout 拉低，负载越重拉得越低；可选填负载电阻 RL（留空则只算空载），填了会算并联后的带载 Vout。已知答案：Vin = 12 V、R1 = 1000 Ω、R2 = 2000 Ω → 空载 Vout = 8 V、I = 4 mA；带 RL = 2000 Ω 时 R2 与 RL 并联 = 1000 Ω，Vout 降为 6 V。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">输入电压 Vin（V） <input id="ae-div-vin" type="number" value="12" min="0" step="any" aria-label="输入电压 Vin，单位伏特" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">上臂 R1（Ω） <input id="ae-div-r1" type="number" value="1000" min="0" step="any" aria-label="上臂电阻 R1，单位欧姆" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">下臂 R2（Ω） <input id="ae-div-r2" type="number" value="2000" min="0" step="any" aria-label="下臂电阻 R2，单位欧姆" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">负载 RL（Ω，可选，留空只算空载） <input id="ae-div-rl" type="number" value="2000" min="0" step="any" aria-label="负载电阻 RL，单位欧姆，可选，留空只算空载" class="gx-input" style="width:170px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="ae-div-run" style="min-height:48px">算分压器</button><button class="btn gx-btn" id="ae-div-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="ae-div-status" class="gx-note" aria-live="polite">尚未计算。默认已填 Vin = 12、R1 = 1000、R2 = 2000、RL = 2000，点「算分压器」应得空载 Vout = 8 V、I = 4 mA，带载 Vout = 6 V。</div>'
++'<div id="ae-div-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">输出电压、电流与功耗会出现在这里</div>'
++'<h3 style="margin-top:22px">电池容量与续航</h3>'
++'<p class="gx-note" style="margin-top:0">电池能量 Wh = mAh ÷ 1000 × 电压 V；理想续航（小时）= Wh ÷ 负载功率 W。负载可按功率 W 或电流 A 二选一填（按电流时功率 = 电压 × 电流）。效率 η 可填 1～100 的百分数、留空默认 85%，修正续航 = 理想续航 × η。已知答案：10000 mAh、3.7 V → 37 Wh；负载 5 W → 理想续航 7.4 小时，按 85% 效率约 6.29 小时。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">容量（mAh） <input id="ae-bat-mah" type="number" value="10000" min="0" step="any" aria-label="电池容量，单位毫安时" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">电压（V） <input id="ae-bat-volt" type="number" value="3.7" min="0" step="any" aria-label="电池电压，单位伏特" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">负载填法 <select id="ae-bat-mode" aria-label="负载填法，功率或电流二选一" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="W" selected>按功率 W</option><option value="A">按电流 A</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">负载功率（W） <input id="ae-bat-w" type="number" value="5" min="0" step="any" aria-label="负载功率，单位瓦特" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">负载电流（A，按电流时用） <input id="ae-bat-a" type="number" value="" min="0" step="any" aria-label="负载电流，单位安培，按电流时用" class="gx-input" style="width:150px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">效率 η（%，留空默认 85） <input id="ae-bat-eff" type="number" value="85" min="1" max="100" step="any" aria-label="效率百分数，1 到 100，留空默认 85" class="gx-input" style="width:150px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="ae-bat-run" style="min-height:48px">算续航</button><button class="btn gx-btn" id="ae-bat-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="ae-bat-status" class="gx-note" aria-live="polite">尚未计算。默认已填 10000 mAh、3.7 V、按功率 5 W、效率 85%，点「算续航」应得 37 Wh、理想 7.4 小时、修正约 6.29 小时。</div>'
++'<div id="ae-bat-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">电池能量与续航会出现在这里</div>'
++'</div>'
 +'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
@@ -4148,6 +4200,210 @@ zdWire('decay',['zd-decay-n0','zd-decay-half','zd-decay-t','zd-decay-unit'],'zd-
   +'速率常数 k = ln2 ÷ t½ ≈ '+r.k.toFixed(4)+' '+r.unitLabel+'^-1\n'
   +'注：N = N0·(1/2)^(t/t½)，时间单位只影响标注，t 与 t½ 须用同一单位；N0 的单位自定（g、个、mol 均可）。';
 },'衰变计算完成。');
+}
+/* ===== 电学与电路：欧姆定律/串并联/RC充放电/分压器/电池续航（2027-01-01 14点轮新增） =====
+   纯函数在前（可 node 直接 require 验证），DOM 绑定在后，仿 zd 面板结构。
+   口径：V=IR、P=VI；串联求和、并联倒数和；τ=RC（C 由 µF 换算为 F），
+   充电 Vc=Vs(1-e^(-t/τ))、放电 Vc=Vs·e^(-t/τ)；分压器 Vout=Vin·R2/(R1+R2)，
+   负载 RL 与 R2 并联后重算；电池 Wh=mAh/1000×V，续航按效率 η 修正。
+   已有面板含电阻色环与分贝叠加，本面板不重复。 */
+const aeErr=error=>({ok:false,error});
+function aeNum(v){if(v===null||v===undefined||String(v).trim()==='')return NaN;return Number(v);}
+function aeBlank(v){return v===null||v===undefined||String(v).trim()==='';}
+function aeFmt(v,dec){return String(parseFloat(v.toFixed(dec===undefined?4:dec)));}
+/* A1 欧姆定律与电功率：V、I、R 任意两个求第三个，并算 P=VI */
+function aeOhm(vVal,iVal,rVal){
+ const given={V:!aeBlank(vVal),I:!aeBlank(iVal),R:!aeBlank(rVal)};
+ const count=(given.V?1:0)+(given.I?1:0)+(given.R?1:0);
+ if(count<2)
+  return aeErr('已知量不足：V、I、R 三者中至少填两个（如 V 填 12、I 填 2），第三个留空由工具求出。');
+ let V=aeNum(vVal),I=aeNum(iVal),R=aeNum(rVal);
+ const names={V:'电压 V（单位 V，如 12）',I:'电流 I（单位 A，如 2）',R:'电阻 R（单位 Ω，如 6）'};
+ const vals={V,I,R};
+ for(const k of['V','I','R']){
+  if(given[k]&&(!isFinite(vals[k])||vals[k]<=0))
+   return aeErr(names[k]+' 无效：请填大于 0 的数；负数与 0 不参与计算（避免零除与无意义结果），不需要的量请留空。');}
+ let solved;
+ if(count===3){
+  const expected=V/I;
+  if(Math.abs(expected-R)>Math.max(1e-9,Math.abs(R)*1e-6))
+   return aeErr('三个量互相矛盾：按 V ÷ I 应得 R = '+aeFmt(expected,6)+' Ω，与所填 R = '+aeFmt(R,6)+' Ω 不一致；请只填其中两个，第三个留空。');
+  solved='none（三个量已自洽）';
+ }else if(!given.R){R=V/I;solved='R';}
+ else if(!given.I){I=V/R;solved='I';}
+ else{V=I*R;solved='V';}
+ return{ok:true,V,I,R,P:V*I,solved};}
+/* A2 串并联电阻：逗号分隔列表（也接受中文逗号与空格），串联求和/并联倒数和 */
+function aeResistors(listVal,mode){
+ if(mode!=='series'&&mode!=='parallel')
+  return aeErr('连接方式无效：请从下拉里选串联或并联。');
+ if(aeBlank(listVal))
+  return aeErr('电阻列表为空：请填逗号分隔的电阻值，如 10,20,30（单位 Ω）。');
+ const parts=String(listVal).split(/[,，\s]+/).filter(s=>s!=='');
+ if(parts.length===0)
+  return aeErr('电阻列表为空：请填逗号分隔的电阻值，如 10,20,30（单位 Ω）。');
+ if(parts.length>50)
+  return aeErr('电阻个数过多：一次最多算 50 个，本次填了 '+parts.length+' 个；请拆成几组分别计算。');
+ const values=[];
+ for(let idx=0;idx<parts.length;idx++){
+  const x=Number(parts[idx]);
+  if(!isFinite(x)||x<=0)
+   return aeErr('第 '+(idx+1)+' 个电阻「'+parts[idx]+'」无效：每个电阻都须为大于 0 的数（单位 Ω），如 10,20,30。');
+  values.push(x);}
+ let equiv;
+ if(mode==='series')equiv=values.reduce((a,b)=>a+b,0);
+ else equiv=1/values.reduce((a,b)=>a+1/b,0);
+ return{ok:true,mode,values,count:values.length,equiv,
+  min:Math.min.apply(null,values),max:Math.max.apply(null,values)};}
+/* A3 RC 充放电：R 单位 Ω（1 kΩ = 1000 Ω），C 单位 µF，Vs 电源电压，t 单位 s */
+function aeRC(rVal,cVal,vsVal,tVal){
+ const R=aeNum(rVal),cMicro=aeNum(cVal),Vs=aeNum(vsVal),t=aeNum(tVal);
+ if(!isFinite(R)||R<=0)
+  return aeErr('电阻 R 无效：请填大于 0 的电阻（单位 Ω，如 1 kΩ 填 1000）。');
+ if(!isFinite(cMicro)||cMicro<=0)
+  return aeErr('电容 C 无效：请填大于 0 的电容（单位 µF，如 1000 表示 1000 µF）。');
+ if(!isFinite(Vs)||Vs<=0)
+  return aeErr('电源电压 Vs 无效：请填大于 0 的电压（单位 V，如 5）。');
+ if(!isFinite(t)||t<0)
+  return aeErr('时间 t 无效：请填不小于 0 的时间（单位 s，如 1）。');
+ const C=cMicro*1e-6;
+ const tau=R*C;
+ const decay=Math.exp(-t/tau);
+ return{ok:true,R,cMicro,C,Vs,t,tau,
+  chargeV:Vs*(1-decay),dischargeV:Vs*decay,
+  chargePercent:(1-decay)*100,
+  t50:tau*Math.LN2,t99:tau*Math.log(100),t999:tau*Math.log(1000)};}
+/* A4 分压器：Vout=Vin·R2/(R1+R2)；可选负载 RL 与 R2 并联后重算（有则算、无则不算） */
+function aeDivider(vinVal,r1Val,r2Val,rlVal){
+ const Vin=aeNum(vinVal),R1=aeNum(r1Val),R2=aeNum(r2Val);
+ if(!isFinite(Vin)||Vin<=0)
+  return aeErr('输入电压 Vin 无效：请填大于 0 的电压（单位 V，如 12）。');
+ if(!isFinite(R1)||R1<=0)
+  return aeErr('上臂电阻 R1 无效：请填大于 0 的电阻（单位 Ω，如 1000）。');
+ if(!isFinite(R2)||R2<=0)
+  return aeErr('下臂电阻 R2 无效：请填大于 0 的电阻（单位 Ω，如 2000）。');
+ const I=Vin/(R1+R2);
+ const Vout=Vin*R2/(R1+R2);
+ const base={ok:true,Vin,R1,R2,I,Vout,p1:I*I*R1,p2:Vout*Vout/R2,hasLoad:false};
+ if(aeBlank(rlVal))return base;
+ const RL=aeNum(rlVal);
+ if(!isFinite(RL)||RL<=0)
+  return aeErr('负载电阻 RL 无效：不接负载请留空；接负载请填大于 0 的电阻（单位 Ω，如 2000）。');
+ const r2Parallel=R2*RL/(R2+RL);
+ const loadI=Vin/(R1+r2Parallel);
+ const loadVout=Vin*r2Parallel/(R1+r2Parallel);
+ return Object.assign(base,{hasLoad:true,RL,r2Parallel,loadI,loadVout,
+  loadP1:loadI*loadI*R1,loadP2:loadVout*loadVout/R2,loadPL:loadVout*loadVout/RL,
+  dropPercent:(Vout-loadVout)/Vout*100});}
+/* A5 电池容量与续航：Wh=mAh/1000×V；负载功率 W 或电流 A 二选一；效率 η 默认 85% */
+function aeBattery(mahVal,voltVal,mode,wVal,aVal,effVal){
+ if(mode!=='W'&&mode!=='A')
+  return aeErr('负载填法无效：请从下拉里选按功率 W 或按电流 A。');
+ const mah=aeNum(mahVal),volt=aeNum(voltVal);
+ if(!isFinite(mah)||mah<=0)
+  return aeErr('电池容量无效：请填大于 0 的容量（单位 mAh，如 10000）。');
+ if(!isFinite(volt)||volt<=0)
+  return aeErr('电池电压无效：请填大于 0 的电压（单位 V，如锂电池标称 3.7）。');
+ let powerW,currentA=null;
+ if(mode==='W'){
+  powerW=aeNum(wVal);
+  if(!isFinite(powerW)||powerW<=0)
+   return aeErr('负载功率无效：请填大于 0 的功率（单位 W，如 5）；若只知道电流，请改选按电流 A。');
+ }else{
+  currentA=aeNum(aVal);
+  if(!isFinite(currentA)||currentA<=0)
+   return aeErr('负载电流无效：请填大于 0 的电流（单位 A，如 1.35）；若只知道功率，请改选按功率 W。');
+  powerW=volt*currentA;}
+ let eff=85;
+ if(!aeBlank(effVal)){
+  eff=aeNum(effVal);
+  if(!isFinite(eff)||eff<1||eff>100)
+   return aeErr('效率 η 无效：请填 1～100 之间的百分数（如 85 表示 85%），或留空按默认 85%。');}
+ const wh=mah/1000*volt;
+ const idealHours=wh/powerW;
+ return{ok:true,mah,volt,mode,powerW,currentA,eff,wh,
+  usableWh:wh*eff/100,idealHours,hours:idealHours*eff/100};}
+const __ae={aeOhm,aeResistors,aeRC,aeDivider,aeBattery,aeFmt};
+if(typeof window!=='undefined')window.__ae=__ae;
+if(typeof module!=='undefined'&&module.exports)module.exports=__ae;
+
+if(typeof document!=='undefined'&&typeof $!=='undefined'&&$('#ae-panel')){
+function aeWire(key,ids,runBtn,copyBtn,statusId,outId,compute,okMsg){
+ let result='';
+ try{const saved=store.get('ml2_ae_'+key+'_'+p.id,null);
+  if(saved)ids.forEach(id=>{if(saved[id]!==undefined)$('#'+id).value=saved[id];});}catch(e){}
+ $('#'+runBtn).onclick=()=>{
+  const r=compute();
+  if(r&&typeof r==='object'&&r.error){$('#'+statusId).textContent='❌ '+r.error;return;}
+  result=r;
+  $('#'+outId).textContent=result;
+  $('#'+copyBtn).disabled=false;
+  try{const o={};ids.forEach(id=>o[id]=$('#'+id).value);store.set('ml2_ae_'+key+'_'+p.id,o);}catch(e){}
+  $('#'+statusId).textContent=okMsg+' 输入已按本作保存在本机。';toast(okMsg);};
+ $('#'+copyBtn).onclick=()=>{
+  if(!result){$('#'+statusId).textContent='还没有可复制的结果：先完成一次计算。';return;}
+  copyText(result);};
+ return ()=>result;
+}
+const aeG=id=>$('#'+id).value;
+/* A1 */
+aeWire('ohm',['ae-ohm-v','ae-ohm-i','ae-ohm-r'],'ae-ohm-run','ae-ohm-copy','ae-ohm-status','ae-ohm-out',()=>{
+ const r=aeOhm(aeG('ae-ohm-v'),aeG('ae-ohm-i'),aeG('ae-ohm-r'));
+ if(!r.ok)return{error:r.error};
+ return '电压 V = '+aeFmt(r.V,6)+' V\n'
+  +'电流 I = '+aeFmt(r.I,6)+' A（'+aeFmt(r.I*1000,3)+' mA）\n'
+  +'电阻 R = '+aeFmt(r.R,6)+' Ω\n'
+  +'电功率 P = V·I = '+aeFmt(r.P,6)+' W\n'
+  +'注：V = I·R，三者中任意两个可求第三个；选电阻/电源时请留功率余量，实际功耗接近额定值会明显发热。';
+},'欧姆定律计算完成。');
+/* A2 */
+aeWire('res',['ae-res-list','ae-res-mode'],'ae-res-run','ae-res-copy','ae-res-status','ae-res-out',()=>{
+ const r=aeResistors(aeG('ae-res-list'),aeG('ae-res-mode'));
+ if(!r.ok)return{error:r.error};
+ return '电阻列表（Ω）：'+r.values.map(x=>aeFmt(x,6)).join('、')+'（共 '+r.count+' 个）\n'
+  +'连接方式：'+(r.mode==='series'?'串联（等效 = 各电阻之和）':'并联（等效 = 1 ÷ 各电阻倒数之和）')+'\n'
+  +'等效电阻 = '+aeFmt(r.equiv,6)+' Ω\n'
+  +(r.mode==='parallel'
+   ?'注：并联等效必小于最小的单个电阻（'+aeFmt(r.min,6)+' Ω），可作快速自检。'
+   :'注：串联等效必大于最大的单个电阻（'+aeFmt(r.max,6)+' Ω），可作快速自检。');
+},'串并联计算完成。');
+/* A3 */
+aeWire('rc',['ae-rc-r','ae-rc-c','ae-rc-vs','ae-rc-t'],'ae-rc-run','ae-rc-copy','ae-rc-status','ae-rc-out',()=>{
+ const r=aeRC(aeG('ae-rc-r'),aeG('ae-rc-c'),aeG('ae-rc-vs'),aeG('ae-rc-t'));
+ if(!r.ok)return{error:r.error};
+ return '时间常数 τ = R·C = '+aeFmt(r.R,6)+' Ω × '+aeFmt(r.cMicro,6)+' µF = '+aeFmt(r.tau,6)+' s\n'
+  +'充电（从 0 V 起、电源 Vs = '+aeFmt(r.Vs,6)+' V）：t = '+aeFmt(r.t,6)+' s 时电容电压 Vc = Vs(1−e^(−t/τ)) = '+r.chargeV.toFixed(4)+' V（充到 '+r.chargePercent.toFixed(2)+'%）\n'
+  +'放电（从 Vs 起）：t = '+aeFmt(r.t,6)+' s 时电容电压 Vc = Vs·e^(−t/τ) = '+r.dischargeV.toFixed(4)+' V\n'
+  +'充到 50% 约需 '+aeFmt(r.t50,6)+' s（0.693τ）；充到 99% 约需 '+aeFmt(r.t99,6)+' s（τ·ln100 ≈ 4.605τ）；充到 99.9% 约需 '+aeFmt(r.t999,6)+' s\n'
+  +'注：R 直接填 Ω（1 kΩ = 1000 Ω），C 填 µF；理想模型未计电容漏电、等效串联电阻与电源内阻。';
+},'RC 充放电计算完成。');
+/* A4 */
+aeWire('div',['ae-div-vin','ae-div-r1','ae-div-r2','ae-div-rl'],'ae-div-run','ae-div-copy','ae-div-status','ae-div-out',()=>{
+ const r=aeDivider(aeG('ae-div-vin'),aeG('ae-div-r1'),aeG('ae-div-r2'),aeG('ae-div-rl'));
+ if(!r.ok)return{error:r.error};
+ let s='空载（不接负载）：Vout = Vin·R2/(R1+R2) = '+aeFmt(r.Vout,6)+' V\n'
+  +'流过 R1、R2 的电流 I = Vin/(R1+R2) = '+aeFmt(r.I,6)+' A（'+aeFmt(r.I*1000,3)+' mA）\n'
+  +'功耗：R1 为 '+aeFmt(r.p1,6)+' W，R2 为 '+aeFmt(r.p2,6)+' W（选电阻额定功率时请留余量）';
+ if(r.hasLoad){
+  s+='\n接负载 RL = '+aeFmt(r.RL,6)+' Ω 后：R2 与 RL 并联 = '+aeFmt(r.r2Parallel,6)+' Ω\n'
+   +'带载 Vout = '+aeFmt(r.loadVout,6)+' V（比空载低 '+r.dropPercent.toFixed(2)+'%），总电流 = '+aeFmt(r.loadI,6)+' A（'+aeFmt(r.loadI*1000,3)+' mA）\n'
+   +'带载功耗：R1 为 '+aeFmt(r.loadP1,6)+' W，R2 为 '+aeFmt(r.loadP2,6)+' W，负载 RL 为 '+aeFmt(r.loadPL,6)+' W\n'
+   +'边界提醒：负载会与 R2 并联、把 Vout 拉低；负载越重（RL 越小）拉得越低。分压器只适合给高阻抗输入（如 ADC、比较器）提供参考电压，不能当电源给负载供电。';
+ }else{
+  s+='\n边界提醒：以上为空载电压。一旦接上负载，负载会与 R2 并联、把 Vout 拉低；填入负载电阻 RL 可算出带载电压。分压器只适合给高阻抗输入提供参考电压，不能当电源供电。';}
+ return s;
+},'分压器计算完成。');
+/* A5 */
+aeWire('bat',['ae-bat-mah','ae-bat-volt','ae-bat-mode','ae-bat-w','ae-bat-a','ae-bat-eff'],'ae-bat-run','ae-bat-copy','ae-bat-status','ae-bat-out',()=>{
+ const r=aeBattery(aeG('ae-bat-mah'),aeG('ae-bat-volt'),aeG('ae-bat-mode'),aeG('ae-bat-w'),aeG('ae-bat-a'),aeG('ae-bat-eff'));
+ if(!r.ok)return{error:r.error};
+ return '电池能量 = '+aeFmt(r.mah,2)+' mAh ÷ 1000 × '+aeFmt(r.volt,4)+' V = '+aeFmt(r.wh,4)+' Wh\n'
+  +'负载功率 = '+aeFmt(r.powerW,4)+' W'
+  +(r.mode==='A'?'（由电流 '+aeFmt(r.currentA,4)+' A × 电压 '+aeFmt(r.volt,4)+' V 换算）':'')+'\n'
+  +'理想续航 = '+aeFmt(r.wh,4)+' Wh ÷ '+aeFmt(r.powerW,4)+' W = '+aeFmt(r.idealHours,4)+' 小时\n'
+  +'按效率 η = '+aeFmt(r.eff,2)+'% 修正：可用能量约 '+aeFmt(r.usableWh,4)+' Wh，续航约 '+aeFmt(r.hours,4)+' 小时\n'
+  +'注：这是按标称容量与恒定负载的估算；实际续航还受放电倍率、温度、电池老化与截止电压影响，通常低于理想值。';
+},'电池续航计算完成。');
 }
 $$('#params input').forEach(inp=>inp.addEventListener('input',()=>{
  lxGuardSoon();

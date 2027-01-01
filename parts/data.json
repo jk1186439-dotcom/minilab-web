@@ -3585,6 +3585,46 @@
     "水文工程"
    ],
    "tech": "原生 HTML/CSS/JavaScript + 推理法 Q=C·i·A/3.6、Kirpich 汇流时间与 IDF 强度模型、Canvas Q-C 曲线、CSV 批量解析"
+  },
+  {
+   "added": "2027-01-01",
+   "adjustable": true,
+   "api": false,
+   "cat": "tools",
+   "copyable": true,
+   "desc": "欧式期权定价一次算清并交叉验证：填现价 S、行权价 K、到期 T（年或天数换算）、利率 r%、波动率 σ%、股息率 q% 与看涨/看跌，Black-Scholes 解析价 + d1/d2 + Delta/Gamma/Vega（每1%波动）/Theta（每日）/Rho（每1%利率）+ 内在/时间价值分解与盈亏平衡价；种子可复现蒙特卡洛（mulberry32 + Box-Muller，1k–200k 路径、对偶变量可选）输出标准误与 95% 置信区间独立核对解析价；市场价二分反解隐含波动率并回代验证，无解明确报错；S±20% 与 σ 扫描敏感性表、Canvas 到期 payoff 与 BS 价值曲线、CSV 批量逐行报错、导出 JSON/CSV/PNG、复制摘要、分享链接与 47 项已知答案自检；欧式/对数正态/恒定波动率模型，不替代真实交易报价",
+   "difficulty": "进阶",
+   "engine": "option-lab",
+   "flagship": true,
+   "id": "option-lab",
+   "license": "MIT（自研实现）",
+   "name": "期权定价诊断台",
+   "params": [
+    {
+     "key": "sigma",
+     "label": "波动率 σ%",
+     "max": 80,
+     "min": 5,
+     "val": 20
+    }
+   ],
+   "platform": [
+    "网页",
+    "移动端"
+   ],
+   "scene": "想知道一张欧式期权理论上值多少钱、波动率涨 1% 价格变多少、市场报价反推的隐含波动率是多少：先用默认 S=K=100、T=1、r=5%、σ=20% 看已知答案 Call 10.4506 并核对蒙特卡洛交叉验证，再换自己的参数、填市场价反解 σ 或粘贴 CSV 批量定价",
+   "score": 93,
+   "sub": "科学计算",
+   "tags": [
+    "期权定价",
+    "Black-Scholes",
+    "希腊字母",
+    "蒙特卡洛",
+    "隐含波动率",
+    "金融工程",
+    "Put-Call平价"
+   ],
+   "tech": "原生 HTML/CSS/JavaScript + Black-Scholes 解析定价与希腊字母、mulberry32 + Box-Muller 种子可复现蒙特卡洛（对偶变量）、隐含波动率二分反解、Canvas payoff 曲线、CSV 批量解析"
   }
  ]
 }
