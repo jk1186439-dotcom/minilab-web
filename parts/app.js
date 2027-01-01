@@ -1395,6 +1395,61 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<div id="hl-sett-status" class="gx-note" aria-live="polite">尚未计算。默认已填正常固结、H0 = 4 m、e0 = 0.9、Cc = 0.36、σ′0 = 80 kPa、Δσ = 40 kPa，应得 s ≈ 133.46 mm；改动输入即自动重算。</div>'
 +'<div id="hl-sett-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">沉降量与计算分支会出现在这里</div>'
 +'</div>'
++'<div class="panel" id="im-panel"><h3>环境与碳排</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">碳排放量估算、室内 CO2 稳态浓度、噪声叠加与距离衰减、空气质量分指数 IAQI（HJ 633）、水体 BOD 衰减与溶解氧亏缺（Streeter-Phelps）。五项都按公开公式与标准断点计算，公式、单位与口径写在每项说明里；改动任意输入即自动重算，也可点按钮计算。输入按本作保存在本机。均为教学估算，正式核算、环评与设计须按适用标准校核。</p>'
++'<h3 style="margin-top:6px">碳排放量估算</h3>'
++'<p class="gx-note" style="margin-top:0">排放量 = 活动量 × 排放因子。预设因子只是示例口径，切换预设会自动填入因子框，因子框可手工改、计算以因子框为准：电网电 0.5703 kgCO2/kWh 为示例因子（各地各年不同，须按当地当年公布值替换）、汽油 2.31 kg/L、柴油 2.68 kg/L、天然气 2.16 kg/m³（油/气为燃烧直接排放量级，不含上游全生命周期）。等效树木按 21 kgCO2/棵·年示例口径换算，仅作量级参考。已知答案：用电 1000 kWh × 0.5703 = 570.3 kg CO2e（约 0.5703 t，等效约 27.16 棵树年吸收）。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">排放源预设 <select id="im-carbon-preset" aria-label="排放源预设，切换后示例因子自动填入因子框，因子框可手工改" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="grid" selected>电网电（示例因子）</option><option value="gasoline">汽油（燃烧示例）</option><option value="diesel">柴油（燃烧示例）</option><option value="gas">天然气（燃烧示例）</option><option value="custom">自定义因子</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">活动量 <input id="im-carbon-activity" type="number" value="1000" min="0" step="any" aria-label="活动量，电填千瓦时，油填升，天然气填立方米，如 1000" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">排放因子（kgCO2e/活动单位） <input id="im-carbon-factor" type="number" value="0.5703" min="0" step="any" aria-label="排放因子，单位千克二氧化碳当量每活动单位，如电网电示例因子 0.5703，可手工改" class="gx-input" style="width:190px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="im-carbon-run" style="min-height:48px">算碳排放</button><button class="btn gx-btn" id="im-carbon-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="im-carbon-status" class="gx-note" aria-live="polite">尚未计算。默认已填电网电预设、活动量 1000 kWh、因子 0.5703，应得 570.3 kg CO2e；改动输入即自动重算。</div>'
++'<div id="im-carbon-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">碳排放量（kg 与 t CO2e）与等效树木会出现在这里</div>'
++'<h3 style="margin-top:22px">室内 CO2 稳态浓度</h3>'
++'<p class="gx-note" style="margin-top:0">充分混合、稳态质量守恒：C = C_out + G÷Q（C_out 填 ppm；G 为 CO2 产生量 L/s，可按人数 × 每人产生量估算，每人默认 0.005 L/s 为静坐轻活动量级示例、可改，也可切换为直接填 G；Q 为新风量 L/s，增量 ppm = G÷Q×10^6）。超过 1000 ppm 会提示加强通风（1000 ppm 为常用通风参考阈值，非健康限值保证）。反算达到目标浓度所需新风 Q = G×10^6÷(目标 − C_out)，目标不高于室外浓度时靠通风无法达到。已知答案：C_out = 420 ppm、10 人、Q = 100 L/s → G = 0.05 L/s，增量 500 ppm，C = 920 ppm；目标 800 ppm 需 Q ≈ 131.58 L/s。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">室外浓度 C_out（ppm） <input id="im-co2-cout" type="number" value="420" min="0" step="any" aria-label="室外二氧化碳浓度，单位 ppm，如 420" class="gx-input" style="width:170px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">产生量口径 <select id="im-co2-mode" aria-label="二氧化碳产生量口径，按人数估算或直接填产生量" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="people" selected>按人数估算</option><option value="direct">直接填 G</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">人数 <input id="im-co2-people" type="number" value="10" min="0" step="any" aria-label="室内人数，如 10，直接填 G 时忽略" class="gx-input" style="width:100px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">每人产生量（L/s·人） <input id="im-co2-per" type="number" value="0.005" min="0" step="any" aria-label="每人二氧化碳产生量，单位升每秒每人，静坐轻活动量级示例约 0.005" class="gx-input" style="width:180px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">产生量 G（L/s） <input id="im-co2-g" type="number" value="0.05" min="0" step="any" aria-label="二氧化碳产生量 G，单位升每秒，如 0.05，按人数估算时忽略" class="gx-input" style="width:140px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">新风量 Q（L/s） <input id="im-co2-q" type="number" value="100" min="0" step="any" aria-label="新风量 Q，单位升每秒，如 100" class="gx-input" style="width:140px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">目标浓度（ppm） <input id="im-co2-target" type="number" value="800" min="0" step="any" aria-label="目标室内二氧化碳浓度，单位 ppm，如 800" class="gx-input" style="width:150px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="im-co2-run" style="min-height:48px">算 CO2 浓度</button><button class="btn gx-btn" id="im-co2-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="im-co2-status" class="gx-note" aria-live="polite">尚未计算。默认已填室外 420 ppm、10 人、Q = 100 L/s、目标 800 ppm，应得 C = 920 ppm、达标需 Q ≈ 131.58 L/s；改动输入即自动重算。</div>'
++'<div id="im-co2-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">室内稳态浓度、通风提示与达标所需新风量会出现在这里</div>'
++'<h3 style="margin-top:22px">噪声叠加与距离衰减</h3>'
++'<p class="gx-note" style="margin-top:0">多个声源按能量叠加 L = 10log10(Σ10^(Li÷10))（不是算术相加：两个等强声源只比单个高约 3.01 dB），声源列表用逗号分隔填 dB。点声源自由场距离衰减 L2 = L1 − 20log10(r2÷r1)（距离翻倍约降 6.02 dB；近场、反射面、指向性与空气吸收未计，目标距离小于参考距离时会警告）。已知答案：80 + 80 合成 83.01 dB；80 dB 从 1 m 传到 10 m 衰减为 60 dB；70、75、80 三源合成约 81.51 dB。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">声源声级列表（dB，逗号分隔） <input id="im-noise-list" type="text" value="80,80" aria-label="声源声级列表，单位分贝，多个用逗号分隔，如 80,80 或 70,75,80" class="gx-input" style="width:200px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">参考点声级 L1（dB） <input id="im-noise-l1" type="number" value="80" step="any" aria-label="参考点声级 L1，单位分贝，如 80" class="gx-input" style="width:160px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">参考距离 r1（m） <input id="im-noise-r1" type="number" value="1" min="0" step="any" aria-label="参考距离 r1，单位米，如 1" class="gx-input" style="width:140px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">目标距离 r2（m） <input id="im-noise-r2" type="number" value="10" min="0" step="any" aria-label="目标距离 r2，单位米，如 10" class="gx-input" style="width:140px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="im-noise-run" style="min-height:48px">算噪声叠加与衰减</button><button class="btn gx-btn" id="im-noise-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="im-noise-status" class="gx-note" aria-live="polite">尚未计算。默认已填声源 80,80、L1 = 80 dB、1 m → 10 m，应得合成 83.01 dB、衰减后 60 dB；改动输入即自动重算。</div>'
++'<div id="im-noise-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">合成声级与距离衰减结果会出现在这里</div>'
++'<h3 style="margin-top:22px">空气质量分指数 IAQI（HJ 633）</h3>'
++'<p class="gx-note" style="margin-top:0">中国 HJ 633 分段线性插值，断点表为公开标准值：PM2.5（24 小时）浓度断点 0/35/75/115/150/250/350/500 µg/m³ 对应 IAQI 0/50/100/150/200/300/400/500；PM10（24 小时）0/50/150/250/350/420/500/600；SO2（24 小时）0/50/150/475/800/1600/2100/2620；NO2（24 小时）0/40/80/180/280/565/750/940；O3（1 小时）0/160/200/300/400/800/1000/1200（以上均 µg/m³）；CO（24 小时）0/2/4/14/24/36/48/60 mg/m³。浓度超最高断点时 IAQI 封顶 500 并标注；单项 IAQI 超过 50 时提示首要污染物判定口径（须与其余污染物比较）。已知答案：PM2.5 35 → 50、75 → 100、115 → 150、150 → 200；PM10 150 → 100。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">污染物 <select id="im-iaqi-pollutant" aria-label="污染物，含平均时间，O3 为 1 小时平均，其余为 24 小时平均" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="pm25" selected>PM2.5（24 小时平均）</option><option value="pm10">PM10（24 小时平均）</option><option value="so2">SO2（24 小时平均）</option><option value="no2">NO2（24 小时平均）</option><option value="o3">O3（1 小时平均）</option><option value="co">CO（24 小时平均）</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">浓度 <input id="im-iaqi-conc" type="number" value="75" min="0" step="any" aria-label="污染物浓度，颗粒物和 SO2 NO2 O3 填微克每立方米，CO 填毫克每立方米，如 PM2.5 填 75" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="im-iaqi-run" style="min-height:48px">算 IAQI</button><button class="btn gx-btn" id="im-iaqi-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="im-iaqi-status" class="gx-note" aria-live="polite">尚未计算。默认已填 PM2.5（24 小时）75 µg/m³，应得 IAQI = 100、二级（良）；改动输入即自动重算。</div>'
++'<div id="im-iaqi-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">IAQI、等级与首要污染物提示会出现在这里</div>'
++'<h3 style="margin-top:22px">水体 BOD 衰减与溶解氧亏缺（Streeter-Phelps）</h3>'
++'<p class="gx-note" style="margin-top:0">简化模型：BOD L(t) = L0·e^(−kd·t)；氧亏缺 D(t) = kd·L0÷(ka−kd)·(e^(−kd·t) − e^(−ka·t)) + D0·e^(−ka·t)，ka = kd 时自动用极限式 D = (kd·L0·t + D0)e^(−kd·t)；DO = DOsat − D（DOsat 默认 9.1 mg/L 约 20℃ 清水饱和量级，须按水温/盐度/气压修正）。L0、D0、DOsat 填 mg/L，kd、ka 填 /d，t 填 d。临界点时间 tc 用解析式，初始亏缺已最大时临界点在 t = 0 并注明；算得 DO 为负时警告模型失效。已知答案：L0 = 20 mg/L、kd = 0.2/d、t = 5 d → BOD 约 7.3576 mg/L；ka = 0.4/d、D0 = 2 mg/L、DOsat = 9.1 mg/L 时 t = 5 d 亏缺约 4.9216 mg/L、DO 约 4.1784 mg/L，临界点 tc 约 2.9389 d、最小 DO 约 3.5444 mg/L。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">初始 BOD L0（mg/L） <input id="im-bod-l0" type="number" value="20" min="0" step="any" aria-label="初始 BOD L0，单位毫克每升，如 20" class="gx-input" style="width:160px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">耗氧系数 kd（/d） <input id="im-bod-kd" type="number" value="0.2" min="0" step="any" aria-label="耗氧系数 kd，单位每天，如 0.2" class="gx-input" style="width:150px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">复氧系数 ka（/d） <input id="im-bod-ka" type="number" value="0.4" min="0" step="any" aria-label="复氧系数 ka，单位每天，如 0.4" class="gx-input" style="width:150px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">初始亏缺 D0（mg/L） <input id="im-bod-d0" type="number" value="2" min="0" step="any" aria-label="初始氧亏缺 D0，单位毫克每升，如 2" class="gx-input" style="width:170px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">饱和溶解氧 DOsat（mg/L） <input id="im-bod-dosat" type="number" value="9.1" min="0" step="any" aria-label="饱和溶解氧，单位毫克每升，默认 9.1 约 20 摄氏度清水量级" class="gx-input" style="width:210px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">时间 t（d） <input id="im-bod-t" type="number" value="5" min="0" step="any" aria-label="时间 t，单位天，如 5" class="gx-input" style="width:110px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="im-bod-run" style="min-height:48px">算 BOD 与溶解氧</button><button class="btn gx-btn" id="im-bod-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="im-bod-status" class="gx-note" aria-live="polite">尚未计算。默认已填 L0 = 20 mg/L、kd = 0.2/d、ka = 0.4/d、D0 = 2 mg/L、DOsat = 9.1 mg/L、t = 5 d，应得 BOD 约 7.3576 mg/L、DO 约 4.1784 mg/L；改动输入即自动重算。</div>'
++'<div id="im-bod-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">BOD、氧亏缺、DO 与临界点会出现在这里</div>'
++'</div>'
 +'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
@@ -6434,6 +6489,318 @@ hlWire('sett',['hl-sett-mode','hl-sett-h0','hl-sett-e0','hl-sett-cc','hl-sett-cs
   head+='σ′0+Δσ = '+hlFmt(r.sigma0+r.dsigma,4)+' kPa > σ′p，分段相加：Cs 段 '+hlFmt(r.partCs*1000,2)+' mm + Cc 段 '+hlFmt(r.partCc*1000,2)+' mm = '+hlFmt(r.sM,4)+' m = '+hlFmt(r.sMm,2)+' mm\n';
  return head+'注：教学估算。实际沉降须分层计算并考虑次固结与施工加载过程，按勘察参数与规范校核。';
 },'固结沉降量计算完成。');
+}
+/* ===== 环境与碳排：碳排放量估算/室内 CO2 稳态浓度/噪声叠加与距离衰减/
+   空气质量分指数 IAQI（HJ 633）/水体 BOD 衰减与溶解氧亏缺（Streeter-Phelps）
+   （2027-01-02 06点轮新增） =====
+   纯函数在前（可 node 直接 require 验证），DOM 绑定在后，仿 hl 面板结构：
+   输入变化即自动重算（input/change 监听，自动重算不弹 toast），手动点按钮才 toast。
+   口径：
+   I1 碳排放：排放量 = 活动量 × 排放因子。预设因子仅为示例口径、可在因子框改：
+   电网电 0.5703 kgCO2/kWh（示例因子，各地各年不同，须按当地当年公布值替换）、
+   汽油 2.31 kg/L、柴油 2.68 kg/L、天然气 2.16 kg/m³（均为燃烧直接排放量级示例，
+   不含上游与非 CO2 温室气体全生命周期口径）。等效树木按 21 kgCO2/棵·年示例口径。
+   I2 室内 CO2 稳态（充分混合、稳态质量守恒）：C = C_out + G/Q（浓度以体积分数计，
+   G 填 L/s、Q 填 L/s，增量 ppm = G/Q×10^6）；G 可按人数×每人产生量估算
+   （默认每人 0.005 L/s，静坐轻活动量级示例，可改）或直接填 G。
+   1000 ppm 为常用通风参考阈值（非健康限值保证）；反算目标浓度所需新风
+   Q_req = G×10^6/(C_target − C_out)，目标不高于室外浓度时靠通风无法达到。
+   I3 噪声：多声源能量叠加 L = 10log10(Σ10^(Li/10))（非算术相加，两个等强声源
+   只比单个高约 3.01 dB）；点声源自由场距离衰减 L2 = L1 − 20log10(r2/r1)
+   （距离翻倍约降 6.02 dB；近场、反射面与指向性未计）。
+   I4 IAQI（中国 HJ 633 分段线性）：IAQI = IAQI_lo + (IAQI_hi−IAQI_lo)×
+   (C−C_lo)/(C_hi−C_lo)，断点表写死公开标准值（见 IM_IAQI_TABLE，含平均时间与单位）；
+   超最高断点封顶 500 并标注。单项计算只能给出该污染物分指数，
+   首要污染物须与其它污染物分指数比较后确定（IAQI≤50 时无首要污染物）。
+   I5 Streeter-Phelps 简化：BOD L(t)=L0·e^(−kd·t)；氧亏缺
+   D(t)=kd·L0/(ka−kd)·(e^(−kd·t)−e^(−ka·t))+D0·e^(−ka·t)，
+   ka=kd 时用极限式 D=(kd·L0·t+D0)e^(−kd·t)；DO=DOsat−D（DOsat 用户填，
+   默认 9.1 mg/L 约 20℃ 清水饱和量级，须按水温/盐度/气压修正）。
+   临界点：D 在 t=0 处导数 kd·L0−ka·D0≤0 时亏缺单调减小、临界点在 t=0；
+   否则 tc=ln[(ka/kd)(1−D0(ka−kd)/(kd·L0))]/(ka−kd)，
+   ka=kd 时 tc=(L0−D0)/(kd·L0)。均为教学估算，不代替环评/设计校核。 */
+const imErr=error=>({ok:false,error});
+function imNum(v){if(v===null||v===undefined||String(v).trim()==='')return NaN;return Number(v);}
+function imFmt(v,dec){return String(parseFloat(v.toFixed(dec===undefined?4:dec)));}
+/* I1 预设排放因子（示例口径）：factor 单位 kgCO2e/活动单位 */
+const IM_CARBON_PRESETS={
+ grid:{label:'电网电（示例因子）',factor:0.5703,activityUnit:'kWh',factorUnit:'kgCO2/kWh'},
+ gasoline:{label:'汽油（燃烧示例）',factor:2.31,activityUnit:'L',factorUnit:'kgCO2/L'},
+ diesel:{label:'柴油（燃烧示例）',factor:2.68,activityUnit:'L',factorUnit:'kgCO2/L'},
+ gas:{label:'天然气（燃烧示例）',factor:2.16,activityUnit:'m³',factorUnit:'kgCO2/m³'},
+ custom:{label:'自定义因子',factor:null,activityUnit:'活动单位',factorUnit:'kgCO2e/活动单位'}};
+const IM_TREE_KG_PER_YEAR=21; /* 等效树木年吸收示例口径 kgCO2/棵·年 */
+/* I1 碳排放量估算：activityVal 活动量（单位随预设），factorVal 排放因子
+   （kgCO2e/活动单位，以因子框为准，预设只负责填入示例值） */
+function imCarbon(activityVal,factorVal){
+ const activity=imNum(activityVal),factor=imNum(factorVal);
+ if(!isFinite(activity)||activity<0)
+  return imErr('活动量无效：请填大于等于 0 的活动量（电填 kWh、油填 L、天然气填 m³，如用电 1000 kWh）。');
+ if(!isFinite(factor)||factor<0)
+  return imErr('排放因子无效：请填大于等于 0 的因子（单位 kgCO2e/活动单位，如电网电示例因子 0.5703 kgCO2/kWh，须按当地当年公布值替换）。');
+ const kg=activity*factor;
+ return{ok:true,activity,factor,kg,tonnes:kg/1000,
+  trees:kg/IM_TREE_KG_PER_YEAR,treeKgPerYear:IM_TREE_KG_PER_YEAR};}
+/* I2 室内 CO2 稳态浓度：cOutVal 室外浓度（ppm），mode people 按人数/direct 直接填 G，
+   peopleVal 人数，perPersonVal 每人 CO2 产生量（L/s），gVal 直接产生量 G（L/s），
+   qVal 新风量 Q（L/s），targetVal 目标浓度（ppm）；不用项忽略 */
+function imIndoorCO2(cOutVal,mode,peopleVal,perPersonVal,gVal,qVal,targetVal){
+ if(mode!=='people'&&mode!=='direct')
+  return imErr('产生量口径无效：请从下拉里选按人数估算，或直接填产生量 G。');
+ const cOut=imNum(cOutVal),q=imNum(qVal),target=imNum(targetVal);
+ if(!isFinite(cOut)||cOut<0)
+  return imErr('室外 CO2 浓度无效：请填大于等于 0 的室外浓度（单位 ppm，如 420）。');
+ if(!isFinite(q)||q<=0)
+  return imErr('新风量 Q 无效：请填大于 0 的新风量（单位 L/s，如 100；Q = 0 时稳态浓度不存在，室内浓度会持续累积）。');
+ if(!isFinite(target)||target<=0)
+  return imErr('目标浓度无效：请填大于 0 的目标室内浓度（单位 ppm，如 800）。');
+ let people=null,perPerson=null,g;
+ if(mode==='people'){
+  people=imNum(peopleVal);perPerson=imNum(perPersonVal);
+  if(!isFinite(people)||people<0)
+   return imErr('人数无效：请填大于等于 0 的人数（如 10；无人时填 0）。');
+  if(!isFinite(perPerson)||perPerson<=0)
+   return imErr('每人 CO2 产生量无效：请填大于 0 的产生量（单位 L/s·人，静坐轻活动量级示例约 0.005，可按活动强度改）。');
+  g=people*perPerson;
+ }else{
+  g=imNum(gVal);
+  if(!isFinite(g)||g<0)
+   return imErr('CO2 产生量 G 无效：请填大于等于 0 的产生量（单位 L/s，如 10 人约 0.05 L/s）。');
+ }
+ const deltaPpm=g/q*1e6;
+ const c=cOut+deltaPpm;
+ let level,levelText;
+ if(c>1000){level='high';
+  levelText='⚠️ 室内浓度已超过 1000 ppm 常用通风参考阈值，建议加强通风（增大新风量或减少室内人数/产生源）。';}
+ else if(c>800){level='mid';
+  levelText='室内浓度在 800~1000 ppm 之间，未超过 1000 ppm 常用参考阈值，但已偏高，可考虑适当加强通风。';}
+ else{level='ok';
+  levelText='室内浓度不超过 800 ppm，按常用通风参考口径较充足（1000 ppm 为参考阈值，非健康限值保证）。';}
+ let qRequired=null,qNote='';
+ if(g===0){qRequired=0;qNote='无室内 CO2 产生源（G = 0），稳态浓度即室外浓度，无需为稀释 CO2 额外新风。';}
+ else if(target<=cOut){qNote='目标浓度不高于室外浓度，仅靠引入室外新风无法达到（稳态浓度恒高于室外浓度），请调高目标或考虑净化/吸附。';}
+ else qRequired=g*1e6/(target-cOut);
+ return{ok:true,cOut,mode,people,perPerson,g,q,target,deltaPpm,c,level,levelText,
+  qRequired,qNote,
+  qPerPerson:(people!==null&&people>0)?q/people:null,
+  qRequiredPerPerson:(qRequired!==null&&people!==null&&people>0)?qRequired/people:null};}
+/* I3 噪声叠加与距离衰减：listVal 声源声级列表（逗号/空格分隔，dB），
+   l1Val 参考点声级（dB），r1Val 参考距离（m），r2Val 目标距离（m） */
+function imNoise(listVal,l1Val,r1Val,r2Val){
+ const raw=listVal===null||listVal===undefined?'':String(listVal).trim();
+ if(raw==='')
+  return imErr('声源列表为空：请填至少一个声级（单位 dB，多个用逗号分隔，如 80,80）。');
+ const tokens=raw.split(/[,，、;；\s]+/).filter(s=>s!=='');
+ if(tokens.length===0)
+  return imErr('声源列表为空：请填至少一个声级（单位 dB，多个用逗号分隔，如 80,80）。');
+ if(tokens.length>100)
+  return imErr('声源个数过多：最多填 100 个声级，请合并同类声源后再算。');
+ const levels=[];
+ for(let i=0;i<tokens.length;i++){
+  const v=Number(tokens[i]);
+  if(!isFinite(v)||v<-50||v>200)
+   return imErr('声源列表第 '+(i+1)+' 项「'+tokens[i]+'」无效：每项须为 −50~200 之间的声级数值（单位 dB，如 80），请检查分隔符与数字。');
+  levels.push(v);}
+ const l1=imNum(l1Val),r1=imNum(r1Val),r2=imNum(r2Val);
+ if(!isFinite(l1)||l1<-50||l1>200)
+  return imErr('参考点声级 L1 无效：请填 −50~200 之间的声级（单位 dB，如 80）。');
+ if(!isFinite(r1)||r1<=0)
+  return imErr('参考距离 r1 无效：请填大于 0 的距离（单位 m，如 1）。');
+ if(!isFinite(r2)||r2<=0)
+  return imErr('目标距离 r2 无效：请填大于 0 的距离（单位 m，如 10；距离翻倍点声源约降 6.02 dB）。');
+ let energy=0,maxLevel=levels[0];
+ levels.forEach(v=>{energy+=Math.pow(10,v/10);if(v>maxLevel)maxLevel=v;});
+ const synth=10*Math.log10(energy);
+ const attenuated=l1-20*Math.log10(r2/r1);
+ return{ok:true,levels,count:levels.length,synth,maxLevel,
+  aboveMax:synth-maxLevel,l1,r1,r2,attenuated,deltaDb:attenuated-l1,
+  warning:r2<r1?'目标距离小于参考距离，声级按点声源公式升高；越靠近声源近场效应越明显，公式可能高估，实测为准。':''};}
+/* I4 HJ 633 断点表：conc 为浓度断点，iaqi 对应分指数断点 */
+const IM_IAQI_TABLE={
+ pm25:{label:'PM2.5（24 小时平均）',unit:'µg/m³',
+  conc:[0,35,75,115,150,250,350,500],iaqi:[0,50,100,150,200,300,400,500]},
+ pm10:{label:'PM10（24 小时平均）',unit:'µg/m³',
+  conc:[0,50,150,250,350,420,500,600],iaqi:[0,50,100,150,200,300,400,500]},
+ so2:{label:'SO2（24 小时平均）',unit:'µg/m³',
+  conc:[0,50,150,475,800,1600,2100,2620],iaqi:[0,50,100,150,200,300,400,500]},
+ no2:{label:'NO2（24 小时平均）',unit:'µg/m³',
+  conc:[0,40,80,180,280,565,750,940],iaqi:[0,50,100,150,200,300,400,500]},
+ o3:{label:'O3（1 小时平均）',unit:'µg/m³',
+  conc:[0,160,200,300,400,800,1000,1200],iaqi:[0,50,100,150,200,300,400,500]},
+ co:{label:'CO（24 小时平均）',unit:'mg/m³',
+  conc:[0,2,4,14,24,36,48,60],iaqi:[0,50,100,150,200,300,400,500]}};
+function imIAQIGrade(iaqiRounded){
+ if(iaqiRounded<=50)return{level:1,levelLabel:'一级（优）'};
+ if(iaqiRounded<=100)return{level:2,levelLabel:'二级（良）'};
+ if(iaqiRounded<=150)return{level:3,levelLabel:'三级（轻度污染）'};
+ if(iaqiRounded<=200)return{level:4,levelLabel:'四级（中度污染）'};
+ if(iaqiRounded<=300)return{level:5,levelLabel:'五级（重度污染）'};
+ return{level:6,levelLabel:'六级（严重污染）'};}
+/* I4 空气质量分指数 IAQI：pollutantKey 见 IM_IAQI_TABLE，concVal 浓度
+   （单位随污染物：颗粒物/SO2/NO2/O3 填 µg/m³，CO 填 mg/m³） */
+function imIAQI(pollutantKey,concVal){
+ const spec=IM_IAQI_TABLE[pollutantKey];
+ if(!spec)
+  return imErr('污染物无效：请从下拉里选 PM2.5、PM10、SO2、NO2、O3（1 小时）或 CO，并注意各自平均时间与单位。');
+ const conc=imNum(concVal);
+ if(!isFinite(conc)||conc<0)
+  return imErr('浓度无效：请填大于等于 0 的'+spec.label+'浓度（单位 '+spec.unit+'，如 PM2.5 填 75 µg/m³、CO 填 4 mg/m³）。');
+ const bp=spec.conc,ip=spec.iaqi,top=bp.length-1;
+ let iaqi,capped=false,segment=null;
+ if(conc>=bp[top]){iaqi=500;capped=conc>bp[top];segment=top-1;}
+ else{
+  for(let i=0;i<top;i++){
+   if(conc>=bp[i]&&conc<=bp[i+1]){
+    segment=i;
+    iaqi=ip[i]+(ip[i+1]-ip[i])*(conc-bp[i])/(bp[i+1]-bp[i]);
+    break;}}}
+ const iaqiRounded=Math.round(iaqi);
+ const grade=imIAQIGrade(iaqiRounded);
+ return{ok:true,pollutantKey,label:spec.label,unit:spec.unit,conc,
+  iaqi,iaqiRounded,capped,segment,
+  segConcLo:bp[segment],segConcHi:bp[segment+1],
+  segIaqiLo:ip[segment],segIaqiHi:ip[segment+1],
+  level:grade.level,levelLabel:grade.levelLabel,
+  primaryNote:iaqiRounded>50
+   ?'单项 IAQI 已超过 50：若该污染物分指数在全部污染物中最高，它即为首要污染物（须与其余污染物分指数比较后确定）。'
+   :'单项 IAQI 不超过 50：按 HJ 633 口径此时无首要污染物。'};}
+/* I5 Streeter-Phelps：l0Val 初始 BOD L0（mg/L），kdVal 耗氧系数 kd（/d），
+   kaVal 复氧系数 ka（/d），d0Val 初始氧亏缺 D0（mg/L），
+   doSatVal 饱和溶解氧 DOsat（mg/L），tVal 时间 t（d） */
+function imStreeterPhelps(l0Val,kdVal,kaVal,d0Val,doSatVal,tVal){
+ const l0=imNum(l0Val),kd=imNum(kdVal),ka=imNum(kaVal),
+  d0=imNum(d0Val),doSat=imNum(doSatVal),t=imNum(tVal);
+ if(!isFinite(l0)||l0<0)
+  return imErr('初始 BOD L0 无效：请填大于等于 0 的初始 BOD（单位 mg/L，如 20）。');
+ if(!isFinite(kd)||kd<=0)
+  return imErr('耗氧系数 kd 无效：请填大于 0 的 kd（单位 /d，如 0.2；温度越高 kd 一般越大）。');
+ if(!isFinite(ka)||ka<=0)
+  return imErr('复氧系数 ka 无效：请填大于 0 的 ka（单位 /d，如 0.4；与水深、流速和温度有关）。');
+ if(!isFinite(d0)||d0<0)
+  return imErr('初始氧亏缺 D0 无效：请填大于等于 0 的初始亏缺（单位 mg/L，D0 = DOsat − 初始 DO，如 2）。');
+ if(!isFinite(doSat)||doSat<=0)
+  return imErr('饱和溶解氧 DOsat 无效：请填大于 0 的饱和值（单位 mg/L，默认 9.1 约为 20℃ 清水量级，须按水温/盐度/气压修正）。');
+ if(!isFinite(t)||t<0)
+  return imErr('时间 t 无效：请填大于等于 0 的时间（单位 d，如 5；t = 0 为排放断面）。');
+ const equalK=Math.abs(ka-kd)<=1e-12;
+ function deficitAt(tt){
+  if(equalK)return(kd*l0*tt+d0)*Math.exp(-kd*tt);
+  return kd*l0/(ka-kd)*(Math.exp(-kd*tt)-Math.exp(-ka*tt))+d0*Math.exp(-ka*tt);}
+ const bod=l0*Math.exp(-kd*t);
+ const deficit=deficitAt(t);
+ const dissolvedOxygen=doSat-deficit;
+ /* 临界点：t=0 处亏缺导数 kd·L0−ka·D0≤0 时亏缺单调减小，最大值在 t=0 */
+ let tc,dc,criticalAtStart;
+ if(l0===0||kd*l0-ka*d0<=0){tc=0;dc=d0;criticalAtStart=true;}
+ else if(equalK){tc=(l0-d0)/(kd*l0);dc=deficitAt(tc);criticalAtStart=false;}
+ else{
+  const arg=(ka/kd)*(1-d0*(ka-kd)/(kd*l0));
+  tc=Math.log(arg)/(ka-kd);dc=deficitAt(tc);criticalAtStart=false;}
+ const doMin=doSat-dc;
+ let warning='';
+ if(dissolvedOxygen<0||doMin<0)
+  warning='算得溶解氧为负，说明该参数组合下水体已进入缺氧/厌氧状态，Streeter-Phelps 简化模型不再适用（实际 DO 不会低于 0），请核对 L0、kd、ka 与 DOsat。';
+ else if(d0>doSat)
+  warning='初始氧亏缺 D0 大于 DOsat，意味着初始 DO 为负，请核对 D0 与 DOsat 取值。';
+ return{ok:true,l0,kd,ka,d0,doSat,t,equalK,bod,deficit,dissolvedOxygen,
+  tc,dc,doMin,criticalAtStart,warning};}
+const __im={imCarbon,imIndoorCO2,imNoise,imIAQI,imStreeterPhelps,
+ imFmt,IM_CARBON_PRESETS,IM_TREE_KG_PER_YEAR,IM_IAQI_TABLE};
+if(typeof window!=='undefined')window.__im=__im;
+if(typeof module!=='undefined'&&module.exports)module.exports=__im;
+
+if(typeof document!=='undefined'&&typeof $!=='undefined'&&$('#im-panel')){
+function imWire(key,ids,runBtn,copyBtn,statusId,outId,compute,okMsg){
+ let result='';
+ try{const saved=store.get('ml2_im_'+key+'_'+p.id,null);
+  if(saved)ids.forEach(id=>{if(saved[id]!==undefined)$('#'+id).value=saved[id];});}catch(e){}
+ function run(auto){
+  const r=compute();
+  if(r&&typeof r==='object'&&r.error){
+   result='';$('#'+copyBtn).disabled=true;
+   $('#'+outId).textContent='❌ '+r.error;
+   $('#'+statusId).textContent='❌ '+r.error;return;}
+  result=r;
+  $('#'+outId).textContent=result;
+  $('#'+copyBtn).disabled=false;
+  try{const o={};ids.forEach(id=>o[id]=$('#'+id).value);store.set('ml2_im_'+key+'_'+p.id,o);}catch(e){}
+  $('#'+statusId).textContent=okMsg+' 输入已按本作保存在本机。';
+  if(!auto)toast(okMsg);}
+ $('#'+runBtn).onclick=()=>run(false);
+ ids.forEach(id=>{
+  const el=$('#'+id);
+  el.addEventListener('input',()=>run(true));
+  el.addEventListener('change',()=>run(true));});
+ $('#'+copyBtn).onclick=()=>{
+  if(!result){$('#'+statusId).textContent='还没有可复制的结果：先完成一次计算。';return;}
+  copyText(result);};
+ return ()=>result;
+}
+const imG=id=>$('#'+id).value;
+/* I1 预设下拉先于 imWire 注册监听：切换预设时先把示例因子填入因子框，
+   随后 imWire 的 change 监听再自动重算；因子框可手工改，以因子框为准 */
+$('#im-carbon-preset').addEventListener('change',()=>{
+ const preset=IM_CARBON_PRESETS[imG('im-carbon-preset')];
+ if(preset&&preset.factor!==null)$('#im-carbon-factor').value=preset.factor;});
+imWire('carbon',['im-carbon-preset','im-carbon-activity','im-carbon-factor'],'im-carbon-run','im-carbon-copy','im-carbon-status','im-carbon-out',()=>{
+ const preset=IM_CARBON_PRESETS[imG('im-carbon-preset')]||IM_CARBON_PRESETS.custom;
+ const r=imCarbon(imG('im-carbon-activity'),imG('im-carbon-factor'));
+ if(!r.ok)return{error:r.error};
+ return '碳排放量 = 活动量 × 排放因子（'+preset.label+'，因子以因子框为准）\n'
+  +'活动量 '+imFmt(r.activity,4)+' '+preset.activityUnit+' × 因子 '+imFmt(r.factor,4)+' '+preset.factorUnit+' = '+imFmt(r.kg,2)+' kg CO2e（约 '+imFmt(r.tonnes,4)+' t CO2e）\n'
+  +'等效树木年吸收约 '+imFmt(r.trees,2)+' 棵（按 '+r.treeKgPerYear+' kgCO2/棵·年示例口径，仅作量级换算）\n'
+  +'注：预设因子为示例口径（电网电 0.5703 kgCO2/kWh 须按当地当年公布值替换；油/气为燃烧直接排放量级，不含上游全生命周期），正式核算须用适用标准与核查口径。';
+},'碳排放量估算完成。');
+/* I2 */
+imWire('co2',['im-co2-cout','im-co2-mode','im-co2-people','im-co2-per','im-co2-g','im-co2-q','im-co2-target'],'im-co2-run','im-co2-copy','im-co2-status','im-co2-out',()=>{
+ const r=imIndoorCO2(imG('im-co2-cout'),imG('im-co2-mode'),imG('im-co2-people'),imG('im-co2-per'),imG('im-co2-g'),imG('im-co2-q'),imG('im-co2-target'));
+ if(!r.ok)return{error:r.error};
+ return '室内 CO2 稳态浓度 C = C_out + G÷Q（充分混合、稳态质量守恒，增量 ppm = G÷Q×10^6）\n'
+  +(r.mode==='people'
+   ?'产生量 G = '+imFmt(r.people,4)+' 人 × '+imFmt(r.perPerson,4)+' L/s·人 = '+imFmt(r.g,4)+' L/s'
+   :'产生量 G = '+imFmt(r.g,4)+' L/s（直接填）')
+  +'，新风量 Q = '+imFmt(r.q,4)+' L/s'+(r.qPerPerson!==null?'（人均新风约 '+imFmt(r.qPerPerson,2)+' L/s·人）':'')+'\n'
+  +'室内增量 = '+imFmt(r.deltaPpm,2)+' ppm，C = '+imFmt(r.cOut,2)+' + '+imFmt(r.deltaPpm,2)+' = '+imFmt(r.c,2)+' ppm\n'
+  +r.levelText+'\n'
+  +(r.qRequired!==null
+   ?'达到目标 '+imFmt(r.target,2)+' ppm 需新风量 Q ≈ '+imFmt(r.qRequired,2)+' L/s'+(r.qRequiredPerPerson!==null?'（人均约 '+imFmt(r.qRequiredPerPerson,2)+' L/s·人）':'')+'。'+(r.qNote?' '+r.qNote:'')
+   :r.qNote)+'\n'
+  +'注：每人产生量 0.005 L/s 为静坐轻活动量级示例（活动强度大时更高）；1000 ppm 为常用通风参考阈值，非健康限值保证；实际浓度受混合均匀度与人员分布影响。';
+},'室内 CO2 稳态浓度计算完成。');
+/* I3 */
+imWire('noise',['im-noise-list','im-noise-l1','im-noise-r1','im-noise-r2'],'im-noise-run','im-noise-copy','im-noise-status','im-noise-out',()=>{
+ const r=imNoise(imG('im-noise-list'),imG('im-noise-l1'),imG('im-noise-r1'),imG('im-noise-r2'));
+ if(!r.ok)return{error:r.error};
+ return '噪声能量叠加 L = 10log10(Σ10^(Li÷10))；点声源距离衰减 L2 = L1 − 20log10(r2÷r1)\n'
+  +'声源 '+r.count+' 个：'+r.levels.map(v=>imFmt(v,2)).join('、')+' dB，合成声级 = '+imFmt(r.synth,2)+' dB（最高单源 '+imFmt(r.maxLevel,2)+' dB，叠加高出 '+imFmt(r.aboveMax,2)+' dB）\n'
+  +'距离衰减：'+imFmt(r.l1,2)+' dB 在 '+imFmt(r.r1,4)+' m 处，传到 '+imFmt(r.r2,4)+' m 处为 '+imFmt(r.attenuated,2)+' dB（变化 '+imFmt(r.deltaDb,2)+' dB）\n'
+  +(r.warning?'⚠️ '+r.warning+'\n':'')
+  +'注：叠加为能量相加而非算术相加（两个等强声源只比单个高约 3.01 dB）；衰减为自由场点声源口径，近场、地面/墙面反射、指向性与空气吸收未计。';
+},'噪声叠加与距离衰减计算完成。');
+/* I4 */
+imWire('iaqi',['im-iaqi-pollutant','im-iaqi-conc'],'im-iaqi-run','im-iaqi-copy','im-iaqi-status','im-iaqi-out',()=>{
+ const r=imIAQI(imG('im-iaqi-pollutant'),imG('im-iaqi-conc'));
+ if(!r.ok)return{error:r.error};
+ return '空气质量分指数 IAQI（HJ 633 分段线性）：'+r.label+'\n'
+  +'浓度 '+imFmt(r.conc,4)+' '+r.unit+'，落在断点段 '+imFmt(r.segConcLo,4)+'~'+imFmt(r.segConcHi,4)+' '+r.unit+'（对应 IAQI '+r.segIaqiLo+'~'+r.segIaqiHi+'）\n'
+  +'IAQI = '+imFmt(r.iaqi,2)+'（四舍五入 '+r.iaqiRounded+'），等级：'+r.levelLabel+'\n'
+  +(r.capped?'⚠️ 浓度已超过最高断点，IAQI 按 500 封顶，实际污染程度超出分指数表上限。\n':'')
+  +r.primaryNote+'\n'
+  +'注：断点表为 HJ 633 公开标准值，注意平均时间（O3 为 1 小时、其余为 24 小时）与单位（CO 为 mg/m³、其余为 µg/m³）；正式 AQI 须取全部污染物分指数最大值。';
+},'IAQI 分指数计算完成。');
+/* I5 */
+imWire('bod',['im-bod-l0','im-bod-kd','im-bod-ka','im-bod-d0','im-bod-dosat','im-bod-t'],'im-bod-run','im-bod-copy','im-bod-status','im-bod-out',()=>{
+ const r=imStreeterPhelps(imG('im-bod-l0'),imG('im-bod-kd'),imG('im-bod-ka'),imG('im-bod-d0'),imG('im-bod-dosat'),imG('im-bod-t'));
+ if(!r.ok)return{error:r.error};
+ return 'Streeter-Phelps 简化：BOD L(t)=L0·e^(−kd·t)，氧亏缺 D(t)=kd·L0÷(ka−kd)·(e^(−kd·t)−e^(−ka·t))+D0·e^(−ka·t)'+(r.equalK?'（ka = kd，已用极限式 D=(kd·L0·t+D0)e^(−kd·t)）':'')+'，DO = DOsat − D\n'
+  +'L0 = '+imFmt(r.l0,4)+' mg/L，kd = '+imFmt(r.kd,4)+' /d，ka = '+imFmt(r.ka,4)+' /d，D0 = '+imFmt(r.d0,4)+' mg/L，DOsat = '+imFmt(r.doSat,4)+' mg/L\n'
+  +'t = '+imFmt(r.t,4)+' d 时：BOD L = '+imFmt(r.bod,4)+' mg/L，氧亏缺 D = '+imFmt(r.deficit,4)+' mg/L，DO = '+imFmt(r.dissolvedOxygen,4)+' mg/L\n'
+  +(r.criticalAtStart
+   ?'临界点在排放断面 t = 0（初始亏缺已最大、之后单调恢复），最大亏缺 '+imFmt(r.dc,4)+' mg/L，最小 DO = '+imFmt(r.doMin,4)+' mg/L\n'
+   :'临界点时间 tc ≈ '+imFmt(r.tc,4)+' d，最大亏缺 '+imFmt(r.dc,4)+' mg/L，最小 DO ≈ '+imFmt(r.doMin,4)+' mg/L\n')
+  +(r.warning?'⚠️ '+r.warning+'\n':'')
+  +'注：教学简化模型（单一 BOD 衰减+复氧，未计硝化、沉降、光合与支流汇入）；DOsat 默认 9.1 mg/L 约 20℃ 清水量级，须按水温/盐度/气压修正，kd/ka 须按温度校正。';
+},'BOD 衰减与溶解氧亏缺计算完成。');
 }
 $$('#params input').forEach(inp=>inp.addEventListener('input',()=>{
  lxGuardSoon();

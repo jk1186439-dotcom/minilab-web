@@ -3905,6 +3905,52 @@
     "置信区间"
    ],
    "tech": "原生 HTML/CSS/JavaScript + mulberry32 种子 PRNG 与 Box–Muller 正态抽样、对数正态参数换算、Abramowitz–Stegun Φ 近似（误差<7.5e-8）与 Acklam Φ⁻¹、Lanczos Γ 函数、Wilson score 置信区间与 CoV/所需样本量估算、分批异步抽样（进度/取消/收敛点记录）、公共随机数单因素敏感性、Canvas 密度重叠/收敛/Weibull 曲线、JSON/CSV 导出与 URL 参数分享"
+  },
+  {
+   "added": "2027-01-02",
+   "adjustable": true,
+   "api": false,
+   "cat": "tools",
+   "copyable": true,
+   "desc": "参数化 CRC 计算与误码诊断：文本（UTF-8）/十六进制双输入（空输入、奇数位、非法 hex 明确报错，上限 16384 字节），通用 width/poly/init/refin/refout/xorout 逐位移位实现，五种预设同时计算（CRC-8、CRC-16/MODBUS、CRC-16/CCITT-FALSE、CRC-16/XMODEM、CRC-32/ISO-HDLC）并可自定义参数（width 8–32），逐字节寄存器轨迹表可展开；误码注入（单比特选字节/位、突发连续翻转）看余式是否非零检出、翻转后 CRC 与五预设对照、全位置扫描计数，讲清突发≤width 必检出、生成多项式图案漏检、CRC 检错不纠错；Hamming(7,4) 偶校验编码（p1/p2/p4）、伴随式定位纠正单错、双错误纠演示（明确标注 SEC 非 SECDED）；对照字节和 mod256/Fletcher-16/Adler-32 与交换字节顺序校验和不变而 CRC 变的演示；导出 JSON/CSV（完整轨迹）、复制摘要、分享链接 URL 参数回填、localStorage 保存输入；已知答案自检 40+ 项（\"123456789\" 五预设 check 值 F4/4B37/29B1/31C3/CBF43926、空串与单字节 0x00 的 CRC-32、附加 CRC 余式、单比特/突发全位置扫描、Hamming 全 16×7 穷举），CRC 非加密口径如实标注",
+   "difficulty": "进阶",
+   "engine": "crc-lab",
+   "flagship": true,
+   "id": "crc-lab",
+   "license": "MIT（自研实现）",
+   "name": "CRC 校验与纠错诊断台",
+   "params": [
+    {
+     "key": "flipPos",
+     "label": "翻转起始位（消息 72 位中）",
+     "max": 71,
+     "min": 0,
+     "val": 10
+    },
+    {
+     "key": "burstLen",
+     "label": "突发翻转长度（位）",
+     "max": 24,
+     "min": 1,
+     "val": 1
+    }
+   ],
+   "platform": [
+    "网页",
+    "移动端"
+   ],
+   "scene": "学数据链路层/串口通信或调 Modbus 帧校验：先拖翻转起始位与突发长度看 CRC-16/XMODEM 余式如何变、突发≤16 位为何必检出，再进完整版把自己的报文（文本或 hex）粘进来同时算五种 CRC、展开寄存器轨迹逐字节核对，注入一位错看检出、试生成多项式图案看漏检，最后用 Hamming(7,4) 演示单错纠正与双错误纠，导出 JSON/CSV 留档",
+   "score": 92,
+   "sub": "科学计算",
+   "tags": [
+    "CRC",
+    "校验码",
+    "Hamming",
+    "误码检出",
+    "Modbus",
+    "数据链路层"
+   ],
+   "tech": "原生 HTML / CSS / JavaScript + 通用参数化 CRC 逐位移位算法（width / poly / init / refin / refout / xorout，RevEng catalogue 口径）、逐字节寄存器轨迹、单比特/突发误码注入与余式线性分析、全位置扫描、Hamming (7,4) 偶校验伴随式译码与最小距离穷举、Fletcher-16 / Adler-32 对照、手写 UTF-8 编码与十六进制解析校验、JSON / CSV 导出与 URL 参数分享"
   }
  ]
 }

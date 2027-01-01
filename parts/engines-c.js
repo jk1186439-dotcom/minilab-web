@@ -2622,4 +2622,73 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
   if(np.sigmaS!=null)sigmaS=clampV(np.sigmaS,15,5,40);
   render();},destroy:function(){}};
 }
+,'crc-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ function clampV(v,d,lo,hi){v=+v;if(!isFinite(v))v=d;return Math.max(lo,Math.min(hi,Math.round(v)));}
+ var flipPos=clampV(p.flipPos,10,0,71);
+ var burstLen=clampV(p.burstLen,1,1,24);
+ /* 固定场景：消息 "123456789"（9 字节 72 位），CRC-16/XMODEM（poly 0x1021，
+    init 0x0000，check=0x31C3）。从 flipPos 起连续翻转 burstLen 位（全翻），
+    重算 CRC 与原值异或得余式，非零即检出。突发 ≤16 位（=width）按定理必检出；
+    更长突发可能漏检（错误图案为生成多项式倍数时）。CRC 只检错不纠错。 */
+ var MSG=[0x31,0x32,0x33,0x34,0x35,0x36,0x37,0x38,0x39];
+ function crc16(bytes){
+  var reg=0,i,j;
+  for(i=0;i<bytes.length;i++){
+   reg^=(bytes[i]<<8);
+   for(j=0;j<8;j++)reg=((reg&0x8000)?((reg<<1)^0x1021):(reg<<1))&0xFFFF;
+  }
+  return reg;
+ }
+ function hex4(v){var s=v.toString(16).toUpperCase();while(s.length<4)s='0'+s;return '0x'+s;}
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;max-width:100%">'
+ +'<div data-role="big" style="font-size:30px;font-weight:900;color:#1d4ed8;line-height:1.2;overflow-wrap:anywhere"></div>'
+ +'<canvas data-role="cv" width="640" height="400" style="width:100%;height:auto;border-radius:14px;border:1px solid rgba(37,99,235,.3);background:#fbfdff" role="img" aria-label="消息 72 位的位图，红色为被翻转的突发位"></canvas>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><a data-role="direct" href="works/crc-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#e3edfd;color:#174a9e;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(37,99,235,.45)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">预览拖两个参数：翻转起始位（0–71，消息 "123456789" 共 72 位）与突发长度（1–24 位全翻）。蓝格为原始位、红格为翻转位；大字为 CRC-16/XMODEM 余式（原 CRC 0x31C3 与翻转后重算值异或），非零即检出。突发 ≤16 位（=width）必然检出，拖到更长试试边界。完整版可换五种 CRC 预设与自定义参数、看逐字节寄存器轨迹、做 Hamming(7,4) 纠错与校验和对照。CRC 只检错、不纠错。</p></div>';
+ function q(role){return el.querySelector('[data-role="'+role+'"]');}
+ function render(){
+  var len=Math.min(burstLen,72-flipPos);
+  var corrupted=MSG.slice(),j,g;
+  for(j=0;j<len;j++){g=flipPos+j;corrupted[g>>3]^=(0x80>>(g&7));}
+  var orig=crc16(MSG),after=crc16(corrupted),syn=(orig^after)&0xFFFF;
+  var detected=syn!==0;
+  var cv=q('cv'),ctx2=cv.getContext('2d');
+  ctx2.clearRect(0,0,640,400);
+  var L=36,T=54,cellW=(640-L-16)/24,cellH=64,row,col,bit;
+  ctx2.font='700 16px sans-serif';ctx2.textAlign='left';ctx2.fillStyle='#2563eb';
+  ctx2.fillText('■ 原始位',L,30);
+  ctx2.fillStyle='#b42318';ctx2.fillText('■ 翻转位（'+len+' 位）',L+110,30);
+  ctx2.fillStyle='#40536b';
+  ctx2.fillText('消息 "123456789" · 72 位 · 每行 24 位',L+260,30);
+  for(bit=0;bit<72;bit++){
+   row=Math.floor(bit/24);col=bit%24;
+   var x=L+col*cellW,y=T+row*(cellH+18);
+   var flipped=bit>=flipPos&&bit<flipPos+len;
+   var bitVal=(MSG[bit>>3]>>(7-(bit&7)))&1;
+   ctx2.fillStyle=flipped?'rgba(220,38,38,.85)':'rgba(37,99,235,.16)';
+   ctx2.fillRect(x+1.5,y,cellW-3,cellH);
+   ctx2.font='700 15px sans-serif';ctx2.textAlign='center';
+   ctx2.fillStyle=flipped?'#ffffff':'#174a9e';
+   ctx2.fillText(String(bitVal),x+cellW/2,y+26);
+   ctx2.font='11px sans-serif';
+   ctx2.fillStyle=flipped?'#ffffff':'#40536b';
+   ctx2.fillText(String(bit),x+cellW/2,y+46);
+  }
+  ctx2.textAlign='left';
+  q('big').textContent='余式 '+hex4(syn)+' · '+(detected?'已检出 ✓':'未检出 ✗');
+  q('status').textContent='原 CRC-16/XMODEM = '+hex4(orig)+'，翻转后重算 = '+hex4(after)+
+   '。'+(detected?
+    (len<=16?'突发 '+len+' 位 ≤ width=16，按定理必然检出（错误多项式次数低于生成多项式，不可能被整除）。':
+     '突发 '+len+' 位 > width=16，本次仍检出，但已无必然保证——错误图案恰为生成多项式倍数时会漏检。'):
+    '余式为零：错误图案恰为生成多项式的倍数，接收方会误以为数据完好——CRC 检错的明确边界。')+
+   ' CRC 只检错、不纠错。';
+  q('direct').href='works/crc-lab/';}
+ render();
+ return{update:function(np){if(!np)return;
+  if(np.flipPos!=null)flipPos=clampV(np.flipPos,10,0,71);
+  if(np.burstLen!=null)burstLen=clampV(np.burstLen,1,1,24);
+  render();},destroy:function(){}};
+}
 };

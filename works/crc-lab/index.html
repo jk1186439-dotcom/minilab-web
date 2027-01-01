@@ -1,0 +1,850 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧮</text></svg>">
+<title>CRC 校验与纠错诊断台 · CRC &amp; Hamming Lab</title>
+<meta name="description" content="参数化 CRC 计算（CRC-8、CRC-16/MODBUS、CRC-16/CCITT-FALSE、CRC-16/XMODEM、CRC-32/ISO-HDLC 及自定义 width/poly/init/refin/refout/xorout）、逐字节寄存器轨迹、单比特与突发误码注入检出分析、Hamming(7,4) 编码/伴随式纠错、校验和对照与已知答案自检。">
+<style>
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#e9f0fb,#f6f9fd 55%,#fdf3e7);color:#17263a;line-height:1.6}
+main{max-width:920px;margin:0 auto;padding:16px 14px 48px}
+h1{font-size:clamp(24px,6vw,36px);margin:8px 0 4px;line-height:1.2}
+.sub{color:#40536b;margin:0 0 14px}
+.card{background:rgba(255,255,255,.92);border:1px solid rgba(37,99,235,.2);border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 8px 28px rgba(30,70,140,.08);backdrop-filter:blur(8px)}
+h2{font-size:19px;margin:0 0 10px}h3{font-size:16px;margin:14px 0 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label{display:block;font-size:13px;font-weight:700;color:#40536b}
+input,select,textarea{width:100%;min-height:48px;margin-top:4px;padding:10px 12px;border:1px solid #b9cbe6;border-radius:12px;font-size:16px;background:#fff;color:#17263a;font-family:inherit}
+textarea{min-height:76px;resize:vertical;word-break:break-all}
+button{min-height:48px;padding:11px 16px;border-radius:999px;border:1px solid rgba(37,99,235,.45);background:#e3edfd;color:#174a9e;font-weight:800;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+button:active{transform:scale(.98)}
+button.on{background:#2563eb;color:#fff}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.big{font-size:clamp(20px,5.2vw,30px);font-weight:900;color:#1d4ed8;overflow-wrap:anywhere;line-height:1.3}
+.err{color:#b42318;font-weight:800;min-height:1.6em}
+.warn{color:#8a5a08;font-weight:700}
+.good{color:#0b7a43;font-weight:900}
+.bad{color:#b42318;font-weight:900}
+.note{color:#40536b;font-size:13.5px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;font-size:13.5px}
+th,td{border-bottom:1px solid #dbe6f5;padding:6px 8px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:10px}
+.kv div{background:#f2f7fe;border:1px solid #dbe6f5;border-radius:14px;padding:10px 12px;min-width:0}
+.kv b{display:block;font-size:12.5px;color:#40536b}
+.kv span{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+details{margin-top:12px}
+summary{min-height:48px;display:flex;align-items:center;font-weight:800;color:#174a9e;cursor:pointer}
+.bits{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.bit{min-width:44px;min-height:52px;border:1px solid #b9cbe6;border-radius:12px;background:#f2f7fe;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 2px}
+.bit b{font-size:19px;line-height:1.1}
+.bit i{font-style:normal;font-size:11px;color:#40536b;font-weight:700}
+.bit.parity{background:#fdf3e7;border-color:#e8c48a}
+.bit.flip{background:#fde8e5;border-color:#e08a80}
+.bit.fix{background:#e2f4e9;border-color:#7fc79b}
+</style></head>
+<body><main>
+<h1>🧮 CRC 校验与纠错诊断台</h1>
+<p class="sub">输入任意文本（UTF-8）或十六进制字节串，现场用<b>通用参数化算法</b>（width / poly / init / refin / refout / xorout）
+计算五种常用 CRC 并逐字节展示寄存器轨迹；再亲手注入单比特 / 突发误码，看它是否被检出；
+另含 Hamming(7,4) 伴随式纠错与简单校验和对照。<b>CRC 只检错、不纠错</b>；本页所有数值均由页面内同一套纯函数核心实时算出，
+已知答案以 ASCII <span class="mono">"123456789"</span> 的 check 值自检锁定。</p>
+
+<section class="card" aria-labelledby="h-in">
+<h2 id="h-in">① 输入与 CRC 计算</h2>
+<div class="row" role="group" aria-label="输入模式">
+<button id="modeText" type="button" class="on">文本（UTF-8）</button>
+<button id="modeHex" type="button">十六进制字节</button>
+<button id="presetBtn" type="button">填入 "123456789"</button>
+</div>
+<label style="margin-top:10px">输入内容<textarea id="inputText" rows="3" spellcheck="false">123456789</textarea></label>
+<p class="note" id="inputHint">文本模式按 UTF-8 编码为字节；十六进制模式可写 <span class="mono">DE AD BE EF</span> 或 <span class="mono">DEADBEEF</span>，空格与换行忽略，奇数位或非法字符会明确报错。输入上限 16,384 字节。</p>
+<p class="err" id="inputErr" role="alert"></p>
+<div class="kv" id="byteKv"></div>
+<h3>五种预设同时计算（同一字节串）</h3>
+<div class="scroll"><table id="presetTable"><thead><tr><th>预设</th><th>参数</th><th>本次结果</th><th>"123456789" check</th></tr></thead><tbody></tbody></table></div>
+<div class="grid" style="margin-top:12px">
+<label>轨迹 / 误码分析所用预设<select id="presetSel">
+<option value="crc8">CRC-8（poly 0x07）</option>
+<option value="modbus">CRC-16/MODBUS</option>
+<option value="ccitt">CRC-16/CCITT-FALSE</option>
+<option value="xmodem" selected>CRC-16/XMODEM</option>
+<option value="crc32">CRC-32/ISO-HDLC</option>
+<option value="custom">自定义参数…</option>
+</select></label>
+</div>
+<details id="customBox">
+<summary>自定义参数（选「自定义参数」时生效，width 8–32）</summary>
+<div class="grid">
+<label>width（位）<input id="cuWidth" type="number" step="1" value="16" inputmode="numeric"></label>
+<label>poly（十六进制，不含最高位）<input id="cuPoly" type="text" value="1021" spellcheck="false"></label>
+<label>init（十六进制）<input id="cuInit" type="text" value="FFFF" spellcheck="false"></label>
+<label>xorout（十六进制）<input id="cuXorout" type="text" value="0000" spellcheck="false"></label>
+<label>refin（输入反射）<select id="cuRefin"><option value="0">否</option><option value="1">是</option></select></label>
+<label>refout（输出反射）<select id="cuRefout"><option value="0">否</option><option value="1">是</option></select></label>
+</div>
+<p class="note">例如把自定义设为 width=32、poly=04C11DB7、init=FFFFFFFF、refin/refout=是、xorout=FFFFFFFF，应与 CRC-32/ISO-HDLC 完全一致（自检中已锁定同类等价性）。</p>
+</details>
+<p class="err" id="paramErr" role="alert"></p>
+<div class="big" id="crcBig" aria-live="polite"></div>
+<p class="note" id="crcNote"></p>
+<details id="traceBox">
+<summary>逐字节寄存器轨迹（每字节 8 次移位后的寄存器值）</summary>
+<p class="note">轨迹显示的是<b>未经 refout 反射、未经 xorout 异或</b>的内部寄存器；最终 CRC =（refout ? 反射(末寄存器) : 末寄存器）⊕ xorout。输入超过 256 字节时页面只渲染前 256 行，完整轨迹在导出的 JSON/CSV 中。</p>
+<div class="scroll"><table id="traceTable"><thead><tr><th>#</th><th>字节</th><th>字符</th><th>处理前寄存器</th><th>处理后寄存器</th></tr></thead><tbody></tbody></table></div>
+<p class="note" id="traceNote"></p>
+</details>
+</section>
+
+<section class="card" aria-labelledby="h-err">
+<h2 id="h-err">② 误码注入：CRC 检得出吗？</h2>
+<div class="grid">
+<label>注入方式<select id="errMode"><option value="single">单比特翻转</option><option value="burst">突发翻转（连续多位全翻）</option></select></label>
+<label>起始字节（从 0 计）<input id="errByte" type="number" step="1" value="0" inputmode="numeric"></label>
+<label>起始位（0=最高位 MSB … 7=最低位）<input id="errBit" type="number" step="1" value="0" inputmode="numeric"></label>
+<label>突发长度（位，突发模式）<input id="burstLen" type="number" step="1" value="8" inputmode="numeric"></label>
+</div>
+<p class="note">判定方法：接收方对收到的数据重算 CRC，与发送方附带的原 CRC 比较；两者异或称为<b>余式（syndrome）</b>，
+非零即检出。CRC 是线性码：同长度下余式只取决于错误图案、与数据内容无关（init/xorout 在异或中抵消），自检已锁定。
+<b>突发长度 ≤ width 时必被检出</b>（错误多项式次数低于生成多项式且常数项非零，不可能被整除）；
+但恰好等于生成多项式倍数的错误图案（如 CRC-8 的 9 位图案 100000111）会漏检——这正是「检错不纠错、且非万能」的边界。</p>
+<p class="err" id="errErr" role="alert"></p>
+<div class="kv" id="errKv"></div>
+<p id="errVerdict" aria-live="polite"></p>
+<h3>五种预设对同一次注入的检出情况</h3>
+<div class="scroll"><table id="errTable"><thead><tr><th>预设</th><th>原 CRC</th><th>翻转后 CRC</th><th>余式</th><th>检出？</th></tr></thead><tbody></tbody></table></div>
+<p class="note" id="scanNote" aria-live="polite"></p>
+</section>
+
+<section class="card" aria-labelledby="h-ham">
+<h2 id="h-ham">③ Hamming(7,4)：能纠 1 位错</h2>
+<div class="grid">
+<label>数据位 d1 d2 d3 d4（4 位 0/1）<input id="hamData" type="text" value="1011" maxlength="4" spellcheck="false" inputmode="numeric"></label>
+<label>注入错误<select id="hamErrMode"><option value="none">无错误</option><option value="single" selected>单比特错误</option><option value="double">双比特错误（演示误纠）</option></select></label>
+<label>错误位置 1（1–7）<input id="hamErr1" type="number" step="1" value="5" inputmode="numeric"></label>
+<label>错误位置 2（双错时，1–7）<input id="hamErr2" type="number" step="1" value="6" inputmode="numeric"></label>
+</div>
+<div class="row"><button id="hamFromByte" type="button">取当前输入首字节的高 4 位</button></div>
+<p class="note">偶校验：p1 覆盖位置 1,3,5,7；p2 覆盖 2,3,6,7；p4 覆盖 4,5,6,7；数据位在位置 3,5,6,7。
+伴随式 s = s1 + 2·s2 + 4·s4，单错时 s 恰等于出错位置，翻回即纠正（最小距离 3，SEC）。
+<b>双错时 s 指向第三个位置，「纠正」反而把码字改成另一个合法码字、数据被误纠且无从察觉</b>——这不是 SECDED，
+要同时纠 1 检 2 需再加一位总校验（扩展 Hamming，本台如实标注未实现）。</p>
+<p class="err" id="hamErr" role="alert"></p>
+<h3>编码码字（橙色为校验位）</h3><div class="bits" id="hamCode"></div>
+<h3>接收码字（红色为注入的翻转）</h3><div class="bits" id="hamRecv"></div>
+<h3>按伴随式「纠正」后（绿色为被翻回的位置）</h3><div class="bits" id="hamFixed"></div>
+<div class="kv" id="hamKv"></div>
+<p id="hamVerdict" aria-live="polite"></p>
+</section>
+
+<section class="card" aria-labelledby="h-sum">
+<h2 id="h-sum">④ 对照：简单校验和 vs CRC</h2>
+<div class="scroll"><table id="sumTable"><thead><tr><th>算法</th><th>定义</th><th>当前输入结果</th></tr></thead><tbody></tbody></table></div>
+<h3>演示：交换字节顺序</h3>
+<p class="note">字节串 <span class="mono">01 02</span> 与 <span class="mono">02 01</span>：简单字节和只看总和、与顺序无关，两者相同；
+CRC 把位置编码进多项式除法，结果不同。再如 <span class="mono">10 20</span> 与 <span class="mono">11 1F</span>（一处 +1、一处 −1 互相抵消）字节和也相同。
+这就是为什么链路层用 CRC 而不用累加和做帧校验（Fletcher/Adler 引入位置权重，部分缓解，但检错能力仍弱于同宽 CRC）。</p>
+<div class="scroll"><table id="swapTable"><thead><tr><th>字节串</th><th>字节和 mod 256</th><th>Fletcher-16</th><th>Adler-32</th><th>CRC-32</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<section class="card" aria-labelledby="h-out">
+<h2 id="h-out">⑤ 导出与分享</h2>
+<div class="row">
+<button id="expJson" type="button">导出 JSON</button>
+<button id="expCsv" type="button">导出 CSV（寄存器轨迹）</button>
+<button id="copyBtn" type="button">复制摘要</button>
+<button id="shareBtn" type="button">复制分享链接</button>
+<button id="resetBtn" type="button">清除本机保存</button>
+</div>
+<p class="note" id="saveInfo" aria-live="polite">输入与参数自动存入本机 localStorage，下次打开恢复；分享链接以 URL 参数编码当前设置，打开即回填。</p>
+</section>
+
+<section class="card" aria-labelledby="h-self">
+<h2 id="h-self">⑥ 已知答案自检</h2>
+<p class="note">页面加载时用同一套纯函数核心逐项核对：五种预设的 "123456789" check 值（CRC 领域通用校验串）、
+空串与单字节已知值、附加 CRC 后余式、单比特/突发全位置扫描、生成多项式图案漏检、Hamming 全 16 组数据×7 位置穷举、
+Fletcher/Adler 已知值、UTF-8 编码与十六进制解析错误矩阵。</p>
+<div class="big" id="selfBig" aria-live="polite"></div>
+<div class="row"><button id="selfBtn" type="button">重新运行自检</button></div>
+<div class="scroll"><table id="selfTable"><thead><tr><th>检查项</th><th>结果</th><th>实测 / 期望</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<p class="note">口径声明：CRC 是检错码不是加密，任何人都能为篡改后的数据重算合法 CRC，不能防伪造；
+Hamming(7,4) 为 SEC（纠 1 位），双错会误纠。方法来源见同目录 README。</p>
+</main>
+<script>
+/*CORE_START*/
+var CrcCore=(function(){
+'use strict';
+/* ---------- 预设（参数口径同 CRC RevEng catalogue 的 width/poly/init/refin/refout/xorout/check） ---------- */
+var PRESETS={
+ crc8:{key:'crc8',name:'CRC-8',width:8,poly:0x07,init:0x00,refin:false,refout:false,xorout:0x00,check:0xF4,use:'SMBus 等短帧'},
+ modbus:{key:'modbus',name:'CRC-16/MODBUS',width:16,poly:0x8005,init:0xFFFF,refin:true,refout:true,xorout:0x0000,check:0x4B37,use:'Modbus RTU 串口帧（低字节先发）'},
+ ccitt:{key:'ccitt',name:'CRC-16/CCITT-FALSE',width:16,poly:0x1021,init:0xFFFF,refin:false,refout:false,xorout:0x0000,check:0x29B1,use:'CCITT 族，init 全 1'},
+ xmodem:{key:'xmodem',name:'CRC-16/XMODEM',width:16,poly:0x1021,init:0x0000,refin:false,refout:false,xorout:0x0000,check:0x31C3,use:'XMODEM 文件传输'},
+ crc32:{key:'crc32',name:'CRC-32/ISO-HDLC',width:32,poly:0x04C11DB7,init:0xFFFFFFFF,refin:true,refout:true,xorout:0xFFFFFFFF,check:0xCBF43926,use:'以太网 / ZIP / PNG'}
+};
+var PRESET_KEYS=['crc8','modbus','ccitt','xmodem','crc32'];
+function maskOf(width){return width>=32?0xFFFFFFFF:((1<<width)-1);}
+function reflect(v,width){
+ var r=0,i;
+ for(i=0;i<width;i++)r=(r<<1)|((v>>>i)&1);
+ return r>>>0;
+}
+/* 通用参数化 CRC：逐字节、逐位移位实现（不用查表，轨迹即算法本身）。
+   refin 时先把字节 8 位反射再送入寄存器高位；每字节做 8 次：
+   若最高位为 1，左移后异或 poly，否则只左移。结束时按 refout 反射、异或 xorout。 */
+function crcCompute(bytes,p){
+ var width=p.width,mask=maskOf(width),top=(1<<(width-1))>>>0;
+ var reg=(p.init&mask)>>>0,trace=[],i,j,b,before;
+ for(i=0;i<bytes.length;i++){
+  before=reg;
+  b=p.refin?reflect(bytes[i]&0xFF,8):(bytes[i]&0xFF);
+  if(width>=8)reg=(reg^(b<<(width-8)))>>>0;
+  else reg=(reg^(b>>>(8-width)))>>>0;
+  reg=(reg&mask)>>>0;
+  for(j=0;j<8;j++){
+   reg=(((reg&top)!==0)?((reg<<1)^p.poly):(reg<<1))&mask;
+   reg=reg>>>0;
+  }
+  trace.push({index:i,byte:bytes[i]&0xFF,regBefore:before,regAfter:reg});
+ }
+ var out=p.refout?reflect(reg,width):reg;
+ out=((out^p.xorout)&mask)>>>0;
+ return {value:out,regFinal:reg,trace:trace};
+}
+function crcValue(bytes,p){return crcCompute(bytes,p).value;}
+function validateParams(p){
+ var errs=[];
+ if(!Number.isInteger(p.width)||p.width<8||p.width>32)errs.push('width 须为 8–32 的整数');
+ else{
+  var lim=Math.pow(2,p.width);
+  if(!(p.poly>=0&&p.poly<lim))errs.push('poly 须小于 2^width');
+  if(!(p.init>=0&&p.init<lim))errs.push('init 须小于 2^width');
+  if(!(p.xorout>=0&&p.xorout<lim))errs.push('xorout 须小于 2^width');
+ }
+ return errs;
+}
+/* ---------- 输入解析 ---------- */
+function utf8Bytes(str){
+ var out=[],i=0;
+ while(i<str.length){
+  var cp=str.codePointAt(i);
+  if(cp>=0xD800&&cp<=0xDFFF)cp=0xFFFD; /* 孤立代理项按 U+FFFD 处理，同 TextEncoder */
+  i+=cp>0xFFFF?2:1;
+  if(cp<0x80)out.push(cp);
+  else if(cp<0x800)out.push(0xC0|(cp>>6),0x80|(cp&0x3F));
+  else if(cp<0x10000)out.push(0xE0|(cp>>12),0x80|((cp>>6)&0x3F),0x80|(cp&0x3F));
+  else out.push(0xF0|(cp>>18),0x80|((cp>>12)&0x3F),0x80|((cp>>6)&0x3F),0x80|(cp&0x3F));
+ }
+ return out;
+}
+function parseHex(str){
+ var s=String(str).replace(/[\s,]/g,'');
+ if(s.length===0)return {error:'十六进制输入为空：请至少输入一个字节，如 DE AD BE EF'};
+ if(/[^0-9a-fA-F]/.test(s))return {error:'十六进制输入含非法字符：只允许 0-9、a-f、A-F 与空格'};
+ if(s.length%2!==0)return {error:'十六进制位数为奇数（'+s.length+' 位）：每个字节须写满两位，如 0A 而非 A'};
+ var bytes=[],i;
+ for(i=0;i<s.length;i+=2)bytes.push(parseInt(s.substr(i,2),16));
+ return {bytes:bytes};
+}
+function parseInput(mode,text){
+ if(mode==='hex')return parseHex(text);
+ if(text.length===0)return {error:'文本输入为空：请先输入要校验的内容（空串的 CRC 见自检，如 CRC-32 空串为 0x00000000）'};
+ return {bytes:utf8Bytes(text)};
+}
+function bytesToHex(bytes,sep){
+ return bytes.map(function(b){return ('0'+(b&0xFF).toString(16).toUpperCase()).slice(-2);}).join(sep==null?' ':sep);
+}
+function fmtHex(v,width){
+ var s=(v>>>0).toString(16).toUpperCase(),n=Math.ceil(width/4);
+ while(s.length<n)s='0'+s;
+ return '0x'+s;
+}
+/* ---------- 误码注入（全局位编号：0 = 第 0 字节最高位） ---------- */
+function flipBurst(bytes,startBit,len){
+ var out=bytes.slice(),j,g;
+ for(j=0;j<len;j++){g=startBit+j;out[g>>3]^=(0x80>>(g&7));}
+ return out;
+}
+function flipPattern(bytes,startBit,pattern){
+ var out=bytes.slice(),j,g;
+ for(j=0;j<pattern.length;j++){
+  if(pattern[j]){g=startBit+j;out[g>>3]^=(0x80>>(g&7));}
+ }
+ return out;
+}
+function errorAnalysis(bytes,p,startBit,len){
+ var orig=crcValue(bytes,p);
+ var corrupted=flipBurst(bytes,startBit,len);
+ var after=crcValue(corrupted,p);
+ var syndrome=((orig^after)&maskOf(p.width))>>>0;
+ return {orig:orig,after:after,syndrome:syndrome,detected:syndrome!==0,corrupted:corrupted};
+}
+/* 全位置扫描：单比特（len=1）或固定突发长度，逐个起始位置翻转计数检出数 */
+function scanFlips(bytes,p,len){
+ var orig=crcValue(bytes,p),total=bytes.length*8-len+1,detected=0,st;
+ if(total<=0)return {detected:0,total:0};
+ for(st=0;st<total;st++){
+  if(crcValue(flipBurst(bytes,st,len),p)!==orig)detected++;
+ }
+ return {detected:detected,total:total};
+}
+/* ---------- 对照校验和 ---------- */
+function checksumSum(bytes){
+ var s=0,i;for(i=0;i<bytes.length;i++)s=(s+bytes[i])&0xFF;return s;
+}
+function fletcher16(bytes){
+ var a=0,b=0,i;
+ for(i=0;i<bytes.length;i++){a=(a+bytes[i])%255;b=(b+a)%255;}
+ return ((b<<8)|a)>>>0;
+}
+function adler32(bytes){
+ var a=1,b=0,i;
+ for(i=0;i<bytes.length;i++){a=(a+bytes[i])%65521;b=(b+a)%65521;}
+ return (((b<<16)|a)>>>0);
+}
+/* ---------- Hamming(7,4) 偶校验：位置 1..7，校验位 1/2/4，数据位 3/5/6/7 ---------- */
+function hammingEncode(data){
+ var d=data,code=[0,0,0,0,0,0,0];
+ code[2]=d[0];code[4]=d[1];code[5]=d[2];code[6]=d[3];
+ code[0]=code[2]^code[4]^code[6];       /* p1 覆盖 1,3,5,7 */
+ code[1]=code[2]^code[5]^code[6];       /* p2 覆盖 2,3,6,7 */
+ code[3]=code[4]^code[5]^code[6];       /* p4 覆盖 4,5,6,7 */
+ return code;
+}
+function hammingSyndrome(code){
+ var s1=code[0]^code[2]^code[4]^code[6];
+ var s2=code[1]^code[2]^code[5]^code[6];
+ var s4=code[3]^code[4]^code[5]^code[6];
+ return s1+2*s2+4*s4;
+}
+function hammingDecode(received){
+ var s=hammingSyndrome(received),fixed=received.slice();
+ if(s!==0)fixed[s-1]^=1;
+ return {syndrome:s,corrected:fixed,correctedPos:s,
+         data:[fixed[2],fixed[4],fixed[5],fixed[6]]};
+}
+function hammingMinDistance(){
+ var codes=[],i,j,k,min=99;
+ for(i=0;i<16;i++)codes.push(hammingEncode([(i>>3)&1,(i>>2)&1,(i>>1)&1,i&1]));
+ for(i=0;i<16;i++)for(j=i+1;j<16;j++){
+  var d=0;for(k=0;k<7;k++)if(codes[i][k]!==codes[j][k])d++;
+  if(d<min)min=d;
+ }
+ return min;
+}
+/* ---------- 已知答案自检 ---------- */
+function selfTest(){
+ var out=[];
+ function chk(name,cond,detail){out.push({name:name,pass:!!cond,detail:detail||''});}
+ var msg=utf8Bytes('123456789'),i,k,p;
+ for(i=0;i<PRESET_KEYS.length;i++){
+  p=PRESETS[PRESET_KEYS[i]];
+  chk(p.name+' check "123456789"',crcValue(msg,p)===p.check,
+      fmtHex(crcValue(msg,p),p.width)+' / 期望 '+fmtHex(p.check,p.width));
+ }
+ chk('CRC-32 空串 = 0x00000000',crcValue([],PRESETS.crc32)===0x00000000,
+     fmtHex(crcValue([],PRESETS.crc32),32));
+ chk('CRC-32 单字节 0x00 = 0xD202EF8D',crcValue([0],PRESETS.crc32)===0xD202EF8D,
+     fmtHex(crcValue([0],PRESETS.crc32),32));
+ chk('CRC-8 空串 = 0x00',crcValue([],PRESETS.crc8)===0);
+ chk('CRC-16/MODBUS 空串 = 0xFFFF',crcValue([],PRESETS.modbus)===0xFFFF);
+ chk('CRC-16/CCITT-FALSE 空串 = 0xFFFF',crcValue([],PRESETS.ccitt)===0xFFFF);
+ chk('CRC-16/XMODEM 空串 = 0x0000',crcValue([],PRESETS.xmodem)===0);
+ chk('CRC-32 "abc" = 0x352441C2',crcValue(utf8Bytes('abc'),PRESETS.crc32)===0x352441C2,
+     fmtHex(crcValue(utf8Bytes('abc'),PRESETS.crc32),32));
+ chk('CRC-32 "The quick brown fox…" = 0x414FA339',
+     crcValue(utf8Bytes('The quick brown fox jumps over the lazy dog'),PRESETS.crc32)===0x414FA339,
+     fmtHex(crcValue(utf8Bytes('The quick brown fox jumps over the lazy dog'),PRESETS.crc32),32));
+ /* 附加 CRC 后整体余式 */
+ function appendBE(v,n){var a=[],j;for(j=n-1;j>=0;j--)a.push((v>>>(8*j))&0xFF);return a;}
+ function appendLE(v,n){var a=[],j;for(j=0;j<n;j++)a.push((v>>>(8*j))&0xFF);return a;}
+ chk('XMODEM 附 CRC（大端）后余式为 0',
+     crcValue(msg.concat(appendBE(crcValue(msg,PRESETS.xmodem),2)),PRESETS.xmodem)===0);
+ chk('CRC-8 附 CRC 后余式为 0',
+     crcValue(msg.concat([crcValue(msg,PRESETS.crc8)]),PRESETS.crc8)===0);
+ chk('MODBUS 附 CRC（小端）后余式为 0',
+     crcValue(msg.concat(appendLE(crcValue(msg,PRESETS.modbus),2)),PRESETS.modbus)===0);
+ chk('CRC-32 附 CRC（小端）后余式为常数 0x2144DF1C',
+     crcValue(msg.concat(appendLE(crcValue(msg,PRESETS.crc32),4)),PRESETS.crc32)===0x2144DF1C,
+     fmtHex(crcValue(msg.concat(appendLE(crcValue(msg,PRESETS.crc32),4)),PRESETS.crc32),32));
+ /* 单比特全位置扫描：五种预设在 72 位上全部检出 */
+ for(i=0;i<PRESET_KEYS.length;i++){
+  p=PRESETS[PRESET_KEYS[i]];
+  var sc=scanFlips(msg,p,1);
+  chk(p.name+' 单比特翻转全位置检出',sc.detected===sc.total&&sc.total===72,
+      sc.detected+'/'+sc.total);
+ }
+ /* 突发长度 = width 全位置检出（CRC-8 / XMODEM / CRC-32） */
+ [['crc8',8],['xmodem',16],['crc32',32]].forEach(function(pair){
+  var pp=PRESETS[pair[0]],sc2=scanFlips(msg,pp,pair[1]);
+  chk(pp.name+' 突发 '+pair[1]+' 位（=width）全位置检出',
+      sc2.detected===sc2.total,sc2.detected+'/'+sc2.total);
+ });
+ /* 生成多项式图案漏检 */
+ var pat8=[1,0,0,0,0,0,1,1,1];
+ chk('CRC-8 生成图案 100000111 翻转漏检（边界）',
+     crcValue(flipPattern(msg,0,pat8),PRESETS.crc8)===crcValue(msg,PRESETS.crc8));
+ var pat16='10001000000100001'.split('').map(Number);
+ chk('XMODEM 生成图案（17 位）翻转漏检（边界）',
+     crcValue(flipPattern(msg,0,pat16),PRESETS.xmodem)===crcValue(msg,PRESETS.xmodem));
+ /* 余式线性：同长度不同数据、同一错误图案，余式相同 */
+ var msg2=utf8Bytes('987654321');
+ var syn1=errorAnalysis(msg,PRESETS.crc32,3,5).syndrome;
+ var syn2=errorAnalysis(msg2,PRESETS.crc32,3,5).syndrome;
+ chk('CRC-32 余式只取决于错误图案（线性）',syn1===syn2&&syn1!==0,fmtHex(syn1,32));
+ /* 自定义参数等价于预设 */
+ var custom32={width:32,poly:0x04C11DB7,init:0xFFFFFFFF,refin:true,refout:true,xorout:0xFFFFFFFF};
+ chk('自定义参数 = CRC-32 预设时结果一致',
+     crcValue(msg,custom32)===crcValue(msg,PRESETS.crc32));
+ /* 轨迹末寄存器与最终值关系 */
+ var tr=crcCompute(msg,PRESETS.modbus);
+ chk('轨迹末寄存器经反射/xorout 得最终 CRC',
+     (((reflect(tr.regFinal,16)^0)&0xFFFF)>>>0)===tr.value&&tr.trace.length===9);
+ /* Hamming 穷举 */
+ var okEnc=true,okSingle=true,a,b;
+ for(a=0;a<16;a++){
+  var data=[(a>>3)&1,(a>>2)&1,(a>>1)&1,a&1],code=hammingEncode(data);
+  if(hammingSyndrome(code)!==0)okEnc=false;
+  for(b=0;b<7;b++){
+   var recv=code.slice();recv[b]^=1;
+   var dec=hammingDecode(recv);
+   if(dec.syndrome!==b+1||dec.data.join('')!==data.join(''))okSingle=false;
+  }
+ }
+ chk('Hamming(7,4) 全部 16 组数据编码伴随式为 0',okEnc);
+ chk('Hamming(7,4) 全部 16×7 单错定位并纠正',okSingle);
+ chk('Hamming(7,4) 最小距离 = 3',hammingMinDistance()===3,'dmin='+hammingMinDistance());
+ var code1011=hammingEncode([1,0,1,1]);
+ var recvD=code1011.slice();recvD[4]^=1;recvD[5]^=1; /* 位置 5、6 双错 */
+ var decD=hammingDecode(recvD);
+ chk('Hamming 双错（位置 5,6）误纠演示：伴随式指向位置 3、数据被改',
+     decD.syndrome===3&&decD.data.join('')!=='1011'&&hammingSyndrome(decD.corrected)===0,
+     's='+decD.syndrome+'，误纠后数据 '+decD.data.join(''));
+ /* 校验和已知值 */
+ chk('字节和 mod256 "123456789" = 221',checksumSum(msg)===221,String(checksumSum(msg)));
+ chk('Fletcher-16 "123456789" = 0x1EDE',fletcher16(msg)===0x1EDE,fmtHex(fletcher16(msg),16));
+ chk('Adler-32 "Wikipedia" = 0x11E60398',
+     adler32(utf8Bytes('Wikipedia'))===0x11E60398,fmtHex(adler32(utf8Bytes('Wikipedia')),32));
+ chk('Adler-32 空串 = 1，Fletcher-16 空串 = 0',
+     adler32([])===1&&fletcher16([])===0);
+ chk('交换字节顺序：字节和不变、CRC-32 改变',
+     checksumSum([1,2])===checksumSum([2,1])&&
+     crcValue([1,2],PRESETS.crc32)!==crcValue([2,1],PRESETS.crc32),
+     fmtHex(crcValue([1,2],PRESETS.crc32),32)+' vs '+fmtHex(crcValue([2,1],PRESETS.crc32),32));
+ chk('补偿误差 10 20 → 11 1F：字节和不变',
+     checksumSum([0x10,0x20])===checksumSum([0x11,0x1F]));
+ /* 编码与解析 */
+ chk('UTF-8 "中文" = E4 B8 AD E6 96 87',
+     bytesToHex(utf8Bytes('中文'))==='E4 B8 AD E6 96 87',bytesToHex(utf8Bytes('中文')));
+ chk('UTF-8 "😀" = F0 9F 98 80',bytesToHex(utf8Bytes('😀'))==='F0 9F 98 80');
+ chk('十六进制解析 "DE AD be ef"',bytesToHex(parseHex('DE AD be ef').bytes)==='DE AD BE EF');
+ chk('十六进制奇数位报错',!!parseHex('ABC').error);
+ chk('十六进制非法字符报错',!!parseHex('ZZ').error);
+ chk('十六进制空输入报错',!!parseHex('  ').error);
+ chk('文本空输入报错',!!parseInput('text','').error);
+ chk('反射互逆 reflect(reflect(0x8005,16),16)=0x8005',
+     reflect(reflect(0x8005,16),16)===0x8005);
+ chk('参数校验：width=4 / poly 超宽被检出',
+     validateParams({width:4,poly:0x7,init:0,xorout:0}).length>0&&
+     validateParams({width:8,poly:0x1FF,init:0,xorout:0}).length>0);
+ var pass=0;for(k=0;k<out.length;k++)if(out[k].pass)pass++;
+ return {pass:pass,total:out.length,rows:out};
+}
+return {PRESETS:PRESETS,PRESET_KEYS:PRESET_KEYS,maskOf:maskOf,reflect:reflect,
+ crcCompute:crcCompute,crcValue:crcValue,validateParams:validateParams,
+ utf8Bytes:utf8Bytes,parseHex:parseHex,parseInput:parseInput,
+ bytesToHex:bytesToHex,fmtHex:fmtHex,flipBurst:flipBurst,flipPattern:flipPattern,
+ errorAnalysis:errorAnalysis,scanFlips:scanFlips,checksumSum:checksumSum,
+ fletcher16:fletcher16,adler32:adler32,hammingEncode:hammingEncode,
+ hammingSyndrome:hammingSyndrome,hammingDecode:hammingDecode,
+ hammingMinDistance:hammingMinDistance,selfTest:selfTest};
+})();
+/*CORE_END*/
+/* ---------- UI ---------- */
+function $(id){return document.getElementById(id);}
+var C=CrcCore;
+var state={mode:'text',input:'123456789',preset:'xmodem',
+ cuWidth:'16',cuPoly:'1021',cuInit:'FFFF',cuXorout:'0000',cuRefin:'0',cuRefout:'0',
+ errMode:'single',errByte:'0',errBit:'0',burstLen:'8',
+ hamData:'1011',hamErrMode:'single',hamErr1:'5',hamErr2:'6'};
+var lastResult=null,lastSelf=null;
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function save(){try{localStorage.setItem('crc-lab-v1',JSON.stringify(state));}catch(e){}}
+function readInputs(){
+ state.input=$('inputText').value;
+ state.preset=$('presetSel').value;
+ state.cuWidth=$('cuWidth').value;state.cuPoly=$('cuPoly').value;
+ state.cuInit=$('cuInit').value;state.cuXorout=$('cuXorout').value;
+ state.cuRefin=$('cuRefin').value;state.cuRefout=$('cuRefout').value;
+ state.errMode=$('errMode').value;state.errByte=$('errByte').value;
+ state.errBit=$('errBit').value;state.burstLen=$('burstLen').value;
+ state.hamData=$('hamData').value;state.hamErrMode=$('hamErrMode').value;
+ state.hamErr1=$('hamErr1').value;state.hamErr2=$('hamErr2').value;
+}
+function applyState(){
+ $('inputText').value=state.input;
+ $('presetSel').value=state.preset;
+ $('cuWidth').value=state.cuWidth;$('cuPoly').value=state.cuPoly;
+ $('cuInit').value=state.cuInit;$('cuXorout').value=state.cuXorout;
+ $('cuRefin').value=state.cuRefin;$('cuRefout').value=state.cuRefout;
+ $('errMode').value=state.errMode;$('errByte').value=state.errByte;
+ $('errBit').value=state.errBit;$('burstLen').value=state.burstLen;
+ $('hamData').value=state.hamData;$('hamErrMode').value=state.hamErrMode;
+ $('hamErr1').value=state.hamErr1;$('hamErr2').value=state.hamErr2;
+ $('modeText').className=state.mode==='text'?'on':'';
+ $('modeHex').className=state.mode==='hex'?'on':'';
+}
+(function restore(){
+ try{
+  var saved=JSON.parse(localStorage.getItem('crc-lab-v1')||'null');
+  if(saved)for(var k in state)if(saved[k]!=null)state[k]=String(saved[k]);
+ }catch(e){}
+ var qs=new URLSearchParams(location.search);
+ var map={m:'mode',i:'input',p:'preset',em:'errMode',eb:'errByte',ei:'errBit',
+          bl:'burstLen',hd:'hamData',he:'hamErrMode',h1:'hamErr1',h2:'hamErr2'};
+ for(var q in map)if(qs.get(q)!=null)state[map[q]]=qs.get(q);
+ if(state.mode!=='hex')state.mode='text';
+ applyState();
+})();
+function currentParams(){
+ if(state.preset!=='custom')return {params:C.PRESETS[state.preset],name:C.PRESETS[state.preset].name};
+ function hx(s){return /^[0-9a-fA-F]+$/.test(String(s).trim())?parseInt(s,16):NaN;}
+ var p={width:parseInt(state.cuWidth,10),poly:hx(state.cuPoly),init:hx(state.cuInit),
+        xorout:hx(state.cuXorout),refin:state.cuRefin==='1',refout:state.cuRefout==='1'};
+ var errs=C.validateParams(p);
+ if(isNaN(p.poly)||isNaN(p.init)||isNaN(p.xorout))errs.push('poly/init/xorout 须为十六进制数');
+ return {params:p,name:'自定义 CRC-'+p.width,errs:errs};
+}
+function paramDesc(p){
+ return 'width='+p.width+'，poly='+C.fmtHex(p.poly,p.width)+'，init='+C.fmtHex(p.init,p.width)+
+  '，refin='+(p.refin?'是':'否')+'，refout='+(p.refout?'是':'否')+'，xorout='+C.fmtHex(p.xorout,p.width);
+}
+function kvHtml(pairs){
+ return pairs.map(function(pr){
+  return '<div><b>'+esc(pr[0])+'</b><span>'+esc(pr[1])+'</span></div>';
+ }).join('');
+}
+function render(){
+ readInputs();save();
+ var parsed=C.parseInput(state.mode,state.input);
+ var bytes=parsed.bytes||null;
+ $('inputErr').textContent=parsed.error||'';
+ if(bytes&&bytes.length>16384){
+  $('inputErr').textContent='输入 '+bytes.length+' 字节，超过上限 16,384 字节，请缩短后重试';
+  bytes=null;
+ }
+ var cp=currentParams();
+ $('paramErr').textContent=(cp.errs&&cp.errs.length)?cp.errs.join('；'):'';
+ var paramsOk=!cp.errs||cp.errs.length===0;
+ if(!bytes){
+  $('byteKv').innerHTML='';$('crcBig').textContent='';$('crcNote').textContent='';
+  $('presetTable').querySelector('tbody').innerHTML='';
+  $('traceTable').querySelector('tbody').innerHTML='';$('traceNote').textContent='';
+  $('errKv').innerHTML='';$('errVerdict').textContent='';$('scanNote').textContent='';
+  $('errTable').querySelector('tbody').innerHTML='';
+  $('sumTable').querySelector('tbody').innerHTML='';
+  lastResult=null;renderHamming(null);renderSwap();return;
+ }
+ var hexAll=C.bytesToHex(bytes);
+ $('byteKv').innerHTML=kvHtml([
+  ['字节数',bytes.length+' 字节（'+(bytes.length*8)+' 位）'],
+  ['字节串（十六进制）',bytes.length<=64?hexAll:hexAll.slice(0,191)+'…']
+ ]);
+ /* 五预设表 */
+ var rows='',results={};
+ C.PRESET_KEYS.forEach(function(key){
+  var p=C.PRESETS[key],v=C.crcValue(bytes,p);results[key]=v;
+  rows+='<tr><td>'+esc(p.name)+'<br><span class="note">'+esc(p.use)+'</span></td><td class="mono">'+
+   esc(paramDesc(p))+'</td><td class="mono"><b>'+C.fmtHex(v,p.width)+'</b></td><td class="mono">'+
+   C.fmtHex(p.check,p.width)+'</td></tr>';
+ });
+ $('presetTable').querySelector('tbody').innerHTML=rows;
+ /* 所选预设 + 轨迹 */
+ var trace=[];
+ if(paramsOk){
+  var comp=C.crcCompute(bytes,cp.params);trace=comp.trace;
+  $('crcBig').textContent=cp.name+' = '+C.fmtHex(comp.value,cp.params.width);
+  $('crcNote').textContent='参数：'+paramDesc(cp.params)+'。末寄存器 '+
+   C.fmtHex(comp.regFinal,cp.params.width)+
+   (cp.params.refout?'，反射后 '+C.fmtHex(C.reflect(comp.regFinal,cp.params.width),cp.params.width):'')+
+   '，异或 xorout 得最终值。';
+  var trows='',show=Math.min(trace.length,256),i;
+  for(i=0;i<show;i++){
+   var t=trace[i];
+   var ch=(t.byte>=32&&t.byte<127)?String.fromCharCode(t.byte):'·';
+   trows+='<tr><td>'+t.index+'</td><td class="mono">'+C.bytesToHex([t.byte],'')+
+    '</td><td>'+esc(ch)+'</td><td class="mono">'+C.fmtHex(t.regBefore,cp.params.width)+
+    '</td><td class="mono">'+C.fmtHex(t.regAfter,cp.params.width)+'</td></tr>';
+  }
+  $('traceTable').querySelector('tbody').innerHTML=trows;
+  $('traceNote').textContent=trace.length>256?
+   '共 '+trace.length+' 行，页面只显示前 256 行；导出 JSON/CSV 含完整轨迹。':
+   '共 '+trace.length+' 行。';
+ }else{
+  $('crcBig').textContent='';$('crcNote').textContent='';
+  $('traceTable').querySelector('tbody').innerHTML='';$('traceNote').textContent='';
+ }
+ /* 误码注入 */
+ var errByte=parseInt(state.errByte,10),errBit=parseInt(state.errBit,10);
+ var burstLen=parseInt(state.burstLen,10);
+ var len=state.errMode==='burst'?burstLen:1;
+ var errMsg='';
+ if(!Number.isInteger(errByte)||errByte<0||errByte>=bytes.length)
+  errMsg='起始字节须在 0–'+(bytes.length-1)+' 之间';
+ else if(!Number.isInteger(errBit)||errBit<0||errBit>7)
+  errMsg='起始位须在 0–7 之间（0=最高位）';
+ else if(state.errMode==='burst'&&(!Number.isInteger(burstLen)||burstLen<1))
+  errMsg='突发长度须为 ≥1 的整数（位）';
+ else if(errByte*8+errBit+len>bytes.length*8)
+  errMsg='翻转范围超出数据末尾（共 '+(bytes.length*8)+' 位，起始位 '+(errByte*8+errBit)+' + 长度 '+len+'）';
+ $('errErr').textContent=errMsg;
+ var errInfo=null;
+ if(!errMsg&&paramsOk){
+  var startBit=errByte*8+errBit;
+  errInfo=C.errorAnalysis(bytes,cp.params,startBit,len);
+  errInfo.startBit=startBit;errInfo.len=len;
+  $('errKv').innerHTML=kvHtml([
+   ['翻转位置','第 '+errByte+' 字节第 '+errBit+' 位起，共 '+len+' 位'],
+   ['翻转后字节串',bytes.length<=64?C.bytesToHex(errInfo.corrupted):
+     C.bytesToHex(errInfo.corrupted.slice(0,64))+'…'],
+   [cp.name+' 原值',C.fmtHex(errInfo.orig,cp.params.width)],
+   ['翻转后重算',C.fmtHex(errInfo.after,cp.params.width)],
+   ['余式（原 ⊕ 重算）',C.fmtHex(errInfo.syndrome,cp.params.width)]
+  ]);
+  $('errVerdict').innerHTML=errInfo.detected?
+   '<span class="good">✓ 已检出</span>：余式非零，接收方重算与附带 CRC 不一致，判定数据损坏（但 CRC 不知道错在哪一位，不能纠正）。'+
+   (len<=cp.params.width&&state.errMode==='burst'?'突发长度 '+len+' ≤ width='+cp.params.width+'，按定理必然检出。':''):
+   '<span class="bad">✗ 未检出（漏检）</span>：翻转后 CRC 与原值相同，接收方会误以为数据完好。错误图案恰为生成多项式的倍数时即如此——CRC 检错能力有明确边界。';
+  var erows='';
+  C.PRESET_KEYS.forEach(function(key){
+   var p=C.PRESETS[key],ea=C.errorAnalysis(bytes,p,startBit,len);
+   erows+='<tr><td>'+esc(p.name)+'</td><td class="mono">'+C.fmtHex(ea.orig,p.width)+
+    '</td><td class="mono">'+C.fmtHex(ea.after,p.width)+'</td><td class="mono">'+
+    C.fmtHex(ea.syndrome,p.width)+'</td><td>'+(ea.detected?
+    '<span class="good">检出</span>':'<span class="bad">漏检</span>')+'</td></tr>';
+  });
+  $('errTable').querySelector('tbody').innerHTML=erows;
+  if(bytes.length*8<=1024){
+   var s1=C.scanFlips(bytes,cp.params,1);
+   var sB=C.scanFlips(bytes,cp.params,Math.min(len,bytes.length*8));
+   $('scanNote').textContent='全位置扫描（'+cp.name+'）：单比特翻转检出 '+s1.detected+'/'+s1.total+
+    '；长度 '+Math.min(len,bytes.length*8)+' 位突发（全翻）检出 '+sB.detected+'/'+sB.total+
+    (len<=cp.params.width?'（长度 ≤ width，定理保证全检出）。':'（长度 > width，不再有必然检出保证）。');
+  }else{
+   $('scanNote').textContent='输入超过 128 字节，未做全位置扫描（避免页面卡顿）；单次注入结果如上。';
+  }
+ }else{
+  $('errKv').innerHTML='';$('errVerdict').textContent='';$('scanNote').textContent='';
+  $('errTable').querySelector('tbody').innerHTML='';
+ }
+ /* 校验和对照 */
+ $('sumTable').querySelector('tbody').innerHTML=
+  '<tr><td>字节和 mod 256</td><td>Σ byte mod 256</td><td class="mono"><b>'+C.checksumSum(bytes)+'</b>（'+C.fmtHex(C.checksumSum(bytes),8)+'）</td></tr>'+
+  '<tr><td>Fletcher-16</td><td>a,b 模 255 累加，结果 (b&lt;&lt;8)|a</td><td class="mono"><b>'+C.fmtHex(C.fletcher16(bytes),16)+'</b></td></tr>'+
+  '<tr><td>Adler-32</td><td>a 初值 1、模 65521，结果 (b&lt;&lt;16)|a</td><td class="mono"><b>'+C.fmtHex(C.adler32(bytes),32)+'</b></td></tr>'+
+  '<tr><td>CRC-32/ISO-HDLC</td><td>多项式除法余式（见上）</td><td class="mono"><b>'+C.fmtHex(results.crc32,32)+'</b></td></tr>';
+ renderSwap();
+ lastResult={bytes:bytes,results:results,paramsName:cp.name,
+  params:paramsOk?cp.params:null,trace:trace,errInfo:errInfo};
+ renderHamming(bytes);
+}
+function renderSwap(){
+ function row(bs){
+  return '<tr><td class="mono">'+C.bytesToHex(bs)+'</td><td>'+C.checksumSum(bs)+
+   '</td><td class="mono">'+C.fmtHex(C.fletcher16(bs),16)+'</td><td class="mono">'+
+   C.fmtHex(C.adler32(bs),32)+'</td><td class="mono">'+
+   C.fmtHex(C.crcValue(bs,C.PRESETS.crc32),32)+'</td></tr>';
+ }
+ $('swapTable').querySelector('tbody').innerHTML=
+  row([0x01,0x02])+row([0x02,0x01])+row([0x10,0x20])+row([0x11,0x1F]);
+}
+function bitsHtml(code,marks){
+ var labels=['p1','p2','d1','p4','d2','d3','d4'];
+ return code.map(function(bit,i){
+  var cls='bit'+((i===0||i===1||i===3)?' parity':'')+(marks&&marks[i]?' '+marks[i]:'');
+  return '<div class="'+cls+'"><b>'+bit+'</b><i>位置'+(i+1)+' '+labels[i]+'</i></div>';
+ }).join('');
+}
+function renderHamming(bytes){
+ var dataStr=String(state.hamData).trim();
+ var err='';
+ if(!/^[01]{4}$/.test(dataStr))err='数据位须为恰好 4 位 0/1，如 1011';
+ var e1=parseInt(state.hamErr1,10),e2=parseInt(state.hamErr2,10);
+ if(!err&&state.hamErrMode!=='none'&&(!Number.isInteger(e1)||e1<1||e1>7))
+  err='错误位置 1 须在 1–7 之间';
+ if(!err&&state.hamErrMode==='double'){
+  if(!Number.isInteger(e2)||e2<1||e2>7)err='错误位置 2 须在 1–7 之间';
+  else if(e2===e1)err='双错的两个位置不能相同（同位置翻两次等于没翻）';
+ }
+ $('hamErr').textContent=err;
+ if(err){$('hamCode').innerHTML='';$('hamRecv').innerHTML='';$('hamFixed').innerHTML='';
+  $('hamKv').innerHTML='';$('hamVerdict').textContent='';return;}
+ var data=dataStr.split('').map(Number);
+ var code=C.hammingEncode(data);
+ var recv=code.slice(),flipMarks={};
+ if(state.hamErrMode!=='none'){recv[e1-1]^=1;flipMarks[e1-1]='flip';}
+ if(state.hamErrMode==='double'){recv[e2-1]^=1;flipMarks[e2-1]='flip';}
+ var dec=C.hammingDecode(recv);
+ var fixMarks={};
+ if(dec.correctedPos!==0)fixMarks[dec.correctedPos-1]='fix';
+ $('hamCode').innerHTML=bitsHtml(code,null);
+ $('hamRecv').innerHTML=bitsHtml(recv,flipMarks);
+ $('hamFixed').innerHTML=bitsHtml(dec.corrected,fixMarks);
+ $('hamKv').innerHTML=kvHtml([
+  ['数据位',dataStr],
+  ['编码码字',code.join('')],
+  ['接收码字',recv.join('')],
+  ['伴随式 s',String(dec.syndrome)+(dec.syndrome===0?'（无错）':'（指向位置 '+dec.syndrome+'）')],
+  ['纠正后码字',dec.corrected.join('')],
+  ['解出数据',dec.data.join('')]
+ ]);
+ if(state.hamErrMode==='none'){
+  $('hamVerdict').innerHTML='<span class="good">✓ 无错误</span>：伴随式为 0，数据原样解出。';
+ }else if(state.hamErrMode==='single'){
+  $('hamVerdict').innerHTML='<span class="good">✓ 单错已纠正</span>：伴随式 s='+dec.syndrome+
+   ' 恰等于出错位置，翻回后数据与原数据一致。这正是 Hamming(7,4) 的 SEC 能力。';
+ }else{
+  $('hamVerdict').innerHTML='<span class="bad">✗ 双错被误纠</span>：位置 '+e1+'、'+e2+
+   ' 两处错误合成的伴随式 s='+dec.syndrome+' 指向位置 '+dec.syndrome+
+   '，「纠正」后码字合法（伴随式归零）但数据已由 '+dataStr+' 变成 '+dec.data.join('')+
+   '，接收方无从察觉。Hamming(7,4) 是 SEC 不是 SECDED，双错场景须用扩展 Hamming 或 CRC 兜底检错。';
+ }
+ if(lastResult)lastResult.hamming={data:dataStr,code:code.join(''),received:recv.join(''),
+  syndrome:dec.syndrome,corrected:dec.corrected.join(''),decoded:dec.data.join('')};
+}
+function runSelf(){
+ lastSelf=C.selfTest();
+ $('selfBig').textContent='自检通过 '+lastSelf.pass+' / '+lastSelf.total+
+  (lastSelf.pass===lastSelf.total?' ✓':' ✗ 有失败项');
+ $('selfTable').querySelector('tbody').innerHTML=lastSelf.rows.map(function(r){
+  return '<tr><td>'+esc(r.name)+'</td><td>'+(r.pass?
+   '<span class="good">通过</span>':'<span class="bad">失败</span>')+
+   '</td><td class="mono">'+esc(r.detail)+'</td></tr>';
+ }).join('');
+}
+function download(name,text,type){
+ var blob=new Blob([text],{type:type});
+ var url=URL.createObjectURL(blob);
+ var a=document.createElement('a');
+ a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(function(){URL.revokeObjectURL(url);},1000);
+}
+function copyText(text,okMsg){
+ function done(){$('saveInfo').textContent=okMsg;}
+ function fallback(){
+  var ta=document.createElement('textarea');
+  ta.value=text;document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');done();}
+  catch(e){$('saveInfo').textContent='复制失败，请手动复制：'+text;}
+  ta.remove();
+ }
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(text).then(done,fallback);
+ }else fallback();
+}
+function summaryText(){
+ if(!lastResult)return 'CRC 校验与纠错诊断台：当前输入无效，无可复制摘要。';
+ var r=lastResult,lines=[];
+ lines.push('CRC 校验与纠错诊断台摘要');
+ lines.push('输入模式：'+(state.mode==='hex'?'十六进制':'文本 UTF-8')+'，'+r.bytes.length+' 字节：'+
+  (r.bytes.length<=64?C.bytesToHex(r.bytes):C.bytesToHex(r.bytes.slice(0,64))+'…'));
+ C.PRESET_KEYS.forEach(function(key){
+  var p=C.PRESETS[key];
+  lines.push(p.name+' = '+C.fmtHex(r.results[key],p.width));
+ });
+ lines.push('字节和 mod256 = '+C.checksumSum(r.bytes)+'，Fletcher-16 = '+
+  C.fmtHex(C.fletcher16(r.bytes),16)+'，Adler-32 = '+C.fmtHex(C.adler32(r.bytes),32));
+ if(r.errInfo)lines.push('误码注入（'+r.paramsName+'，起始位 '+r.errInfo.startBit+'，长 '+
+  r.errInfo.len+' 位）：余式 '+C.fmtHex(r.errInfo.syndrome,r.params.width)+'，'+
+  (r.errInfo.detected?'已检出':'未检出（漏检）'));
+ if(r.hamming)lines.push('Hamming(7,4)：数据 '+r.hamming.data+' → 码字 '+r.hamming.code+
+  '，接收 '+r.hamming.received+'，伴随式 '+r.hamming.syndrome+'，解出 '+r.hamming.decoded);
+ if(lastSelf)lines.push('已知答案自检：'+lastSelf.pass+'/'+lastSelf.total+' 通过');
+ return lines.join('\n');
+}
+function shareUrl(){
+ readInputs();
+ var qs=new URLSearchParams();
+ qs.set('m',state.mode);qs.set('i',state.input);qs.set('p',state.preset);
+ qs.set('em',state.errMode);qs.set('eb',state.errByte);qs.set('ei',state.errBit);
+ qs.set('bl',state.burstLen);qs.set('hd',state.hamData);qs.set('he',state.hamErrMode);
+ qs.set('h1',state.hamErr1);qs.set('h2',state.hamErr2);
+ return location.origin+location.pathname+'?'+qs.toString();
+}
+['inputText','presetSel','cuWidth','cuPoly','cuInit','cuXorout','cuRefin','cuRefout',
+ 'errMode','errByte','errBit','burstLen','hamData','hamErrMode','hamErr1','hamErr2']
+.forEach(function(id){
+ $(id).addEventListener('input',render);
+ $(id).addEventListener('change',render);
+});
+$('modeText').addEventListener('click',function(){
+ state.mode='text';applyState();render();
+ $('inputHint').textContent='文本模式按 UTF-8 编码为字节。输入上限 16,384 字节。';
+});
+$('modeHex').addEventListener('click',function(){
+ state.mode='hex';applyState();render();
+});
+$('presetBtn').addEventListener('click',function(){
+ state.mode='text';state.input='123456789';applyState();render();
+});
+$('hamFromByte').addEventListener('click',function(){
+ if(lastResult&&lastResult.bytes.length){
+  var b=lastResult.bytes[0];
+  state.hamData=[(b>>7)&1,(b>>6)&1,(b>>5)&1,(b>>4)&1].join('');
+  applyState();render();
+ }else $('hamErr').textContent='当前输入无效，无法取首字节';
+});
+$('selfBtn').addEventListener('click',runSelf);
+$('expJson').addEventListener('click',function(){
+ if(!lastResult){$('saveInfo').textContent='当前输入无效，未导出。';return;}
+ var r=lastResult,out={
+  tool:'crc-lab',exportedAt:new Date().toISOString(),
+  input:{mode:state.mode,text:state.input,bytes:r.bytes,hex:C.bytesToHex(r.bytes)},
+  presetResults:{},selected:{name:r.paramsName,params:r.params},
+  trace:r.trace.map(function(t){return {index:t.index,byte:t.byte,
+   regBefore:C.fmtHex(t.regBefore,r.params.width),
+   regAfter:C.fmtHex(t.regAfter,r.params.width)};}),
+  checksums:{sumMod256:C.checksumSum(r.bytes),
+   fletcher16:C.fmtHex(C.fletcher16(r.bytes),16),
+   adler32:C.fmtHex(C.adler32(r.bytes),32)},
+  errorInjection:r.errInfo?{startBit:r.errInfo.startBit,length:r.errInfo.len,
+   orig:C.fmtHex(r.errInfo.orig,r.params.width),
+   after:C.fmtHex(r.errInfo.after,r.params.width),
+   syndrome:C.fmtHex(r.errInfo.syndrome,r.params.width),
+   detected:r.errInfo.detected,corruptedHex:C.bytesToHex(r.errInfo.corrupted)}:null,
+  hamming:r.hamming||null,
+  selfTest:lastSelf?{pass:lastSelf.pass,total:lastSelf.total}:null
+ };
+ C.PRESET_KEYS.forEach(function(key){
+  out.presetResults[C.PRESETS[key].name]=C.fmtHex(r.results[key],C.PRESETS[key].width);
+ });
+ download('crc-lab.json',JSON.stringify(out,null,2),'application/json');
+ $('saveInfo').textContent='已导出 JSON（含完整寄存器轨迹）。';
+});
+$('expCsv').addEventListener('click',function(){
+ if(!lastResult||!lastResult.params){$('saveInfo').textContent='当前输入无效，未导出。';return;}
+ var r=lastResult,lines=['index,byte_hex,char,reg_before,reg_after'];
+ r.trace.forEach(function(t){
+  var ch=(t.byte>=32&&t.byte<127&&t.byte!==44)?String.fromCharCode(t.byte):'';
+  lines.push(t.index+','+C.bytesToHex([t.byte],'')+','+ch+','+
+   C.fmtHex(t.regBefore,r.params.width)+','+C.fmtHex(t.regAfter,r.params.width));
+ });
+ download('crc-lab-trace.csv',lines.join('\n'),'text/csv');
+ $('saveInfo').textContent='已导出 CSV 寄存器轨迹（'+r.trace.length+' 行）。';
+});
+$('copyBtn').addEventListener('click',function(){copyText(summaryText(),'摘要已复制。');});
+$('shareBtn').addEventListener('click',function(){
+ copyText(shareUrl(),'分享链接已复制（打开即回填当前设置）。');
+});
+$('resetBtn').addEventListener('click',function(){
+ try{localStorage.removeItem('crc-lab-v1');}catch(e){}
+ $('saveInfo').textContent='已清除本机保存；当前页面设置不变，刷新后恢复默认。';
+});
+render();
+runSelf();
+</script></body></html>

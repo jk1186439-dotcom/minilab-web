@@ -12,7 +12,7 @@ html=f'''<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="MiniLab 2.0 微效工坊：104 个质量收录的动画、组件、3D、图表、工具、趣味互动、产品案例与 AI 工具，全部可实际体验、调参、复制代码。">
+<meta name="description" content="MiniLab 2.0 微效工坊：105 个质量收录的动画、组件、3D、图表、工具、趣味互动、产品案例与 AI 工具，全部可实际体验、调参、复制代码。">
 <title>MiniLab 2.0 微效工坊</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%235b5bd6'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3EM%3C/text%3E%3C/svg%3E">
 <style>{css}</style>
