@@ -1064,6 +1064,64 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<div id="bf-spr-status" class="gx-note" aria-live="polite">尚未计算。默认已填 k = 100、m = 1、A = 0.1，点「算弹簧振子」应得 T 约 0.6283 s、f 约 1.5915 Hz、vmax = 1 m/s、E = 0.5 J。</div>'
 +'<div id="bf-spr-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">周期、频率、最大速度与总能量会出现在这里</div>'
 +'</div>'
++'<div class="panel" id="cg-panel"><h3>热学与物态</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">比热热量、线膨胀、理想气体、热传导、混合水温。五项都按公开热学公式计算，公式与边界写在每项说明里；预设比热、膨胀系数、导热系数均为典型约值，精确计算可选自定义。输入按本作保存在本机。</p>'
++'<h3 style="margin-top:6px">比热热量</h3>'
++'<p class="gx-note" style="margin-top:0">热量 Q = c·m·ΔT，c 选常见物质预设（水约 4186、冰约 2100、铝约 897、玻璃约 840、铁约 450、铜约 385、干空气约 1005，单位 J/(kg·K)，均为约值）或选自定义填 c。ΔT 为温差（K 与 °C 温差数值相同，降温填负数表示放热）。已知答案：m = 1 kg 水、c = 4186、ΔT = 10 → Q = 41860 J（41.86 kJ）。只算显热，不含相变潜热。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">物质 <select id="cg-heat-material" aria-label="物质预设，或选自定义填比热" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="water" selected>水（约 4186）</option><option value="ice">冰（约 2100）</option><option value="aluminium">铝（约 897）</option><option value="glass">玻璃（约 840）</option><option value="iron">铁（约 450）</option><option value="copper">铜（约 385）</option><option value="air">干空气（约 1005）</option><option value="custom">自定义 c</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">自定义 c（J/(kg·K)） <input id="cg-heat-custom" type="number" value="4186" min="0" step="any" aria-label="自定义比热 c，单位焦耳每千克开尔文，选自定义时生效" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">质量 m（kg） <input id="cg-heat-m" type="number" value="1" min="0" step="any" aria-label="质量 m，单位千克" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">温差 ΔT（K） <input id="cg-heat-dt" type="number" value="10" step="any" aria-label="温差，单位开尔文，降温填负数" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="cg-heat-run" style="min-height:48px">算比热热量</button><button class="btn gx-btn" id="cg-heat-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="cg-heat-status" class="gx-note" aria-live="polite">尚未计算。默认已填水、m = 1、ΔT = 10，点「算比热热量」应得 Q = 41860 J。</div>'
++'<div id="cg-heat-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">热量与 kJ、kWh 换算会出现在这里</div>'
++'<h3 style="margin-top:22px">线膨胀</h3>'
++'<p class="gx-note" style="margin-top:0">长度变化 ΔL = α·L0·ΔT，α 选预设（钢约 12、铝约 23、铜约 17、普通玻璃约 9、混凝土约 12、殷钢约 1.5，单位 10^-6/K，均为约值）或选自定义填 α（同样以 10^-6/K 为单位，如钢填 12）。已知答案：钢 α = 12×10^-6/K、L0 = 10 m、ΔT = 50 → ΔL = 6 mm，新长度 10.006 m。降温 ΔT 填负数，长度收缩。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">材料 <select id="cg-exp-material" aria-label="材料预设，或选自定义填线膨胀系数" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="steel" selected>钢（约 12）</option><option value="aluminium">铝（约 23）</option><option value="copper">铜（约 17）</option><option value="glass">普通玻璃（约 9）</option><option value="concrete">混凝土（约 12）</option><option value="invar">殷钢（约 1.5）</option><option value="custom">自定义 α</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">自定义 α（10^-6/K） <input id="cg-exp-custom" type="number" value="12" min="0" step="any" aria-label="自定义线膨胀系数，单位十的负六次方每开尔文，选自定义时生效" class="gx-input" style="width:140px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">原长 L0（m） <input id="cg-exp-l0" type="number" value="10" min="0" step="any" aria-label="原长 L0，单位米" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">温差 ΔT（K） <input id="cg-exp-dt" type="number" value="50" step="any" aria-label="温差，单位开尔文，降温填负数" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="cg-exp-run" style="min-height:48px">算线膨胀</button><button class="btn gx-btn" id="cg-exp-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="cg-exp-status" class="gx-note" aria-live="polite">尚未计算。默认已填钢、L0 = 10、ΔT = 50，点「算线膨胀」应得 ΔL = 6 mm、新长度 10.006 m。</div>'
++'<div id="cg-exp-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">长度变化与新长度会出现在这里</div>'
++'<h3 style="margin-top:22px">理想气体</h3>'
++'<p class="gx-note" style="margin-top:0">状态方程 pV = nRT（R = 8.314462618 J/(mol·K)）。选求 p、V、n、T 之一，其余三量为输入，被求量的输入框会被忽略。单位：p 用 Pa、V 用 L、n 用 mol；温度可选 K 或 °C 输入，选 °C 时自动加 273.15 换算并在结果里注明。已知答案：n = 1 mol、T = 273.15 K、V = 22.414 L → p 约 101324.86 Pa（接近 1 个标准大气压 101325 Pa）。理想气体为近似，低压高温时较准。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">求解 <select id="cg-gas-mode" aria-label="求解量，压强体积物质的量或温度" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="p" selected>求压强 p</option><option value="V">求体积 V</option><option value="n">求物质的量 n</option><option value="T">求温度 T</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">压强 p（Pa） <input id="cg-gas-p" type="number" value="101325" min="0" step="any" aria-label="压强 p，单位帕斯卡，求 p 时忽略" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">体积 V（L） <input id="cg-gas-v" type="number" value="22.414" min="0" step="any" aria-label="体积 V，单位升，求 V 时忽略" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">物质的量 n（mol） <input id="cg-gas-n" type="number" value="1" min="0" step="any" aria-label="物质的量 n，单位摩尔，求 n 时忽略" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">温度 T <input id="cg-gas-t" type="number" value="273.15" step="any" aria-label="温度 T，单位由右侧下拉选择，求 T 时忽略" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">温度单位 <select id="cg-gas-tunit" aria-label="温度单位，开尔文或摄氏度" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="K" selected>K</option><option value="C">°C（自动换算）</option></select></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="cg-gas-run" style="min-height:48px">算理想气体</button><button class="btn gx-btn" id="cg-gas-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="cg-gas-status" class="gx-note" aria-live="polite">尚未计算。默认求 p，已填 V = 22.414、n = 1、T = 273.15 K，点「算理想气体」应得 p 约 101324.86 Pa。</div>'
++'<div id="cg-gas-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">求得的量与摩尔体积会出现在这里</div>'
++'<h3 style="margin-top:22px">热传导（傅里叶）</h3>'
++'<p class="gx-note" style="margin-top:0">一维稳态导热热流 Φ = k·A·ΔT ÷ d，k 选预设（铜约 401、铝约 237、钢约 50、混凝土约 1.7、玻璃约 1、木材约 0.15、保温棉约 0.04、EPS 泡沫约 0.035，单位 W/(m·K)，均为约值）或选自定义填 k。等效 R 值 = d ÷ k，越大越保温。已知答案：保温棉 k = 0.04、A = 10 m²、ΔT = 20、d = 0.1 m → Φ = 80 W、R = 2.5 m²·K/W。不含对流、辐射与热桥。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">材料 <select id="cg-cond-material" aria-label="材料预设，或选自定义填导热系数" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="insulation" selected>保温棉（约 0.04）</option><option value="eps">EPS 泡沫（约 0.035）</option><option value="wood">木材（约 0.15）</option><option value="glass">玻璃（约 1）</option><option value="concrete">混凝土（约 1.7）</option><option value="steel">钢（约 50）</option><option value="aluminium">铝（约 237）</option><option value="copper">铜（约 401）</option><option value="custom">自定义 k</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">自定义 k（W/(m·K)） <input id="cg-cond-custom" type="number" value="0.04" min="0" step="any" aria-label="自定义导热系数 k，单位瓦每米开尔文，选自定义时生效" class="gx-input" style="width:140px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">面积 A（m²） <input id="cg-cond-a" type="number" value="10" min="0" step="any" aria-label="传热面积 A，单位平方米" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">温差 ΔT（K） <input id="cg-cond-dt" type="number" value="20" step="any" aria-label="两侧温差，单位开尔文，负数表示热流反向" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">厚度 d（m） <input id="cg-cond-d" type="number" value="0.1" min="0" step="any" aria-label="厚度 d，单位米" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="cg-cond-run" style="min-height:48px">算热传导</button><button class="btn gx-btn" id="cg-cond-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="cg-cond-status" class="gx-note" aria-live="polite">尚未计算。默认已填保温棉、A = 10、ΔT = 20、d = 0.1，点「算热传导」应得 Φ = 80 W、R = 2.5 m²·K/W。</div>'
++'<div id="cg-cond-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">热流、单位面积热流与 R 值会出现在这里</div>'
++'<h3 style="margin-top:22px">混合水温</h3>'
++'<p class="gx-note" style="margin-top:0">两种液体混合，忽略容器吸热、散热与相变（结冰/沸腾），比热按常数，能量守恒：平衡温度 T_eq = (m1c1T1 + m2c2T2) ÷ (m1c1 + m2c2)，温度单位 °C，水 c 约 4186 J/(kg·K)。已知答案：1 kg 80 °C 水 + 1 kg 20 °C 水（同 c）→ 50 °C。结果会给出各自热量变化并验算两者之和为 0。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">液体一 m1（kg） <input id="cg-mix-m1" type="number" value="1" min="0" step="any" aria-label="液体一质量 m1，单位千克" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">c1（J/(kg·K)） <input id="cg-mix-c1" type="number" value="4186" min="0" step="any" aria-label="液体一比热 c1，单位焦耳每千克开尔文" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">T1（°C） <input id="cg-mix-t1" type="number" value="80" step="any" aria-label="液体一温度 T1，单位摄氏度" class="gx-input" style="width:110px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">液体二 m2（kg） <input id="cg-mix-m2" type="number" value="1" min="0" step="any" aria-label="液体二质量 m2，单位千克" class="gx-input" style="width:120px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">c2（J/(kg·K)） <input id="cg-mix-c2" type="number" value="4186" min="0" step="any" aria-label="液体二比热 c2，单位焦耳每千克开尔文" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">T2（°C） <input id="cg-mix-t2" type="number" value="20" step="any" aria-label="液体二温度 T2，单位摄氏度" class="gx-input" style="width:110px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="cg-mix-run" style="min-height:48px">算混合水温</button><button class="btn gx-btn" id="cg-mix-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="cg-mix-status" class="gx-note" aria-live="polite">尚未计算。默认已填 1 kg 80 °C + 1 kg 20 °C（c 均为 4186），点「算混合水温」应得平衡温度 50 °C。</div>'
++'<div id="cg-mix-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">平衡温度与各自热量变化会出现在这里</div>'
++'</div>'
 +'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
@@ -4659,6 +4717,198 @@ bfWire('spr',['bf-spr-k','bf-spr-m','bf-spr-a'],'bf-spr-run','bf-spr-copy','bf-s
   +'总机械能 E = ½kA² = '+bfFmt(r.E,4)+' J（动能与弹性势能之间转化，总量不变）\n'
   +'注：忽略摩擦与弹簧自身质量；周期只由 m、k 决定，与振幅无关（简谐运动）。竖直悬挂时周期公式不变，只是平衡位置下移。';
 },'弹簧振子计算完成。');
+}
+/* ===== 热学与物态：比热热量/线膨胀/理想气体/热传导/混合水温（2027-01-01 18点轮新增） =====
+   纯函数在前（可 node 直接 require 验证），DOM 绑定在后，仿 bf 面板结构。
+   口径：Q=c·m·ΔT；ΔL=α·L0·ΔT；pV=nRT（R=8.314462618 J/(mol·K)，V 用 L 换算）；
+   傅里叶导热 Φ=k·A·ΔT/d、R=d/k；混合按能量守恒（忽略容器吸热与相变）。
+   预设 c/α/k 均为常见典型约值，随温度、成分、含水率等变化，精确计算请选自定义填实测值。
+   与已有面板（电学/化学/音乐/时间/统计/健康/生活工程/数理生命/地理校验/
+   校对排版/换算整理/数据专注/校验工具箱/跨端专注/取色体检/稳健留痕/
+   效率批量/迁移协作/演示复盘/复现对照/交付体检/力学与运动）不重复。 */
+const cgErr=error=>({ok:false,error});
+function cgNum(v){if(v===null||v===undefined||String(v).trim()==='')return NaN;return Number(v);}
+function cgFmt(v,dec){return String(parseFloat(v.toFixed(dec===undefined?4:dec)));}
+const CG_R=8.314462618;
+/* 预设典型约值：比热 c 单位 J/(kg·K) */
+const CG_C={water:4186,ice:2100,aluminium:897,glass:840,iron:450,copper:385,air:1005};
+/* 预设典型约值：线膨胀系数 α 单位 10^-6/K */
+const CG_ALPHA={steel:12,aluminium:23,copper:17,glass:9,concrete:12,invar:1.5};
+/* 预设典型约值：导热系数 k 单位 W/(m·K) */
+const CG_K={copper:401,aluminium:237,steel:50,concrete:1.7,glass:1,wood:0.15,insulation:0.04,eps:0.035};
+function cgPreset(table,material,customVal,label,unit,example){
+ if(material==='custom'){
+  const c=cgNum(customVal);
+  if(!isFinite(c)||c<=0)
+   return cgErr('自定义'+label+'无效：已选自定义，请填大于 0 的'+label+'（单位 '+unit+'，如 '+example+'）。');
+  return{ok:true,value:c};}
+ if(!Object.prototype.hasOwnProperty.call(table,material))
+  return cgErr('物质预设无效：请从下拉里选一种物质，或选自定义后填'+label+'。');
+ return{ok:true,value:table[material]};}
+/* C1 比热热量：material 预设键或 custom（customC 单位 J/(kg·K)），m 质量 kg，dT 温差 K（负数表示降温放热） */
+function cgSpecificHeat(material,customCVal,mVal,dTVal){
+ const pc=cgPreset(CG_C,material,customCVal,'比热 c','J/(kg·K)','4186');
+ if(!pc.ok)return pc;
+ const c=pc.value,m=cgNum(mVal),dT=cgNum(dTVal);
+ if(!isFinite(m)||m<=0)
+  return cgErr('质量 m 无效：请填大于 0 的质量（单位 kg，如 1）。');
+ if(!isFinite(dT))
+  return cgErr('温差 ΔT 无效：请填数字（单位 K，与 °C 温差数值相同，如 10；降温填负数）。');
+ const Q=c*m*dT;
+ return{ok:true,material,c,m,dT,Q,QkJ:Q/1000,QkWh:Q/3600000};}
+/* C2 线膨胀：material 预设键或 custom（customAlpha 单位 10^-6/K，如钢填 12），L0 原长 m，dT 温差 K */
+function cgExpansion(material,customAlphaVal,l0Val,dTVal){
+ const pa=cgPreset(CG_ALPHA,material,customAlphaVal,'线膨胀系数 α','10^-6/K','12');
+ if(!pa.ok)return pa;
+ const alphaMicro=pa.value;
+ const L0=cgNum(l0Val),dT=cgNum(dTVal);
+ if(!isFinite(L0)||L0<=0)
+  return cgErr('原长 L0 无效：请填大于 0 的原长（单位 m，如 10）。');
+ if(!isFinite(dT))
+  return cgErr('温差 ΔT 无效：请填数字（单位 K，与 °C 温差数值相同，如 50；降温填负数，长度收缩）。');
+ const alpha=alphaMicro*1e-6;
+ const deltaL=alpha*L0*dT;
+ return{ok:true,material,alphaMicro,alpha,L0,dT,deltaL,deltaLmm:deltaL*1000,newL:L0+deltaL};}
+/* C3 理想气体：mode 求 p/V/n/T 之一，其余三量为输入（被求量输入框忽略）。
+   p 单位 Pa，V 单位 L，n 单位 mol，T 按 tUnit（K 或 C）输入，°C 自动加 273.15 换算。 */
+function cgIdealGas(mode,pVal,vVal,nVal,tVal,tUnit){
+ if(mode!=='p'&&mode!=='V'&&mode!=='n'&&mode!=='T')
+  return cgErr('求解模式无效：请从下拉里选求压强 p、体积 V、物质的量 n 或温度 T 之一。');
+ let p=null,vL=null,n=null,TK=null;
+ if(mode!=='p'){
+  p=cgNum(pVal);
+  if(!isFinite(p)||p<=0)
+   return cgErr('压强 p 无效：请填大于 0 的压强（单位 Pa，如 101325 约为 1 个标准大气压）。');}
+ if(mode!=='V'){
+  vL=cgNum(vVal);
+  if(!isFinite(vL)||vL<=0)
+   return cgErr('体积 V 无效：请填大于 0 的体积（单位 L，如 22.414）。');}
+ if(mode!=='n'){
+  n=cgNum(nVal);
+  if(!isFinite(n)||n<=0)
+   return cgErr('物质的量 n 无效：请填大于 0 的物质的量（单位 mol，如 1）。');}
+ if(mode!=='T'){
+  if(tUnit!=='K'&&tUnit!=='C')
+   return cgErr('温度单位无效：请从下拉里选 K（开尔文）或 °C（摄氏度）。');
+  const t=cgNum(tVal);
+  if(!isFinite(t))
+   return cgErr('温度 T 无效：请填数字（如 273.15 K，或选 °C 后填 0）。');
+  TK=tUnit==='C'?t+273.15:t;
+  if(TK<=0)
+   return cgErr('温度 T 无效：温度必须高于绝对零度（0 K = −273.15 °C），请检查数值与单位是否选对。');}
+ if(mode==='p')p=n*CG_R*TK/(vL/1000);
+ else if(mode==='V')vL=n*CG_R*TK/p*1000;
+ else if(mode==='n')n=p*(vL/1000)/(CG_R*TK);
+ else TK=p*(vL/1000)/(n*CG_R);
+ return{ok:true,mode,p,pkPa:p/1000,vL,n,TK,TC:TK-273.15,
+  molarVolumeL:vL/n,R:CG_R};}
+/* C4 热传导（傅里叶）：material 预设键或 custom（customK 单位 W/(m·K)），A 面积 m²，dT 两侧温差 K，d 厚度 m */
+function cgConduction(material,customKVal,aVal,dTVal,dVal){
+ const pk=cgPreset(CG_K,material,customKVal,'导热系数 k','W/(m·K)','0.04');
+ if(!pk.ok)return pk;
+ const k=pk.value,A=cgNum(aVal),dT=cgNum(dTVal),d=cgNum(dVal);
+ if(!isFinite(A)||A<=0)
+  return cgErr('面积 A 无效：请填大于 0 的传热面积（单位 m²，如 10）。');
+ if(!isFinite(dT))
+  return cgErr('温差 ΔT 无效：请填数字（单位 K，与 °C 温差数值相同，如 20；负数表示热流反向）。');
+ if(!isFinite(d)||d<=0)
+  return cgErr('厚度 d 无效：请填大于 0 的厚度（单位 m，如 0.1 表示 10 cm；厚度为 0 时热流无穷大，不参与计算）。');
+ const phi=k*A*dT/d;
+ const rValue=d/k;
+ return{ok:true,material,k,A,dT,d,phi,flux:phi/A,rValue,
+  uValue:k/d,thermalResistance:d/(k*A)};}
+/* C5 混合水温：两种液体各自 m(kg)、c(J/(kg·K))、T(°C)，能量守恒求平衡温度，忽略容器吸热与相变 */
+function cgMix(m1Val,c1Val,t1Val,m2Val,c2Val,t2Val){
+ const m1=cgNum(m1Val),c1=cgNum(c1Val),T1=cgNum(t1Val);
+ const m2=cgNum(m2Val),c2=cgNum(c2Val),T2=cgNum(t2Val);
+ if(!isFinite(m1)||m1<=0)
+  return cgErr('液体一质量 m1 无效：请填大于 0 的质量（单位 kg，如 1）。');
+ if(!isFinite(c1)||c1<=0)
+  return cgErr('液体一比热 c1 无效：请填大于 0 的比热（单位 J/(kg·K)，水约 4186）。');
+ if(!isFinite(T1)||T1<-273.15)
+  return cgErr('液体一温度 T1 无效：请填不低于 −273.15 的温度（单位 °C，如 80）。');
+ if(!isFinite(m2)||m2<=0)
+  return cgErr('液体二质量 m2 无效：请填大于 0 的质量（单位 kg，如 1）。');
+ if(!isFinite(c2)||c2<=0)
+  return cgErr('液体二比热 c2 无效：请填大于 0 的比热（单位 J/(kg·K)，水约 4186）。');
+ if(!isFinite(T2)||T2<-273.15)
+  return cgErr('液体二温度 T2 无效：请填不低于 −273.15 的温度（单位 °C，如 20）。');
+ const C1=m1*c1,C2=m2*c2;
+ const Teq=(C1*T1+C2*T2)/(C1+C2);
+ const Q1=C1*(Teq-T1),Q2=C2*(Teq-T2);
+ return{ok:true,m1,c1,T1,m2,c2,T2,C1,C2,Teq,Q1,Q2,qSum:Q1+Q2};}
+const __cg={cgSpecificHeat,cgExpansion,cgIdealGas,cgConduction,cgMix,cgFmt,CG_R,CG_C,CG_ALPHA,CG_K};
+if(typeof window!=='undefined')window.__cg=__cg;
+if(typeof module!=='undefined'&&module.exports)module.exports=__cg;
+
+if(typeof document!=='undefined'&&typeof $!=='undefined'&&$('#cg-panel')){
+function cgWire(key,ids,runBtn,copyBtn,statusId,outId,compute,okMsg){
+ let result='';
+ try{const saved=store.get('ml2_cg_'+key+'_'+p.id,null);
+  if(saved)ids.forEach(id=>{if(saved[id]!==undefined)$('#'+id).value=saved[id];});}catch(e){}
+ $('#'+runBtn).onclick=()=>{
+  const r=compute();
+  if(r&&typeof r==='object'&&r.error){$('#'+statusId).textContent='❌ '+r.error;return;}
+  result=r;
+  $('#'+outId).textContent=result;
+  $('#'+copyBtn).disabled=false;
+  try{const o={};ids.forEach(id=>o[id]=$('#'+id).value);store.set('ml2_cg_'+key+'_'+p.id,o);}catch(e){}
+  $('#'+statusId).textContent=okMsg+' 输入已按本作保存在本机。';toast(okMsg);};
+ $('#'+copyBtn).onclick=()=>{
+  if(!result){$('#'+statusId).textContent='还没有可复制的结果：先完成一次计算。';return;}
+  copyText(result);};
+ return ()=>result;
+}
+const cgG=id=>$('#'+id).value;
+/* C1 */
+cgWire('heat',['cg-heat-material','cg-heat-custom','cg-heat-m','cg-heat-dt'],'cg-heat-run','cg-heat-copy','cg-heat-status','cg-heat-out',()=>{
+ const r=cgSpecificHeat(cgG('cg-heat-material'),cgG('cg-heat-custom'),cgG('cg-heat-m'),cgG('cg-heat-dt'));
+ if(!r.ok)return{error:r.error};
+ return '热量 Q = c·m·ΔT = '+cgFmt(r.c,4)+' J/(kg·K) × '+cgFmt(r.m,4)+' kg × '+cgFmt(r.dT,4)+' K = '+cgFmt(r.Q,4)+' J\n'
+  +'换算：'+cgFmt(r.QkJ,6)+' kJ，约 '+cgFmt(r.QkWh,8)+' kWh（1 kWh = 3600000 J）\n'
+  +(r.Q<0?'注：Q 为负表示降温放热，放出热量大小为 '+cgFmt(-r.Q,4)+' J。\n':'')
+  +'注：只算温度变化的显热，不含熔化、汽化等相变潜热；预设比热为典型约值，随温度变化，精确计算请选自定义。';
+},'比热热量计算完成。');
+/* C2 */
+cgWire('exp',['cg-exp-material','cg-exp-custom','cg-exp-l0','cg-exp-dt'],'cg-exp-run','cg-exp-copy','cg-exp-status','cg-exp-out',()=>{
+ const r=cgExpansion(cgG('cg-exp-material'),cgG('cg-exp-custom'),cgG('cg-exp-l0'),cgG('cg-exp-dt'));
+ if(!r.ok)return{error:r.error};
+ return '线膨胀系数 α = '+cgFmt(r.alphaMicro,4)+'×10^-6/K\n'
+  +'长度变化 ΔL = α·L0·ΔT = '+cgFmt(r.deltaLmm,4)+' mm（'+cgFmt(r.deltaL,6)+' m）\n'
+  +'新长度 L = L0 + ΔL = '+cgFmt(r.newL,6)+' m\n'
+  +(r.deltaL<0?'注：ΔL 为负表示降温收缩。\n':'')
+  +'注：α 为典型约值（钢约 12、铝约 23、铜约 17、普通玻璃约 9，单位 10^-6/K），随成分与温度变化；长构件留伸缩缝就是为了容纳这段 ΔL。';
+},'线膨胀计算完成。');
+/* C3 */
+cgWire('gas',['cg-gas-mode','cg-gas-p','cg-gas-v','cg-gas-n','cg-gas-t','cg-gas-tunit'],'cg-gas-run','cg-gas-copy','cg-gas-status','cg-gas-out',()=>{
+ const r=cgIdealGas(cgG('cg-gas-mode'),cgG('cg-gas-p'),cgG('cg-gas-v'),cgG('cg-gas-n'),cgG('cg-gas-t'),cgG('cg-gas-tunit'));
+ if(!r.ok)return{error:r.error};
+ const solved={p:'压强 p',V:'体积 V',n:'物质的量 n',T:'温度 T'}[r.mode];
+ return '由 pV = nRT 求得'+solved+'（R = 8.314462618 J/(mol·K)）：\n'
+  +'p = '+cgFmt(r.p,4)+' Pa（'+cgFmt(r.pkPa,4)+' kPa），V = '+cgFmt(r.vL,4)+' L，n = '+cgFmt(r.n,6)+' mol\n'
+  +'T = '+cgFmt(r.TK,4)+' K（'+cgFmt(r.TC,4)+' °C；°C 输入已自动加 273.15 换算）\n'
+  +'摩尔体积 Vm = V ÷ n = '+cgFmt(r.molarVolumeL,4)+' L/mol\n'
+  +'注：理想气体近似，低压、高温（远离液化）时较准；高压或接近凝结时真实气体偏离明显。被求量的输入框会被忽略，改其余三量即可。';
+},'理想气体计算完成。');
+/* C4 */
+cgWire('cond',['cg-cond-material','cg-cond-custom','cg-cond-a','cg-cond-dt','cg-cond-d'],'cg-cond-run','cg-cond-copy','cg-cond-status','cg-cond-out',()=>{
+ const r=cgConduction(cgG('cg-cond-material'),cgG('cg-cond-custom'),cgG('cg-cond-a'),cgG('cg-cond-dt'),cgG('cg-cond-d'));
+ if(!r.ok)return{error:r.error};
+ return '热流 Φ = k·A·ΔT ÷ d = '+cgFmt(r.k,4)+' W/(m·K) × '+cgFmt(r.A,4)+' m² × '+cgFmt(r.dT,4)+' K ÷ '+cgFmt(r.d,4)+' m = '+cgFmt(r.phi,4)+' W\n'
+  +'单位面积热流 q = Φ ÷ A = '+cgFmt(r.flux,4)+' W/m²\n'
+  +'等效 R 值 = d ÷ k = '+cgFmt(r.rValue,4)+' m²·K/W（越大越保温；传热系数 U = k ÷ d = '+cgFmt(r.uValue,4)+' W/(m²·K)）\n'
+  +'注：只算一维稳态导热，不含表面对流、辐射与热桥；k 为典型约值（铜约 401、铝约 237、玻璃约 1、保温棉约 0.04 W/(m·K)），受含水率与温度影响。';
+},'热传导计算完成。');
+/* C5 */
+cgWire('mix',['cg-mix-m1','cg-mix-c1','cg-mix-t1','cg-mix-m2','cg-mix-c2','cg-mix-t2'],'cg-mix-run','cg-mix-copy','cg-mix-status','cg-mix-out',()=>{
+ const r=cgMix(cgG('cg-mix-m1'),cgG('cg-mix-c1'),cgG('cg-mix-t1'),cgG('cg-mix-m2'),cgG('cg-mix-c2'),cgG('cg-mix-t2'));
+ if(!r.ok)return{error:r.error};
+ return '平衡温度 T_eq = (m1c1T1 + m2c2T2) ÷ (m1c1 + m2c2) = '+cgFmt(r.Teq,4)+' °C\n'
+  +'液体一热量变化 Q1 = m1c1(T_eq − T1) = '+cgFmt(r.Q1,4)+' J（'+(r.Q1<0?'放热':r.Q1>0?'吸热':'无变化')+'）\n'
+  +'液体二热量变化 Q2 = m2c2(T_eq − T2) = '+cgFmt(r.Q2,4)+' J（'+(r.Q2<0?'放热':r.Q2>0?'吸热':'无变化')+'）\n'
+  +'守恒验算：Q1 + Q2 = '+cgFmt(r.qSum,6)+' J（应为 0）\n'
+  +'注：忽略容器吸热、散热与相变（结冰/沸腾），比热按常数；实际混合温度会因容器与环境散热略偏向室温。';
+},'混合水温计算完成。');
 }
 $$('#params input').forEach(inp=>inp.addEventListener('input',()=>{
  lxGuardSoon();

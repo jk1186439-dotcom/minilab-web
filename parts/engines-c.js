@@ -2108,4 +2108,62 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
   if(np.km!=null)km=clampV(np.km,2,0.2,10);
   render();},destroy:function(){}};
 }
+,'traffic-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ function clampV(v,d,lo,hi){v=+v;if(!isFinite(v))v=d;return Math.max(lo,Math.min(hi,v));}
+ var T=clampV(p.T,1.5,0.5,3);
+ var P={v0:30,s0:2,amax:1.5,b:2,delta:4,L:4.5};
+ function seq(v,t){return (P.s0+v*t)/Math.sqrt(1-Math.pow(v/P.v0,P.delta));}
+ function qOf(v,t){var s=seq(v,t);return 1000/(s+P.L)*v*3.6;}
+ function qMax(t){var best={v:0,q:0};for(var v=0;v<P.v0;v+=0.02){var q=qOf(v,t);if(q>best.q)best={v:v,q:q};}return best;}
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;max-width:100%">'
+ +'<div data-role="big" style="font-size:32px;font-weight:900;color:#0d5c9e;line-height:1.15;overflow-wrap:anywhere"></div>'
+ +'<canvas data-role="cv" width="640" height="420" style="width:100%;height:auto;border-radius:14px;border:1px solid rgba(20,80,150,.25);background:#f7fafd" role="img" aria-label="最大流量随期望车头时距 T 变化的曲线，含当前点标记"></canvas>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><a data-role="direct" href="works/traffic-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#e3eefb;color:#0d4a7a;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(20,80,150,.35)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">预览只拖 T：固定 v0=30、s0=2、δ=4、车长 4.5m，按 IDM 平衡基本图数值扫描最大流量 q_max，橙点为当前 T。完整版可改全部参数算跟驰加速度与平衡态、跑环形道路多车仿真看走走停停波、CSV 批量计算。参数为典型值示例，仿真为模型推演。</p></div>';
+ function q(role){return el.querySelector('[data-role="'+role+'"]');}
+ function render(){
+  var mf=qMax(T);
+  var cv=q('cv'),g=cv.getContext('2d');g.clearRect(0,0,640,420);
+  var padL=76,padR=24,padT=34,padB=52,pw=640-padL-padR,ph=420-padT-padB;
+  var yMax=qMax(0.5).q*1.12;
+  function X(t){return padL+(t-0.5)/2.5*pw;}
+  function Y(val){return padT+ph-(val/yMax)*ph;}
+  g.font='17px sans-serif';
+  for(var k=0;k<=4;k++){var val=yMax*k/4,yy=Y(val);
+   g.strokeStyle=k===0?'#9db4c8':'#e0eaf2';g.lineWidth=1.4;
+   g.beginPath();g.moveTo(X(0.5),yy);g.lineTo(X(3),yy);g.stroke();
+   g.fillStyle='#54637d';g.textAlign='right';
+   g.fillText(val.toFixed(0),X(0.5)-8,yy+6);}
+  g.textAlign='center';
+  [0.5,1,1.5,2,2.5,3].forEach(function(tt){
+   g.fillStyle='#54637d';g.fillText(tt,X(tt),padT+ph+26);});
+  g.fillStyle='#16233f';g.font='bold 19px sans-serif';
+  g.fillText('T 期望车头时距（s）',padL+pw/2,412);
+  g.save();g.translate(22,padT+ph/2);g.rotate(-Math.PI/2);
+  g.fillText('q_max 辆/h',0,0);g.restore();
+  g.textAlign='left';
+  g.fillText('q_max 随 T 变化（IDM 平衡基本图）',X(0.5),24);
+  g.strokeStyle='#0d5c9e';g.lineWidth=4;g.beginPath();
+  for(var i=0;i<=50;i++){var t2=0.5+i*0.05,px=X(t2),py=Y(qMax(t2).q);
+   if(i===0)g.moveTo(px,py);else g.lineTo(px,py);}
+  g.stroke();
+  g.strokeStyle='rgba(217,119,6,.55)';g.lineWidth=2;g.setLineDash([7,6]);
+  g.beginPath();g.moveTo(X(T),Y(0));g.lineTo(X(T),Y(mf.q));
+  g.lineTo(X(0.5),Y(mf.q));g.stroke();g.setLineDash([]);
+  g.fillStyle='#d97706';g.beginPath();g.arc(X(T),Y(mf.q),9,0,Math.PI*2);g.fill();
+  g.fillStyle='#92400e';g.font='bold 19px sans-serif';
+  g.textAlign=T>2.2?'right':'left';
+  g.fillText('T='+T.toFixed(2)+'s，q_max='+mf.q.toFixed(0),
+   X(T)+(T>2.2?-14:14),Y(mf.q)-14);
+  q('big').textContent='q_max '+mf.q.toFixed(0)+' 辆/h · v '+mf.v.toFixed(1)+' m/s';
+  q('status').textContent='T='+T.toFixed(2)+' s：最大流量约 '+mf.q.toFixed(1)+
+   ' 辆/h（对应速度 '+mf.v.toFixed(2)+' m/s）。跟车时距越大越安全，但通行能力越低——拖到 T=1.5 即默认已知答案 q_max≈1825 辆/h。';
+  q('direct').href='works/traffic-lab/';}
+ render();
+ return{update:function(np){if(!np)return;
+  if(np.T!=null)T=clampV(np.T,1.5,0.5,3);
+  render();},destroy:function(){}};
+}
 };

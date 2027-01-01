@@ -4,8 +4,8 @@ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const data=JSON.parse(fs.readFileSync(path.join(root,'parts/data.json'),'utf8'));
 let pass=0,fail=0;const t=(name,ok)=>{ok?pass++:fail++;console.log((ok?'PASS ':'FAIL ')+name);};
 // 数据完整性
-t('98个项目',data.projects.length===98);
-t('66旗舰',data.projects.filter(p=>p.flagship).length===66);
+t('99个项目',data.projects.length===99);
+t('67旗舰',data.projects.filter(p=>p.flagship).length===67);
 t('八大分类齐全',data.cats.every(c=>data.projects.filter(p=>p.cat===c.id).length>=8));
 t('ID唯一',new Set(data.projects.map(p=>p.id)).size===data.projects.length);
 t('名称唯一',new Set(data.projects.map(p=>p.name)).size===data.projects.length);

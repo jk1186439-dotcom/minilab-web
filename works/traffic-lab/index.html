@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚗</text></svg>">
+<title>交通流跟驰诊断台 · Traffic Flow IDM Lab</title>
+<meta name="description" content="IDM 智能驾驶员跟驰模型：加速度、平衡间隙与平衡速度反解、基本图扫描、环形道路多车仿真、敏感性与 CSV 批量。">
+<style>
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#eef4fb,#f4f8ff 55%,#fdf6ec);color:#17233b;line-height:1.6}
+main{max-width:860px;margin:0 auto;padding:16px 14px 48px}
+h1{font-size:clamp(24px,6vw,36px);margin:8px 0 4px;line-height:1.2}
+.sub{color:#4c5b74;margin:0 0 14px}
+.card{background:rgba(255,255,255,.85);border:1px solid rgba(23,60,110,.16);border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 8px 28px rgba(30,60,90,.08)}
+h2{font-size:19px;margin:0 0 10px}h3{font-size:16px;margin:14px 0 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+label{display:block;font-size:13px;font-weight:700;color:#3c4c66}
+input,select,textarea{width:100%;min-height:48px;margin-top:4px;padding:10px 12px;border:1px solid #b9c9d9;border-radius:12px;font-size:16px;background:#fff;color:#17233b}
+textarea{min-height:110px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+button{min-height:48px;padding:11px 16px;border-radius:999px;border:1px solid rgba(20,80,150,.35);background:#e3eefb;color:#0d4a7a;font-weight:800;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+button:active{transform:scale(.98)}
+.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.big{font-size:clamp(24px,6vw,34px);font-weight:900;color:#0d5c9e;overflow-wrap:anywhere;line-height:1.25}
+.err{color:#b42318;font-weight:800;min-height:1.6em}
+.note{color:#4c5b74;font-size:13.5px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:360px}
+th,td{border-bottom:1px solid #dde6f0;padding:7px 8px;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+canvas{width:100%;height:auto;border:1px solid rgba(20,80,150,.25);border-radius:14px;background:#f7fafd}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+.kv div{background:#f0f5fb;border-radius:12px;padding:10px}
+.kv b{display:block;font-size:19px;overflow-wrap:anywhere}
+code{background:#eef3f8;padding:1px 5px;border-radius:5px}
+#selfSummary{font-weight:900;color:#0d4a7a}
+ul{padding-left:20px}li{margin:4px 0}
+</style></head><body><main>
+<h1>🚗 交通流跟驰诊断台</h1>
+<p class="sub">IDM（智能驾驶员模型）跟驰诊断：算当前加速度、平衡间隙/速度、基本图最大流量，再在环形道路上真实积分看扰动如何演化。默认浅色、离线单文件；参数为文献典型值示例（非实测标定），仿真为模型推演、不是真实交通数据。</p>
+
+<section class="card" aria-label="IDM加速度">
+<h2>1 · IDM 加速度</h2>
+<div class="grid">
+<label>v 本车速度（m/s，≥0）<input id="v" type="number" step="any" value="20"></label>
+<label>v0 期望速度（m/s，&gt;0）<input id="v0" type="number" step="any" value="30"></label>
+<label>s 净间隙（m，&gt;0）<input id="s" type="number" step="any" value="30"></label>
+<label>Δv 接近率 v−v<sub>前</sub>（m/s）<input id="dv" type="number" step="any" value="0"></label>
+<label>s0 最小间隙（m，≥0）<input id="s0" type="number" step="any" value="2"></label>
+<label>T 期望车头时距（s，≥0）<input id="T" type="number" step="any" value="1.5"></label>
+<label>a<sub>max</sub> 最大加速度（m/s²，&gt;0）<input id="amax" type="number" step="any" value="1.5"></label>
+<label>b 舒适减速度（m/s²，&gt;0）<input id="b" type="number" step="any" value="2"></label>
+<label>δ 自由流指数（&gt;0）<input id="delta" type="number" step="any" value="4"></label>
+<label>L 车长（m，&gt;0）<input id="L" type="number" step="any" value="4.5"></label>
+</div>
+<p class="err" id="err1" aria-live="polite"></p>
+<div class="big" id="bigOut">—</div>
+<div class="kv" id="kvOut"></div>
+<p class="note">公式 <code>a = a<sub>max</sub>·[1 − (v/v0)<sup>δ</sup> − (s*/s)²]</code>，期望间隙 <code>s* = s0 + v·T + v·Δv/(2√(a<sub>max</sub>·b))</code>。Δv&gt;0 表示正在接近前车、s* 变大、更早制动；Δv&lt;0 表示前车更快。s→∞ 时退化为自由流加速；v=0、Δv=0 时 a=a<sub>max</sub>[1−(s0/s)²]。状态阈值（本页约定）：a≥0.3 加速，−0.3&lt;a&lt;0.3 巡航，−3&lt;a≤−0.3 制动，a≤−3 急刹。20 m/s = 72 km/h。</p>
+</section>
+
+<section class="card" aria-label="平衡态">
+<h2>2 · 平衡态：间隙 ⇄ 速度 ⇄ 流量</h2>
+<div class="grid">
+<label>给定平衡速度 v<sub>eq</sub>（m/s，&lt;v0）<input id="veqIn" type="number" step="any" value="15"></label>
+<label>给定平衡间隙 s<sub>eq</sub>（m，≥s0）<input id="seqIn" type="number" step="any" value="30"></label>
+</div>
+<p class="err" id="err2" aria-live="polite"></p>
+<div class="kv" id="eqOut"></div>
+<p class="note">平衡（Δv=0 且 a=0）时 <code>s<sub>eq</sub> = (s0+v·T)/√(1−(v/v0)<sup>δ</sup>)</code>（须 v&lt;v0，v→v0 时 s<sub>eq</sub>→∞）。反过来给定 s<sub>eq</sub> 用二分法在 [0,v0) 内反解 v<sub>eq</sub> 并回代验证残差。密度 <code>k = 1000/(s<sub>eq</sub>+L)</code> 辆/km，流量 <code>q = k·v</code>（v 换算 km/h 后 q 为辆/h），车头时距 <code>h=(s<sub>eq</sub>+L)/v</code> 秒（v=0 时无定义）。</p>
+<h3>基本图扫描（v：0 → v0）</h3>
+<canvas id="cvFD" width="720" height="460" role="img" aria-label="流量随密度变化的基本图曲线，含最大流量点标记"></canvas>
+<div class="kv" id="fdOut"></div>
+<div class="scroll"><table><thead><tr><th>v (m/s)</th><th>v (km/h)</th><th>s_eq (m)</th><th>k (辆/km)</th><th>q (辆/h)</th><th>h (s)</th></tr></thead><tbody id="fdBody"></tbody></table></div>
+<p class="note">这是 IDM 平衡态推出的近似基本图：假设所有车同速、间隙恰为平衡值；真实道路有换道、信号灯、车辆异质性，实测基本图会有散布与迟滞，不能把此曲线当实测通行能力。最大流量点为数值扫描（步长 0.01 m/s）结果。</p>
+</section>
+
+<section class="card" aria-label="环形道路仿真">
+<h2>3 · 环形道路多车仿真（真实积分）</h2>
+<div class="grid">
+<label>车辆数 N（2–60）<input id="simN" type="number" step="1" value="24"></label>
+<label>环道长度（m，&gt;N·L）<input id="simRing" type="number" step="any" value="400"></label>
+<label>初始速度（m/s）<input id="simV" type="number" step="any" value="12"></label>
+<label>扰动车初始速度（m/s）<input id="simPerturbV" type="number" step="any" value="3"></label>
+<label>是否加扰动<select id="simPerturb"><option value="1" selected>是：一辆车初始慢行</option><option value="0">否：均匀出发</option></select></label>
+</div>
+<p class="err" id="err3" aria-live="polite"></p>
+<canvas id="cvSim" width="720" height="520" role="img" aria-label="环形道路上车辆位置动画，颜色表示速度"></canvas>
+<div class="row">
+<button id="btnSimRun" type="button">▶ 运行 / 暂停</button>
+<button id="btnSimStep" type="button">单步 +1 秒</button>
+<button id="btnSimReset" type="button">重置仿真</button>
+</div>
+<div class="kv" id="simOut"></div>
+<p class="note">积分：半隐式欧拉（先更新速度、再用新速度更新位置），步长 dt=0.05 s——IDM 在小间隙时刚性较强，步长过大易数值振荡甚至穿车，故固定小步长；速度钳制 ≥0，间隙按环道取模。每帧推进 0.5 s 仿真时间。颜色：红=慢、绿=快（按 v/v0）。走走停停波判定（本页约定）：速度标准差 &gt;1 m/s 且最低速 &lt; 平均速一半。无扰动均匀出发应保持近似同速（可作对照验证）；这是模型推演，不是真实交通数据。</p>
+</section>
+
+<section class="card" aria-label="敏感性与批量">
+<h2>4 · 敏感性扫描</h2>
+<label>扫描参数<select id="sensParam">
+<option value="T" selected>T 期望车头时距</option>
+<option value="s0">s0 最小间隙</option>
+<option value="amax">a_max 最大加速度</option></select></label>
+<div class="scroll"><table><thead><tr><th>参数值</th><th>最大流量 q_max (辆/h)</th><th>对应 v (m/s)</th><th>s_eq @15m/s (m)</th><th>q @15m/s (辆/h)</th></tr></thead><tbody id="sensBody"></tbody></table></div>
+<p class="note">每档取当前值的 ×0.5 / ×0.75 / ×1 / ×1.25 / ×1.5 / ×2，其余参数不变，逐档重算基本图最大流量——看哪个参数最影响通行能力。</p>
+
+<h3>CSV 批量算加速度</h3>
+<p class="note">每行 <code>v,v0,s,Δv</code>，其余参数用上方当前值。坏行带行号报错，不中断其余行。</p>
+<label>批量输入<textarea id="batch" spellcheck="false">20,30,30,0
+10,30,50,0
+25,30,15,5
+0,30,4,0</textarea></label>
+<div class="row"><button id="btnBatch" type="button">批量计算</button></div>
+<p class="err" id="err4" aria-live="polite"></p>
+<div class="scroll"><table><thead><tr><th>行</th><th>v</th><th>v0</th><th>s</th><th>Δv</th><th>s* (m)</th><th>a (m/s²)</th><th>状态</th></tr></thead><tbody id="batchBody"></tbody></table></div>
+</section>
+
+<section class="card" aria-label="导出与自检">
+<h2>5 · 导出 / 分享 / 自检</h2>
+<div class="row">
+<button id="btnJson" type="button">导出 JSON</button>
+<button id="btnCsv" type="button">导出 CSV 基本图</button>
+<button id="btnPng" type="button">导出 PNG 基本图</button>
+<button id="btnCopy" type="button">复制摘要</button>
+<button id="btnShare" type="button">复制分享链接</button>
+<button id="btnSave" type="button">保存到本机</button>
+<button id="btnLoad" type="button">恢复已保存</button>
+</div>
+<p class="note" id="actionMsg" aria-live="polite"></p>
+<p id="selfSummary">自检运行中…</p>
+<ul class="note" id="selfList"></ul>
+<p class="note">模型边界：IDM 是单车道跟驰模型，不含换道、超车、信号灯、坡度与车辆异质性；参数为典型值示例，未经任何道路实测标定；平衡基本图与环道仿真均为模型推演。示例 / 模拟 / 真实数据已分清：本页没有真实交通数据输入，结果不作工程设计依据。</p>
+</section>
+</main>
+<script>
+/*CORE_START*/
+var TrafficCore=(function(){
+"use strict";
+function sStar(v,dv,p){return p.s0+v*p.T+v*dv/(2*Math.sqrt(p.amax*p.b));}
+function accel(v,s,dv,p){
+  var ss=sStar(v,dv,p),free=Math.pow(v/p.v0,p.delta),inter=Math.pow(ss/s,2);
+  return{a:p.amax*(1-free-inter),sStar:ss,freeTerm:free,interTerm:inter};
+}
+function stateOf(a){if(a>=0.3)return"加速";if(a>-0.3)return"巡航";if(a>-3)return"制动";return"急刹";}
+function validate(v,s,dv,p){
+  if(!isFinite(v)||v<0)return"v 必须为大于或等于 0 的数字";
+  if(!isFinite(p.v0)||p.v0<=0)return"v0 必须为大于 0 的数字";
+  if(!isFinite(s)||s<=0)return"s 间隙必须为大于 0 的数字";
+  if(!isFinite(dv))return"Δv 必须为数字";
+  if(!isFinite(p.s0)||p.s0<0)return"s0 必须为大于或等于 0 的数字";
+  if(!isFinite(p.T)||p.T<0)return"T 必须为大于或等于 0 的数字";
+  if(!isFinite(p.amax)||p.amax<=0)return"a_max 必须为大于 0 的数字";
+  if(!isFinite(p.b)||p.b<=0)return"b 必须为大于 0 的数字";
+  if(!isFinite(p.delta)||p.delta<=0)return"δ 必须为大于 0 的数字";
+  if(!isFinite(p.L)||p.L<=0)return"L 车长必须为大于 0 的数字";
+  return"";
+}
+function seqOf(v,p){
+  if(v<0||v>=p.v0)return NaN;
+  return (p.s0+v*p.T)/Math.sqrt(1-Math.pow(v/p.v0,p.delta));
+}
+function flowOf(v,p){
+  var s=seqOf(v,p);if(!isFinite(s))return null;
+  var k=1000/(s+p.L),q=k*v*3.6,h=v>0?(s+p.L)/v:Infinity;
+  return{v:v,sEq:s,k:k,q:q,h:h};
+}
+function veqOf(s,p){
+  if(!isFinite(s)||s<p.s0)return null;
+  if(s===p.s0)return{v:0,residual:0};
+  var lo=0,hi=p.v0*(1-1e-12),i,m;
+  for(i=0;i<200;i++){m=(lo+hi)/2;if(seqOf(m,p)<s)lo=m;else hi=m;}
+  var v=(lo+hi)/2;
+  return{v:v,residual:accel(v,s,0,p).a};
+}
+function maxFlow(p){
+  var best=null,v,f;
+  for(v=0;v<p.v0;v+=0.01){f=flowOf(v,p);if(f&&(!best||f.q>best.q))best=f;}
+  return best;
+}
+function scanFD(p){
+  var fracs=[0,0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,0.95],out=[];
+  fracs.forEach(function(fr){var f=flowOf(fr*p.v0,p);if(f)out.push(f);});
+  return out;
+}
+function sensitivity(p,key){
+  var mults=[0.5,0.75,1,1.25,1.5,2];
+  return mults.map(function(m){
+    var q={};for(var k in p)q[k]=p[k];q[key]=p[key]*m;
+    var mf=maxFlow(q),f15=flowOf(Math.min(15,q.v0*0.99),q);
+    return{value:q[key],qMax:mf?mf.q:NaN,vAtMax:mf?mf.v:NaN,
+      sEq15:f15?f15.sEq:NaN,q15:f15?f15.q:NaN};
+  });
+}
+function parseBatch(text){
+  var rows=[],errors=[],lines=String(text).split(/\r?\n/);
+  for(var i=0;i<lines.length;i++){
+    var t=lines[i].trim();if(!t)continue;
+    if(/^v\s*[,，]/i.test(t))continue;
+    var parts=t.split(/[,，\t; ]+/).filter(Boolean);
+    if(parts.length!==4){errors.push("第"+(i+1)+"行：需要恰好四列 v,v0,s,Δv");continue;}
+    var nums=parts.map(Number);
+    if(nums.some(function(x){return!isFinite(x);})){errors.push("第"+(i+1)+"行：含非数字");continue;}
+    if(nums[0]<0){errors.push("第"+(i+1)+"行：v 不能为负");continue;}
+    if(nums[1]<=0){errors.push("第"+(i+1)+"行：v0 须大于 0");continue;}
+    if(nums[2]<=0){errors.push("第"+(i+1)+"行：s 须大于 0");continue;}
+    rows.push({line:i+1,v:nums[0],v0:nums[1],s:nums[2],dv:nums[3]});
+  }
+  return{rows:rows,errors:errors};
+}
+function simulate(p,N,ring,vInit,perturb,perturbV,seconds,dt){
+  dt=dt||0.05;
+  var x=[],v=[],i,st,steps=Math.round(seconds/dt),minGap=Infinity;
+  for(i=0;i<N;i++){x.push(i*ring/N);v.push(vInit);}
+  if(perturb&&N>0)v[0]=perturbV;
+  for(st=0;st<steps;st++){
+    var accs=[];
+    for(i=0;i<N;i++){
+      var lead=(i+1)%N,gap=((x[lead]-x[i])%ring+ring)%ring-p.L;
+      if(gap<0.05)gap=0.05;
+      if(gap<minGap)minGap=gap;
+      accs.push(accel(v[i],gap,v[i]-v[lead],p).a);
+    }
+    for(i=0;i<N;i++){v[i]=Math.max(0,v[i]+accs[i]*dt);x[i]=((x[i]+v[i]*dt)%ring+ring)%ring;}
+  }
+  var mean=v.reduce(function(a,b){return a+b;},0)/N;
+  var sd=Math.sqrt(v.reduce(function(a,b){return a+(b-mean)*(b-mean);},0)/N);
+  return{x:x,v:v,mean:mean,sd:sd,minGap:minGap,
+    vMin:Math.min.apply(null,v),vMax:Math.max.apply(null,v),time:seconds};
+}
+return{sStar:sStar,accel:accel,stateOf:stateOf,validate:validate,seqOf:seqOf,
+ flowOf:flowOf,veqOf:veqOf,maxFlow:maxFlow,scanFD:scanFD,sensitivity:sensitivity,
+ parseBatch:parseBatch,simulate:simulate};
+})();
+/*CORE_END*/
+if(typeof window!=="undefined")window.TrafficLab=TrafficCore;
+if(typeof module!=="undefined"&&module.exports)module.exports=TrafficCore;
+
+function $(id){return document.getElementById(id);}
+function fmt(x,d){if(!isFinite(x))return"—";d=d==null?3:d;return Number(x.toFixed(d)).toString();}
+var C=TrafficCore,lastResult=null,lastFD=null;
+function readParams(){
+  return{v0:Number($("v0").value),s0:Number($("s0").value),T:Number($("T").value),
+   amax:Number($("amax").value),b:Number($("b").value),delta:Number($("delta").value),L:Number($("L").value)};
+}
+function kvHTML(items){return items.map(function(it){return"<div>"+it[0]+"<b>"+it[1]+"</b></div>";}).join("");}
+function drawFD(p,mf){
+  var cv=$("cvFD"),g=cv.getContext("2d"),W=cv.width,H=cv.height;
+  g.clearRect(0,0,W,H);
+  var pts=[],v;for(v=0;v<p.v0*0.995;v+=p.v0/200){var f=C.flowOf(v,p);if(f)pts.push(f);}
+  var kMax=Math.max.apply(null,pts.map(function(f){return f.k;}))*1.05;
+  var qMax=Math.max.apply(null,pts.map(function(f){return f.q;}))*1.12;
+  var padL=74,padR=24,padT=36,padB=56,pw=W-padL-padR,ph=H-padT-padB;
+  function X(k){return padL+k/kMax*pw;}function Y(q){return padT+ph-q/qMax*ph;}
+  g.font="16px sans-serif";
+  for(var i=0;i<=4;i++){var q=qMax*i/4,yy=Y(q);
+    g.strokeStyle=i===0?"#9db4c8":"#e0eaf2";g.beginPath();g.moveTo(X(0),yy);g.lineTo(X(kMax),yy);g.stroke();
+    g.fillStyle="#54637d";g.textAlign="right";g.fillText(fmt(q,0),X(0)-8,yy+5);}
+  g.textAlign="center";
+  for(var j=0;j<=4;j++){var kk=kMax*j/4;g.fillStyle="#54637d";g.fillText(fmt(kk,0),X(kk),padT+ph+24);}
+  g.fillStyle="#16233f";g.font="bold 17px sans-serif";
+  g.fillText("密度 k（辆/km）",padL+pw/2,H-8);
+  g.save();g.translate(20,padT+ph/2);g.rotate(-Math.PI/2);g.fillText("流量 q（辆/h）",0,0);g.restore();
+  g.textAlign="left";g.fillText("基本图 q–k（IDM 平衡态近似）",X(0),24);
+  g.strokeStyle="#0d5c9e";g.lineWidth=3.5;g.beginPath();
+  pts.forEach(function(f,idx){var px=X(f.k),py=Y(f.q);if(idx===0)g.moveTo(px,py);else g.lineTo(px,py);});
+  g.stroke();
+  if(mf){g.fillStyle="#d97706";g.beginPath();g.arc(X(mf.k),Y(mf.q),8,0,Math.PI*2);g.fill();
+    g.fillStyle="#92400e";g.font="bold 15px sans-serif";
+    g.fillText("q_max="+fmt(mf.q,0)+" @ v="+fmt(mf.v,1)+"m/s",Math.min(X(mf.k)+12,W-230),Math.max(Y(mf.q)-12,20));}
+}
+function render(){
+  var p=readParams(),v=Number($("v").value),s=Number($("s").value),dv=Number($("dv").value);
+  var err=C.validate(v,s,dv,p);
+  $("err1").textContent=err;
+  if(err){$("bigOut").textContent="—";$("kvOut").innerHTML="";lastResult=null;}
+  else{
+    var r=C.accel(v,s,dv,p);
+    lastResult={v:v,s:s,dv:dv,params:p,result:r,state:C.stateOf(r.a)};
+    $("bigOut").textContent="a = "+fmt(r.a)+" m/s² · "+C.stateOf(r.a);
+    $("kvOut").innerHTML=kvHTML([
+      ["期望间隙 s*（m）",fmt(r.sStar)],["实际间隙 s（m）",fmt(s)],
+      ["自由流项 (v/v0)^δ",fmt(r.freeTerm,4)],["交互项 (s*/s)²",fmt(r.interTerm,4)],
+      ["本车速度（km/h）",fmt(v*3.6,1)],["前车速度 v−Δv（m/s）",fmt(v-dv)]]);
+  }
+  /* equilibrium + FD (needs valid params) */
+  var pErr=C.validate(0,1,0,p);
+  var veqIn=Number($("veqIn").value),seqIn=Number($("seqIn").value),eqErr="";
+  if(pErr)eqErr=pErr;
+  else if(!isFinite(veqIn)||veqIn<0)eqErr="平衡速度必须为大于或等于 0 的数字";
+  else if(veqIn>=p.v0)eqErr="平衡速度须小于 v0（v→v0 时平衡间隙趋于无穷）";
+  else if(!isFinite(seqIn)||seqIn<p.s0)eqErr="平衡间隙须大于或等于 s0（小于 s0 时静止也无平衡）";
+  $("err2").textContent=eqErr;
+  if(eqErr){$("eqOut").innerHTML="";$("fdBody").innerHTML="";$("fdOut").innerHTML="";lastFD=null;$("sensBody").innerHTML="";}
+  else{
+    var f=C.flowOf(veqIn,p),inv=C.veqOf(seqIn,p),mf=C.maxFlow(p);
+    lastFD={atV:f,inverse:inv,maxFlow:mf,scan:C.scanFD(p)};
+    $("eqOut").innerHTML=kvHTML([
+      ["v="+fmt(veqIn)+" 的 s_eq（m）",fmt(f.sEq)],["密度 k（辆/km）",fmt(f.k,2)],
+      ["流量 q（辆/h）",fmt(f.q,1)],["车头时距 h（s）",fmt(f.h,3)],
+      ["s="+fmt(seqIn)+" 反解 v_eq（m/s）",fmt(inv.v,4)],
+      ["反解回代残差 a（m/s²）",fmt(inv.residual,8)]]);
+    $("fdOut").innerHTML=kvHTML([
+      ["最大流量 q_max（辆/h）",fmt(mf.q,1)],["q_max 对应 v（m/s）",fmt(mf.v,2)],
+      ["q_max 对应 k（辆/km）",fmt(mf.k,2)],["堵塞密度 k_jam（辆/km）",fmt(1000/(p.s0+p.L),1)]]);
+    $("fdBody").innerHTML=lastFD.scan.map(function(r){
+      return"<tr><td>"+fmt(r.v,2)+"</td><td>"+fmt(r.v*3.6,1)+"</td><td>"+fmt(r.sEq,2)+"</td><td>"+fmt(r.k,2)+"</td><td>"+fmt(r.q,1)+"</td><td>"+fmt(r.h,3)+"</td></tr>";}).join("");
+    drawFD(p,mf);
+    var key=$("sensParam").value;
+    $("sensBody").innerHTML=C.sensitivity(p,key).map(function(r){
+      return"<tr><td>"+fmt(r.value,3)+"</td><td>"+fmt(r.qMax,1)+"</td><td>"+fmt(r.vAtMax,2)+"</td><td>"+fmt(r.sEq15,2)+"</td><td>"+fmt(r.q15,1)+"</td></tr>";}).join("");
+  }
+  runBatch();
+}
+/* ---- ring simulation (live state, same core accel) ---- */
+var sim=null,simTimer=null;
+function simInit(){
+  var p=readParams(),N=Math.round(Number($("simN").value)),ring=Number($("simRing").value);
+  var vInit=Number($("simV").value),pv=Number($("simPerturbV").value),pert=$("simPerturb").value==="1";
+  var err="";
+  if(C.validate(0,1,0,p))err=C.validate(0,1,0,p);
+  else if(!isFinite(N)||N<2||N>60)err="车辆数 N 须为 2–60 的整数";
+  else if(!isFinite(ring)||ring<=N*p.L)err="环道长度须大于 N×车长（否则车辆重叠）";
+  else if(!isFinite(vInit)||vInit<0||!isFinite(pv)||pv<0)err="初始速度必须为大于或等于 0 的数字";
+  $("err3").textContent=err;
+  if(err){sim=null;return false;}
+  sim={p:p,N:N,ring:ring,x:[],v:[],t:0,minGap:Infinity};
+  for(var i=0;i<N;i++){sim.x.push(i*ring/N);sim.v.push(vInit);}
+  if(pert)sim.v[0]=pv;
+  simDraw();simStats();
+  return true;
+}
+function simAdvance(seconds){
+  if(!sim&&!simInit())return;
+  var dt=0.05,steps=Math.round(seconds/dt);
+  for(var st=0;st<steps;st++){
+    var accs=[];
+    for(var i=0;i<sim.N;i++){
+      var lead=(i+1)%sim.N,gap=((sim.x[lead]-sim.x[i])%sim.ring+sim.ring)%sim.ring-sim.p.L;
+      if(gap<0.05)gap=0.05;
+      if(gap<sim.minGap)sim.minGap=gap;
+      accs.push(C.accel(sim.v[i],gap,sim.v[i]-sim.v[lead],sim.p).a);
+    }
+    for(var j=0;j<sim.N;j++){sim.v[j]=Math.max(0,sim.v[j]+accs[j]*dt);
+      sim.x[j]=((sim.x[j]+sim.v[j]*dt)%sim.ring+sim.ring)%sim.ring;}
+    sim.t+=dt;
+  }
+  simDraw();simStats();
+}
+function simStats(){
+  if(!sim){$("simOut").innerHTML="";return;}
+  var mean=sim.v.reduce(function(a,b){return a+b;},0)/sim.N;
+  var sd=Math.sqrt(sim.v.reduce(function(a,b){return a+(b-mean)*(b-mean);},0)/sim.N);
+  var vMin=Math.min.apply(null,sim.v),vMax=Math.max.apply(null,sim.v);
+  var wave=sim.t>=5&&sd>1&&vMin<mean/2;
+  $("simOut").innerHTML=kvHTML([
+    ["仿真时间（s）",fmt(sim.t,1)],["平均速度（m/s）",fmt(mean,2)],
+    ["速度标准差（m/s）",fmt(sd,3)],["最低 / 最高速（m/s）",fmt(vMin,2)+" / "+fmt(vMax,2)],
+    ["全程最小间隙（m）",fmt(sim.minGap,2)],
+    ["走走停停波",wave?"已出现（速度离散且有近停车辆）":"未判定出现"]]);
+}
+function simDraw(){
+  var cv=$("cvSim"),g=cv.getContext("2d"),W=cv.width,H=cv.height;
+  g.clearRect(0,0,W,H);
+  if(!sim)return;
+  var cx=W/2,cy=H/2,R=Math.min(W,H)/2-46;
+  g.strokeStyle="#c7d6e6";g.lineWidth=34;g.beginPath();g.arc(cx,cy,R,0,Math.PI*2);g.stroke();
+  g.strokeStyle="#ffffff";g.lineWidth=2;g.setLineDash([14,12]);g.beginPath();g.arc(cx,cy,R,0,Math.PI*2);g.stroke();g.setLineDash([]);
+  for(var i=0;i<sim.N;i++){
+    var ang=sim.x[i]/sim.ring*Math.PI*2-Math.PI/2;
+    var px=cx+R*Math.cos(ang),py=cy+R*Math.sin(ang);
+    var f=Math.max(0,Math.min(1,sim.v[i]/sim.p.v0));
+    g.fillStyle="hsl("+Math.round(f*130)+",75%,42%)";
+    g.beginPath();g.arc(px,py,11,0,Math.PI*2);g.fill();
+    g.strokeStyle="#fff";g.lineWidth=2;g.stroke();
+  }
+  g.fillStyle="#16233f";g.font="bold 17px sans-serif";g.textAlign="center";
+  g.fillText("环道 "+fmt(sim.ring,0)+" m · "+sim.N+" 辆 · t="+fmt(sim.t,1)+" s",cx,cy-6);
+  g.font="14px sans-serif";g.fillStyle="#54637d";
+  g.fillText("红=慢 绿=快（按 v/v0）",cx,cy+18);
+}
+function runBatch(){
+  var p=readParams();
+  if(C.validate(0,1,0,p)){$("err4").textContent=C.validate(0,1,0,p);return;}
+  var parsed=C.parseBatch($("batch").value);
+  $("err4").textContent=parsed.errors.join("；");
+  $("batchBody").innerHTML=parsed.rows.map(function(r){
+    var q={};for(var k in p)q[k]=p[k];q.v0=r.v0;
+    var res=C.accel(r.v,r.s,r.dv,q);
+    return"<tr><td>"+r.line+"</td><td>"+fmt(r.v)+"</td><td>"+fmt(r.v0)+"</td><td>"+fmt(r.s)+"</td><td>"+fmt(r.dv)+"</td><td>"+fmt(res.sStar)+"</td><td>"+fmt(res.a)+"</td><td>"+C.stateOf(res.a)+"</td></tr>";}).join("");
+}
+function download(name,content,type){
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([content],{type:type}));a.download=name;a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},500);
+}
+function summaryText(){
+  if(!lastResult)return"交通流跟驰诊断台：当前输入无效";
+  var p=lastResult.params,t="交通流跟驰诊断台（IDM）：v="+lastResult.v+"m/s，v0="+p.v0
+   +"，s="+lastResult.s+"m，Δv="+lastResult.dv+"，s*="+fmt(lastResult.result.sStar)
+   +"m，a="+fmt(lastResult.result.a)+"m/s²（"+lastResult.state+"）";
+  if(lastFD)t+="；q_max="+fmt(lastFD.maxFlow.q,1)+"辆/h @ v="+fmt(lastFD.maxFlow.v,2)+"m/s";
+  return t;
+}
+function fieldIds(){return["v","v0","s","dv","s0","T","amax","b","delta","L","veqIn","seqIn","simN","simRing","simV","simPerturbV"];}
+function shareUrl(){
+  var q=new URLSearchParams();
+  fieldIds().forEach(function(id){q.set(id,$(id).value);});
+  q.set("simPerturb",$("simPerturb").value);q.set("sensParam",$("sensParam").value);
+  return location.origin+location.pathname+"?"+q.toString();
+}
+function copyText(t,msg){
+  function done(){$("actionMsg").textContent=msg;}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,function(){$("actionMsg").textContent=t;});
+  else $("actionMsg").textContent=t;
+}
+function applyQuery(){
+  var q=new URLSearchParams(location.search);
+  fieldIds().concat(["simPerturb","sensParam"]).forEach(function(id){if(q.get(id)!=null)$(id).value=q.get(id);});
+}
+function selfTest(){
+  var p={v0:30,s0:2,T:1.5,amax:1.5,b:2,delta:4,L:4.5},tests=[];
+  function near(name,got,want,tol){tests.push({name:name,ok:isFinite(got)&&Math.abs(got-want)<=(tol==null?1e-9:tol),got:got,want:want});}
+  function ok(name,cond){tests.push({name:name,ok:!!cond});}
+  near("默认 s*=32",C.sStar(20,0,p),32);
+  near("默认 a=-0.502963",C.accel(20,30,0,p).a,-0.502962962962963,1e-12);
+  near("v=0,s=s0 a=0",C.accel(0,2,0,p).a,0);
+  near("v=0,s=4 a=1.125",C.accel(0,4,0,p).a,1.125);
+  near("s→∞ v=15 a=1.40625",C.accel(15,1e6,0,p).a,1.40625,1e-6);
+  near("v=v0,s 很大 a≈0",C.accel(30,1e6,0,p).a,0,1e-6);
+  near("Δv=5 s*=60.8675",C.sStar(20,5,p),60.86751345948129,1e-9);
+  ok("接近前车更制动",C.accel(20,30,5,p).a<C.accel(20,30,0,p).a);
+  ok("前车更快更加速",C.accel(20,30,-5,p).a>C.accel(20,30,0,p).a);
+  near("自由流项 v=15 为 1/16",C.accel(15,50,0,p).freeTerm,0.0625);
+  ok("状态 加速",C.stateOf(0.5)==="加速");ok("状态 巡航",C.stateOf(0)==="巡航");
+  ok("状态 制动",C.stateOf(-1)==="制动");ok("状态 急刹",C.stateOf(-4)==="急刹");
+  near("s_eq(0)=s0=2",C.seqOf(0,p),2);
+  near("s_eq(15)=25.3035",C.seqOf(15,p),25.30349119522179,1e-9);
+  near("平衡回代 a≈0",C.accel(15,C.seqOf(15,p),0,p).a,0,1e-12);
+  near("q(15)=1811.87",C.flowOf(15,p).q,1811.8682689314426,1e-6);
+  near("k(15)=33.553",C.flowOf(15,p).k,33.55311609132301,1e-9);
+  near("h(15)=1.9869",C.flowOf(15,p).h,1.986899413014786,1e-9);
+  near("q=k·v 换算自洽",C.flowOf(15,p).q,C.flowOf(15,p).k*15*3.6,1e-9);
+  near("堵塞密度 153.846",C.flowOf(0,p).k,153.84615384615384,1e-9);
+  near("q(0)=0",C.flowOf(0,p).q,0);
+  var inv=C.veqOf(30,p);
+  near("s=30 反解 v_eq=17.4791",inv.v,17.479050715089812,1e-6);
+  near("反解残差≈0",inv.residual,0,1e-9);
+  near("反解回代 s_eq=30",C.seqOf(inv.v,p),30,1e-6);
+  ok("s<s0 无平衡",C.veqOf(1,p)===null);
+  near("s=s0 反解 v=0",C.veqOf(2,p).v,0);
+  ok("v≥v0 无平衡间隙",!isFinite(C.seqOf(30,p)));
+  var mf=C.maxFlow(p);
+  near("q_max≈1824.81",mf.q,1824.8098886704236,0.5);
+  near("q_max 对应 v≈16.97",mf.v,16.97,0.05);
+  ok("扫描 11 行",C.scanFD(p).length===11);
+  ok("s_eq 随 v 递增",C.seqOf(5,p)<C.seqOf(15,p)&&C.seqOf(15,p)<C.seqOf(25,p));
+  var sens=C.sensitivity(p,"T");
+  ok("敏感性 6 档",sens.length===6);
+  ok("T 越大 q_max 越小",sens[0].qMax>sens[2].qMax&&sens[2].qMax>sens[5].qMax);
+  near("T=1.5 档 q_max 与基本图一致",sens[2].qMax,mf.q,1e-6);
+  ok("校验 负速度报错",C.validate(-1,30,0,p)!=="");
+  ok("校验 s≤0 报错",C.validate(20,0,0,p)!=="");
+  ok("校验 v0≤0 报错",C.validate(20,30,0,{v0:0,s0:2,T:1.5,amax:1.5,b:2,delta:4,L:4.5})!=="");
+  ok("校验 NaN 报错",C.validate(NaN,30,0,p)!=="");
+  ok("校验 合法输入通过",C.validate(20,30,0,p)==="");
+  var parsed=C.parseBatch("20,30,30,0\nbad\n10,30,-5,0\n15,30,25,2");
+  ok("CSV 坏行带行号不中断",parsed.rows.length===2&&parsed.errors.length===2&&/第2行/.test(parsed.errors[0])&&/第3行/.test(parsed.errors[1]));
+  var sim0=C.simulate(p,20,400,12,false,3,60,0.05);
+  ok("无扰动仿真速度离散≈0",sim0.sd<0.01);
+  near("无扰动最小间隙=15.5",sim0.minGap,15.5,0.01);
+  var sim1=C.simulate(p,20,400,12,true,4,60,0.05);
+  ok("扰动仿真速度有限且不穿车",isFinite(sim1.mean)&&sim1.minGap>0&&sim1.vMin>=0);
+  ok("扰动后平均速低于无扰动上限",sim1.mean<12&&sim1.mean>0);
+  var passed=tests.filter(function(t){return t.ok;}).length;
+  $("selfSummary").textContent="自检 "+passed+" / "+tests.length+" 通过"+(passed===tests.length?"（全部通过）":"");
+  $("selfList").innerHTML=tests.filter(function(t){return!t.ok;}).map(function(t){
+    return"<li>失败："+t.name+"（得 "+t.got+"，期望 "+t.want+"）</li>";}).join("");
+  return{passed:passed,total:tests.length};
+}
+fieldIds().forEach(function(id){$(id).addEventListener("input",function(){
+  if(id.indexOf("sim")===0){sim=null;simInit();}else render();});});
+$("sensParam").addEventListener("change",render);
+$("simPerturb").addEventListener("change",function(){sim=null;simInit();});
+$("btnBatch").addEventListener("click",runBatch);
+$("btnSimRun").addEventListener("click",function(){
+  if(simTimer){clearInterval(simTimer);simTimer=null;$("btnSimRun").textContent="▶ 运行 / 暂停";}
+  else{simTimer=setInterval(function(){simAdvance(0.5);},100);$("btnSimRun").textContent="⏸ 暂停";}});
+$("btnSimStep").addEventListener("click",function(){simAdvance(1);});
+$("btnSimReset").addEventListener("click",function(){
+  if(simTimer){clearInterval(simTimer);simTimer=null;$("btnSimRun").textContent="▶ 运行 / 暂停";}
+  sim=null;simInit();});
+$("btnJson").addEventListener("click",function(){
+  download("traffic-lab.json",JSON.stringify({result:lastResult,fundamental:lastFD},null,2),"application/json");
+  $("actionMsg").textContent="已导出 JSON";});
+$("btnCsv").addEventListener("click",function(){
+  var lines=["v_ms,v_kmh,s_eq_m,k_veh_per_km,q_veh_per_h,h_s"];
+  if(lastFD)lastFD.scan.forEach(function(r){lines.push([r.v,r.v*3.6,r.sEq,r.k,r.q,r.h].join(","));});
+  download("traffic-fundamental.csv",lines.join("\n"),"text/csv");$("actionMsg").textContent="已导出 CSV";});
+$("btnPng").addEventListener("click",function(){
+  var a=document.createElement("a");a.href=$("cvFD").toDataURL("image/png");a.download="traffic-fundamental.png";a.click();
+  $("actionMsg").textContent="已导出 PNG";});
+$("btnCopy").addEventListener("click",function(){copyText(summaryText(),"摘要已复制");});
+$("btnShare").addEventListener("click",function(){copyText(shareUrl(),"分享链接已复制");});
+$("btnSave").addEventListener("click",function(){
+  try{var d={};fieldIds().forEach(function(id){d[id]=$(id).value;});
+  d.simPerturb=$("simPerturb").value;d.sensParam=$("sensParam").value;d.batch=$("batch").value;
+  localStorage.setItem("traffic-lab",JSON.stringify(d));
+  $("actionMsg").textContent="已保存到本机浏览器";}catch(e){$("actionMsg").textContent="保存失败："+e.message;}});
+$("btnLoad").addEventListener("click",function(){
+  try{var d=JSON.parse(localStorage.getItem("traffic-lab")||"null");
+  if(!d){$("actionMsg").textContent="本机没有已保存数据";return;}
+  fieldIds().forEach(function(id){if(d[id]!=null)$(id).value=d[id];});
+  if(d.simPerturb)$("simPerturb").value=d.simPerturb;
+  if(d.sensParam)$("sensParam").value=d.sensParam;
+  if(d.batch)$("batch").value=d.batch;
+  render();sim=null;simInit();$("actionMsg").textContent="已恢复保存的数据";
+  }catch(e){$("actionMsg").textContent="恢复失败："+e.message;}});
+applyQuery();render();simInit();selfTest();
+</script></body></html>

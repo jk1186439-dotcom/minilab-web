@@ -3664,6 +3664,45 @@
     "生物化学"
    ],
    "tech": "原生 HTML/CSS/JavaScript + Michaelis–Menten 与三种抑制模型、Levenberg–Marquardt 阻尼 Gauss–Newton 非线性最小二乘、Lineweaver–Burk 双倒数回归对比、Canvas v–S 曲线、CSV 批量解析"
+  },
+  {
+   "added": "2027-01-01",
+   "adjustable": true,
+   "api": false,
+   "cat": "tools",
+   "copyable": true,
+   "desc": "交通流跟驰一次算清：填 v、v0、间隙 s、接近率 Δv 与 s0/T/a_max/b/δ，按 IDM 智能驾驶员模型算加速度 a、期望间隙 s*、自由流项与交互项并判断加速/巡航/制动/急刹（默认 v=20、s=30 得 s*=32m、a≈-0.503m/s²）；平衡态双向求解——给定速度算平衡间隙、密度、流量与车头时距，给定间隙用二分法反解平衡速度并回代验残差；基本图 q-k 扫描曲线标最大流量点（默认 q_max≈1825辆/h @ v≈17m/s）；环形道路多车真实积分仿真（半隐式欧拉 dt=0.05s）看一辆慢车扰动如何演化、是否形成走走停停波，可暂停/单步/重置并与无扰动对照；T/s0/a_max 敏感性六档对比 q_max、CSV 批量逐行报错、导出 JSON/CSV/PNG、复制摘要、分享链接与 40+ 项已知答案自检；参数为典型值示例非实测标定，仿真为模型推演",
+   "difficulty": "进阶",
+   "engine": "traffic-lab",
+   "flagship": true,
+   "id": "traffic-lab",
+   "license": "MIT（自研实现）",
+   "name": "交通流跟驰诊断台",
+   "params": [
+    {
+     "key": "T",
+     "label": "T 期望车头时距(s)",
+     "max": 3,
+     "min": 0.5,
+     "val": 1.5
+    }
+   ],
+   "platform": [
+    "网页",
+    "移动端"
+   ],
+   "scene": "开车跟车或学交通工程想知道当前间隙下该加速还是刹车、车流密度多大时流量最大、一辆慢车会不会引发走走停停：先用默认参数看 s*=32m、a≈-0.503 的制动已知答案，再换自己的速度间隙、拖 T 看 q_max 变化、跑环道仿真对比有无扰动",
+   "score": 93,
+   "sub": "科学计算",
+   "tags": [
+    "交通流",
+    "IDM",
+    "跟驰模型",
+    "基本图",
+    "环道仿真",
+    "交通工程"
+   ],
+   "tech": "原生 HTML/CSS/JavaScript + IDM 智能驾驶员模型、平衡间隙解析式与二分法反解、基本图数值扫描求 q_max、半隐式欧拉多车环道积分仿真、Canvas q-k 曲线与环道动画、CSV 批量解析"
   }
  ]
 }
