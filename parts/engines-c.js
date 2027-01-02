@@ -2889,4 +2889,96 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
   if(np.alphaX100!=null)alphaX100=clampV(np.alphaX100,20,5,100);
   render();},destroy:function(){}};
 }
+,'cycle-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ function clampV(v,d,lo,hi){v=+v;if(!isFinite(v))v=d;return Math.max(lo,Math.min(hi,Math.round(v)));}
+ var compressionRatio=clampV(p.compressionRatio,8,4,20);
+ var gammaX100=clampV(p.gammaX100,140,120,167);
+ /* 固定场景：奥托循环，T1=300 K、P1=100 kPa、Qh=20000 J/mol、1 mol 理想气体
+    （与完整版默认参数一致）。两个滑杆：压缩比 compressionRatio 与
+    绝热指数 gammaX100（γ×100，140 即 1.40）。
+    η=1-r^(1-γ)；默认 r=8、γ=1.4 时 η=56.47%。P-V 小图按绝热/定容过程方程采样，
+    闭合面积为净功；条形对比同参数下狄塞尔（rc=2）与布雷顿（压比=r）效率。 */
+ function fmt(n,d){var s=n.toFixed(d==null?2:d);
+  if(s.indexOf('.')>=0)s=s.replace(/0+$/,'').replace(/\.$/,'');
+  return s==='-0'?'0':s;}
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;max-width:100%">'
+ +'<div data-role="big" style="font-size:30px;font-weight:900;color:#b45309;line-height:1.2;overflow-wrap:anywhere"></div>'
+ +'<canvas data-role="cv" width="640" height="440" style="width:100%;height:auto;border-radius:14px;border:1px solid rgba(217,119,6,.4);background:#fffdf9" role="img" aria-label="奥托循环 P-V 图，含四个状态点，闭合面积为净功"></canvas>'
+ +'<div data-role="bars" style="display:flex;flex-direction:column;gap:6px;font-size:13.5px;font-weight:700"></div>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><a data-role="direct" href="works/cycle-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#fdeeda;color:#8a4b08;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(217,119,6,.55)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">预览拖两个参数：奥托压缩比 r（4–20）与绝热指数 γ（×100，140 即空气约 1.40）。固定进气 300 K、100 kPa、吸热 20000 J/mol、1 mol 理想气体。大字为奥托热效率 η=1−r^(1−γ)（默认 r=8 时 56.47%），图为 P-V 闭合曲线（面积=净功），条形对比同 γ 下狄塞尔（截止比 2）与布雷顿（压比=r）效率。完整版可切换卡诺/奥托/狄塞尔/布雷顿四种循环，改全部 9 项参数，另有状态点表、数值积分 ∮P dV 交叉验证、第二定律检查、COP 与扫描表。理想气体定比热模型，非实测。</p></div>';
+ function q(role){return el.querySelector('[data-role="'+role+'"]');}
+ function bar(label,eta,color){
+  return '<div style="display:grid;grid-template-columns:minmax(120px,150px) 1fr minmax(58px,auto);gap:8px;align-items:center">'
+   +'<span>'+label+'</span>'
+   +'<span style="height:16px;background:rgba(217,119,6,.14);border-radius:999px;overflow:hidden;display:block">'
+   +'<span style="display:block;height:100%;width:'+Math.max(0,Math.min(100,eta*100)).toFixed(1)+'%;background:'+color+';border-radius:999px"></span></span>'
+   +'<span>'+fmt(eta*100,1)+'%</span></div>';
+ }
+ function render(){
+  var r=compressionRatio,g=gammaX100/100,R=8.314;
+  var Cv=R/(g-1),T1=300,P1=100,Qh=20000;
+  var eta=1-Math.pow(r,1-g);
+  var V1=R*T1/P1,V2=V1/r;
+  var T2=T1*Math.pow(r,g-1),P2=P1*Math.pow(r,g);
+  var T3=T2+Qh/Cv,P3=P2*T3/T2;
+  var T4=T3/Math.pow(r,g-1),P4=P1*T4/T1;
+  var W=eta*Qh;
+  var etaDiesel=1-Math.pow(r,1-g)*(Math.pow(2,g)-1)/(g*(2-1));
+  var etaBrayton=1-Math.pow(r,(1-g)/g);
+  var states=[{V:V1,P:P1},{V:V2,P:P2},{V:V2,P:P3},{V:V1,P:P4}];
+  var cv=q('cv'),c=cv.getContext('2d'),Wpx=640,Hpx=440;
+  var padL=76,padR=20,padT=26,padB=44;
+  var vMax=V1*1.1,pMax=P3*1.12;
+  function X(V){return padL+(Wpx-padL-padR)*(V/vMax);}
+  function Y(P){return padT+(Hpx-padT-padB)*(1-P/pMax);}
+  c.clearRect(0,0,Wpx,Hpx);
+  c.font='700 13px sans-serif';c.textAlign='left';
+  c.strokeStyle='rgba(92,74,56,.18)';c.lineWidth=1;
+  var i,fp,fv;
+  for(i=0;i<=4;i++){
+   fp=pMax*i/4;fv=vMax*i/4;
+   c.beginPath();c.moveTo(padL,Y(fp));c.lineTo(Wpx-padR,Y(fp));c.stroke();
+   c.fillStyle='#5c4a38';c.fillText(fmt(fp,0),8,Y(fp)+4);
+   c.fillText(fmt(fv,0),X(fv)-8,Hpx-padB+22);
+  }
+  c.fillText('V（L/mol）',Wpx-padR-88,Hpx-6);
+  c.fillText('P（kPa）',8,16);
+  var colors=['#2563eb','#b42318','#d97706','#0d9488'];
+  var types=['adiabatic','isochoric','adiabatic','isochoric'];
+  for(i=0;i<4;i++){
+   var a=states[i],b=states[(i+1)%4],j,t,V,P;
+   c.strokeStyle=colors[i];c.lineWidth=4;c.lineJoin='round';c.beginPath();
+   for(j=0;j<=80;j++){
+    t=j/80;
+    if(types[i]==='isochoric'){V=a.V;P=a.P+(b.P-a.P)*t;}
+    else{V=a.V*Math.pow(b.V/a.V,t);P=a.P*Math.pow(a.V/V,g);}
+    if(j===0)c.moveTo(X(V),Y(P));else c.lineTo(X(V),Y(P));
+   }
+   c.stroke();
+  }
+  states.forEach(function(s,idx){
+   c.fillStyle='#26201a';c.strokeStyle='#ffffff';c.lineWidth=3;
+   c.beginPath();c.arc(X(s.V),Y(s.P),7,0,Math.PI*2);c.fill();c.stroke();
+   c.fillStyle='#26201a';c.font='900 16px sans-serif';
+   c.fillText(String(idx+1),Math.min(X(s.V)+10,Wpx-padR-16),Math.max(Y(s.P)-8,padT+12));
+   c.font='700 13px sans-serif';
+  });
+  q('big').textContent='奥托热效率 η = '+fmt(eta*100,2)+'%';
+  q('bars').innerHTML=bar('奥托 r='+r,eta,'#d97706')
+   +bar('狄塞尔 r='+r+'·rc=2',etaDiesel,'#2563eb')
+   +bar('布雷顿 压比='+r,etaBrayton,'#0d9488');
+  q('status').textContent='压缩比 r='+r+'、γ='+fmt(g,2)+'：压缩终点 T2='+fmt(T2,0)+' K、P2='+fmt(P2,0)+
+   ' kPa，最高温度 T3='+fmt(T3,0)+' K，每摩尔净功 W=η·Qh='+fmt(W,0)+' J（Qh=20000 J/mol）。'+
+   '同压缩比下狄塞尔因定压加热效率更低（'+fmt(etaDiesel*100,1)+'%），但真实柴油机可用更高压缩比；'+
+   '布雷顿压比同数值时仅 '+fmt(etaBrayton*100,1)+'%。真实发动机受摩擦、变比热与爆震等限制，实际效率明显更低。';
+  q('direct').href='works/cycle-lab/';}
+ render();
+ return{update:function(np){if(!np)return;
+  if(np.compressionRatio!=null)compressionRatio=clampV(np.compressionRatio,8,4,20);
+  if(np.gammaX100!=null)gammaX100=clampV(np.gammaX100,140,120,167);
+  render();},destroy:function(){}};
+}
 };

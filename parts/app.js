@@ -1555,6 +1555,50 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<div id="ko-brine-status" class="gx-note" aria-live="polite">尚未计算。默认已填清水 10 kg、目标 5%，应得需盐约 0.5263 kg、盐水共约 10.5263 kg；改动输入即自动重算。</div>'
 +'<div id="ko-brine-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">需加盐量、配好后总质量与复核浓度会出现在这里</div>'
 +'</div>'
++'<div class="panel" id="lp-panel"><h3>气象与大气</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">露点温度、饱和水汽压与绝对湿度、风寒指数、气压-高度换算、蒲福风级与风压。五项都按公开公式计算，公式、单位与口径写在每项说明里；改动任意输入即自动重算，也可点按钮计算。输入按本作保存在本机。均为教学估算，气象观测与灾害预警须以气象部门实测与发布为准，本面板不代替仪器观测。</p>'
++'<h3 data-lp="lp1" style="margin-top:6px">1. 露点温度</h3>'
++'<p class="gx-note" style="margin-top:0">Magnus 公式：α = a·T/(b+T) + ln(RH/100)，Td = b·α/(a−α)，a = 17.27、b = 237.7 °C（水面口径）。T 为气温（°C），RH 为相对湿度（%，须大于 0 且不超过 100），Td 为露点温度（°C），空气冷却到 Td 即饱和凝结。已知答案：T = 30 °C、RH = 50% → Td ≈ 18.4229 °C；RH = 100% 时 Td = T。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">气温 T（°C） <input id="lp-dew-t" type="number" value="30" step="any" aria-label="气温 T，单位摄氏度，如 30" class="gx-input" style="width:150px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">相对湿度 RH（%） <input id="lp-dew-rh" type="number" value="50" min="0" max="100" step="any" aria-label="相对湿度 RH，百分数，如 50 表示 50%" class="gx-input" style="width:180px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="lp-dew-run" style="min-height:48px">算露点</button><button class="btn gx-btn" id="lp-dew-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="lp-dew-status" class="gx-note" aria-live="polite">尚未计算。默认已填 T = 30 °C、RH = 50%，应得露点约 18.4229 °C；改动输入即自动重算。</div>'
++'<div id="lp-dew-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">露点温度与气温露点差会出现在这里</div>'
++'<h3 data-lp="lp2" style="margin-top:22px">2. 饱和水汽压与绝对湿度</h3>'
++'<p class="gx-note" style="margin-top:0">饱和水汽压 es = 6.112·exp(17.67·T/(T+243.5))（hPa，只随气温 T 变化），实际水汽压 e = es·RH/100（hPa），绝对湿度 ρv = 216.7·e/(T+273.15)（g/m³，每立方米空气含水汽克数）。RH 为相对湿度（%，0~100）。已知答案：T = 25 °C → es ≈ 31.6743 hPa；RH = 60% → e ≈ 19.0046 hPa、ρv ≈ 13.8128 g/m³。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">气温 T（°C） <input id="lp-vapor-t" type="number" value="25" step="any" aria-label="气温 T，单位摄氏度，如 25" class="gx-input" style="width:150px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">相对湿度 RH（%） <input id="lp-vapor-rh" type="number" value="60" min="0" max="100" step="any" aria-label="相对湿度 RH，百分数，如 60 表示 60%" class="gx-input" style="width:180px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="lp-vapor-run" style="min-height:48px">算水汽压</button><button class="btn gx-btn" id="lp-vapor-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="lp-vapor-status" class="gx-note" aria-live="polite">尚未计算。默认已填 T = 25 °C、RH = 60%，应得 es 约 31.6743 hPa、绝对湿度约 13.8128 g/m³；改动输入即自动重算。</div>'
++'<div id="lp-vapor-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">饱和与实际水汽压、绝对湿度会出现在这里</div>'
++'<h3 data-lp="lp3" style="margin-top:22px">3. 风寒指数</h3>'
++'<p class="gx-note" style="margin-top:0">加拿大/美国 NWS 公式：WC = 13.12 + 0.6215·T − 11.37·v^0.16 + 0.3965·T·v^0.16。T 为气温（°C），v 为 10 m 高度风速（km/h，不是 m/s），WC 为风寒温度（°C，裸露皮肤体感）。公式仅适用于 T ≤ 10 °C 且 v ≥ 4.8 km/h，超出范围会明确提示不硬算。已知答案：T = −10 °C、v = 30 km/h → WC ≈ −19.5205 °C。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">气温 T（°C） <input id="lp-chill-t" type="number" value="-10" step="any" aria-label="气温 T，单位摄氏度，如零下 10 填 -10，须不高于 10" class="gx-input" style="width:160px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">风速 v（km/h） <input id="lp-chill-v" type="number" value="30" min="0" step="any" aria-label="风速 v，单位千米每小时，如 30，须不低于 4.8" class="gx-input" style="width:160px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="lp-chill-run" style="min-height:48px">算风寒</button><button class="btn gx-btn" id="lp-chill-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="lp-chill-status" class="gx-note" aria-live="polite">尚未计算。默认已填 T = −10 °C、v = 30 km/h，应得风寒温度约 −19.5205 °C；改动输入即自动重算。</div>'
++'<div id="lp-chill-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">风寒温度会出现在这里</div>'
++'<h3 data-lp="lp4" style="margin-top:22px">4. 气压-高度换算</h3>'
++'<p class="gx-note" style="margin-top:0">国际标准大气对流层公式：P = P0·(1 − 2.25577×10^-5·h)^5.25588，反解 h = (1 − (P/P0)^(1/5.25588)) / 2.25577×10^-5。用下拉切换方向：由高度求气压时第二框填高度 h（m，−500~11000），由气压求高度时填该高度气压 P（hPa，本站气压）；P0 为海平面气压（hPa，标准值 1013.25，实际须用当日订正值）。已知答案：P0 = 1013.25 hPa、h = 1000 m → P ≈ 898.7456 hPa。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">换算方向 <select id="lp-press-mode" aria-label="换算方向，由高度求气压或由气压求高度" class="gx-input" style="width:200px;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box;font-size:16px"><option value="alt2press" selected>由高度求气压</option><option value="press2alt">由气压求高度</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">海平面气压 P0（hPa） <input id="lp-press-p0" type="number" value="1013.25" step="any" aria-label="海平面气压 P0，单位百帕，如标准值 1013.25" class="gx-input" style="width:200px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">高度 h（m）或气压 P（hPa） <input id="lp-press-x" type="number" value="1000" step="any" aria-label="由高度求气压时填高度米如 1000，由气压求高度时填气压百帕如 898.75" class="gx-input" style="width:220px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="lp-press-run" style="min-height:48px">换算气压高度</button><button class="btn gx-btn" id="lp-press-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="lp-press-status" class="gx-note" aria-live="polite">尚未计算。默认已填由高度求气压、P0 = 1013.25 hPa、h = 1000 m，应得气压约 898.7456 hPa；改动输入即自动重算。</div>'
++'<div id="lp-press-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">换算出的气压或高度会出现在这里</div>'
++'<h3 data-lp="lp5" style="margin-top:22px">5. 蒲福风级与风压</h3>'
++'<p class="gx-note" style="margin-top:0">按 10 m 高度风速 v（m/s，不是 km/h）查蒲福风级：0 级小于 0.3、6 级 10.8~13.8、12 级不小于 32.7 m/s。风压（动压）q = 0.5·ρ·v²（Pa），ρ 为空气密度（kg/m³，海平面标准值 1.225，高原或高温时更小、可改）。已知答案：v = 10.8 m/s 起为 6 级强风；v = 10 m/s、ρ = 1.225 → q = 61.25 Pa。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">风速 v（m/s） <input id="lp-beau-v" type="number" value="10.8" min="0" step="any" aria-label="风速 v，单位米每秒，如 10.8" class="gx-input" style="width:150px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">空气密度 ρ（kg/m³） <input id="lp-beau-rho" type="number" value="1.225" min="0" step="any" aria-label="空气密度，单位千克每立方米，海平面标准值 1.225" class="gx-input" style="width:200px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="lp-beau-run" style="min-height:48px">查风级风压</button><button class="btn gx-btn" id="lp-beau-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="lp-beau-status" class="gx-note" aria-live="polite">尚未计算。默认已填 v = 10.8 m/s、ρ = 1.225 kg/m³，应得蒲福 6 级强风、风压约 71.442 Pa；改动输入即自动重算。</div>'
++'<div id="lp-beau-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">蒲福等级、名称与风压会出现在这里</div>'
++'</div>'
 +'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
@@ -7468,6 +7512,209 @@ koWire('brine',['ko-brine-mode','ko-brine-mass','ko-brine-current','ko-brine-tar
   +'配好后盐水共 '+koFmt(r.finalMassKg,4)+' kg，含盐 '+koFmt(r.finalSaltKg,4)+' kg，复核浓度 = '+koFmt(r.checkPct,4)+'%（应等于目标 '+koFmt(r.target,4)+'%）\n'
   +'注：浓度为质量分数口径（盐占盐水总质量），与盐占水的比例不同；腌制用盐量还须考虑食品带入水分、盐的纯度与食品安全规范，本项只是配液估算。';
 },'盐水浓度与加盐量计算完成。');
+}
+/* ===== 气象与大气：露点温度/饱和水汽压与绝对湿度/风寒指数/
+   气压-高度换算/蒲福风级与风压（2027-01-02 12点轮新增） =====
+   纯函数在前（可 node 直接 require 验证），DOM 绑定在后，仿 ko 面板结构：
+   输入变化即自动重算（input/change 监听，自动重算不弹 toast），手动点按钮才 toast。
+   口径：
+   lp1 露点温度（Magnus 公式）：α = a·T/(b+T) + ln(RH/100)，
+   Td = b·α/(a−α)，a = 17.27、b = 237.7 °C（水面口径），T 气温（°C），
+   RH 相对湿度（%，0 < RH ≤ 100）。已知答案：T = 30 °C、RH = 50% →
+   Td ≈ 18.4229 °C；RH = 100% 时 Td = T。
+   lp2 饱和水汽压与绝对湿度：es = 6.112·exp(17.67·T/(T+243.5))（hPa），
+   实际水汽压 e = es·RH/100（hPa），绝对湿度 ρv = 216.7·e/(T+273.15)（g/m³），
+   另给同温饱和绝对湿度。已知答案：T = 25 °C → es ≈ 31.6743 hPa；
+   RH = 60% → e ≈ 19.0046 hPa、ρv ≈ 13.8128 g/m³。
+   lp3 风寒指数（加拿大/美国 NWS 公式）：WC = 13.12 + 0.6215·T
+   − 11.37·v^0.16 + 0.3965·T·v^0.16，T 气温（°C），v 10 m 高度风速（km/h）。
+   仅适用 T ≤ 10 °C 且 v ≥ 4.8 km/h，范围外明确报错不硬算。
+   已知答案：T = −10 °C、v = 30 km/h → WC ≈ −19.5205 °C。
+   lp4 气压-高度换算（国际标准大气对流层公式）：
+   P = P0·(1 − 2.25577×10^-5·h)^5.25588，P0 海平面气压（hPa），
+   h 高度（m，−500~11000），P 该高度气压（hPa）；反解
+   h = (1 − (P/P0)^(1/5.25588)) / 2.25577×10^-5。下拉切换双向。
+   已知答案：P0 = 1013.25 hPa、h = 1000 m → P ≈ 898.7456 hPa。
+   lp5 蒲福风级与风压：按 10 m 高度风速 v（m/s）查蒲福风级表
+   （0 级 <0.3，6 级 10.8~13.8，12 级 ≥32.7 m/s），风压（动压）
+   q = 0.5·ρ·v²（Pa），ρ 空气密度默认 1.225 kg/m³ 可改。
+   已知答案：v = 10.8 m/s 起为 6 级强风；v = 10 m/s、ρ = 1.225 → q = 61.25 Pa。
+   均为教学估算：实测气象须用经校准的温湿度、风速与气压仪器，
+   本面板不代替气象观测与灾害预警。 */
+const lpErr=error=>({ok:false,error});
+function lpNum(v){if(v===null||v===undefined||String(v).trim()==='')return NaN;return Number(v);}
+function lpFmt(v,dec){return String(parseFloat(v.toFixed(dec===undefined?4:dec)));}
+/* lp1 露点温度：tVal 气温 T（°C），rhVal 相对湿度 RH（%） */
+function lpDewPoint(tVal,rhVal){
+ const temp=lpNum(tVal),rh=lpNum(rhVal);
+ if(!isFinite(temp)||temp<-80||temp>60)
+  return lpErr('气温 T 无效：请填 −80~60 之间的气温（单位 °C，如 30；应为百叶箱或阴凉通风处实测气温）。');
+ if(!isFinite(rh)||rh<=0||rh>100)
+  return lpErr('相对湿度 RH 无效：请填大于 0 且不超过 100 的百分数（如 50 表示 50%；RH 为 0 时露点公式取对数无定义，RH 超过 100% 属过饱和、不在本项口径内）。');
+ const a=17.27,b=237.7;
+ const alpha=a*temp/(b+temp)+Math.log(rh/100);
+ const dew=b*alpha/(a-alpha);
+ const spread=temp-dew;
+ let warning='';
+ if(spread<=2.5)
+  warning='气温与露点差仅 '+lpFmt(spread,2)+' °C，空气接近饱和，夜间降温易结露或起雾，请结合能见度实测判断。';
+ return{ok:true,temp,rh,alpha,dew,spread,warning};}
+/* lp2 饱和水汽压与绝对湿度：tVal 气温 T（°C），rhVal 相对湿度 RH（%） */
+function lpVapor(tVal,rhVal){
+ const temp=lpNum(tVal),rh=lpNum(rhVal);
+ if(!isFinite(temp)||temp<-80||temp>60)
+  return lpErr('气温 T 无效：请填 −80~60 之间的气温（单位 °C，如 25）。');
+ if(!isFinite(rh)||rh<0||rh>100)
+  return lpErr('相对湿度 RH 无效：请填 0~100 之间的百分数（如 60 表示 60%；超过 100% 属过饱和、不在本项口径内）。');
+ const es=6.112*Math.exp(17.67*temp/(temp+243.5));
+ const e=es*rh/100;
+ const kelvin=temp+273.15;
+ const absHumidity=216.7*e/kelvin;
+ const satAbsHumidity=216.7*es/kelvin;
+ let warning='';
+ if(rh===0)
+  warning='相对湿度为 0，实际水汽压与绝对湿度均为 0：真实空气极少绝对干燥，请核对湿度读数。';
+ else if(rh===100)
+  warning='相对湿度 100%，空气已饱和，继续降温将凝结成露、雾或霜。';
+ return{ok:true,temp,rh,es,e,absHumidity,satAbsHumidity,warning};}
+/* lp3 风寒指数：tVal 气温 T（°C），vVal 风速 v（km/h，10 m 高度） */
+function lpWindChill(tVal,vVal){
+ const temp=lpNum(tVal),wind=lpNum(vVal);
+ if(!isFinite(temp)||temp<-80||temp>60)
+  return lpErr('气温 T 无效：请填 −80~60 之间的气温（单位 °C，如 −10）。');
+ if(!isFinite(wind)||wind<0)
+  return lpErr('风速 v 无效：请填大于等于 0 的风速（单位 km/h，如 30；注意不是 m/s，m/s 数值乘 3.6 才是 km/h）。');
+ if(temp>10)
+  return lpErr('超出风寒指数适用范围：当前气温 '+lpFmt(temp,2)+' °C 高于 10 °C，NWS 风寒公式仅适用于 T ≤ 10 °C 的寒冷环境，暖季体感请用湿球黑球温度等指标，本项不硬算。');
+ if(wind<4.8)
+  return lpErr('超出风寒指数适用范围：当前风速 '+lpFmt(wind,2)+' km/h 低于 4.8 km/h，NWS 风寒公式仅适用于 v ≥ 4.8 km/h（约 3 mph），近乎无风时体感接近气温本身，本项不硬算。');
+ const p=Math.pow(wind,0.16);
+ const chill=13.12+0.6215*temp-11.37*p+0.3965*temp*p;
+ return{ok:true,temp,wind,power:p,chill,drop:temp-chill};}
+/* lp4 气压-高度换算：mode alt2press 高度求气压 / press2alt 气压求高度，
+   p0Val 海平面气压 P0（hPa），xVal 高度 h（m）或该高度气压 P（hPa） */
+function lpPressure(mode,p0Val,xVal){
+ if(mode!=='alt2press'&&mode!=='press2alt')
+  return lpErr('换算方向无效：请从下拉里选由高度求气压，或由气压求高度。');
+ const p0=lpNum(p0Val),x=lpNum(xVal);
+ if(!isFinite(p0)||p0<300||p0>1100)
+  return lpErr('海平面气压 P0 无效：请填 300~1100 之间的海平面气压（单位 hPa，如标准值 1013.25；应填订正到海平面的气压，不是本站气压）。');
+ const lapse=2.25577e-5,exponent=5.25588;
+ if(mode==='alt2press'){
+  if(!isFinite(x)||x<-500||x>11000)
+   return lpErr('高度 h 无效：请填 −500~11000 之间的高度（单位 m，如 1000；标准大气对流层公式适用到约 11000 m 对流层顶）。');
+  const pressure=p0*Math.pow(1-lapse*x,exponent);
+  return{ok:true,mode,p0,height:x,pressure};}
+ if(!isFinite(x)||x<=0)
+  return lpErr('该高度气压 P 无效：请填大于 0 的气压（单位 hPa，如 898.75；是测站实测的本站气压）。');
+ const height=(1-Math.pow(x/p0,1/exponent))/lapse;
+ if(height<-500||height>11000)
+  return lpErr('反解高度 '+lpFmt(height,1)+' m 超出 −500~11000 m 的对流层公式适用范围：请核对海平面气压 P0 与本站气压 P 是否填反或单位是否为 hPa。');
+ return{ok:true,mode,p0,height,pressure:x};}
+/* lp5 蒲福风级与风压：vVal 风速 v（m/s，10 m 高度），rhoVal 空气密度 ρ（kg/m³） */
+const LP_BEAUFORT=[
+ {min:0,name:'无风',range:'<0.3'},{min:0.3,name:'软风',range:'0.3~1.5'},
+ {min:1.6,name:'轻风',range:'1.6~3.3'},{min:3.4,name:'微风',range:'3.4~5.4'},
+ {min:5.5,name:'和风',range:'5.5~7.9'},{min:8.0,name:'清劲风',range:'8.0~10.7'},
+ {min:10.8,name:'强风',range:'10.8~13.8'},{min:13.9,name:'疾风',range:'13.9~17.1'},
+ {min:17.2,name:'大风',range:'17.2~20.7'},{min:20.8,name:'烈风',range:'20.8~24.4'},
+ {min:24.5,name:'狂风',range:'24.5~28.4'},{min:28.5,name:'暴风',range:'28.5~32.6'},
+ {min:32.7,name:'飓风',range:'≥32.7'}];
+function lpBeaufort(vVal,rhoVal){
+ const wind=lpNum(vVal),rho=lpNum(rhoVal);
+ if(!isFinite(wind)||wind<0)
+  return lpErr('风速 v 无效：请填大于等于 0 的风速（单位 m/s，如 10.8；注意不是 km/h，km/h 数值除以 3.6 才是 m/s）。');
+ if(!isFinite(rho)||rho<=0)
+  return lpErr('空气密度 ρ 无效：请填大于 0 的空气密度（单位 kg/m³，海平面标准值 1.225；高原或高温时密度更小）。');
+ let level=0;
+ for(let i=0;i<LP_BEAUFORT.length;i++){if(wind>=LP_BEAUFORT[i].min)level=i;}
+ const pressure=0.5*rho*wind*wind;
+ return{ok:true,wind,rho,level,name:LP_BEAUFORT[level].name,
+  range:LP_BEAUFORT[level].range,pressure,kmh:wind*3.6};}
+const __lp={lpDewPoint,lpVapor,lpWindChill,lpPressure,lpBeaufort,lpFmt};
+if(typeof window!=='undefined')window.__lp=__lp;
+if(typeof module!=='undefined'&&module.exports)module.exports=__lp;
+
+if(typeof document!=='undefined'&&typeof $!=='undefined'&&$('#lp-panel')){
+function lpWire(key,ids,runBtn,copyBtn,statusId,outId,compute,okMsg){
+ let result='';
+ try{const saved=store.get('ml2_lp_'+key+'_'+p.id,null);
+  if(saved)ids.forEach(id=>{if(saved[id]!==undefined)$('#'+id).value=saved[id];});}catch(e){}
+ function run(auto){
+  const r=compute();
+  if(r&&typeof r==='object'&&r.error){
+   result='';$('#'+copyBtn).disabled=true;
+   $('#'+outId).textContent='❌ '+r.error;
+   $('#'+statusId).textContent='❌ '+r.error;return;}
+  result=r;
+  $('#'+outId).textContent=result;
+  $('#'+copyBtn).disabled=false;
+  try{const o={};ids.forEach(id=>o[id]=$('#'+id).value);store.set('ml2_lp_'+key+'_'+p.id,o);}catch(e){}
+  $('#'+statusId).textContent=okMsg+' 输入已按本作保存在本机。';
+  if(!auto)toast(okMsg);}
+ $('#'+runBtn).onclick=()=>run(false);
+ ids.forEach(id=>{
+  const el=$('#'+id);
+  el.addEventListener('input',()=>run(true));
+  el.addEventListener('change',()=>run(true));});
+ $('#'+copyBtn).onclick=()=>{
+  if(!result){$('#'+statusId).textContent='还没有可复制的结果：先完成一次计算。';return;}
+  copyText(result);};
+ return ()=>result;
+}
+const lpG=id=>$('#'+id).value;
+/* lp1 */
+lpWire('dew',['lp-dew-t','lp-dew-rh'],'lp-dew-run','lp-dew-copy','lp-dew-status','lp-dew-out',()=>{
+ const r=lpDewPoint(lpG('lp-dew-t'),lpG('lp-dew-rh'));
+ if(!r.ok)return{error:r.error};
+ return '露点温度（Magnus 公式）：α = a·T/(b+T) + ln(RH/100)，Td = b·α/(a−α)，a = 17.27、b = 237.7 °C\n'
+  +'气温 T = '+lpFmt(r.temp,2)+' °C，相对湿度 RH = '+lpFmt(r.rh,2)+'%\n'
+  +'露点 Td ≈ '+lpFmt(r.dew,4)+' °C（约 '+lpFmt(r.dew,1)+' °C）；气温露点差 = '+lpFmt(r.spread,4)+' °C\n'
+  +(r.warning?'⚠️ '+r.warning+'\n':'')
+  +'注：空气冷却到露点即饱和凝结；Magnus 公式为水面口径经验式，冰面霜点口径系数不同，精密观测须用经校准的温湿度仪器。';
+},'露点温度计算完成。');
+/* lp2 */
+lpWire('vapor',['lp-vapor-t','lp-vapor-rh'],'lp-vapor-run','lp-vapor-copy','lp-vapor-status','lp-vapor-out',()=>{
+ const r=lpVapor(lpG('lp-vapor-t'),lpG('lp-vapor-rh'));
+ if(!r.ok)return{error:r.error};
+ return '饱和水汽压与绝对湿度：es = 6.112·exp(17.67·T/(T+243.5))，e = es·RH/100，ρv = 216.7·e/(T+273.15)\n'
+  +'气温 T = '+lpFmt(r.temp,2)+' °C，相对湿度 RH = '+lpFmt(r.rh,2)+'%\n'
+  +'饱和水汽压 es ≈ '+lpFmt(r.es,4)+' hPa；实际水汽压 e ≈ '+lpFmt(r.e,4)+' hPa\n'
+  +'绝对湿度 ρv ≈ '+lpFmt(r.absHumidity,4)+' g/m³（同温饱和时约 '+lpFmt(r.satAbsHumidity,4)+' g/m³）\n'
+  +(r.warning?'⚠️ '+r.warning+'\n':'')
+  +'注：饱和水汽压只随温度变化、升温陡增；相对湿度相同而温度不同时绝对湿度可差数倍，比较干湿须看口径。';
+},'饱和水汽压与绝对湿度计算完成。');
+/* lp3 */
+lpWire('chill',['lp-chill-t','lp-chill-v'],'lp-chill-run','lp-chill-copy','lp-chill-status','lp-chill-out',()=>{
+ const r=lpWindChill(lpG('lp-chill-t'),lpG('lp-chill-v'));
+ if(!r.ok)return{error:r.error};
+ return '风寒指数（加拿大/美国 NWS 公式）：WC = 13.12 + 0.6215·T − 11.37·v^0.16 + 0.3965·T·v^0.16\n'
+  +'气温 T = '+lpFmt(r.temp,2)+' °C，风速 v = '+lpFmt(r.wind,2)+' km/h（10 m 高度）\n'
+  +'风寒温度 WC ≈ '+lpFmt(r.chill,4)+' °C（约 '+lpFmt(r.chill,1)+' °C），比气温低约 '+lpFmt(r.drop,4)+' °C\n'
+  +'注：公式仅适用于 T ≤ 10 °C 且 v ≥ 4.8 km/h，描述裸露皮肤散热的体感；防寒与冻伤风险须结合暴露时间、衣物与官方预警，不能只看本项数值。';
+},'风寒指数计算完成。');
+/* lp4 */
+lpWire('press',['lp-press-mode','lp-press-p0','lp-press-x'],'lp-press-run','lp-press-copy','lp-press-status','lp-press-out',()=>{
+ const r=lpPressure(lpG('lp-press-mode'),lpG('lp-press-p0'),lpG('lp-press-x'));
+ if(!r.ok)return{error:r.error};
+ return '气压-高度换算（国际标准大气对流层公式）：P = P0·(1 − 2.25577×10^-5·h)^5.25588\n'
+  +(r.mode==='alt2press'
+   ?'海平面气压 P0 = '+lpFmt(r.p0,2)+' hPa，高度 h = '+lpFmt(r.height,2)+' m\n'
+    +'该高度气压 P ≈ '+lpFmt(r.pressure,4)+' hPa（比海平面低约 '+lpFmt(r.p0-r.pressure,4)+' hPa）\n'
+   :'海平面气压 P0 = '+lpFmt(r.p0,2)+' hPa，该高度气压 P = '+lpFmt(r.pressure,4)+' hPa\n'
+    +'反解高度 h ≈ '+lpFmt(r.height,4)+' m（约 '+lpFmt(r.height,1)+' m）\n')
+  +'注：公式假定标准大气温度递减率，实际气压还受天气系统与气温影响；登山与航空测高须用当日海平面气压订正，不能只套标准值 1013.25 hPa。';
+},'气压-高度换算完成。');
+/* lp5 */
+lpWire('beau',['lp-beau-v','lp-beau-rho'],'lp-beau-run','lp-beau-copy','lp-beau-status','lp-beau-out',()=>{
+ const r=lpBeaufort(lpG('lp-beau-v'),lpG('lp-beau-rho'));
+ if(!r.ok)return{error:r.error};
+ return '蒲福风级与风压：按 10 m 高度风速查级，风压 q = 0.5·ρ·v²\n'
+  +'风速 v = '+lpFmt(r.wind,2)+' m/s（约 '+lpFmt(r.kmh,2)+' km/h），空气密度 ρ = '+lpFmt(r.rho,4)+' kg/m³\n'
+  +'蒲福 '+r.level+' 级「'+r.name+'」（该级风速范围 '+r.range+' m/s）\n'
+  +'风压 q = 0.5 × '+lpFmt(r.rho,4)+' × '+lpFmt(r.wind,2)+'² ≈ '+lpFmt(r.pressure,4)+' Pa\n'
+  +'注：风压随风速平方增长，阵风瞬时风压远高于平均风；结构抗风设计须按规范取基本风压与阵风系数，本项只是动压估算。';
+},'蒲福风级与风压计算完成。');
 }
 $$('#params input').forEach(inp=>inp.addEventListener('input',()=>{
  lxGuardSoon();

@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>♨️</text></svg>">
+<title>热力循环诊断台 · Thermodynamic Cycle Lab</title>
+<meta name="description" content="卡诺、奥托（汽油机）、狄塞尔（柴油机）、布雷顿（燃气轮机）四种理想气体循环：热效率、各状态点 T/P/V、净功与放热量、P-V 图、数值积分与解析净功交叉验证、同温限卡诺上限第二定律检查、制冷/热泵 COP、参数扫描表，含已知答案自检。">
+<style>
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#fdf0e4,#fffaf3 55%,#eef3fd);color:#26201a;line-height:1.6}
+main{max-width:920px;margin:0 auto;padding:16px 14px 48px}
+h1{font-size:clamp(24px,6vw,36px);margin:8px 0 4px;line-height:1.2}
+.sub{color:#5c4a38;margin:0 0 14px}
+.card{background:rgba(255,255,255,.94);border:1px solid rgba(217,119,6,.28);border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 8px 28px rgba(146,90,20,.09);backdrop-filter:blur(8px)}
+h2{font-size:19px;margin:0 0 10px}h3{font-size:16px;margin:14px 0 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px}
+label{display:block;font-size:13px;font-weight:700;color:#5c4a38}
+input,select,textarea{width:100%;min-height:48px;margin-top:4px;padding:10px 12px;border:1px solid #dfc3a3;border-radius:12px;font-size:16px;background:#fff;color:#26201a;font-family:inherit}
+button{min-height:48px;padding:11px 16px;border-radius:999px;border:1px solid rgba(217,119,6,.55);background:#fdeeda;color:#8a4b08;font-weight:800;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+button:active{transform:scale(.98)}
+button[aria-pressed="true"]{background:#d97706;color:#fff;border-color:#b45309}
+.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.big{font-size:clamp(20px,5.2vw,30px);font-weight:900;color:#b45309;overflow-wrap:anywhere;line-height:1.3}
+.err{color:#b42318;font-weight:800;min-height:1.6em}
+.good{color:#0b7a43;font-weight:900}
+.bad{color:#b42318;font-weight:900}
+.note{color:#5c4a38;font-size:13.5px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;font-size:13.5px}
+th,td{border-bottom:1px solid #f0ddc6;padding:6px 8px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+tr.hl td{background:#fdeeda;font-weight:900}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:10px;margin-top:10px}
+.kv div{background:#fdf4e7;border:1px solid #f0ddc6;border-radius:14px;padding:10px 12px;min-width:0}
+.kv b{display:block;font-size:12.5px;color:#5c4a38}
+.kv span{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.canvasWrap{max-width:680px;margin:12px auto 0}
+canvas#pv{width:100%;height:auto;display:block;border-radius:14px;border:1px solid rgba(217,119,6,.4);background:#fffdf9}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:#5c4a38;margin-top:8px;font-weight:700}
+.legend i{display:inline-block;width:22px;height:5px;border-radius:3px;vertical-align:middle;margin-right:5px}
+</style></head>
+<body><main>
+<h1>♨️ 热力循环诊断台</h1>
+<p class="sub">四种理想气体循环放在同一台上算：<b>卡诺</b>（效率上限）、<b>奥托</b>（汽油机，定容加热）、
+<b>狄塞尔</b>（柴油机，定压加热）、<b>布雷顿</b>（燃气轮机，定压加热+定压放热）。统一口径：<b>1 mol 理想气体</b>，
+定比热（C<sub>v</sub>=R/(γ−1)，C<sub>p</sub>=γR/(γ−1)，R=8.314 J/(mol·K)），体积 V 单位 L、压力 P 单位 kPa
+（kPa·L = J），热量与功单位 J/mol。默认奥托 r=8、γ=1.4 即自检锁定已知答案 η=56.47%。</p>
+
+<section class="card" aria-labelledby="h-in">
+<h2 id="h-in">① 选择循环与参数</h2>
+<div class="row" style="margin-top:0" role="group" aria-label="循环类型">
+<button type="button" data-cycle="carnot" aria-pressed="false">卡诺</button>
+<button type="button" data-cycle="otto" aria-pressed="true">奥托（汽油机）</button>
+<button type="button" data-cycle="diesel" aria-pressed="false">狄塞尔（柴油机）</button>
+<button type="button" data-cycle="brayton" aria-pressed="false">布雷顿（燃气轮机）</button>
+</div>
+<div class="row">
+<button type="button" data-preset="carnotBook">预设：卡诺教材例 600/300 K</button>
+<button type="button" data-preset="gasoline">预设：汽油机 r=10</button>
+<button type="button" data-preset="dieselTruck">预设：柴油机 r=18·截止比 2</button>
+<button type="button" data-preset="turbine">预设：燃气轮机压比 16</button>
+</div>
+<p class="note" id="cycleNote"></p>
+<div class="grid">
+<label>高温热源 Th（K，卡诺/COP 用）<input id="inTh" type="number" step="10" value="600" inputmode="decimal"></label>
+<label>低温热源 Tc（K，须 &lt; Th）<input id="inTc" type="number" step="10" value="300" inputmode="decimal"></label>
+<label>压缩比 r（&gt;1；卡诺为等温膨胀比）<input id="inR" type="number" step="0.5" value="8" inputmode="decimal"></label>
+<label>截止比 rc（狄塞尔用，1&lt;rc&lt;r）<input id="inRc" type="number" step="0.1" value="2" inputmode="decimal"></label>
+<label>压比 rp（布雷顿用，&gt;1）<input id="inRp" type="number" step="0.5" value="8" inputmode="decimal"></label>
+<label>绝热指数 γ（1.2–1.67，空气约 1.4）<input id="inGamma" type="number" step="0.01" value="1.4" inputmode="decimal"></label>
+<label>进气温度 T1（K）<input id="inT1" type="number" step="5" value="300" inputmode="decimal"></label>
+<label>进气压力 P1（kPa）<input id="inP1" type="number" step="5" value="100" inputmode="decimal"></label>
+<label>吸热量 Qh（J/mol，奥托/布雷顿用）<input id="inQh" type="number" step="500" value="20000" inputmode="decimal"></label>
+</div>
+<p class="err" id="inputErr" role="alert"></p>
+<p class="note">参数按循环取用：卡诺用 Th/Tc/r（Qh 由 R·Th·ln r 导出）；奥托用 r/γ/T1/P1/Qh；
+狄塞尔用 r/rc/γ/T1/P1（Qh 由定压加热导出）；布雷顿用 rp/γ/T1/P1/Qh。Th/Tc 同时供下方 COP 小节。</p>
+</section>
+
+<section class="card" aria-labelledby="h-res">
+<h2 id="h-res">② 效率、净功与第二定律检查</h2>
+<p class="note">公式：卡诺 η=1−Tc/Th；奥托 η=1−r<sup>1−γ</sup>；
+狄塞尔 η=1−r<sup>1−γ</sup>·(rc<sup>γ</sup>−1)/(γ(rc−1))；布雷顿 η=1−rp<sup>(1−γ)/γ</sup>。
+净功 W=Qh−Ql（解析），并对 P-V 闭合曲线做梯形数值积分 ∮P dV 独立复核，两者相对偏差在下方显示。
+第二定律检查：本循环 η 不得超过同温限（状态点最高/最低温度）卡诺效率 1−T<sub>min</sub>/T<sub>max</sub>，
+若超过则报错提示参数不一致。</p>
+<div class="big" id="resBig" aria-live="polite"></div>
+<p id="resText" aria-live="polite"></p>
+<div class="kv" id="resKv"></div>
+</section>
+
+<section class="card" aria-labelledby="h-pv">
+<h2 id="h-pv">③ 状态点与 P-V 图</h2>
+<div class="scroll"><table id="stateTable"><thead><tr>
+<th>状态点</th><th>T（K）</th><th>P（kPa）</th><th>V（L/mol）</th><th>下一过程</th>
+</tr></thead><tbody></tbody></table></div>
+<div class="canvasWrap">
+<canvas id="pv" width="760" height="520" role="img" aria-label="P-V 图：四段过程曲线与状态点 1 2 3 4，闭合面积为净功"></canvas>
+<div class="legend" id="pvLegend"></div>
+</div>
+<p class="note">曲线按过程方程逐点绘制（等温 P∝1/V、绝热 P∝V<sup>−γ</sup>、定容竖线、定压横线），
+不是示意折线；闭合面积即每摩尔净功。坐标为线性轴，压力跨度大时低压段贴近横轴属正常。</p>
+</section>
+
+<section class="card" aria-labelledby="h-cop">
+<h2 id="h-cop">④ 制冷 / 热泵 COP（卡诺上限）</h2>
+<p class="note">用上方 Th/Tc：卡诺制冷系数 COP<sub>R</sub>=Tc/(Th−Tc)，热泵 COP<sub>HP</sub>=Th/(Th−Tc)，
+恒有 COP<sub>HP</sub>=COP<sub>R</sub>+1（页面逐次验算）。这是可逆上限，真实冰箱/空调 COP 明显低于它。</p>
+<div class="big" id="copBig" aria-live="polite"></div>
+<p id="copText" aria-live="polite"></p>
+</section>
+
+<section class="card" aria-labelledby="h-scan">
+<h2 id="h-scan">⑤ 参数扫描表</h2>
+<p class="note" id="scanNote"></p>
+<div class="scroll"><table id="scanTable"><thead><tr>
+<th id="scanHead">扫描参数</th><th>热效率 η</th><th>说明</th>
+</tr></thead><tbody></tbody></table></div>
+</section>
+
+<section class="card" aria-labelledby="h-out">
+<h2 id="h-out">⑥ 导出与分享</h2>
+<div class="row">
+<button id="expJson" type="button">导出 JSON</button>
+<button id="expCsv" type="button">导出 CSV（状态点 + 扫描表）</button>
+<button id="copyBtn" type="button">复制摘要</button>
+<button id="shareBtn" type="button">复制分享链接</button>
+<button id="resetBtn" type="button">清除本机保存</button>
+</div>
+<p class="note" id="saveInfo" aria-live="polite">输入自动存入本机 localStorage，下次打开恢复；分享链接以 URL 参数编码当前设置，打开即回填。</p>
+</section>
+
+<section class="card" aria-labelledby="h-self">
+<h2 id="h-self">⑦ 已知答案自检</h2>
+<p class="note">页面加载时用同一套纯函数核心逐项核对：卡诺 600/300 K→50%、奥托 r=8→56.47%、
+狄塞尔 r=18·rc=2→63.16%、布雷顿压比 8→44.80%、COP 300/600 K→1 与 2、
+数值积分与解析净功偏差、第二定律拦截、非法参数拦截、扫描单调性等。期望值均为独立手算后写死，容差在表中明示。</p>
+<div class="big" id="selfBig" aria-live="polite"></div>
+<div class="row"><button id="selfBtn" type="button">重新运行自检</button></div>
+<div class="scroll"><table id="selfTable"><thead><tr><th>检查项</th><th>结果</th><th>实测 / 期望</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<p class="note">模型假设与限制（诚实标注）：本台是<b>理想气体、定比热、可逆过程</b>的空气标准循环模型，
+<b>不是实测</b>。真实发动机还有摩擦与泵气损失、比热随温度变化（γ 实际随温度下降）、有限燃烧速率与
+传热损失、进排气节流、爆震对汽油机压缩比的限制、燃气轮机压气机/涡轮等熵效率（常 0.8–0.9）等，
+实际热效率显著低于此处数值（汽油机整机常约 25–40%，柴油机约 35–45%，联合循环另计）。
+卡诺循环因等温过程功率密度极低，工程上不可直接实现，只作上限标尺。γ 取 1.4 为室温空气近似，
+高温燃气更接近 1.3 左右，可在上方改 γ 看敏感性。</p>
+</main>
+<script>
+/*CORE_START*/
+var CycleCore=(function(){
+'use strict';
+/* 理想气体四循环核心（纯函数，页面与自检共用）。口径：1 mol，R=8.314 J/(mol·K)，
+   Cv=R/(γ-1)，Cp=γR/(γ-1)；V 单位 L、P 单位 kPa（kPa·L=J），热量/功 J/mol。
+   卡诺：1(Th)->2 等温膨胀比 r，2->3 绝热膨胀至 Tc，3->4 等温压缩，4->1 绝热压缩；
+         Qh=R*Th*ln r，η=1-Tc/Th。状态1 压力取 P1。
+   奥托：1->2 绝热压缩 r，2->3 定容加热 Qh，3->4 绝热膨胀，4->1 定容放热；η=1-r^(1-γ)。
+   狄塞尔：1->2 绝热压缩 r，2->3 定压加热至截止比 rc=V3/V2，3->4 绝热膨胀，4->1 定容放热；
+         Qh=Cp(T3-T2)，η=1-r^(1-γ)*(rc^γ-1)/(γ(rc-1))。
+   布雷顿：1->2 绝热压缩压比 rp，2->3 定压加热 Qh，3->4 绝热膨胀，4->1 定压放热；
+         η=1-rp^((1-γ)/γ)。
+   数值复核：每段按过程方程采样 400 点，梯形积分 ∮P dV 与解析 W=Qh-Ql 对照。 */
+var R=8.314;
+var DEFAULTS={cycle:'otto',Th:600,Tc:300,r:8,rc:2,rp:8,gamma:1.4,T1:300,P1:100,Qh:20000};
+function withDefaults(patch){
+ var v={},k;for(k in DEFAULTS)v[k]=DEFAULTS[k];
+ if(patch)for(k in patch)v[k]=patch[k];
+ return v;
+}
+function etaCarnot(Th,Tc){return 1-Tc/Th;}
+function etaOtto(r,g){return 1-Math.pow(r,1-g);}
+function etaDiesel(r,rc,g){return 1-Math.pow(r,1-g)*(Math.pow(rc,g)-1)/(g*(rc-1));}
+function etaBrayton(rp,g){return 1-Math.pow(rp,(1-g)/g);}
+function cop(Th,Tc){
+ return {copR:Tc/(Th-Tc),copHP:Th/(Th-Tc)};
+}
+function checkSecondLaw(eta,Th,Tc){
+ var limit=etaCarnot(Th,Tc);
+ return {limit:limit,ok:eta<=limit+1e-9};
+}
+function validateInputs(v){
+ var errs=[];
+ function num(name,val){if(!isFinite(val))errs.push(name+' 不是有效数字（不能为空）');}
+ ['Th','Tc','r','rc','rp','gamma','T1','P1','Qh'].forEach(function(k){num(k,v[k]);});
+ if(errs.length)return errs;
+ if(['carnot','otto','diesel','brayton'].indexOf(v.cycle)<0)errs.push('未知循环类型：'+v.cycle);
+ if(v.gamma<=1)errs.push('绝热指数 γ 必须大于 1（当前 '+v.gamma+'）');
+ else if(v.gamma<1.2||v.gamma>1.67)errs.push('γ 超出支持范围 1.2–1.67（当前 '+v.gamma+'，空气约 1.4）');
+ if(v.T1<=0)errs.push('进气温度 T1 必须大于 0 K');
+ if(v.P1<=0)errs.push('进气压力 P1 必须大于 0 kPa');
+ if(v.Tc<=0)errs.push('低温热源 Tc 必须大于 0 K');
+ if(v.Th<=v.Tc)errs.push('高温热源 Th 必须大于 Tc（当前 Th='+v.Th+'，Tc='+v.Tc+'）');
+ if(v.cycle==='carnot'||v.cycle==='otto'||v.cycle==='diesel'){
+  if(v.r<=1)errs.push('压缩比 r 必须大于 1（当前 '+v.r+'）');
+  if(v.r>40)errs.push('压缩比 r 超出支持范围（≤40，当前 '+v.r+'）');
+ }
+ if(v.cycle==='diesel'){
+  if(v.rc<=1)errs.push('截止比 rc 必须大于 1（当前 '+v.rc+'）');
+  else if(v.rc>=v.r)errs.push('截止比 rc 必须小于压缩比 r（当前 rc='+v.rc+'，r='+v.r+'，否则定压加热体积超过气缸总容积）');
+ }
+ if(v.cycle==='brayton'&&v.rp<=1)errs.push('压比 rp 必须大于 1（当前 '+v.rp+'）');
+ if((v.cycle==='otto'||v.cycle==='brayton')&&v.Qh<=0)errs.push('吸热量 Qh 必须大于 0 J/mol');
+ return errs;
+}
+function state(name,T,P,V){return {name:name,T:T,P:P,V:V};}
+function segPoints(a,b,type,g,n){
+ /* 按过程方程在 a->b 间采样 n+1 点（含端点） */
+ var pts=[],i,t,V,P;
+ n=n||400;
+ for(i=0;i<=n;i++){
+  t=i/n;
+  if(type==='isochoric'){V=a.V;P=a.P+(b.P-a.P)*t;}
+  else if(type==='isobaric'){P=a.P;V=a.V+(b.V-a.V)*t;}
+  else{
+   V=a.V*Math.pow(b.V/a.V,t); /* 对数均匀采样，曲线平滑 */
+   if(type==='isothermal')P=a.P*a.V/V;
+   else P=a.P*Math.pow(a.V/V,g); /* adiabatic */
+  }
+  pts.push({V:V,P:P});
+ }
+ return pts;
+}
+function analyze(v){
+ var g=v.gamma,Cv=R/(g-1),Cp=g*R/(g-1);
+ var states,segments,eta,Qh,Ql,names;
+ if(v.cycle==='carnot'){
+  var V1=R*v.Th/v.P1,V2=v.r*V1;
+  var V3=V2*Math.pow(v.Th/v.Tc,1/(g-1)),V4=V3/v.r;
+  states=[state('1',v.Th,v.P1,V1),
+   state('2',v.Th,R*v.Th/V2,V2),
+   state('3',v.Tc,R*v.Tc/V3,V3),
+   state('4',v.Tc,R*v.Tc/V4,V4)];
+  segments=[['isothermal','1→2 等温膨胀（吸热）'],['adiabatic','2→3 绝热膨胀'],
+   ['isothermal','3→4 等温压缩（放热）'],['adiabatic','4→1 绝热压缩']];
+  Qh=R*v.Th*Math.log(v.r);eta=etaCarnot(v.Th,v.Tc);Ql=Qh*(1-eta);
+ }else if(v.cycle==='otto'){
+  var oV1=R*v.T1/v.P1,oV2=oV1/v.r;
+  var oT2=v.T1*Math.pow(v.r,g-1),oP2=v.P1*Math.pow(v.r,g);
+  var oT3=oT2+v.Qh/Cv,oP3=oP2*oT3/oT2;
+  var oT4=oT3/Math.pow(v.r,g-1),oP4=v.P1*oT4/v.T1;
+  states=[state('1',v.T1,v.P1,oV1),state('2',oT2,oP2,oV2),
+   state('3',oT3,oP3,oV2),state('4',oT4,oP4,oV1)];
+  segments=[['adiabatic','1→2 绝热压缩'],['isochoric','2→3 定容加热（吸热）'],
+   ['adiabatic','3→4 绝热膨胀（做功）'],['isochoric','4→1 定容放热']];
+  Qh=v.Qh;eta=etaOtto(v.r,g);Ql=Cv*(oT4-v.T1);
+ }else if(v.cycle==='diesel'){
+  var dV1=R*v.T1/v.P1,dV2=dV1/v.r,dV3=v.rc*dV2;
+  var dT2=v.T1*Math.pow(v.r,g-1),dP2=v.P1*Math.pow(v.r,g),dT3=v.rc*dT2;
+  var dT4=dT3*Math.pow(v.rc/v.r,g-1),dP4=v.P1*dT4/v.T1;
+  states=[state('1',v.T1,v.P1,dV1),state('2',dT2,dP2,dV2),
+   state('3',dT3,dP2,dV3),state('4',dT4,dP4,dV1)];
+  segments=[['adiabatic','1→2 绝热压缩'],['isobaric','2→3 定压加热（吸热）'],
+   ['adiabatic','3→4 绝热膨胀（做功）'],['isochoric','4→1 定容放热']];
+  Qh=Cp*(dT3-dT2);eta=etaDiesel(v.r,v.rc,g);Ql=Cv*(dT4-v.T1);
+ }else{ /* brayton */
+  var bV1=R*v.T1/v.P1,bP2=v.rp*v.P1;
+  var bT2=v.T1*Math.pow(v.rp,(g-1)/g),bV2=R*bT2/bP2;
+  var bT3=bT2+v.Qh/Cp,bV3=R*bT3/bP2;
+  var bT4=bT3/Math.pow(v.rp,(g-1)/g),bV4=R*bT4/v.P1;
+  states=[state('1',v.T1,v.P1,bV1),state('2',bT2,bP2,bV2),
+   state('3',bT3,bP2,bV3),state('4',bT4,v.P1,bV4)];
+  segments=[['adiabatic','1→2 绝热压缩（压气机）'],['isobaric','2→3 定压加热（燃烧室）'],
+   ['adiabatic','3→4 绝热膨胀（涡轮）'],['isobaric','4→1 定压放热']];
+  Qh=v.Qh;eta=etaBrayton(v.rp,g);Ql=Cp*(bT4-v.T1);
+ }
+ var W=Qh-Ql;
+ /* P-V 闭合曲线梯形积分（kPa·L=J），与解析 W 独立对照 */
+ var allPts=[],segOut=[];
+ segments.forEach(function(s,i){
+  var a=states[i],b=states[(i+1)%4];
+  var pts=segPoints(a,b,s[0],g,400);
+  segOut.push({type:s[0],label:s[1],points:pts});
+  pts.forEach(function(p,j){if(i>0&&j===0)return;allPts.push(p);});
+ });
+ var numericW=0;
+ for(var i=0;i<allPts.length;i++){
+  var p1=allPts[i],p2=allPts[(i+1)%allPts.length];
+  numericW+=(p1.P+p2.P)/2*(p2.V-p1.V);
+ }
+ var tMax=Math.max.apply(null,states.map(function(s){return s.T;}));
+ var tMin=Math.min.apply(null,states.map(function(s){return s.T;}));
+ var sl=checkSecondLaw(eta,tMax,tMin);
+ return {cycle:v.cycle,eta:eta,Qh:Qh,Ql:Ql,W:W,
+  etaFromW:W/Qh,states:states,segments:segOut,
+  numericW:numericW,deviationRel:W!==0?Math.abs(numericW-W)/Math.abs(W):Infinity,
+  tMax:tMax,tMin:tMin,carnotSameLimits:sl.limit,secondLawOk:sl.ok,
+  Cv:Cv,Cp:Cp};
+}
+function scan(v){
+ /* 当前循环的关键参数扫描（其余参数固定） */
+ var rows=[],i;
+ if(v.cycle==='brayton'){
+  [2,4,6,8,10,12,16,20,30].forEach(function(rp){
+   rows.push({x:rp,label:'压比 rp = '+rp,eta:etaBrayton(rp,v.gamma),current:Math.abs(rp-v.rp)<1e-9});
+  });
+ }else if(v.cycle==='carnot'){
+  [400,500,600,800,1000,1200,1500].forEach(function(Th){
+   if(Th>v.Tc)rows.push({x:Th,label:'Th = '+Th+' K（Tc='+v.Tc+'）',eta:etaCarnot(Th,v.Tc),current:Math.abs(Th-v.Th)<1e-9});
+  });
+ }else{
+  for(i=4;i<=20;i+=2){
+   if(v.cycle==='diesel'&&v.rc>=i){rows.push({x:i,label:'压缩比 r = '+i,eta:null,current:false,note:'rc≥r 不可行'});continue;}
+   rows.push({x:i,label:'压缩比 r = '+i,
+    eta:v.cycle==='diesel'?etaDiesel(i,v.rc,v.gamma):etaOtto(i,v.gamma),
+    current:Math.abs(i-v.r)<1e-9});
+  }
+ }
+ return rows;
+}
+function selfTest(){
+ var tests=[];
+ function near(name,actual,expected,tol){
+  tests.push({name:name,pass:Math.abs(actual-expected)<=tol,
+   detail:actual.toPrecision(8)+' / 期望 '+expected+'（容差 '+tol+'）'});
+ }
+ function cond(name,ok,detail){tests.push({name:name,pass:!!ok,detail:detail||''});}
+ var V=withDefaults;
+ near('卡诺 600/300 K η=50%',etaCarnot(600,300),0.5,1e-12);
+ near('奥托 r=8 γ=1.4 η=56.47%（1−8^−0.4）',etaOtto(8,1.4),0.5647247183519379,1e-12);
+ near('奥托 r=10 η≈60.19%',etaOtto(10,1.4),0.6018928294465028,1e-12);
+ near('奥托 r=4 η≈42.57%',etaOtto(4,1.4),0.42565082250148256,1e-12);
+ near('狄塞尔 r=18 rc=2 η≈63.16%',etaDiesel(18,2,1.4),0.6315775314437779,1e-12);
+ near('布雷顿压比 8 η≈44.80%',etaBrayton(8,1.4),0.44795524316309376,1e-12);
+ near('布雷顿压比 16 η≈54.71%',etaBrayton(16,1.4),0.5471381678680466,1e-12);
+ near('γ=1.67 奥托 r=8 η≈75.17%',etaOtto(8,1.67),0.7517268761407411,1e-12);
+ var c1=cop(600,300);
+ near('COP_R（300/600 K）=1',c1.copR,1,1e-12);
+ near('COP_HP（300/600 K）=2',c1.copHP,2,1e-12);
+ var c2=cop(300,260);
+ cond('COP_HP=COP_R+1（260/300 K：6.5 与 7.5）',
+  Math.abs(c2.copR-6.5)<1e-12&&Math.abs(c2.copHP-7.5)<1e-12&&Math.abs(c2.copHP-c2.copR-1)<1e-12,
+  c2.copR+' / '+c2.copHP);
+ var otto=analyze(V());
+ near('奥托默认 T2=300·8^0.4≈689.22 K',otto.states[1].T,689.219012998221,1e-6);
+ near('奥托默认 P2=100·8^1.4≈1837.92 kPa',otto.states[1].P,1837.9173679952557,1e-6);
+ near('奥托默认 V1=RT1/P1=24.942 L',otto.states[0].V,24.942,1e-9);
+ near('奥托默认净功 W≈11294.49 J/mol',otto.W,11294.49436703876,1e-4);
+ near('奥托默认放热 Ql≈8705.51 J/mol',otto.Ql,8705.50563296124,1e-4);
+ cond('奥托数值积分偏差 <0.1%',otto.deviationRel<0.001,
+  '积分 '+otto.numericW.toFixed(2)+' J vs 解析 '+otto.W.toFixed(2)+' J');
+ var die=analyze(V({cycle:'diesel',r:18,rc:2}));
+ near('狄塞尔 T2=300·18^0.4≈953.30 K',die.states[1].T,953.301456943931,1e-6);
+ near('狄塞尔 Qh=Cp(T3−T2)≈27740.12 J/mol',die.Qh,27740.11909561145,1e-4);
+ near('狄塞尔净功 W≈17520.04 J/mol',die.W,17520.035940362686,1e-4);
+ cond('狄塞尔 W=Qh−Ql 且 η=W/Qh 一致',
+  Math.abs(die.W-(die.Qh-die.Ql))<1e-9&&Math.abs(die.etaFromW-die.eta)<1e-12,
+  'η='+(die.eta*100).toFixed(4)+'%');
+ var bra=analyze(V({cycle:'brayton',rp:8}));
+ near('布雷顿 T2=300·8^(0.4/1.4)≈543.43 K',bra.states[1].T,543.434198558344,1e-6);
+ near('布雷顿净功 W≈8959.10 J/mol',bra.W,8959.104863261873,1e-4);
+ cond('布雷顿数值积分偏差 <0.1%',bra.deviationRel<0.001,
+  '积分 '+bra.numericW.toFixed(2)+' J vs 解析 '+bra.W.toFixed(2)+' J');
+ var car=analyze(V({cycle:'carnot'}));
+ near('卡诺 Qh=R·600·ln8≈10373.09 J/mol',car.Qh,10373.086186515691,1e-4);
+ near('卡诺净功 W=η·Qh≈5186.54 J/mol',car.W,5186.543093257846,1e-4);
+ cond('卡诺数值积分偏差 <0.1%',car.deviationRel<0.001,
+  '积分 '+car.numericW.toFixed(2)+' J vs 解析 '+car.W.toFixed(2)+' J');
+ cond('奥托 η 不超过同温限卡诺上限（81.83%）',
+  otto.secondLawOk&&Math.abs(otto.carnotSameLimits-0.8183416106390586)<1e-9,
+  'η='+(otto.eta*100).toFixed(2)+'% ≤ '+(otto.carnotSameLimits*100).toFixed(2)+'%');
+ cond('第二定律检查拦截 η=60% > 卡诺 50%（600/300 K）',
+  checkSecondLaw(0.6,600,300).ok===false,'上限 50%');
+ var sc=scan(V());
+ cond('奥托扫描 r=4→20 效率严格递增',
+  sc.every(function(s,i){return i===0||s.eta>sc[i-1].eta;}),
+  sc.map(function(s){return (s.eta*100).toFixed(1)+'%';}).join(' → '));
+ cond('校验拦截 Tc≥Th',validateInputs(V({Tc:600})).length>0,'Tc=600=Th');
+ cond('校验拦截 r≤1',validateInputs(V({r:1})).length>0,'r=1');
+ cond('校验拦截 γ≤1',validateInputs(V({gamma:1})).length>0,'γ=1');
+ cond('校验拦截狄塞尔 rc≥r',validateInputs(V({cycle:'diesel',r:8,rc:8})).length>0,'rc=r=8');
+ cond('校验拦截布雷顿 rp≤1',validateInputs(V({cycle:'brayton',rp:1})).length>0,'rp=1');
+ cond('默认参数零校验错误',validateInputs(V()).length===0,'');
+ var pass=tests.filter(function(t){return t.pass;}).length;
+ return {tests:tests,pass:pass,total:tests.length};
+}
+return {R:R,DEFAULTS:DEFAULTS,withDefaults:withDefaults,etaCarnot:etaCarnot,
+ etaOtto:etaOtto,etaDiesel:etaDiesel,etaBrayton:etaBrayton,cop:cop,
+ checkSecondLaw:checkSecondLaw,validateInputs:validateInputs,analyze:analyze,
+ scan:scan,selfTest:selfTest};
+})();
+/*CORE_END*/
+</script>
+<script>
+(function(){
+'use strict';
+var C=CycleCore;
+var NAMES={carnot:'卡诺循环',otto:'奥托循环（汽油机）',diesel:'狄塞尔循环（柴油机）',brayton:'布雷顿循环（燃气轮机）'};
+var NOTES={
+ carnot:'卡诺：两等温 + 两绝热，效率只由 Th/Tc 决定，是同温限一切热机的上限；r 在此为等温膨胀比，只影响每摩尔吸热量与 P-V 图形状，不影响 η。',
+ otto:'奥托（汽油机）：绝热压缩 → 定容加热（火花点火近似）→ 绝热膨胀 → 定容放热。η 只由压缩比 r 与 γ 决定，提高 r 受爆震限制。',
+ diesel:'狄塞尔（柴油机）：绝热压缩 → 定压加热（喷油燃烧近似，截止比 rc=V3/V2）→ 绝热膨胀 → 定容放热。同 r 下 η 低于奥托，但柴油机可用更高 r。',
+ brayton:'布雷顿（燃气轮机）：绝热压缩 → 定压加热 → 绝热膨胀 → 定压放热。η 只由压比 rp 与 γ 决定；此处为简单循环，不含回热与部件效率。'};
+var PRESETS={
+ carnotBook:{cycle:'carnot',Th:600,Tc:300,r:8,rc:2,rp:8,gamma:1.4,T1:300,P1:100,Qh:20000},
+ gasoline:{cycle:'otto',Th:600,Tc:300,r:10,rc:2,rp:8,gamma:1.4,T1:300,P1:100,Qh:20000},
+ dieselTruck:{cycle:'diesel',Th:600,Tc:300,r:18,rc:2,rp:8,gamma:1.4,T1:300,P1:100,Qh:20000},
+ turbine:{cycle:'brayton',Th:600,Tc:300,r:8,rc:2,rp:16,gamma:1.4,T1:300,P1:100,Qh:20000}};
+var FIELDS={Th:'inTh',Tc:'inTc',r:'inR',rc:'inRc',rp:'inRp',gamma:'inGamma',T1:'inT1',P1:'inP1',Qh:'inQh'};
+var SEG_COLORS=['#d97706','#2563eb','#b42318','#0d9488'];
+var current=C.withDefaults();
+var lastResult=null,lastScan=null;
+function $(id){return document.getElementById(id);}
+function fmt(n,d){if(!isFinite(n))return '∞';var s=n.toFixed(d==null?2:d);
+ if(s.indexOf('.')>=0)s=s.replace(/0+$/,'').replace(/\.$/,'');return s==='-0'?'0':s;}
+function pct(x,d){return (x*100).toFixed(d==null?2:d)+'%';}
+function readInputs(){
+ var v={cycle:current.cycle};
+ for(var k in FIELDS)v[k]=parseFloat($(FIELDS[k]).value);
+ return v;
+}
+function writeInputs(v){
+ current=C.withDefaults(v);
+ for(var k in FIELDS)$(FIELDS[k]).value=current[k];
+ document.querySelectorAll('[data-cycle]').forEach(function(b){
+  b.setAttribute('aria-pressed',b.getAttribute('data-cycle')===current.cycle?'true':'false');
+ });
+ $('cycleNote').textContent=NOTES[current.cycle];
+}
+function drawPV(res){
+ var cv=$('pv'),g=cv.getContext('2d'),W=cv.width,H=cv.height;
+ var padL=84,padR=24,padT=28,padB=52;
+ var vMax=0,pMax=0;
+ res.segments.forEach(function(s){s.points.forEach(function(p){
+  if(p.V>vMax)vMax=p.V;if(p.P>pMax)pMax=p.P;});});
+ vMax*=1.08;pMax*=1.12;
+ function X(V){return padL+(W-padL-padR)*(V/vMax);}
+ function Y(P){return padT+(H-padT-padB)*(1-P/pMax);}
+ g.clearRect(0,0,W,H);
+ g.font='700 14px sans-serif';g.textAlign='left';
+ g.strokeStyle='rgba(92,74,56,.18)';g.lineWidth=1;
+ var i,fv,fp;
+ for(i=0;i<=4;i++){
+  fp=pMax*i/4;fv=vMax*i/4;
+  g.beginPath();g.moveTo(padL,Y(fp));g.lineTo(W-padR,Y(fp));g.stroke();
+  g.fillStyle='#5c4a38';g.fillText(fmt(fp,0),8,Y(fp)+5);
+  g.fillText(fmt(fv,1),X(fv)-12,H-padB+24);
+ }
+ g.fillStyle='#5c4a38';
+ g.fillText('V（L/mol）',W-padR-92,H-8);
+ g.fillText('P（kPa）',10,18);
+ res.segments.forEach(function(s,si){
+  g.strokeStyle=SEG_COLORS[si];g.lineWidth=4;g.lineJoin='round';g.beginPath();
+  s.points.forEach(function(p,j){if(j===0)g.moveTo(X(p.V),Y(p.P));else g.lineTo(X(p.V),Y(p.P));});
+  g.stroke();
+ });
+ res.states.forEach(function(s){
+  g.fillStyle='#26201a';g.strokeStyle='#ffffff';g.lineWidth=3;
+  g.beginPath();g.arc(X(s.V),Y(s.P),8,0,Math.PI*2);g.fill();g.stroke();
+  g.fillStyle='#26201a';g.font='900 17px sans-serif';
+  g.fillText(s.name,Math.min(X(s.V)+12,W-padR-20),Math.max(Y(s.P)-10,padT+14));
+  g.font='700 14px sans-serif';
+ });
+ $('pvLegend').innerHTML=res.segments.map(function(s,si){
+  return '<span><i style="background:'+SEG_COLORS[si]+'"></i>'+s.label+'</span>';
+ }).join('');
+}
+function kvHTML(items){
+ return items.map(function(it){return '<div><b>'+it[0]+'</b><span>'+it[1]+'</span></div>';}).join('');
+}
+function render(){
+ var v=readInputs();current=v;
+ $('cycleNote').textContent=NOTES[v.cycle];
+ var errs=C.validateInputs(v);
+ $('inputErr').textContent=errs.length?('参数有误：'+errs.join('；')):'';
+ if(errs.length){
+  $('resBig').textContent='—';$('resText').textContent='修正上方参数后自动重算。';
+  $('resKv').innerHTML='';lastResult=null;return;
+ }
+ var res=C.analyze(v);lastResult=res;lastScan=C.scan(v);
+ try{localStorage.setItem('cycle-lab-v1',JSON.stringify(v));}catch(e){}
+ $('resBig').textContent=NAMES[v.cycle]+' · 热效率 η = '+pct(res.eta);
+ $('resBig').style.color=res.secondLawOk?'#b45309':'#b42318';
+ var slText=res.secondLawOk
+  ?'<span class="good">第二定律检查通过</span>：η='+pct(res.eta)+' ≤ 同温限（'+fmt(res.tMin,0)+'–'+fmt(res.tMax,0)+' K）卡诺上限 '+pct(res.carnotSameLimits)+'。'
+  :'<span class="bad">第二定律检查失败</span>：η='+pct(res.eta)+' 超过同温限卡诺上限 '+pct(res.carnotSameLimits)+'，参数不一致，请检查输入。';
+ $('resText').innerHTML='每摩尔吸热 Qh='+fmt(res.Qh,0)+' J，放热 Ql='+fmt(res.Ql,0)+
+  ' J，解析净功 W=Qh−Ql='+fmt(res.W,0)+' J。对 P-V 闭合曲线梯形数值积分 ∮P dV='+
+  fmt(res.numericW,1)+' J，与解析值相对偏差 '+(res.deviationRel*100).toFixed(4)+
+  '%（两条独立路径互证）。'+slText;
+ $('resKv').innerHTML=kvHTML([
+  ['热效率 η',pct(res.eta)],
+  ['吸热量 Qh（J/mol）',fmt(res.Qh,0)],
+  ['放热量 Ql（J/mol）',fmt(res.Ql,0)],
+  ['净功 W（J/mol）',fmt(res.W,0)],
+  ['数值积分 ∮P dV（J/mol）',fmt(res.numericW,1)],
+  ['积分偏差',(res.deviationRel*100).toFixed(4)+'%'],
+  ['同温限卡诺上限',pct(res.carnotSameLimits)],
+  ['最高 / 最低温度（K）',fmt(res.tMax,0)+' / '+fmt(res.tMin,0)]
+ ]);
+ var tb=$('stateTable').querySelector('tbody');
+ tb.innerHTML=res.states.map(function(s,i){
+  return '<tr><td>状态 '+s.name+'</td><td>'+fmt(s.T,1)+'</td><td>'+fmt(s.P,1)+
+   '</td><td>'+fmt(s.V,3)+'</td><td>'+res.segments[i].label+'</td></tr>';
+ }).join('');
+ drawPV(res);
+ var c=C.cop(v.Th,v.Tc);
+ $('copBig').textContent='COP_R = '+fmt(c.copR,3)+' · COP_HP = '+fmt(c.copHP,3);
+ $('copText').innerHTML='Th='+fmt(v.Th,0)+' K、Tc='+fmt(v.Tc,0)+' K：制冷 COP<sub>R</sub>=Tc/(Th−Tc)='+
+  fmt(c.copR,4)+'，热泵 COP<sub>HP</sub>=Th/(Th−Tc)='+fmt(c.copHP,4)+
+  '；验算 COP<sub>HP</sub>−COP<sub>R</sub>='+fmt(c.copHP-c.copR,6)+'（恒为 1）。';
+ $('scanNote').textContent=v.cycle==='brayton'?'固定 γ='+v.gamma+'，只变压比 rp：效率随压比上升但增益递减，当前压比行高亮。'
+  :v.cycle==='carnot'?'固定 Tc='+v.Tc+' K，只变高温热源 Th：当前行高亮。'
+  :'固定 γ='+v.gamma+(v.cycle==='diesel'?' 与截止比 rc='+v.rc:'')+'，只变压缩比 r=4–20：效率随 r 上升但增益递减（且真实发动机受爆震/强度限制），当前行高亮。';
+ var sb=$('scanTable').querySelector('tbody');
+ sb.innerHTML=lastScan.map(function(s){
+  return '<tr'+(s.current?' class="hl"':'')+'><td>'+s.label+'</td><td>'+
+   (s.eta==null?'—':pct(s.eta))+'</td><td>'+(s.current?'当前':(s.note||''))+'</td></tr>';
+ }).join('');
+}
+function summaryText(){
+ if(!lastResult)return '（参数有误，无结果）';
+ var v=current,res=lastResult,c=C.cop(v.Th,v.Tc);
+ return '【热力循环诊断台】'+NAMES[v.cycle]+'（1 mol 理想气体，γ='+v.gamma+'）\n'+
+  '热效率 η='+pct(res.eta)+'，Qh='+fmt(res.Qh,0)+' J/mol，Ql='+fmt(res.Ql,0)+
+  ' J/mol，净功 W='+fmt(res.W,0)+' J/mol；P-V 数值积分 '+fmt(res.numericW,1)+
+  ' J/mol，偏差 '+(res.deviationRel*100).toFixed(4)+'%。\n'+
+  '同温限卡诺上限 '+pct(res.carnotSameLimits)+'，第二定律检查'+(res.secondLawOk?'通过':'失败')+
+  '；COP_R='+fmt(c.copR,3)+'，COP_HP='+fmt(c.copHP,3)+'（Th='+v.Th+' K，Tc='+v.Tc+' K）。\n'+
+  '状态点：'+res.states.map(function(s){
+   return s.name+'(T='+fmt(s.T,0)+'K,P='+fmt(s.P,0)+'kPa,V='+fmt(s.V,2)+'L)';}).join(' ')+
+  '\n理想气体定比热模型，非实测。';
+}
+function download(name,text,type){
+ var blob=new Blob([text],{type:type||'text/plain;charset=utf-8'});
+ var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+}
+function copyText(text,okMsg){
+ function done(){$('saveInfo').textContent=okMsg;}
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(text).then(done,function(){fallback();});
+ }else fallback();
+ function fallback(){
+  var ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);
+  ta.select();try{document.execCommand('copy');done();}catch(e){$('saveInfo').textContent='复制失败，请手动复制：'+text;}
+  ta.remove();
+ }
+}
+function runSelf(){
+ var st=C.selfTest();
+ $('selfBig').textContent='自检 '+st.pass+' / '+st.total+' 通过'+(st.pass===st.total?' ✓':' ✗ 有失败项');
+ $('selfBig').style.color=st.pass===st.total?'#0b7a43':'#b42318';
+ $('selfTable').querySelector('tbody').innerHTML=st.tests.map(function(t){
+  return '<tr><td>'+t.name+'</td><td class="'+(t.pass?'good':'bad')+'">'+(t.pass?'✓ 通过':'✗ 失败')+
+   '</td><td>'+t.detail+'</td></tr>';
+ }).join('');
+}
+/* 初始化：URL 参数 > localStorage > 默认 */
+(function init(){
+ var init=null;
+ try{
+  var q=new URLSearchParams(location.search);
+  if(q.has('cycle')||q.has('r')){
+   init=C.withDefaults();
+   if(q.has('cycle'))init.cycle=q.get('cycle');
+   for(var k in FIELDS)if(q.has(k))init[k]=parseFloat(q.get(k));
+  }
+ }catch(e){}
+ if(!init){
+  try{var saved=localStorage.getItem('cycle-lab-v1');if(saved)init=JSON.parse(saved);}catch(e){}
+ }
+ writeInputs(init||C.withDefaults());
+ render();runSelf();
+})();
+document.querySelectorAll('[data-cycle]').forEach(function(b){
+ b.addEventListener('click',function(){
+  current.cycle=b.getAttribute('data-cycle');
+  document.querySelectorAll('[data-cycle]').forEach(function(x){
+   x.setAttribute('aria-pressed',x===b?'true':'false');});
+  render();
+ });
+});
+document.querySelectorAll('[data-preset]').forEach(function(b){
+ b.addEventListener('click',function(){
+  writeInputs(PRESETS[b.getAttribute('data-preset')]);render();
+ });
+});
+for(var k in FIELDS)$(FIELDS[k]).addEventListener('input',render);
+$('expJson').addEventListener('click',function(){
+ if(!lastResult)return;
+ download('cycle-lab.json',JSON.stringify({inputs:current,result:{
+  eta:lastResult.eta,Qh:lastResult.Qh,Ql:lastResult.Ql,W:lastResult.W,
+  numericW:lastResult.numericW,deviationRel:lastResult.deviationRel,
+  carnotSameLimits:lastResult.carnotSameLimits,secondLawOk:lastResult.secondLawOk,
+  states:lastResult.states,cop:C.cop(current.Th,current.Tc)},scan:lastScan,
+  note:'1 mol 理想气体定比热模型，非实测'},null,2),'application/json');
+});
+$('expCsv').addEventListener('click',function(){
+ if(!lastResult)return;
+ var lines=['section,name,T_K,P_kPa,V_L_per_mol,eta'];
+ lastResult.states.forEach(function(s){
+  lines.push(['state',s.name,s.T.toFixed(2),s.P.toFixed(2),s.V.toFixed(4),''].join(','));});
+ lines.push(['summary',NAMES[current.cycle],'','','',lastResult.eta.toFixed(6)].join(','));
+ lastScan.forEach(function(s){
+  lines.push(['scan','"'+s.label+'"','','','',s.eta==null?'':s.eta.toFixed(6)].join(','));});
+ download('cycle-lab.csv',lines.join('\n'),'text/csv;charset=utf-8');
+});
+$('copyBtn').addEventListener('click',function(){copyText(summaryText(),'摘要已复制。');});
+$('shareBtn').addEventListener('click',function(){
+ var q=new URLSearchParams();q.set('cycle',current.cycle);
+ for(var k in FIELDS)q.set(k,current[k]);
+ copyText(location.origin+location.pathname+'?'+q.toString(),'分享链接已复制（打开即回填当前参数）。');
+});
+$('resetBtn').addEventListener('click',function(){
+ try{localStorage.removeItem('cycle-lab-v1');}catch(e){}
+ writeInputs(C.withDefaults());render();
+ $('saveInfo').textContent='已清除本机保存并恢复默认参数（奥托 r=8）。';
+});
+$('selfBtn').addEventListener('click',runSelf);
+})();
+</script>
+</body></html>
