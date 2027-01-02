@@ -1698,6 +1698,56 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<div id="nr-voyage-status" class="gx-note" aria-live="polite">尚未计算。默认已填 D = 1200 n mile、V = 12 kn、q = 20 t/day，应得 100 h、4.17 天、总耗油 83.33 t、CO₂ 约 259.5 t；改动输入即自动重算。</div>'
 +'<div id="nr-voyage-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">航行时间、总耗油与 CO₂ 排放会出现在这里</div>'
 +'</div>'
++'<div class="panel" id="os-panel"><h3>航空与飞行</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">升力与失速速度、滑翔比与滑翔距离、盘旋转弯半径与过载、Breguet 航程、ISA 标准大气随高度变化。五项都按公开公式计算，公式、单位与口径写在每项说明里；改动任意输入即自动重算，也可点按钮计算。输入按本作保存在本机。均为教学与方案估算，不代替飞行手册、性能图表与适航审定数据，实际飞行须按机型手册、载重平衡与气象资料复核。</p>'
++'<h3 data-os="os1" style="margin-top:6px">1. 升力与失速速度</h3>'
++'<p class="gx-note" style="margin-top:0">升力 L = 0.5 × ρ × v² × S × CL：ρ 为空气密度（kg/m³，海平面标准值 1.225）、v 为真空速（m/s）、S 为机翼面积（m²）、CL 为升力系数（无量纲，随迎角与襟翼状态变化）。失速速度 vs = √(2W/(ρ × S × CLmax))，W 为重力（N，不是质量 kg；质量乘 9.81 才是 W），CLmax 为最大升力系数。已知答案：ρ = 1.225、S = 16.2 m²、v = 50 m/s、CL = 0.5 → L = 12403.125 N；W = 10400 N、CLmax = 1.6 → vs ≈ 25.59 m/s。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">空气密度 ρ（kg/m³） <input id="os-lift-rho" type="number" value="1.225" min="0" step="any" aria-label="空气密度，单位千克每立方米，海平面标准值 1.225，须大于 0" class="gx-input" style="width:200px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">机翼面积 S（m²） <input id="os-lift-s" type="number" value="16.2" min="0" step="any" aria-label="机翼面积 S，单位平方米，如 16.2，须大于 0" class="gx-input" style="width:190px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">真空速 v（m/s） <input id="os-lift-v" type="number" value="50" min="0" step="any" aria-label="真空速 v，单位米每秒，如 50，须大于等于 0" class="gx-input" style="width:180px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">升力系数 CL <input id="os-lift-cl" type="number" value="0.5" step="any" aria-label="升力系数 CL，无量纲，如 0.5" class="gx-input" style="width:170px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">重力 W（N） <input id="os-lift-w" type="number" value="10400" min="0" step="any" aria-label="重力 W，单位牛，如 10400，须大于 0，质量乘 9.81" class="gx-input" style="width:180px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">最大升力系数 CLmax <input id="os-lift-clmax" type="number" value="1.6" min="0" step="any" aria-label="最大升力系数 CLmax，无量纲，如 1.6，须大于 0" class="gx-input" style="width:210px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="os-lift-run" style="min-height:48px">算升力与失速速度</button><button class="btn gx-btn" id="os-lift-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="os-lift-status" class="gx-note" aria-live="polite">尚未计算。默认已填 ρ = 1.225、S = 16.2 m²、v = 50 m/s、CL = 0.5、W = 10400 N、CLmax = 1.6，应得 L = 12403.125 N、vs 约 25.59 m/s；改动输入即自动重算。</div>'
++'<div id="os-lift-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">升力与失速速度会出现在这里</div>'
++'<h3 data-os="os2" style="margin-top:22px">2. 滑翔比与滑翔距离</h3>'
++'<p class="gx-note" style="margin-top:0">静风滑翔距离 = 高度 × 滑翔比 L/D，下降角 = atan(1/(L/D))，下降率近似 = v/(L/D)（近似式：严格应为 v × sin(下降角)，小下降角时两者接近，本项按近似式并标注）。高度为离地高度（m），v 为滑翔速度（m/s），L/D 无量纲。未计风、转弯与进近机动，顺风滑得更远、逆风更近。已知答案：高度 1000 m、L/D = 10、v = 30 m/s → 距离 10000 m、下降角约 5.71°、下降率 3 m/s。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">离地高度（m） <input id="os-glide-h" type="number" value="1000" min="0" step="any" aria-label="离地高度，单位米，如 1000，须大于 0" class="gx-input" style="width:180px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">滑翔比 L/D <input id="os-glide-ld" type="number" value="10" min="0" step="any" aria-label="滑翔比 L 比 D，无量纲，如 10，须大于 0" class="gx-input" style="width:170px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">滑翔速度 v（m/s） <input id="os-glide-v" type="number" value="30" min="0" step="any" aria-label="滑翔速度 v，单位米每秒，如 30，须大于 0" class="gx-input" style="width:190px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="os-glide-run" style="min-height:48px">算滑翔距离</button><button class="btn gx-btn" id="os-glide-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="os-glide-status" class="gx-note" aria-live="polite">尚未计算。默认已填高度 1000 m、L/D = 10、v = 30 m/s，应得距离 10000 m、下降角约 5.71°、下降率 3 m/s；改动输入即自动重算。</div>'
++'<div id="os-glide-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">滑翔距离、下降角与下降率会出现在这里</div>'
++'<h3 data-os="os3" style="margin-top:22px">3. 盘旋转弯半径与过载</h3>'
++'<p class="gx-note" style="margin-top:0">协调水平转弯：半径 R = v²/(g × tanφ)，载荷因数（过载）n = 1/cosφ，转弯率 ω = g × tanφ/v（换算为 °/s），g = 9.81 m/s²，φ 为坡度（°，须大于 0 且小于 90）。v 为真空速（m/s）。坡度越大半径越小、过载越大，失速速度也随 √n 上升，本项只算几何与过载。已知答案：v = 60 m/s、φ = 30° → R 约 635.61 m、n 约 1.155、ω 约 5.41°/s。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">真空速 v（m/s） <input id="os-turn-v" type="number" value="60" min="0" step="any" aria-label="真空速 v，单位米每秒，如 60，须大于 0" class="gx-input" style="width:180px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">坡度 φ（°） <input id="os-turn-phi" type="number" value="30" min="0" max="90" step="any" aria-label="坡度，单位度，如 30，须大于 0 且小于 90" class="gx-input" style="width:170px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="os-turn-run" style="min-height:48px">算转弯半径与过载</button><button class="btn gx-btn" id="os-turn-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="os-turn-status" class="gx-note" aria-live="polite">尚未计算。默认已填 v = 60 m/s、φ = 30°，应得 R 约 635.61 m、n 约 1.155、ω 约 5.41°/s；改动输入即自动重算。</div>'
++'<div id="os-turn-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">转弯半径、过载与转弯率会出现在这里</div>'
++'<h3 data-os="os4" style="margin-top:22px">4. Breguet 航程（喷气）</h3>'
++'<p class="gx-note" style="margin-top:0">喷气 Breguet 航程 R = (V/cT) × (L/D) × ln(W0/W1)：V 为巡航速度（km/h），cT 为重量比耗油率（1/h，即每小时耗油重量与所需推力之比，推力与重量同单位时无量纲/小时；若手册给的是 mg/(N·s) 等单位须先换算，不能直接填），L/D 为巡航升阻比，W0 为巡航起始重量、W1 为巡航结束重量（同单位即可，如 kg，须 W0 大于 W1）。假定 V、cT、L/D 巡航中不变，未计爬升、下降、备降与风。已知答案：V = 800 km/h、cT = 0.6 /h、L/D = 15、W0 = 62500、W1 = 50000（比值 1.25）→ R 约 4462.87 km。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">巡航速度 V（km/h） <input id="os-breguet-v" type="number" value="800" min="0" step="any" aria-label="巡航速度 V，单位千米每小时，如 800，须大于 0" class="gx-input" style="width:200px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">耗油率 cT（1/h，重量比） <input id="os-breguet-ct" type="number" value="0.6" min="0" step="any" aria-label="重量比耗油率 cT，单位每小时，如 0.6，须大于 0" class="gx-input" style="width:230px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">升阻比 L/D <input id="os-breguet-ld" type="number" value="15" min="0" step="any" aria-label="巡航升阻比 L 比 D，无量纲，如 15，须大于 0" class="gx-input" style="width:170px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">起始重量 W0（如 kg） <input id="os-breguet-w0" type="number" value="62500" min="0" step="any" aria-label="巡航起始重量 W0，与 W1 同单位，如 62500，须大于 W1" class="gx-input" style="width:220px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">结束重量 W1（如 kg） <input id="os-breguet-w1" type="number" value="50000" min="0" step="any" aria-label="巡航结束重量 W1，与 W0 同单位，如 50000，须小于 W0 且大于 0" class="gx-input" style="width:220px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="os-breguet-run" style="min-height:48px">算 Breguet 航程</button><button class="btn gx-btn" id="os-breguet-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="os-breguet-status" class="gx-note" aria-live="polite">尚未计算。默认已填 V = 800 km/h、cT = 0.6 /h、L/D = 15、W0 = 62500、W1 = 50000，应得 R 约 4462.87 km；改动输入即自动重算。</div>'
++'<div id="os-breguet-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">Breguet 航程会出现在这里</div>'
++'<h3 data-os="os5" style="margin-top:22px">5. ISA 标准大气（对流层）</h3>'
++'<p class="gx-note" style="margin-top:0">ISA 对流层公式（高度 h 单位 m，适用 0~11000 m）：温度 T = 288.15 − 0.0065h（K），压强 p = 101325 × (1 − 0.0065h/288.15)^5.2559（Pa），密度 ρ = p/(287.05 × T)（kg/m³）。h 为气压高度近似；h 超过 11000 m 超出对流层公式范围，本项直接报错不外推。已知答案：h = 3000 m → T = 268.65 K、p 约 70108 Pa、ρ 约 0.9091 kg/m³；h = 0 时 T = 288.15 K、p = 101325 Pa、ρ 约 1.225 kg/m³。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">高度 h（m，0~11000） <input id="os-isa-h" type="number" value="3000" min="0" max="11000" step="any" aria-label="高度 h，单位米，如 3000，须在 0 到 11000 之间" class="gx-input" style="width:220px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="os-isa-run" style="min-height:48px">算 ISA 大气</button><button class="btn gx-btn" id="os-isa-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="os-isa-status" class="gx-note" aria-live="polite">尚未计算。默认已填 h = 3000 m，应得 T = 268.65 K、p 约 70108 Pa、ρ 约 0.9091 kg/m³；改动输入即自动重算。</div>'
++'<div id="os-isa-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">温度、压强与密度会出现在这里</div>'
++'</div>'
 +'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
@@ -8298,6 +8348,249 @@ nrWire('voyage',['nr-voyage-d','nr-voyage-v','nr-voyage-q'],'nr-voyage-run','nr-
   +(r.warning?'⚠️ '+r.warning+'\n':'')
   +'注：未计进出港机动、气象海况、洋流与等候时间；日耗油随航速、吃水与海况变化，须与所填航速对应，CO₂ 为按常用因子的估算。';
 },'航程时间与燃油计算完成。');
+}
+/* ===== 航空与飞行：升力与失速速度/滑翔比与滑翔距离/盘旋转弯半径与过载/
+   Breguet 航程（喷气）/ISA 标准大气（对流层）（2027-01-02 18点轮新增） =====
+   纯函数在前（可 node 直接 require 验证），DOM 绑定在后，仿 nr 面板结构：
+   输入变化即自动重算（input/change 监听，自动重算不弹 toast），手动点按钮才 toast，
+   绑定后立即自动算一次，默认打开即显示已知答案结果。
+   口径：
+   os1 升力与失速：L = 0.5ρv²S·CL，vs = √(2W/(ρS·CLmax))。
+   ρ 空气密度（kg/m³）、S 机翼面积（m²）、v 真空速（m/s）、CL/CLmax 无量纲、
+   W 重力（N）。已知答案：ρ = 1.225、S = 16.2、v = 50、CL = 0.5 →
+   L = 12403.125 N；W = 10400、CLmax = 1.6 → vs ≈ 25.59 m/s。
+   校验 ρ、S、W、CLmax > 0，v ≥ 0，CL 为有限数。
+   os2 滑翔：静风距离 = 高度×L/D，下降角 = atan(1/(L/D))，
+   下降率 ≈ v/(L/D)（近似，严格为 v·sin(下降角)，已标注）。
+   已知答案：1000 m、L/D = 10、v = 30 → 10000 m、5.71°、3 m/s。
+   校验高度、L/D、v > 0。
+   os3 盘旋转弯：R = v²/(g·tanφ)，n = 1/cosφ，ω = g·tanφ/v（°/s），
+   g = 9.81 m/s²。已知答案：v = 60、φ = 30° → R ≈ 635.61 m、
+   n ≈ 1.155、ω ≈ 5.41°/s。校验 v > 0、0 < φ < 90。
+   os4 Breguet（喷气）：R = (V/cT)(L/D)ln(W0/W1)，V km/h、
+   cT 重量比耗油率 1/h、W0/W1 同单位。已知答案：V = 800、cT = 0.6、
+   L/D = 15、W0/W1 = 62500/50000 = 1.25 → R ≈ 4462.87 km。
+   校验 V、cT、L/D、W1 > 0 且 W0 > W1。
+   os5 ISA 对流层：T = 288.15−0.0065h（K），
+   p = 101325(1−0.0065h/288.15)^5.2559（Pa），ρ = p/(287.05T)（kg/m³）。
+   已知答案：h = 3000 → T = 268.65 K、p ≈ 70108 Pa、ρ ≈ 0.9091 kg/m³；
+   h = 0 → 101325 Pa、ρ ≈ 1.225 kg/m³。校验 0 ≤ h ≤ 11000，
+   h > 11000 报错提示超出对流层公式范围，不外推。
+   均为教学估算，不代替飞行手册/性能图表与适航数据。 */
+const osErr=error=>({ok:false,error});
+function osNum(v){if(v===null||v===undefined||String(v).trim()==='')return NaN;return Number(v);}
+function osFmt(v,dec){return String(parseFloat(v.toFixed(dec===undefined?4:dec)));}
+const OS_G=9.81;
+/* os1 升力与失速：rhoVal 空气密度（kg/m³），sVal 机翼面积 S（m²），
+   vVal 真空速 v（m/s），clVal 升力系数 CL，wVal 重力 W（N），
+   clmaxVal 最大升力系数 CLmax */
+function osLift(rhoVal,sVal,vVal,clVal,wVal,clmaxVal){
+ const rho=osNum(rhoVal),s=osNum(sVal),v=osNum(vVal),cl=osNum(clVal),
+  w=osNum(wVal),clmax=osNum(clmaxVal);
+ if(!isFinite(rho)||rho<=0)
+  return osErr('空气密度 ρ 无效：请填大于 0 的空气密度（单位 kg/m³，海平面标准值 1.225；不要填 1225）。');
+ if(!isFinite(s)||s<=0)
+  return osErr('机翼面积 S 无效：请填大于 0 的机翼面积（单位 m²，如 16.2）。');
+ if(!isFinite(v)||v<0)
+  return osErr('真空速 v 无效：请填大于等于 0 的真空速（单位 m/s，如 50；km/h 数值除以 3.6 才是 m/s）。');
+ if(!isFinite(cl))
+  return osErr('升力系数 CL 无效：请填有限数值（无量纲，如 0.5；不要填百分数）。');
+ if(!isFinite(w)||w<=0)
+  return osErr('重力 W 无效：请填大于 0 的重力（单位 N，如 10400；是质量 kg 乘 9.81，不是质量本身）。');
+ if(!isFinite(clmax)||clmax<=0)
+  return osErr('最大升力系数 CLmax 无效：请填大于 0 的最大升力系数（无量纲，如 1.6）。');
+ const lift=0.5*rho*v*v*s*cl;
+ const stall=Math.sqrt(2*w/(rho*s*clmax));
+ const warnings=[];
+ if(cl<0)
+  warnings.push('升力系数 CL 为负，升力向下：常规正飞状态 CL 应为正，请核对迎角状态与输入符号。');
+ if(cl>clmax)
+  warnings.push('升力系数 CL = '+osFmt(cl,4)+' 超过 CLmax = '+osFmt(clmax,4)+'：已越过失速迎角，实际 CL 不会继续线性增大，该升力不可达。');
+ if(v>0&&v<stall)
+  warnings.push('真空速 '+osFmt(v,2)+' m/s 低于失速速度 '+osFmt(stall,2)+' m/s：即使拉到 CLmax 升力也不足以平衡重力，将进入失速。');
+ if(rho>1.3)
+  warnings.push('空气密度 ρ = '+osFmt(rho,4)+' kg/m³ 高于海平面标准值 1.225 较多：请核对高度与单位，ρ 取错会按比例放大升力、压低失速速度。');
+ return{ok:true,rho,s,v,cl,w,clmax,lift,stall,
+  liftRatio:lift/w,warning:warnings.join(' ')};}
+/* os2 滑翔：hVal 离地高度（m），ldVal 滑翔比 L/D，vVal 滑翔速度（m/s） */
+function osGlide(hVal,ldVal,vVal){
+ const h=osNum(hVal),ld=osNum(ldVal),v=osNum(vVal);
+ if(!isFinite(h)||h<=0)
+  return osErr('离地高度无效：请填大于 0 的离地高度（单位 m，如 1000；是离地高度，不是海拔）。');
+ if(!isFinite(ld)||ld<=0)
+  return osErr('滑翔比 L/D 无效：请填大于 0 的滑翔比（无量纲，如 10；不要填成下降角）。');
+ if(!isFinite(v)||v<=0)
+  return osErr('滑翔速度 v 无效：请填大于 0 的滑翔速度（单位 m/s，如 30）。');
+ const distance=h*ld;
+ const angleDeg=Math.atan(1/ld)*180/Math.PI;
+ const sink=v/ld;
+ const warnings=[];
+ if(ld<3)
+  warnings.push('滑翔比仅 '+osFmt(ld,2)+'：下降很陡，多见于大阻力构型或螺旋桨风车状态，请核对 L/D 取值。');
+ if(ld>40)
+  warnings.push('滑翔比达 '+osFmt(ld,2)+'：只有高性能滑翔机才接近，请核对是否把别的比值填成了 L/D。');
+ return{ok:true,h,ld,v,distance,angleDeg,sink,
+  timeSec:h/sink,warning:warnings.join(' ')};}
+/* os3 盘旋转弯：vVal 真空速 v（m/s），phiVal 坡度 φ（°） */
+function osTurn(vVal,phiVal){
+ const v=osNum(vVal),phi=osNum(phiVal);
+ if(!isFinite(v)||v<=0)
+  return osErr('真空速 v 无效：请填大于 0 的真空速（单位 m/s，如 60；km/h 数值除以 3.6 才是 m/s）。');
+ if(!isFinite(phi)||phi<=0||phi>=90)
+  return osErr('坡度 φ 无效：请填大于 0 且小于 90 的坡度（单位 °，如 30；φ 达到 90° 时水平转弯公式发散，过载无穷大）。');
+ const rad=phi*Math.PI/180;
+ const radius=v*v/(OS_G*Math.tan(rad));
+ const load=1/Math.cos(rad);
+ const rateDeg=OS_G*Math.tan(rad)/v*180/Math.PI;
+ const warnings=[];
+ if(phi>60)
+  warnings.push('坡度 '+osFmt(phi,2)+'° 很大，过载 n = '+osFmt(load,3)+'：失速速度按 √n 升至平飞的 '+osFmt(Math.sqrt(load),3)+' 倍，结构与人体耐受须一并考虑。');
+ else if(phi>45)
+  warnings.push('坡度 '+osFmt(phi,2)+'° 较陡，过载 n = '+osFmt(load,3)+'：失速速度按 √n 上升，转弯中须留速度裕量。');
+ return{ok:true,v,phi,radius,load,rateDeg,
+  periodSec:360/rateDeg,stallFactor:Math.sqrt(load),
+  warning:warnings.join(' ')};}
+/* os4 Breguet 航程（喷气）：vVal 巡航速度 V（km/h），
+   ctVal 重量比耗油率 cT（1/h），ldVal 升阻比 L/D，
+   w0Val 起始重量 W0，w1Val 结束重量 W1（与 W0 同单位） */
+function osBreguet(vVal,ctVal,ldVal,w0Val,w1Val){
+ const v=osNum(vVal),ct=osNum(ctVal),ld=osNum(ldVal),
+  w0=osNum(w0Val),w1=osNum(w1Val);
+ if(!isFinite(v)||v<=0)
+  return osErr('巡航速度 V 无效：请填大于 0 的巡航速度（单位 km/h，如 800；不是 m/s）。');
+ if(!isFinite(ct)||ct<=0)
+  return osErr('耗油率 cT 无效：请填大于 0 的重量比耗油率（单位 1/h，如 0.6；手册若给 mg/(N·s) 等单位须先换算）。');
+ if(!isFinite(ld)||ld<=0)
+  return osErr('升阻比 L/D 无效：请填大于 0 的巡航升阻比（无量纲，如 15）。');
+ if(!isFinite(w1)||w1<=0)
+  return osErr('结束重量 W1 无效：请填大于 0 的巡航结束重量（与 W0 同单位，如 50000）。');
+ if(!isFinite(w0)||w0<=w1)
+  return osErr('起始重量 W0 无效：W0 须大于 W1（巡航中烧油重量只减不增，如 W0 = 62500、W1 = 50000；W0 不大于 W1 时航程为零或无意义）。');
+ const ratio=w0/w1;
+ const range=(v/ct)*ld*Math.log(ratio);
+ const warnings=[];
+ if(ct>1.5)
+  warnings.push('耗油率 cT = '+osFmt(ct,4)+' /h 偏大：现代涡扇巡航重量比耗油率多在 0.5~0.7 /h 量级，请核对单位是否已换算为 1/h。');
+ if(ld>25)
+  warnings.push('升阻比 L/D = '+osFmt(ld,2)+' 很高：大型客机巡航多在 15~20 量级，请核对 L/D 取值。');
+ if(ratio>1.6)
+  warnings.push('重量比 W0/W1 = '+osFmt(ratio,3)+' 很大，意味着巡航烧掉起始重量的 '+osFmt((1-1/ratio)*100,2)+'%：请核对 W0、W1 是否含了不应计入的重量。');
+ return{ok:true,v,ct,ld,w0,w1,ratio,range,
+  enduranceH:range/v,fuelFraction:1-w1/w0,
+  warning:warnings.join(' ')};}
+/* os5 ISA 标准大气（对流层）：hVal 高度 h（m，0~11000） */
+function osISA(hVal){
+ const h=osNum(hVal);
+ if(!isFinite(h)||h<0)
+  return osErr('高度 h 无效：请填大于等于 0 的高度（单位 m，如 3000；不要填英尺，英尺数值乘 0.3048 才是 m）。');
+ if(h>11000)
+  return osErr('高度 h = '+osFmt(h,2)+' m 超出对流层公式范围（0~11000 m）：11000 m 以上进入同温层，温度不再按 −6.5 K/km 下降，本项不外推，请改用分层标准大气公式。');
+ const tempK=288.15-0.0065*h;
+ const pressure=101325*Math.pow(1-0.0065*h/288.15,5.2559);
+ const density=pressure/(287.05*tempK);
+ const warnings=[];
+ if(h===11000)
+  warnings.push('h 恰为对流层顶 11000 m：再高温度转入同温层恒定段，本公式到此为止。');
+ return{ok:true,h,tempK,tempC:tempK-273.15,pressure,density,
+  pressureRatio:pressure/101325,densityRatio:density/1.225,
+  warning:warnings.join(' ')};}
+const __os={osLift,osGlide,osTurn,osBreguet,osISA,osFmt};
+if(typeof window!=='undefined')window.__os=__os;
+if(typeof module!=='undefined'&&module.exports)module.exports=__os;
+
+if(typeof document!=='undefined'&&typeof $!=='undefined'&&$('#os-panel')){
+function osWire(key,ids,runBtn,copyBtn,statusId,outId,compute,okMsg){
+ let result='';
+ try{const saved=store.get('ml2_os_'+key+'_'+p.id,null);
+  if(saved)ids.forEach(id=>{if(saved[id]!==undefined)$('#'+id).value=saved[id];});}catch(e){}
+ function run(auto){
+  const r=compute();
+  if(r&&typeof r==='object'&&r.error){
+   result='';$('#'+copyBtn).disabled=true;
+   $('#'+outId).textContent='❌ '+r.error;
+   $('#'+statusId).textContent='❌ '+r.error;return;}
+  result=r;
+  $('#'+outId).textContent=result;
+  $('#'+copyBtn).disabled=false;
+  try{const o={};ids.forEach(id=>o[id]=$('#'+id).value);store.set('ml2_os_'+key+'_'+p.id,o);}catch(e){}
+  $('#'+statusId).textContent=okMsg+' 输入已按本作保存在本机。';
+  if(!auto)toast(okMsg);}
+ $('#'+runBtn).onclick=()=>run(false);
+ ids.forEach(id=>{
+  const el=$('#'+id);
+  el.addEventListener('input',()=>run(true));
+  el.addEventListener('change',()=>run(true));});
+ $('#'+copyBtn).onclick=()=>{
+  if(!result){$('#'+statusId).textContent='还没有可复制的结果：先完成一次计算。';return;}
+  copyText(result);};
+ run(true);
+ return ()=>result;
+}
+const osG=id=>$('#'+id).value;
+/* os1 */
+osWire('lift',['os-lift-rho','os-lift-s','os-lift-v','os-lift-cl','os-lift-w','os-lift-clmax'],'os-lift-run','os-lift-copy','os-lift-status','os-lift-out',()=>{
+ const r=osLift(osG('os-lift-rho'),osG('os-lift-s'),osG('os-lift-v'),osG('os-lift-cl'),osG('os-lift-w'),osG('os-lift-clmax'));
+ if(!r.ok)return{error:r.error};
+ return '升力与失速速度：L = 0.5 × ρ × v² × S × CL；vs = √(2W/(ρ × S × CLmax))\n'
+  +'ρ = '+osFmt(r.rho,4)+' kg/m³，S = '+osFmt(r.s,4)+' m²，v = '+osFmt(r.v,4)+' m/s，CL = '+osFmt(r.cl,4)
+  +'，W = '+osFmt(r.w,4)+' N，CLmax = '+osFmt(r.clmax,4)+'\n'
+  +'升力 L = 0.5 × '+osFmt(r.rho,4)+' × '+osFmt(r.v,4)+'² × '+osFmt(r.s,4)+' × '+osFmt(r.cl,4)
+  +' = '+osFmt(r.lift,4)+' N（为重力的 '+osFmt(r.liftRatio,4)+' 倍）\n'
+  +'失速速度 vs = √(2 × '+osFmt(r.w,4)+' / ('+osFmt(r.rho,4)+' × '+osFmt(r.s,4)+' × '+osFmt(r.clmax,4)+'))'
+  +' ≈ '+osFmt(r.stall,4)+' m/s（约 '+osFmt(r.stall*3.6,4)+' km/h）\n'
+  +(r.warning?'⚠️ '+r.warning+'\n':'')
+  +'注：CL 随迎角与襟翼状态变化，越过失速迎角后不再增大；vs 为该重量与密度下的平飞失速速度，转弯过载下按 √n 上升。不代替飞行手册性能数据。';
+},'升力与失速速度计算完成。');
+/* os2 */
+osWire('glide',['os-glide-h','os-glide-ld','os-glide-v'],'os-glide-run','os-glide-copy','os-glide-status','os-glide-out',()=>{
+ const r=osGlide(osG('os-glide-h'),osG('os-glide-ld'),osG('os-glide-v'));
+ if(!r.ok)return{error:r.error};
+ return '滑翔比与滑翔距离：静风距离 = 高度 × L/D，下降角 = atan(1/(L/D))，下降率 ≈ v/(L/D)（近似）\n'
+  +'离地高度 = '+osFmt(r.h,4)+' m，L/D = '+osFmt(r.ld,4)+'，v = '+osFmt(r.v,4)+' m/s\n'
+  +'静风滑翔距离 = '+osFmt(r.h,4)+' × '+osFmt(r.ld,4)+' = '+osFmt(r.distance,4)+' m（约 '+osFmt(r.distance/1000,4)+' km）\n'
+  +'下降角 = atan(1/'+osFmt(r.ld,4)+') ≈ '+osFmt(r.angleDeg,4)+'°\n'
+  +'下降率 ≈ '+osFmt(r.v,4)+' / '+osFmt(r.ld,4)+' = '+osFmt(r.sink,4)+' m/s（近似式，严格为 v × sin(下降角)）'
+  +'，滑翔时间约 '+osFmt(r.timeSec,4)+' s\n'
+  +(r.warning?'⚠️ '+r.warning+'\n':'')
+  +'注：静风、无转弯的理想值；风会改变对地距离，转弯与进近机动都会额外耗高，实际可用距离须留裕量。';
+},'滑翔距离计算完成。');
+/* os3 */
+osWire('turn',['os-turn-v','os-turn-phi'],'os-turn-run','os-turn-copy','os-turn-status','os-turn-out',()=>{
+ const r=osTurn(osG('os-turn-v'),osG('os-turn-phi'));
+ if(!r.ok)return{error:r.error};
+ return '盘旋转弯：R = v²/(g × tanφ)，n = 1/cosφ，ω = g × tanφ/v（g = 9.81 m/s²）\n'
+  +'v = '+osFmt(r.v,4)+' m/s，坡度 φ = '+osFmt(r.phi,4)+'°\n'
+  +'转弯半径 R = '+osFmt(r.v,4)+'² / (9.81 × tan'+osFmt(r.phi,4)+'°) ≈ '+osFmt(r.radius,4)+' m\n'
+  +'载荷因数 n = 1/cos'+osFmt(r.phi,4)+'° ≈ '+osFmt(r.load,4)+'（失速速度升至平飞的 '+osFmt(r.stallFactor,4)+' 倍）\n'
+  +'转弯率 ω ≈ '+osFmt(r.rateDeg,4)+'°/s，转满一圈约 '+osFmt(r.periodSec,4)+' s\n'
+  +(r.warning?'⚠️ '+r.warning+'\n':'')
+  +'注：协调水平转弯的几何关系，未计风对地轨迹的漂移；坡度越大半径越小但过载与失速速度越高。';
+},'转弯半径与过载计算完成。');
+/* os4 */
+osWire('breguet',['os-breguet-v','os-breguet-ct','os-breguet-ld','os-breguet-w0','os-breguet-w1'],'os-breguet-run','os-breguet-copy','os-breguet-status','os-breguet-out',()=>{
+ const r=osBreguet(osG('os-breguet-v'),osG('os-breguet-ct'),osG('os-breguet-ld'),osG('os-breguet-w0'),osG('os-breguet-w1'));
+ if(!r.ok)return{error:r.error};
+ return 'Breguet 航程（喷气）：R = (V/cT) × (L/D) × ln(W0/W1)，cT 为重量比耗油率（1/h）\n'
+  +'V = '+osFmt(r.v,4)+' km/h，cT = '+osFmt(r.ct,4)+' /h，L/D = '+osFmt(r.ld,4)
+  +'，W0 = '+osFmt(r.w0,4)+'，W1 = '+osFmt(r.w1,4)+'（同单位，比值 '+osFmt(r.ratio,4)+'）\n'
+  +'航程 R = ('+osFmt(r.v,4)+' / '+osFmt(r.ct,4)+') × '+osFmt(r.ld,4)+' × ln('+osFmt(r.ratio,4)+')'
+  +' ≈ '+osFmt(r.range,4)+' km\n'
+  +'对应巡航时间约 '+osFmt(r.enduranceH,4)+' h，巡航烧油占起始重量 '+osFmt(r.fuelFraction*100,4)+'%\n'
+  +(r.warning?'⚠️ '+r.warning+'\n':'')
+  +'注：假定 V、cT、L/D 巡航中不变，未计爬升、下降、备降、等待与风；cT 若来自手册的 mg/(N·s) 等单位须先换算为 1/h 再填。';
+},'Breguet 航程计算完成。');
+/* os5 */
+osWire('isa',['os-isa-h'],'os-isa-run','os-isa-copy','os-isa-status','os-isa-out',()=>{
+ const r=osISA(osG('os-isa-h'));
+ if(!r.ok)return{error:r.error};
+ return 'ISA 标准大气（对流层）：T = 288.15 − 0.0065h，p = 101325 × (1 − 0.0065h/288.15)^5.2559，ρ = p/(287.05 × T)\n'
+  +'高度 h = '+osFmt(r.h,4)+' m\n'
+  +'温度 T = '+osFmt(r.tempK,4)+' K（'+osFmt(r.tempC,4)+' °C）\n'
+  +'压强 p ≈ '+osFmt(r.pressure,4)+' Pa（海平面值的 '+osFmt(r.pressureRatio,4)+' 倍）\n'
+  +'密度 ρ ≈ '+osFmt(r.density,4)+' kg/m³（海平面标准值 1.225 的 '+osFmt(r.densityRatio,4)+' 倍）\n'
+  +(r.warning?'⚠️ '+r.warning+'\n':'')
+  +'注：仅适用于 0~11000 m 对流层，h 超出直接报错不外推；实际大气偏离 ISA 时，密度高度与性能须按实测温度压强修正。';
+},'ISA 标准大气计算完成。');
 }
 $$('#params input').forEach(inp=>inp.addEventListener('input',()=>{
  lxGuardSoon();

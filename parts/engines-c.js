@@ -3189,4 +3189,95 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
   if(np.hueOffset!=null)hueOffset=clampV(np.hueOffset,30,0,180);
   render();},destroy:function(){}};
 }
+,'wind-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ function clampF(v,d,lo,hi){v=+v;if(!isFinite(v))v=d;return Math.max(lo,Math.min(hi,v));}
+ var wind=clampF(p.wind,10,0,25);
+ var rotor=clampF(p.rotor,100,40,160);
+ /* 固定场景：额定 2000 kW 机组，切入 3 / 额定 12 / 切出 25 m/s，
+    rho=1.225、Cp=0.45、eta=0.95。两个滑杆：风速 wind（0–25，默认 10）
+    与转子直径 rotor（40–160，默认 100）。部分负荷段功率取三次方插值与
+    Cp 气动模型×eta 的较小者：转子加大后同风速气动功率按 D² 增长，
+    但额定段被变桨限在 2000 kW——大转子换来的是低风速出力与更低比功率，
+    不是更高额定。Canvas 画功率曲线与当前风速点，条形对比电功率/气动功率与额定。 */
+ var P={Prated:2000,vin:3,vr:12,vout:25,rho:1.225,Cp:0.45,eta:0.95};
+ function fmt(n,d){var s=n.toFixed(d==null?2:d);
+  if(s.indexOf('.')>=0)s=s.replace(/0+$/,'').replace(/\.$/,'');
+  return s==='-0'?'0':s;}
+ function area(D){return Math.PI*Math.pow(D/2,2);}
+ function aeroKW(D,v){return 0.5*P.rho*area(D)*Math.pow(v,3)*P.Cp/1000;}
+ function powerAt(D,v){
+  if(v<P.vin||v>=P.vout)return 0;
+  if(v>=P.vr)return P.Prated;
+  var cubic=P.Prated*(Math.pow(v,3)-Math.pow(P.vin,3))/(Math.pow(P.vr,3)-Math.pow(P.vin,3));
+  return Math.max(0,Math.min(P.Prated,cubic,aeroKW(D,v)*P.eta));
+ }
+ function region(v){
+  if(v<P.vin)return '切入以下：停机待风';
+  if(v<P.vr)return '部分负荷段：功率随风速三次方上升';
+  if(v<P.vout)return '额定段：变桨限功率，恒定 2000 kW';
+  return '切出风速起：停机保护';
+ }
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;max-width:100%">'
+ +'<div data-role="big" style="font-size:30px;font-weight:900;color:#0a5c47;line-height:1.2;overflow-wrap:anywhere"></div>'
+ +'<canvas data-role="cv" width="640" height="400" style="width:100%;height:auto;border-radius:14px;border:1px solid rgba(14,122,95,.4);background:#fbfdff" role="img" aria-label="功率曲线图：横轴风速，纵轴电功率，曲线切入后三次方上升、额定段水平、切出后归零，圆点为当前风速与转子直径下的出力"></canvas>'
+ +'<div data-role="bars" style="display:flex;flex-direction:column;gap:6px;font-size:13.5px;font-weight:700"></div>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><a data-role="direct" href="works/wind-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#e6f6f0;color:#0a5c47;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(14,122,95,.55)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">预览拖两个参数：风速（0–25 m/s，默认 10）与转子直径（40–160 m，默认 100）。固定额定 2000 kW、切入 3 / 额定 12 / 切出 25 m/s、ρ=1.225、Cp=0.45、η=0.95：大字为当前电功率，图为功率曲线。注意转子加大只抬高低风速出力、降低比功率，额定段仍被限在 2000 kW；Cp 上限是贝兹极限 16/27≈0.5926。完整版可换任意机组与场址参数，算 Weibull 分布、年发电量 AEP 与容量系数并导出。模型估算，非实测功率曲线。</p></div>';
+ function q(role){return el.querySelector('[data-role="'+role+'"]');}
+ function bar(label,val,max,color,suffix){
+  return '<div style="display:grid;grid-template-columns:minmax(84px,130px) minmax(0,1fr) minmax(52px,auto);gap:8px;align-items:center">'
+   +'<span>'+label+'</span>'
+   +'<span style="height:16px;background:rgba(14,122,95,.14);border-radius:999px;overflow:hidden;display:block">'
+   +'<span style="display:block;height:100%;width:'+Math.max(0,Math.min(100,max>0?val/max*100:0)).toFixed(1)+'%;background:'+color+';border-radius:999px"></span></span>'
+   +'<span>'+fmt(val,0)+suffix+'</span></div>';
+ }
+ function render(){
+  var D=rotor,v=wind,pow=powerAt(D,v),aero=aeroKW(D,v);
+  var spec=P.Prated*1000/area(D);
+  var cv=q('cv'),c=cv.getContext('2d'),Wpx=640,Hpx=400;
+  var padL=58,padR=18,padT=30,padB=42,xMax=30;
+  function px(x){return padL+x/xMax*(Wpx-padL-padR);}
+  function py(y){return Hpx-padB-y/(P.Prated*1.12)*(Hpx-padT-padB);}
+  c.clearRect(0,0,Wpx,Hpx);
+  c.strokeStyle='rgba(64,83,106,.25)';c.lineWidth=1;
+  c.fillStyle='#40536a';c.font='700 13px sans-serif';c.textAlign='center';
+  [0,5,10,15,20,25,30].forEach(function(gx){
+   c.beginPath();c.moveTo(px(gx),padT);c.lineTo(px(gx),Hpx-padB);c.stroke();
+   c.fillText(String(gx),px(gx),Hpx-padB+20);});
+  c.fillText('风速（m/s）',Wpx/2,Hpx-8);
+  c.textAlign='right';
+  [0,500,1000,1500,2000].forEach(function(gy){
+   c.beginPath();c.moveTo(padL,py(gy));c.lineTo(Wpx-padR,py(gy));c.stroke();
+   c.fillText(String(gy),padL-7,py(gy)+4);});
+  c.fillStyle='#0a5c47';c.fillText('kW',padL-7,padT-10);
+  [[P.vin,'切入'],[P.vr,'额定'],[P.vout,'切出']].forEach(function(m){
+   c.strokeStyle='rgba(180,83,9,.65)';c.setLineDash([6,5]);c.lineWidth=1.6;
+   c.beginPath();c.moveTo(px(m[0]),padT);c.lineTo(px(m[0]),Hpx-padB);c.stroke();
+   c.setLineDash([]);
+   c.fillStyle='#92400e';c.textAlign='center';c.font='800 13px sans-serif';
+   c.fillText(m[1]+' '+m[0],px(m[0]),padT-10);c.font='700 13px sans-serif';});
+  c.strokeStyle='#0e7a5f';c.lineWidth=3.2;c.beginPath();
+  for(var x=0;x<=xMax;x+=0.1){
+   var X=px(x),Y=py(powerAt(D,x));
+   if(x===0)c.moveTo(X,Y);else c.lineTo(X,Y);}
+  c.stroke();
+  var cx=px(v),cy=py(pow);
+  c.beginPath();c.arc(cx,cy,8,0,Math.PI*2);
+  c.fillStyle='#d97706';c.fill();c.lineWidth=3;c.strokeStyle='#17202b';c.stroke();
+  q('big').textContent='电功率 '+fmt(pow,0)+' kW（额定的 '+fmt(pow/P.Prated*100,1)+'%）';
+  q('bars').innerHTML=bar('电功率',pow,P.Prated,'#0e7a5f',' kW')
+   +bar('气动功率 Cp 模型',Math.min(aero,P.Prated*1.5),P.Prated*1.5,'#1756a9',' kW');
+  q('status').textContent='风速 '+fmt(v,1)+' m/s、转子直径 '+fmt(D,0)+' m（扫风面积 '+
+   fmt(area(D),0)+' m²，比功率 '+fmt(spec,0)+' W/m²）：'+region(v)+
+   '。气动功率（未限幅）'+fmt(aero,0)+' kW，风功率密度 '+
+   fmt(0.5*P.rho*Math.pow(v,3),0)+' W/m²。';
+  q('direct').href='works/wind-lab/';}
+ render();
+ return{update:function(np){if(!np)return;
+  if(np.wind!=null)wind=clampF(np.wind,10,0,25);
+  if(np.rotor!=null)rotor=clampF(np.rotor,100,40,160);
+  render();},destroy:function(){}};
+}
 };

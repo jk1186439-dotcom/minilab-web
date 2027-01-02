@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>风力发电功率曲线台 · Wind Lab</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="风力发电机功率曲线与年发电量估算：扫风面积、风功率密度、气动功率、贝兹极限检查、比功率、叶尖速比、风切变幂律外推、Weibull 分布与 AEP 数值积分、容量系数，含预设、导出与已知答案自检。">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#17202b;line-height:1.6;
+background:linear-gradient(160deg,#e8f3ff 0%,#f7f9fc 45%,#eafaf1 100%);background-attachment:fixed}
+main{max-width:980px;margin:0 auto;padding:18px 14px 48px}
+h1{font-size:clamp(24px,5vw,36px);margin:4px 0}h2{font-size:19px;margin:0 0 10px}h3{font-size:16px;margin:14px 0 6px}
+.sub{color:#5b6b7d}
+.card{background:rgba(255,255,255,.78);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);
+border:1px solid rgba(255,255,255,.9);outline:1px solid #dbe4ef;border-radius:18px;padding:16px;margin:14px 0;
+box-shadow:0 6px 22px rgba(30,60,110,.08)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:10px}
+label{font-size:13px;font-weight:700;color:#40536a;display:block}
+input,select{width:100%;min-height:48px;padding:10px 12px;border:1px solid #b9c9dc;border-radius:12px;font-size:16px;background:#fff;margin-top:4px}
+input[type=range]{min-height:44px;padding:0;border:none;background:transparent;accent-color:#0e7a5f}
+input[type=checkbox]{width:24px;height:24px;min-height:24px;accent-color:#0e7a5f;vertical-align:-6px;margin:0 6px 0 0}
+button,a.btn{min-height:48px;padding:11px 16px;border-radius:999px;border:1px solid #8fc7b4;background:#e6f6f0;color:#0a5c47;
+font-weight:800;font-size:15px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:active{transform:scale(.98)}
+.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.big{font-size:clamp(24px,6vw,38px);font-weight:900;color:#0a5c47;line-height:1.3;overflow-wrap:anywhere}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px}
+.kpi{background:rgba(240,249,245,.92);border-radius:14px;padding:12px}.kpi b{display:block;font-size:19px;overflow-wrap:anywhere}
+.kpi span{font-size:13px;color:#5b6b7d}
+canvas{width:100%;height:auto;background:#fbfdff;border:1px solid #dbe4ef;border-radius:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 7px;border-bottom:1px solid #e3ebf5;text-align:right;overflow-wrap:anywhere}
+th:first-child,td:first-child{text-align:left}
+.err{background:#fdecec;border:1px solid #f2b8b8;color:#8c1d1d;border-radius:12px;padding:12px;font-weight:700;white-space:pre-wrap}
+.warn{background:#fff6dd;border:1px solid #ecd28a;color:#6b5200;border-radius:12px;padding:12px;font-weight:700;white-space:pre-wrap}
+.note{font-size:13.5px;color:#52667c}.ok{color:#137547;font-weight:900}.bad{color:#b42318;font-weight:900}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f2f7fd;border-radius:12px;padding:12px;font-size:13px}
+.tag{display:inline-block;background:#e6f6f0;border:1px solid #8fc7b4;color:#0a5c47;border-radius:999px;
+padding:2px 10px;font-size:12.5px;font-weight:800;margin-right:6px}
+@media(max-width:560px){.card{padding:13px}th,td{padding:7px 4px;font-size:13px}}
+</style></head><body><main>
+<h1>🌬️ 风力发电功率曲线台</h1>
+<p class="sub">输入转子直径、额定功率、切入 / 额定 / 切出风速、空气密度与功率系数 Cp，
+即时算扫风面积、风功率密度、气动功率（带贝兹极限 16/27 检查）、分段功率曲线、比功率与叶尖速比；
+再用 Weibull 风速分布对功率曲线数值积分，估算年发电量 AEP、容量系数与等效满发小时。
+换成你自己的机组与场址参数直接测——<b>预设为示例估算</b>，不是任何厂商的实测功率曲线。</p>
+
+<section class="card"><h2>预设机组（示例参数，可改）</h2><div class="row" id="presets">
+<button data-preset="onshore">陆上 2 MW（D=100 m）</button>
+<button data-preset="offshore">海上 8 MW（D=167 m）</button>
+<button data-preset="small">小型 10 kW（D=7 m）</button>
+</div>
+<p class="note">预设只是量级合理的示例：真实机组的 Cp 随叶尖速比与桨距角变化，功率曲线以厂商实测 / 认证曲线为准。</p></section>
+
+<section class="card"><h2>机组与场址参数</h2>
+<h3>转子与额定</h3><div class="grid">
+<label>转子直径 D（m）<input id="D" type="number" step="any" value="100"></label>
+<label>额定功率 Prated（kW）<input id="Prated" type="number" step="any" value="2000"></label>
+<label>转速（rpm，算叶尖速比）<input id="rpm" type="number" step="any" value="15"></label>
+</div>
+<h3>功率曲线三风速（m/s）</h3><div class="grid">
+<label>切入风速 vin<input id="vin" type="number" step="any" value="3"></label>
+<label>额定风速 vr<input id="vr" type="number" step="any" value="12"></label>
+<label>切出风速 vout<input id="vout" type="number" step="any" value="25"></label>
+</div>
+<h3>空气与效率</h3><div class="grid">
+<label>空气密度 ρ（kg/m³）<input id="rho" type="number" step="any" value="1.225"></label>
+<label>气动功率系数 Cp（≤0.5926）<input id="Cp" type="number" step="any" value="0.45"></label>
+<label>传动+发电机效率 η（0–1）<input id="eta" type="number" step="any" value="0.95"></label>
+<label>气压（kPa，算 ρ 用）<input id="press" type="number" step="any" value="101.325"></label>
+<label>气温（°C，算 ρ 用）<input id="temp" type="number" step="any" value="15"></label>
+</div>
+<div class="row"><button id="rhoBtn">由气压 / 气温算 ρ 并填入（ρ = p / (287.05·T)）</button></div>
+<h3>风切变（幂律外推到轮毂高度）</h3><div class="grid">
+<label>参考高度风速（m/s）<input id="vRef" type="number" step="any" value="7"></label>
+<label>参考高度（m）<input id="refH" type="number" step="any" value="10"></label>
+<label>轮毂高度（m）<input id="hub" type="number" step="any" value="80"></label>
+<label>风切变指数 α（陆上约 0.14）<input id="alpha" type="number" step="any" value="0.14"></label>
+</div>
+<h3>Weibull 风速分布（轮毂高度口径）与损耗</h3><div class="grid">
+<label>形状参数 k<input id="k" type="number" step="any" value="2"></label>
+<label>尺度参数 c（m/s）<input id="c" type="number" step="any" value="7.5"></label>
+<label>平均风速（m/s，换算 c 用）<input id="vMeanIn" type="number" step="any" value="6.65"></label>
+<label>可用率（0–1）<input id="avail" type="number" step="any" value="0.97"></label>
+<label>尾流+电气等损耗（%）<input id="loss" type="number" step="any" value="8"></label>
+</div>
+<div class="row"><button id="cBtn">由平均风速与 k 换算 c 并填入（c = v̄ / Γ(1+1/k)）</button></div>
+<div id="msg" style="margin-top:12px"></div></section>
+
+<section class="card"><h2>当前风速下出力（拖滑杆）</h2>
+<label>风速 v = <span id="vNowLabel">10.0</span> m/s
+<input id="vNow" type="range" min="0" max="30" step="0.1" value="10"></label>
+<div class="big" id="bigOut">—</div>
+<p class="note" id="regionLine"></p>
+<div class="kpis" id="nowKpis"></div></section>
+
+<section class="card"><h2>机组关键指标与年发电量（估算）</h2>
+<div class="kpis" id="mainKpis"></div>
+<p class="note">AEP 用梯形积分 ∫P(v)·f(v)dv（0–40 m/s，步长 0.05 m/s）×8760 h；
+净 AEP = 毛 AEP × 可用率 × (1−损耗%)。容量系数 CF = 平均功率 / 额定功率；
+等效满发小时 = 净 AEP / 额定功率。这是<b>模型估算</b>：稳态风、Cp 恒定、不含湍流 / 偏航 / 结冰 / 限电，
+不能代替测风塔数据与专业风资源评估。</p></section>
+
+<section class="card"><h2>功率曲线与 Weibull 分布（双轴）</h2>
+<div class="row" style="margin:0 0 10px">
+<label style="display:inline-flex;align-items:center;min-height:44px"><input type="checkbox" id="showCurve" checked>功率曲线（左轴 kW）</label>
+<label style="display:inline-flex;align-items:center;min-height:44px"><input type="checkbox" id="showPdf" checked>Weibull PDF（右轴 /(m/s)）</label>
+</div>
+<canvas id="cv" width="880" height="520" role="img" aria-label="功率曲线与 Weibull 概率密度双轴图：横轴风速，绿色曲线为电功率随风速变化，蓝色曲线为风速概率密度，竖虚线标切入、额定、切出风速，圆点为滑杆当前风速"></canvas>
+<p class="note">绿线：电功率 P(v)（切入以下 0、切入~额定取三次方插值与 Cp 气动模型×η 的较小者、额定~切出恒定额定、切出起停机为 0）。
+蓝线：Weibull PDF f(v)。两线乘积的面积（积分）就是平均功率——AEP 的来源。</p></section>
+
+<section class="card"><h2>逐风速表（每 1 m/s）</h2>
+<div style="overflow-x:auto"><table><thead><tr>
+<th>v（m/s）</th><th>电功率（kW）</th><th>风功率密度（W/m²）</th><th>PDF f(v)</th><th>CDF F(v)</th><th>该档小时/年（约）</th>
+</tr></thead><tbody id="tableBody"></tbody></table></div>
+<p class="note">「该档小时/年」= 8760 × [F(v+0.5) − F(v−0.5)]，为分布估算，不是实测统计。</p></section>
+
+<section class="card"><h2>导出与分享</h2>
+<div class="row">
+<button id="jsonBtn">导出 JSON</button>
+<button id="csvBtn">导出 CSV（功率曲线）</button>
+<button id="copyBtn">复制摘要</button>
+<button id="shareBtn">复制分享链接</button>
+</div>
+<p class="note" id="shareNote">参数自动存本机（localStorage）；分享链接带全部参数，打开即回填同一组机组与场址。</p></section>
+
+<section class="card"><h2>模型说明与限制</h2>
+<p class="note">
+<span class="tag">公式</span>扫风面积 A = π(D/2)²；风功率密度 = ½ρv³；气动功率 = ½ρAv³Cp；
+电功率（部分负荷段）= min(额定×(v³−vin³)/(vr³−vin³), 气动功率×η)；比功率 = Prated/A；
+叶尖速比 λ = ωR/v（ω = rpm×2π/60）；风切变 v<sub>hub</sub> = v<sub>ref</sub>·(h<sub>hub</sub>/h<sub>ref</sub>)<sup>α</sup>；
+Weibull f(v) = (k/c)(v/c)<sup>k−1</sup>e<sup>−(v/c)^k</sup>，F(v) = 1−e<sup>−(v/c)^k</sup>，平均风速 = c·Γ(1+1/k)（Γ 用 Lanczos 近似）。<br>
+<span class="tag">贝兹极限</span>Cp 理论上限 16/27 ≈ 0.5926，超过即物理上不可能，页面会警告（仍按你输入算，方便对照）；
+现代机组 Cp 峰值约 0.45–0.50。<br>
+<span class="tag">限制</span>稳态、均匀来流、Cp 与 η 恒定（真实 Cp 随 λ 与桨距角变）；不含湍流强度、风向变化、尾流模型细节、
+空气密度随时间变化、结冰、限电与电网约束；Weibull 是拟合分布，场址真实分布可能双峰。
+示例预设与估算结果<b>不是实测数据</b>，投资 / 选型决策须用测风数据与认证功率曲线复核。</p></section>
+
+<section class="card"><h2>已知答案自检</h2><div id="selfTest">运行中…</div></section>
+</main>
+<script>
+"use strict";
+/* ===== 纯计算函数（可被 node 验证脚本抽取独立复核） ===== */
+function betzLimit(){return 16/27;}
+function sweptArea(D){return Math.PI*Math.pow(D/2,2);}
+function windPowerDensity(rho,v){return 0.5*rho*Math.pow(v,3);}
+function aeroPowerKW(rho,D,v,Cp){return 0.5*rho*sweptArea(D)*Math.pow(v,3)*Cp/1000;}
+function specificPower(pratedKW,D){return pratedKW*1000/sweptArea(D);}
+function tipSpeedRatio(rpm,R,v){return v>0?(rpm*2*Math.PI/60)*R/v:Infinity;}
+function airDensity(pressurePa,tempC){return pressurePa/(287.05*(tempC+273.15));}
+function shearWind(vRef,refH,hubH,alpha){return vRef*Math.pow(hubH/refH,alpha);}
+function gammaLanczos(z){
+  var p=[0.99999999999980993,676.5203681218851,-1259.1392167224028,
+    771.32342877765313,-176.61502916214059,12.507343278686905,
+    -0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+  if(z<0.5)return Math.PI/(Math.sin(Math.PI*z)*gammaLanczos(1-z));
+  z-=1;var x=p[0];
+  for(var i=1;i<p.length;i++)x+=p[i]/(z+i);
+  var t=z+p.length-1.5;
+  return Math.sqrt(2*Math.PI)*Math.pow(t,z+0.5)*Math.exp(-t)*x;
+}
+function weibullPdf(v,k,c){
+  if(v<0)return 0;if(v===0)return k<1?Infinity:(k===1?1/c:0);
+  var x=v/c;return (k/c)*Math.pow(x,k-1)*Math.exp(-Math.pow(x,k));
+}
+function weibullCdf(v,k,c){return v<=0?0:1-Math.exp(-Math.pow(v/c,k));}
+function weibullMean(k,c){return c*gammaLanczos(1+1/k);}
+function cFromMean(vMean,k){return vMean/gammaLanczos(1+1/k);}
+function powerAt(v,p){
+  var eta=(p.eta==null?1:p.eta);
+  if(v<p.vin||v>=p.vout)return 0;
+  if(v>=p.vr)return p.Prated;
+  var cubic=p.Prated*(Math.pow(v,3)-Math.pow(p.vin,3))/(Math.pow(p.vr,3)-Math.pow(p.vin,3));
+  var aero=aeroPowerKW(p.rho,p.D,v,p.Cp)*eta;
+  return Math.max(0,Math.min(p.Prated,cubic,aero));
+}
+function powerRegion(v,p){
+  if(v<p.vin)return "切入以下：停机待风";
+  if(v<p.vr)return "部分负荷段：功率随风速三次方上升";
+  if(v<p.vout)return "额定段：变桨限功率，恒定额定出力";
+  return "切出风速起：停机保护";
+}
+function aepCalc(p,k,c,avail,lossPct){
+  var step=0.05,sum=0;
+  for(var v=0;v<=40+1e-9;v+=step){
+    var w=(v===0||v>=40-1e-9)?0.5:1;
+    sum+=w*powerAt(v,p)*weibullPdf(v,k,c);
+  }
+  var meanKW=sum*step;
+  var grossMWh=meanKW*8760/1000;
+  var netMWh=grossMWh*avail*(1-lossPct/100);
+  return {meanKW:meanKW,grossMWh:grossMWh,netMWh:netMWh,
+    cfGross:meanKW/p.Prated,cfNet:netMWh*1000/(p.Prated*8760),
+    fullLoadHours:netMWh*1000/p.Prated};
+}
+function validateInputs(p){
+  var errors=[],warnings=[];
+  function num(name,x){if(x==null||!isFinite(x))errors.push("「"+name+"」不能为空且必须是数字");}
+  num("转子直径 D",p.D);num("额定功率",p.Prated);num("切入风速",p.vin);
+  num("额定风速",p.vr);num("切出风速",p.vout);num("空气密度 ρ",p.rho);
+  num("功率系数 Cp",p.Cp);num("效率 η",p.eta);num("转速",p.rpm);
+  num("轮毂高度",p.hub);num("参考高度",p.refH);num("风切变指数 α",p.alpha);
+  num("Weibull k",p.k);num("Weibull c",p.c);num("可用率",p.avail);num("损耗%",p.loss);
+  if(errors.length)return {errors:errors,warnings:warnings};
+  if(p.D<=0)errors.push("转子直径 D 必须 > 0");
+  if(p.Prated<=0)errors.push("额定功率必须 > 0");
+  if(p.vin<0)errors.push("切入风速不能为负");
+  if(p.vin>=p.vr)errors.push("切入风速必须 < 额定风速（当前 "+p.vin+" ≥ "+p.vr+"）");
+  if(p.vr>=p.vout)errors.push("额定风速必须 < 切出风速（当前 "+p.vr+" ≥ "+p.vout+"）");
+  if(p.rho<=0)errors.push("空气密度 ρ 必须 > 0");
+  if(p.Cp<=0)errors.push("功率系数 Cp 必须 > 0");
+  if(p.eta<=0||p.eta>1)errors.push("效率 η 必须在 (0, 1] 内");
+  if(p.rpm<0)errors.push("转速不能为负");
+  if(p.hub<=0||p.refH<=0)errors.push("轮毂高度与参考高度必须 > 0");
+  if(p.k<=0)errors.push("Weibull 形状参数 k 必须 > 0");
+  if(p.c<=0)errors.push("Weibull 尺度参数 c 必须 > 0");
+  if(p.avail<=0||p.avail>1)errors.push("可用率必须在 (0, 1] 内");
+  if(p.loss<0||p.loss>=100)errors.push("损耗% 必须在 [0, 100) 内");
+  if(p.Cp>betzLimit())warnings.push("Cp = "+p.Cp+" 超过贝兹极限 16/27 ≈ 0.5926，物理上不可能，结果仅供对照");
+  else if(p.Cp>0.5)warnings.push("Cp = "+p.Cp+" 高于现代机组常见峰值（约 0.45–0.50），请确认来源");
+  if(p.alpha<0||p.alpha>0.5)warnings.push("风切变指数 α = "+p.alpha+" 超出常见范围 0–0.5");
+  if(p.k>4)warnings.push("Weibull k = "+p.k+" 很大，风速分布接近恒定风，请确认");
+  if(errors.length===0){
+    var aeroAtRated=aeroPowerKW(p.rho,p.D,p.vr,p.Cp)*p.eta;
+    if(aeroAtRated<p.Prated)warnings.push("Cp 气动模型在额定风速只能给出约 "+
+      Math.round(aeroAtRated)+" kW < 额定 "+p.Prated+
+      " kW：部分负荷段被气动模型封顶、额定点会出现跳变，请调大 Cp/D 或降低额定功率");
+  }
+  return {errors:errors,warnings:warnings};
+}
+
+/* ===== 页面逻辑 ===== */
+function $(id){return document.getElementById(id);}
+function fmt(n,d){if(!isFinite(n))return "∞";var s=n.toFixed(d==null?2:d);
+  if(s.indexOf(".")>=0)s=s.replace(/0+$/,"").replace(/\.$/,"");
+  return s==="-0"?"0":s;}
+var FIELDS=["D","Prated","rpm","vin","vr","vout","rho","Cp","eta","press","temp",
+  "vRef","refH","hub","alpha","k","c","vMeanIn","avail","loss"];
+var PRESETS={
+  onshore:{D:100,Prated:2000,rpm:15,vin:3,vr:12,vout:25,rho:1.225,Cp:0.45,eta:0.95,
+    press:101.325,temp:15,vRef:7,refH:10,hub:80,alpha:0.14,k:2,c:7.5,vMeanIn:6.65,avail:0.97,loss:8},
+  offshore:{D:167,Prated:8000,rpm:10,vin:3,vr:13,vout:25,rho:1.225,Cp:0.47,eta:0.96,
+    press:101.325,temp:15,vRef:8.5,refH:10,hub:110,alpha:0.11,k:2.2,c:10,vMeanIn:8.85,avail:0.95,loss:10},
+  small:{D:7,Prated:10,rpm:250,vin:2.5,vr:11,vout:20,rho:1.225,Cp:0.4,eta:0.9,
+    press:101.325,temp:15,vRef:5,refH:10,hub:18,alpha:0.2,k:1.8,c:5.5,vMeanIn:4.89,avail:0.95,loss:5}
+};
+function readInputs(){
+  var p={};
+  FIELDS.forEach(function(f){
+    var raw=$(f).value.trim();
+    p[f]=raw===""?NaN:Number(raw);
+  });
+  return p;
+}
+function applyInputs(p){
+  FIELDS.forEach(function(f){if(p[f]!=null&&isFinite(p[f]))$(f).value=p[f];});
+}
+var lastResult=null;
+function kpi(label,value){return '<div class="kpi"><span>'+label+'</span><b>'+value+'</b></div>';}
+function render(){
+  var p=readInputs();
+  var check=validateInputs(p);
+  var msg="";
+  if(check.errors.length)msg+='<div class="err">输入有误，未计算：\n'+check.errors.join("\n")+"</div>";
+  if(check.warnings.length)msg+='<div class="warn" style="margin-top:10px">注意：\n'+check.warnings.join("\n")+"</div>";
+  $("msg").innerHTML=msg;
+  if(check.errors.length){lastResult=null;$("bigOut").textContent="—";return;}
+  var v=Number($("vNow").value);
+  $("vNowLabel").textContent=fmt(v,1);
+  var A=sweptArea(p.D),P=powerAt(v,p);
+  var aero=aeroPowerKW(p.rho,p.D,v,p.Cp);
+  var dens=windPowerDensity(p.rho,v);
+  var lam=tipSpeedRatio(p.rpm,p.D/2,v);
+  $("bigOut").textContent="v = "+fmt(v,1)+" m/s 时电功率 "+fmt(P,1)+" kW"+
+    "（额定的 "+fmt(P/p.Prated*100,1)+"%）";
+  $("regionLine").textContent=powerRegion(v,p)+"。气动功率（Cp 模型，未限幅）"+fmt(aero,1)+
+    " kW，×η 后 "+fmt(aero*p.eta,1)+" kW。";
+  $("nowKpis").innerHTML=
+    kpi("风功率密度 ½ρv³",fmt(dens,1)+" W/m²")+
+    kpi("气动功率 ½ρAv³Cp",fmt(aero,1)+" kW")+
+    kpi("叶尖速比 λ=ωR/v",v>0?fmt(lam,2):"—（v=0）")+
+    kpi("叶尖线速度",fmt(p.rpm*2*Math.PI/60*p.D/2,1)+" m/s")+
+    kpi("Weibull PDF f(v)",fmt(weibullPdf(v,p.k,p.c),4)+" /(m/s)")+
+    kpi("Weibull CDF F(v)",fmt(weibullCdf(v,p.k,p.c)*100,1)+"%（低于此风速的时间占比）");
+  var aep=aepCalc(p,p.k,p.c,p.avail,p.loss);
+  var vHub=shearWind(p.vRef,p.refH,p.hub,p.alpha);
+  $("mainKpis").innerHTML=
+    kpi("扫风面积 A",fmt(A,1)+" m²")+
+    kpi("比功率 Prated/A",fmt(specificPower(p.Prated,p.D),1)+" W/m²")+
+    kpi("Cp / 贝兹极限",fmt(p.Cp,3)+" / 0.5926（"+fmt(p.Cp/betzLimit()*100,1)+"%）")+
+    kpi("轮毂高度风速（切变外推）",fmt(vHub,2)+" m/s → "+fmt(powerAt(vHub,p),1)+" kW")+
+    kpi("Weibull 平均风速 c·Γ(1+1/k)",fmt(weibullMean(p.k,p.c),2)+" m/s")+
+    kpi("平均功率（毛）",fmt(aep.meanKW,1)+" kW")+
+    kpi("毛 AEP",fmt(aep.grossMWh,0)+" MWh/年")+
+    kpi("净 AEP（可用率+损耗后）",fmt(aep.netMWh,0)+" MWh/年")+
+    kpi("容量系数 CF（净）",fmt(aep.cfNet*100,1)+"%")+
+    kpi("等效满发小时（净）",fmt(aep.fullLoadHours,0)+" h/年");
+  var rows="";
+  for(var vv=0;vv<=30;vv++){
+    var hours=8760*(weibullCdf(vv+0.5,p.k,p.c)-weibullCdf(vv-0.5,p.k,p.c));
+    rows+="<tr><td>"+vv+"</td><td>"+fmt(powerAt(vv,p),1)+"</td><td>"+
+      fmt(windPowerDensity(p.rho,vv),1)+"</td><td>"+fmt(weibullPdf(vv,p.k,p.c),4)+
+      "</td><td>"+fmt(weibullCdf(vv,p.k,p.c),4)+"</td><td>"+fmt(hours,0)+"</td></tr>";
+  }
+  $("tableBody").innerHTML=rows;
+  lastResult={inputs:p,vNow:v,powerKW:P,aeroKW:aero,density:dens,lambda:lam,
+    area:A,specific:specificPower(p.Prated,p.D),vHub:vHub,
+    meanWind:weibullMean(p.k,p.c),aep:aep};
+  drawChart(p,v);
+  saveState(p);
+}
+function drawChart(p,vNow){
+  var cv=$("cv"),ctx=cv.getContext("2d");
+  var W=cv.width,H=cv.height,padL=64,padR=64,padT=26,padB=44;
+  var xMax=Math.min(40,Math.max(30,p.vout+5));
+  var pdfMax=0;
+  for(var v=0;v<=xMax;v+=0.1)pdfMax=Math.max(pdfMax,weibullPdf(v,p.k,p.c));
+  if(!isFinite(pdfMax)||pdfMax<=0)pdfMax=0.1;
+  pdfMax*=1.15;
+  function px(v){return padL+v/xMax*(W-padL-padR);}
+  function pyP(P){return H-padB-P/(p.Prated*1.12)*(H-padT-padB);}
+  function pyF(f){return H-padB-f/pdfMax*(H-padT-padB);}
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle="rgba(64,83,106,.22)";ctx.lineWidth=1;
+  ctx.fillStyle="#40536a";ctx.font="700 13px sans-serif";ctx.textAlign="center";
+  for(var gx=0;gx<=xMax;gx+=5){
+    ctx.beginPath();ctx.moveTo(px(gx),padT);ctx.lineTo(px(gx),H-padB);ctx.stroke();
+    ctx.fillText(String(gx),px(gx),H-padB+20);
+  }
+  ctx.fillText("风速 v（m/s）",W/2,H-8);
+  ctx.textAlign="right";
+  for(var i=0;i<=4;i++){
+    var Pv=p.Prated*i/4;
+    ctx.fillText(fmt(Pv,0),padL-8,pyP(Pv)+4);
+    ctx.beginPath();ctx.moveTo(padL,pyP(Pv));ctx.lineTo(W-padR,pyP(Pv));ctx.stroke();
+  }
+  ctx.fillStyle="#0a5c47";ctx.fillText("kW",padL-8,padT-8);
+  ctx.textAlign="left";ctx.fillStyle="#1756a9";
+  for(var j=0;j<=4;j++){
+    var fv=pdfMax*j/4;
+    ctx.fillText(fmt(fv,3),W-padR+8,pyF(fv)+4);
+  }
+  ctx.fillText("f(v)",W-padR+8,padT-8);
+  [[p.vin,"切入"],[p.vr,"额定"],[p.vout,"切出"]].forEach(function(m){
+    if(m[0]>xMax)return;
+    ctx.strokeStyle="rgba(180,83,9,.65)";ctx.setLineDash([6,5]);ctx.lineWidth=1.6;
+    ctx.beginPath();ctx.moveTo(px(m[0]),padT);ctx.lineTo(px(m[0]),H-padB);ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle="#92400e";ctx.textAlign="center";ctx.font="800 13px sans-serif";
+    ctx.fillText(m[1]+" "+fmt(m[0],1),px(m[0]),padT-8);
+    ctx.font="700 13px sans-serif";
+  });
+  if($("showPdf").checked){
+    ctx.strokeStyle="#1756a9";ctx.lineWidth=2.6;ctx.beginPath();
+    for(var v1=0;v1<=xMax;v1+=0.1){
+      var x1=px(v1),y1=pyF(Math.min(weibullPdf(v1,p.k,p.c),pdfMax));
+      if(v1===0)ctx.moveTo(x1,y1);else ctx.lineTo(x1,y1);
+    }
+    ctx.stroke();
+  }
+  if($("showCurve").checked){
+    ctx.strokeStyle="#0e7a5f";ctx.lineWidth=3.2;ctx.beginPath();
+    for(var v2=0;v2<=xMax;v2+=0.05){
+      var x2=px(v2),y2=pyP(powerAt(v2,p));
+      if(v2===0)ctx.moveTo(x2,y2);else ctx.lineTo(x2,y2);
+    }
+    ctx.stroke();
+  }
+  var cx=px(Math.min(vNow,xMax)),cy=pyP(powerAt(vNow,p));
+  ctx.beginPath();ctx.arc(cx,cy,8,0,Math.PI*2);
+  ctx.fillStyle="#d97706";ctx.fill();ctx.lineWidth=3;ctx.strokeStyle="#17202b";ctx.stroke();
+  ctx.fillStyle="#17202b";ctx.textAlign="center";ctx.font="900 14px sans-serif";
+  ctx.fillText(fmt(powerAt(vNow,p),0)+" kW",cx,cy-16);
+}
+function download(name,text,type){
+  var blob=new Blob([text],{type:type});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+}
+function curveRows(p){
+  var rows=[];
+  for(var v=0;v<=40;v+=0.5){
+    rows.push({v:v,powerKW:powerAt(v,p),
+      windPowerDensity:windPowerDensity(p.rho,v),
+      pdf:weibullPdf(v,p.k,p.c),cdf:weibullCdf(v,p.k,p.c)});
+  }
+  return rows;
+}
+$("jsonBtn").addEventListener("click",function(){
+  if(!lastResult){$("shareNote").textContent="输入有误，先修正再导出。";return;}
+  download("wind-lab.json",JSON.stringify({
+    tool:"风力发电功率曲线台 Wind Lab",note:"模型估算，非实测数据",
+    inputs:lastResult.inputs,
+    results:{area_m2:lastResult.area,specificPower_W_m2:lastResult.specific,
+      vHub_ms:lastResult.vHub,meanWind_ms:lastResult.meanWind,
+      meanPowerKW:lastResult.aep.meanKW,grossAEP_MWh:lastResult.aep.grossMWh,
+      netAEP_MWh:lastResult.aep.netMWh,cfNet:lastResult.aep.cfNet,
+      fullLoadHours:lastResult.aep.fullLoadHours},
+    curve:curveRows(lastResult.inputs)
+  },null,2),"application/json");
+});
+$("csvBtn").addEventListener("click",function(){
+  if(!lastResult){$("shareNote").textContent="输入有误，先修正再导出。";return;}
+  var lines=["v_ms,power_kW,wind_power_density_W_m2,weibull_pdf,weibull_cdf"];
+  curveRows(lastResult.inputs).forEach(function(r){
+    lines.push([r.v,r.powerKW.toFixed(2),r.windPowerDensity.toFixed(2),
+      r.pdf.toFixed(6),r.cdf.toFixed(6)].join(","));
+  });
+  download("wind-lab-curve.csv",lines.join("\n"),"text/csv");
+});
+function summaryText(){
+  if(!lastResult)return "输入有误，暂无结果。";
+  var p=lastResult.inputs,a=lastResult.aep;
+  return "风力发电功率曲线台：D="+p.D+"m，额定 "+p.Prated+"kW，切入/额定/切出 "+
+    p.vin+"/"+p.vr+"/"+p.vout+" m/s，ρ="+p.rho+"，Cp="+p.Cp+"，η="+p.eta+
+    "；扫风面积 "+fmt(lastResult.area,1)+" m²，比功率 "+fmt(lastResult.specific,1)+
+    " W/m²；Weibull k="+p.k+"、c="+p.c+"（平均风速 "+fmt(lastResult.meanWind,2)+
+    " m/s）；净 AEP 约 "+fmt(a.netMWh,0)+" MWh/年，CF "+fmt(a.cfNet*100,1)+
+    "%，等效满发 "+fmt(a.fullLoadHours,0)+" h。模型估算，非实测。";
+}
+function copyText(text,okMsg){
+  function done(){$("shareNote").textContent=okMsg;}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done,function(){
+      $("shareNote").textContent="复制失败，请手动复制："+text;
+    });
+  }else{
+    var ta=document.createElement("textarea");
+    ta.value=text;document.body.appendChild(ta);ta.select();
+    try{document.execCommand("copy");done();}
+    catch(e){$("shareNote").textContent="复制失败，请手动复制："+text;}
+    ta.remove();
+  }
+}
+$("copyBtn").addEventListener("click",function(){
+  copyText(summaryText(),"摘要已复制，可粘贴到聊天或文档里。");
+});
+$("shareBtn").addEventListener("click",function(){
+  var p=readInputs(),q=new URLSearchParams();
+  FIELDS.forEach(function(f){if(isFinite(p[f]))q.set(f,p[f]);});
+  q.set("vNow",$("vNow").value);
+  copyText(location.origin+location.pathname+"?"+q.toString(),
+    "分享链接已复制，打开即回填同一组参数。");
+});
+$("rhoBtn").addEventListener("click",function(){
+  var press=Number($("press").value),temp=Number($("temp").value);
+  if(!isFinite(press)||!isFinite(temp)||press<=0){
+    $("shareNote").textContent="气压 / 气温无效，未改 ρ。";return;
+  }
+  $("rho").value=fmt(airDensity(press*1000,temp),4);
+  render();
+});
+$("cBtn").addEventListener("click",function(){
+  var vm=Number($("vMeanIn").value),k=Number($("k").value);
+  if(!isFinite(vm)||!isFinite(k)||vm<=0||k<=0){
+    $("shareNote").textContent="平均风速 / k 无效，未改 c。";return;
+  }
+  $("c").value=fmt(cFromMean(vm,k),4);
+  render();
+});
+document.querySelectorAll("[data-preset]").forEach(function(btn){
+  btn.addEventListener("click",function(){
+    applyInputs(PRESETS[btn.getAttribute("data-preset")]);
+    render();
+  });
+});
+FIELDS.forEach(function(f){$(f).addEventListener("input",render);});
+$("vNow").addEventListener("input",render);
+$("showCurve").addEventListener("change",render);
+$("showPdf").addEventListener("change",render);
+function saveState(p){
+  try{localStorage.setItem("wind-lab",JSON.stringify({inputs:p,vNow:$("vNow").value}));}catch(e){}
+}
+function loadState(){
+  var q=new URLSearchParams(location.search),applied=false,p={};
+  FIELDS.forEach(function(f){
+    if(q.get(f)!=null&&isFinite(Number(q.get(f)))){p[f]=Number(q.get(f));applied=true;}
+  });
+  if(applied){
+    applyInputs(p);
+    if(q.get("vNow")!=null&&isFinite(Number(q.get("vNow"))))$("vNow").value=q.get("vNow");
+    return;
+  }
+  try{
+    var saved=JSON.parse(localStorage.getItem("wind-lab")||"null");
+    if(saved&&saved.inputs){applyInputs(saved.inputs);
+      if(saved.vNow!=null)$("vNow").value=saved.vNow;}
+  }catch(e){}
+}
+
+function runSelfTest(){
+  var tests=[];
+  function near(name,got,want,tol){
+    tests.push({name:name,ok:Math.abs(got-want)<=(tol==null?0.01:tol),
+      detail:"实测 "+fmt(got,4)+"，期望 "+want});
+  }
+  function is(name,cond,detail){tests.push({name:name,ok:!!cond,detail:detail||""});}
+  var base={D:100,Prated:2000,vin:3,vr:12,vout:25,rho:1.225,Cp:0.45,eta:0.95,
+    rpm:15,hub:80,refH:10,alpha:0.14,k:2,c:7.5,avail:0.97,loss:8};
+  near("气动功率 ρ=1.225,D=100,v=10,Cp=0.45 ≈ 2164.8 kW",
+    aeroPowerKW(1.225,100,10,0.45),2164.8,1);
+  near("贝兹极限 16/27 ≈ 0.5926",betzLimit(),0.5926,0.0001);
+  near("风功率密度 ρ=1.225,v=10 = 612.5 W/m²",windPowerDensity(1.225,10),612.5,0.01);
+  near("扫风面积 D=100 → 7854.0 m²",sweptArea(100),7853.98,0.1);
+  near("比功率 2000kW/D100 ≈ 254.6 W/m²",specificPower(2000,100),254.65,0.1);
+  near("Weibull k=2,c=8 平均风速 = 7.0898 m/s",weibullMean(2,8),7.0898,0.001);
+  near("Weibull CDF(v=c) = 1−e⁻¹ ≈ 0.6321",weibullCdf(8,2,8),0.6321,0.0001);
+  near("Γ(1.5) = √π/2 ≈ 0.8862",gammaLanczos(1.5),0.8862269,1e-6);
+  near("Γ(5) = 24",gammaLanczos(5),24,1e-6);
+  near("c 由平均风速反算往返（k=2,c=8）",cFromMean(weibullMean(2,8),2),8,1e-9);
+  near("切入以下功率 = 0",powerAt(2.9,base),0,1e-9);
+  near("切入点功率 = 0",powerAt(3,base),0,1e-9);
+  near("额定段功率 = Prated（v=15）",powerAt(15,base),2000,1e-9);
+  near("额定点功率 = Prated（v=12）",powerAt(12,base),2000,1e-9);
+  near("切出点功率 = 0（v=25）",powerAt(25,base),0,1e-9);
+  near("切出以上功率 = 0（v=30）",powerAt(30,base),0,1e-9);
+  is("部分负荷段单调上升（4<8<11 m/s）",
+    powerAt(4,base)<powerAt(8,base)&&powerAt(8,base)<powerAt(11,base));
+  near("叶尖速比 rpm=15,R=50,v=10 → 7.854",tipSpeedRatio(15,50,10),7.85398,0.001);
+  near("风切变 7m/s@10m → 80m,α=0.14 ≈ 9.37 m/s",shearWind(7,10,80,0.14),9.3655,0.01);
+  near("标准空气密度 101325Pa/15°C ≈ 1.225",airDensity(101325,15),1.225,0.001);
+  var aep=aepCalc(base,2,7.5,0.97,8);
+  is("AEP：净 < 毛且 CF 在 (0,1)",aep.netMWh<aep.grossMWh&&aep.cfNet>0&&aep.cfNet<1,
+    "净 "+fmt(aep.netMWh,0)+" MWh，CF "+fmt(aep.cfNet*100,1)+"%");
+  is("c 越大 AEP 越大（c=9 > c=7.5）",
+    aepCalc(base,2,9,0.97,8).netMWh>aep.netMWh);
+  is("Cp 超贝兹极限给警告",
+    validateInputs(Object.assign({},base,{Cp:0.7})).warnings.length>0);
+  is("切入 ≥ 额定报错",
+    validateInputs(Object.assign({},base,{vin:12})).errors.length>0);
+  is("额定 ≥ 切出报错",
+    validateInputs(Object.assign({},base,{vr:25})).errors.length>0);
+  is("D ≤ 0 报错",validateInputs(Object.assign({},base,{D:0})).errors.length>0);
+  is("k ≤ 0 报错",validateInputs(Object.assign({},base,{k:0})).errors.length>0);
+  is("空值（NaN）报错",validateInputs(Object.assign({},base,{D:NaN})).errors.length>0);
+  is("正常参数无错误",validateInputs(base).errors.length===0);
+  var passed=tests.filter(function(t){return t.ok;}).length;
+  $("selfTest").innerHTML='<p class="'+(passed===tests.length?"ok":"bad")+'">'+
+    passed+" / "+tests.length+" 通过</p><pre>"+
+    tests.map(function(t){
+      return (t.ok?"✓ ":"✗ ")+t.name+(t.detail?"（"+t.detail+"）":"");
+    }).join("\n")+"</pre>";
+  return {passed:passed,total:tests.length};
+}
+loadState();
+render();
+runSelfTest();
+</script>
+</body></html>
