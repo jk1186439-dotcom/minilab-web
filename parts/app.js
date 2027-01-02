@@ -1649,6 +1649,55 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<div id="mq-reynolds-status" class="gx-note" aria-live="polite">尚未计算。默认已填 v = 1.5 m/s、D = 100 mm、ν = 1.004×10⁻⁶ m²/s，应得 Re 约 149402、紊流；改动输入即自动重算。</div>'
 +'<div id="mq-reynolds-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">雷诺数与流态判别会出现在这里</div>'
 +'</div>'
++'<div class="panel" id="nr-panel"><h3>船舶与航海</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">排水型船体速度、排水量估算、初稳性高 GM 与横摇周期、每厘米吃水吨数 TPC 与吃水变化、航程时间与燃油及 CO₂ 排放。五项都按公开公式计算，公式、单位与口径写在每项说明里；改动任意输入即自动重算，也可点按钮计算。输入按本作保存在本机。均为教学与方案估算，不代替船舶设计、稳性校核与航行计划，正式设计与营运须按船级社规范、静水力曲线与实船资料复核。</p>'
++'<h3 data-nr="nr1" style="margin-top:6px">1. 船体速度（排水型）</h3>'
++'<p class="gx-note" style="margin-top:0">经验公式 v（kn）= 1.34 × √(Lwl 英尺)，Lwl 为水线长，输入 m、内部按 1 m = 3.28084 ft 换算，另给 km/h（1 kn = 1.852 km/h）。这是排水型船体兴波阻力陡增的经验界限，不是最高航速保证；滑行艇、水翼艇等不适用，细长船体也可超过。已知答案：Lwl = 10 m（32.8084 ft）→ v ≈ 7.68 kn ≈ 14.22 km/h。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">水线长 Lwl（m） <input id="nr-speed-lwl" type="number" value="10" min="0" step="any" aria-label="水线长 Lwl，单位米，如 10，须大于 0" class="gx-input" style="width:190px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="nr-speed-run" style="min-height:48px">算船体速度</button><button class="btn gx-btn" id="nr-speed-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="nr-speed-status" class="gx-note" aria-live="polite">尚未计算。默认已填 Lwl = 10 m，应得 v 约 7.68 kn、约 14.22 km/h；改动输入即自动重算。</div>'
++'<div id="nr-speed-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">船体速度会出现在这里</div>'
++'<h3 data-nr="nr2" style="margin-top:22px">2. 排水量估算</h3>'
++'<p class="gx-note" style="margin-top:0">排水体积 ∇ = L × B × d × Cb，排水量 Δ = ∇ × ρ。L 为船长（m）、B 为船宽（m）、d 为吃水（m），三者应取同一吃水状态的水线尺度；Cb 为方形系数（0~1，须大于 0 且不超过 1，肥大船型较大、细瘦船型较小）；ρ 为水密度（t/m³，海水默认 1.025、淡水 1.000，可改）。已知答案：L = 100 m、B = 20 m、d = 8 m、Cb = 0.70、ρ = 1.025 t/m³ → ∇ = 11200 m³、Δ = 11480 t。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">船长 L（m） <input id="nr-disp-l" type="number" value="100" min="0" step="any" aria-label="船长 L，单位米，如 100，须大于 0" class="gx-input" style="width:150px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">船宽 B（m） <input id="nr-disp-b" type="number" value="20" min="0" step="any" aria-label="船宽 B，单位米，如 20，须大于 0" class="gx-input" style="width:150px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">吃水 d（m） <input id="nr-disp-d" type="number" value="8" min="0" step="any" aria-label="吃水 d，单位米，如 8，须大于 0" class="gx-input" style="width:150px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">方形系数 Cb（0~1） <input id="nr-disp-cb" type="number" value="0.70" min="0" max="1" step="any" aria-label="方形系数 Cb，0 到 1 之间，如 0.70，须大于 0 且不超过 1" class="gx-input" style="width:190px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">水密度 ρ（t/m³） <input id="nr-disp-rho" type="number" value="1.025" min="0" step="any" aria-label="水密度，单位吨每立方米，海水 1.025、淡水 1.000，须大于 0" class="gx-input" style="width:200px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="nr-disp-run" style="min-height:48px">算排水量</button><button class="btn gx-btn" id="nr-disp-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="nr-disp-status" class="gx-note" aria-live="polite">尚未计算。默认已填 L = 100 m、B = 20 m、d = 8 m、Cb = 0.70、ρ = 1.025 t/m³，应得排水体积 11200 m³、排水量 11480 t；改动输入即自动重算。</div>'
++'<div id="nr-disp-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">排水体积与排水量会出现在这里</div>'
++'<h3 data-nr="nr3" style="margin-top:22px">3. 初稳性高 GM 与横摇周期</h3>'
++'<p class="gx-note" style="margin-top:0">初稳性高 GM = KB + BM − KG（单位均为 m，自龙骨基线量起：KB 为浮心高度、BM 为横稳心半径、KG 为重心高度）。判读：GM 小于 0 为初稳性不稳定，0~0.15 m 偏小需警惕，不小于 0.15 m 为初稳性为正；这只是初稳性判读，规范对 GM 与复原力臂的要求随船型、航区与装载状态而异，不能代替完整稳性校核。横摇周期估算 T = 2πk/√(g·GM)，k 为横摇惯性半径（输入 m），g = 9.81 m/s²；GM 不大于 0 时不计算周期。已知答案：KB = 2 m、BM = 3.5 m、KG = 4.2 m、k = 7 m → GM = 1.30 m、T ≈ 12.32 s。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">浮心高度 KB（m） <input id="nr-gm-kb" type="number" value="2" min="0" step="any" aria-label="浮心高度 KB，单位米，如 2，须大于等于 0" class="gx-input" style="width:180px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">横稳心半径 BM（m） <input id="nr-gm-bm" type="number" value="3.5" min="0" step="any" aria-label="横稳心半径 BM，单位米，如 3.5，须大于等于 0" class="gx-input" style="width:200px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">重心高度 KG（m） <input id="nr-gm-kg" type="number" value="4.2" min="0" step="any" aria-label="重心高度 KG，单位米，如 4.2，须大于等于 0" class="gx-input" style="width:180px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">横摇惯性半径 k（m） <input id="nr-gm-k" type="number" value="7" min="0" step="any" aria-label="横摇惯性半径 k，单位米，如 7，须大于 0" class="gx-input" style="width:200px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="nr-gm-run" style="min-height:48px">算 GM 与横摇周期</button><button class="btn gx-btn" id="nr-gm-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="nr-gm-status" class="gx-note" aria-live="polite">尚未计算。默认已填 KB = 2 m、BM = 3.5 m、KG = 4.2 m、k = 7 m，应得 GM = 1.30 m、横摇周期约 12.32 s；改动输入即自动重算。</div>'
++'<div id="nr-gm-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">初稳性高与横摇周期会出现在这里</div>'
++'<h3 data-nr="nr4" style="margin-top:22px">4. 每厘米吃水吨数 TPC 与吃水变化</h3>'
++'<p class="gx-note" style="margin-top:0">每厘米吃水吨数 TPC = Awp × ρ/100（t/cm），Awp 为水线面面积（m²），ρ 为水密度（t/m³，海水 1.025、淡水 1.000）。吃水变化 = 装载变化量 ΔW/TPC（cm），ΔW 单位 t，正数表示装载、吃水加深，负数表示卸载、吃水变浅；结果为正即加深、为负即变浅。按水线面面积不变的平行沉浮估算，变化大或有纵倾时须查静水力曲线。已知答案：Awp = 1200 m²、ρ = 1.025 t/m³、ΔW = 123 t → TPC = 12.30 t/cm、吃水加深 10.0 cm。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">水线面面积 Awp（m²） <input id="nr-tpc-awp" type="number" value="1200" min="0" step="any" aria-label="水线面面积 Awp，单位平方米，如 1200，须大于 0" class="gx-input" style="width:220px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">水密度 ρ（t/m³） <input id="nr-tpc-rho" type="number" value="1.025" min="0" step="any" aria-label="水密度，单位吨每立方米，海水 1.025、淡水 1.000，须大于 0" class="gx-input" style="width:200px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">装载变化量 ΔW（t，正装载/负卸载） <input id="nr-tpc-dw" type="number" value="123" step="any" aria-label="装载变化量，单位吨，正数装载、负数卸载，如 123" class="gx-input" style="width:250px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="nr-tpc-run" style="min-height:48px">算 TPC 与吃水变化</button><button class="btn gx-btn" id="nr-tpc-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="nr-tpc-status" class="gx-note" aria-live="polite">尚未计算。默认已填 Awp = 1200 m²、ρ = 1.025 t/m³、ΔW = 123 t，应得 TPC = 12.30 t/cm、吃水加深 10.0 cm；改动输入即自动重算。</div>'
++'<div id="nr-tpc-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">TPC 与吃水变化会出现在这里</div>'
++'<h3 data-nr="nr5" style="margin-top:22px">5. 航程时间与燃油</h3>'
++'<p class="gx-note" style="margin-top:0">航行时间 = 航程 D/航速 V（D 单位 n mile、V 单位 kn，即 n mile/h，结果为小时，再换算为天），总耗油 = 日耗油 q（t/day）× 航行天数，CO₂ 排放按 3.114 t/t 燃油的 IMO 常用排放因子估算。未计进出港机动、气象海况、洋流与等候时间，实际油耗随航速、吃水与海况变化很大。已知答案：D = 1200 n mile、V = 12 kn、q = 20 t/day → 100 h、4.17 天、总耗油 83.33 t、CO₂ 约 259.5 t。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">航程 D（n mile） <input id="nr-voyage-d" type="number" value="1200" min="0" step="any" aria-label="航程 D，单位海里，如 1200，须大于 0" class="gx-input" style="width:190px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">航速 V（kn） <input id="nr-voyage-v" type="number" value="12" min="0" step="any" aria-label="航速 V，单位节，如 12，须大于 0" class="gx-input" style="width:160px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">日耗油 q（t/day） <input id="nr-voyage-q" type="number" value="20" min="0" step="any" aria-label="日耗油 q，单位吨每天，如 20，须大于等于 0" class="gx-input" style="width:190px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="nr-voyage-run" style="min-height:48px">算航程时间与燃油</button><button class="btn gx-btn" id="nr-voyage-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="nr-voyage-status" class="gx-note" aria-live="polite">尚未计算。默认已填 D = 1200 n mile、V = 12 kn、q = 20 t/day，应得 100 h、4.17 天、总耗油 83.33 t、CO₂ 约 259.5 t；改动输入即自动重算。</div>'
++'<div id="nr-voyage-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">航行时间、总耗油与 CO₂ 排放会出现在这里</div>'
++'</div>'
 +'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
@@ -8015,6 +8064,240 @@ mqWire('reynolds',['mq-reynolds-v','mq-reynolds-d','mq-reynolds-nu'],'mq-reynold
   +(r.warning?'⚠️ '+r.warning+'\n':'')
   +'注：判别界限为圆管工程常用值；ν 随水温变化明显（水温越低黏度越大），须按实际水温取，临界附近流态还受入口扰动影响。';
 },'雷诺数与流态判别完成。');
+}
+/* ===== 船舶与航海：船体速度（排水型）/排水量估算/初稳性高 GM 与横摇周期/
+   每厘米吃水吨数 TPC 与吃水变化/航程时间与燃油（2027-01-02 16点轮新增） =====
+   纯函数在前（可 node 直接 require 验证），DOM 绑定在后，仿 mq 面板结构：
+   输入变化即自动重算（input/change 监听，自动重算不弹 toast），手动点按钮才 toast。
+   口径：
+   nr1 船体速度（排水型）：v（kn）= 1.34×√(Lwl 英尺)，Lwl 输入 m、
+   内部按 1 m = 3.28084 ft 换算，另给 km/h（1 kn = 1.852 km/h）。
+   经验公式，滑行艇等不适用。已知答案：Lwl = 10 m → v ≈ 7.68 kn ≈ 14.22 km/h。
+   校验 Lwl > 0。
+   nr2 排水量估算：∇ = L×B×d×Cb，Δ = ∇×ρ。L 船长、B 船宽、d 吃水（m），
+   Cb 方形系数（0~1），ρ 水密度（t/m³，海水 1.025、淡水 1.000）。
+   已知答案：100×20×8×0.70×1.025 → ∇ = 11200 m³、Δ = 11480 t。
+   校验 L、B、d、ρ > 0、0 < Cb ≤ 1。
+   nr3 初稳性高 GM：GM = KB + BM − KG（m）。判读 GM < 0 不稳定、
+   0~0.15 偏小需警惕、≥ 0.15 初稳性为正（仅初稳性，规范要求随船型而异）。
+   横摇周期 T = 2πk/√(g·GM)，k 横摇惯性半径（m），g = 9.81 m/s²，
+   GM ≤ 0 时不算周期。已知答案：KB = 2、BM = 3.5、KG = 4.2、k = 7 →
+   GM = 1.30 m、T ≈ 12.32 s。校验 KB、BM、KG ≥ 0、k > 0。
+   nr4 每厘米吃水吨数 TPC：TPC = Awp×ρ/100（t/cm），Awp 水线面面积（m²），
+   ρ 水密度（t/m³）；吃水变化 = ΔW/TPC（cm），ΔW 装载变化量（t，
+   正装载/负卸载），结果正为加深、负为变浅。
+   已知答案：Awp = 1200、ρ = 1.025、ΔW = 123 → TPC = 12.30 t/cm、
+   吃水加深 10.0 cm。校验 Awp、ρ > 0、ΔW 为有限数。
+   nr5 航程时间与燃油：时间 = D/V（D 航程 n mile、V 航速 kn，结果小时
+   再换天），总耗油 = q×天数（q 日耗油 t/day），CO₂ 按 3.114 t/t
+   （IMO 常用因子）估算。已知答案：D = 1200、V = 12、q = 20 →
+   100 h、4.17 天、83.33 t、CO₂ 约 259.5 t。校验 D、V > 0、q ≥ 0。
+   均为教学估算，不代替船舶设计/稳性校核与航行计划。 */
+const nrErr=error=>({ok:false,error});
+function nrNum(v){if(v===null||v===undefined||String(v).trim()==='')return NaN;return Number(v);}
+function nrFmt(v,dec){return String(parseFloat(v.toFixed(dec===undefined?4:dec)));}
+const NR_G=9.81,NR_FT_PER_M=3.28084,NR_KMH_PER_KN=1.852,NR_CO2_PER_FUEL=3.114;
+/* nr1 船体速度（排水型）：lwlVal 水线长 Lwl（m） */
+function nrSpeed(lwlVal){
+ const lwlM=nrNum(lwlVal);
+ if(!isFinite(lwlM)||lwlM<=0)
+  return nrErr('水线长 Lwl 无效：请填大于 0 的水线长（单位 m，如 10；是水线处船长，不是总长）。');
+ const lwlFt=lwlM*NR_FT_PER_M;
+ const knots=1.34*Math.sqrt(lwlFt);
+ const warnings=[];
+ if(lwlM<3)
+  warnings.push('水线长仅 '+nrFmt(lwlM,2)+' m：小艇受载荷、船型与海况影响大，经验公式误差明显，结果只作量级参考。');
+ return{ok:true,lwlM,lwlFt,knots,kmh:knots*NR_KMH_PER_KN,
+  warning:warnings.join(' ')};}
+/* nr2 排水量估算：lVal 船长 L（m），bVal 船宽 B（m），dVal 吃水 d（m），
+   cbVal 方形系数 Cb（0~1），rhoVal 水密度 ρ（t/m³） */
+function nrDisp(lVal,bVal,dVal,cbVal,rhoVal){
+ const length=nrNum(lVal),beam=nrNum(bVal),draft=nrNum(dVal),
+  cb=nrNum(cbVal),rho=nrNum(rhoVal);
+ if(!isFinite(length)||length<=0)
+  return nrErr('船长 L 无效：请填大于 0 的船长（单位 m，如 100；应取该吃水状态的水线长）。');
+ if(!isFinite(beam)||beam<=0)
+  return nrErr('船宽 B 无效：请填大于 0 的船宽（单位 m，如 20；应取水线处最大宽度）。');
+ if(!isFinite(draft)||draft<=0)
+  return nrErr('吃水 d 无效：请填大于 0 的吃水（单位 m，如 8；是水面到龙骨底的深度）。');
+ if(!isFinite(cb)||cb<=0||cb>1)
+  return nrErr('方形系数 Cb 无效：请填大于 0 且不超过 1 的方形系数（如 0.70；不要把 70 当百分数填）。');
+ if(!isFinite(rho)||rho<=0)
+  return nrErr('水密度 ρ 无效：请填大于 0 的水密度（单位 t/m³，海水 1.025、淡水 1.000；不要填 1025）。');
+ const volume=length*beam*draft*cb;
+ const displacement=volume*rho;
+ const warnings=[];
+ if(rho<0.95||rho>1.10)
+  warnings.push('水密度 ρ = '+nrFmt(rho,4)+' t/m³ 超出常见水域范围（淡水 1.000~海水约 1.025）：请核对单位与水域，ρ 取错会按比例放大或缩小排水量。');
+ if(cb>0.95)
+  warnings.push('方形系数 Cb = '+nrFmt(cb,4)+' 接近 1：船体几乎是长方体，常见船型很少如此肥大，请核对 Cb 取值。');
+ else if(cb<0.30)
+  warnings.push('方形系数 Cb = '+nrFmt(cb,4)+' 偏小：多见于细瘦高速船型，普通货船通常更大，请核对 Cb 取值。');
+ return{ok:true,length,beam,draft,cb,rho,volume,displacement,
+  warning:warnings.join(' ')};}
+/* nr3 初稳性高 GM：kbVal 浮心高度 KB（m），bmVal 横稳心半径 BM（m），
+   kgVal 重心高度 KG（m），kVal 横摇惯性半径 k（m） */
+function nrGM(kbVal,bmVal,kgVal,kVal){
+ const kb=nrNum(kbVal),bm=nrNum(bmVal),kg=nrNum(kgVal),k=nrNum(kVal);
+ if(!isFinite(kb)||kb<0)
+  return nrErr('浮心高度 KB 无效：请填大于等于 0 的浮心高度（单位 m，如 2；自龙骨基线量起）。');
+ if(!isFinite(bm)||bm<0)
+  return nrErr('横稳心半径 BM 无效：请填大于等于 0 的横稳心半径（单位 m，如 3.5）。');
+ if(!isFinite(kg)||kg<0)
+  return nrErr('重心高度 KG 无效：请填大于等于 0 的重心高度（单位 m，如 4.2；自龙骨基线量起）。');
+ if(!isFinite(k)||k<=0)
+  return nrErr('横摇惯性半径 k 无效：请填大于 0 的横摇惯性半径（单位 m，如 7）。');
+ const gm=kb+bm-kg;
+ let verdict,warning='';
+ if(gm<0)verdict='初稳性不稳定';
+ else if(gm<0.15)verdict='GM 偏小，需警惕';
+ else verdict='初稳性为正';
+ const period=gm>0?2*Math.PI*k/Math.sqrt(NR_G*gm):null;
+ if(gm<0)
+  warning='GM 为负：重心高于稳心，直立平衡不稳定，船舶会倾斜到新的平衡位置或倾覆；横摇周期公式在 GM ≤ 0 时无意义，未计算。须降低重心或增大水线面惯性，并做完整稳性校核。';
+ else if(gm===0)
+  warning='GM = 0：初稳性临界，横摇周期公式分母为 0，未计算；实际装载须留出明确的正 GM 裕量并做完整稳性校核。';
+ else if(gm<0.15)
+  warning='GM 仅 '+nrFmt(gm,4)+' m，裕量很小：自由液面、装载偏差与风浪都可能使其转负，须按适用规范复核并考虑自由液面修正。';
+ else if(gm>3)
+  warning='GM 达 '+nrFmt(gm,4)+' m，初稳性很硬：横摇周期短、横摇加速度大，货物绑扎与人员舒适性须一并考虑，过大 GM 不等于更安全。';
+ return{ok:true,kb,bm,kg,k,gm,verdict,period,warning};}
+/* nr4 每厘米吃水吨数 TPC：awpVal 水线面面积 Awp（m²），
+   rhoVal 水密度 ρ（t/m³），dwVal 装载变化量 ΔW（t，正装载/负卸载） */
+function nrTPC(awpVal,rhoVal,dwVal){
+ const awp=nrNum(awpVal),rho=nrNum(rhoVal),deltaW=nrNum(dwVal);
+ if(!isFinite(awp)||awp<=0)
+  return nrErr('水线面面积 Awp 无效：请填大于 0 的水线面面积（单位 m²，如 1200）。');
+ if(!isFinite(rho)||rho<=0)
+  return nrErr('水密度 ρ 无效：请填大于 0 的水密度（单位 t/m³，海水 1.025、淡水 1.000；不要填 1025）。');
+ if(!isFinite(deltaW))
+  return nrErr('装载变化量 ΔW 无效：请填有限数值（单位 t，正数表示装载、负数表示卸载，如 123 或 -123）。');
+ const tpc=awp*rho/100;
+ const draftChangeCm=deltaW/tpc;
+ const warnings=[];
+ if(rho<0.95||rho>1.10)
+  warnings.push('水密度 ρ = '+nrFmt(rho,4)+' t/m³ 超出常见水域范围（淡水 1.000~海水约 1.025）：请核对单位与水域。');
+ if(Math.abs(draftChangeCm)>100)
+  warnings.push('吃水变化约 '+nrFmt(Math.abs(draftChangeCm),2)+' cm，超过 1 m：水线面面积随吃水明显变化，平行沉浮估算误差变大，请改查静水力曲线并考虑纵倾。');
+ if(deltaW===0)
+  warnings.push('装载变化量为 0，吃水不变：如非核算工况，请核对 ΔW 输入。');
+ return{ok:true,awp,rho,deltaW,tpc,draftChangeCm,
+  draftChangeM:draftChangeCm/100,warning:warnings.join(' ')};}
+/* nr5 航程时间与燃油：dVal 航程 D（n mile），vVal 航速 V（kn），
+   qVal 日耗油 q（t/day） */
+function nrVoyage(dVal,vVal,qVal){
+ const distance=nrNum(dVal),speed=nrNum(vVal),dailyFuel=nrNum(qVal);
+ if(!isFinite(distance)||distance<=0)
+  return nrErr('航程 D 无效：请填大于 0 的航程（单位 n mile，如 1200；注意不是 km，km 数值除以 1.852 才是 n mile）。');
+ if(!isFinite(speed)||speed<=0)
+  return nrErr('航速 V 无效：请填大于 0 的航速（单位 kn，即 n mile/h，如 12）。');
+ if(!isFinite(dailyFuel)||dailyFuel<0)
+  return nrErr('日耗油 q 无效：请填大于等于 0 的日耗油（单位 t/day，如 20）。');
+ const hours=distance/speed;
+ const days=hours/24;
+ const fuel=dailyFuel*days;
+ const co2=fuel*NR_CO2_PER_FUEL;
+ const warnings=[];
+ if(dailyFuel===0)
+  warnings.push('日耗油为 0，总耗油与 CO₂ 均为 0：如非无动力或核算工况，请核对 q 输入。');
+ if(speed>40)
+  warnings.push('航速 '+nrFmt(speed,2)+' kn 很高：普通商船很少达到，请核对是否把 km/h 数值当 kn 填入；高速下日耗油通常随航速陡增，q 须与该航速对应。');
+ return{ok:true,distance,speed,dailyFuel,hours,days,fuel,co2,
+  warning:warnings.join(' ')};}
+const __nr={nrSpeed,nrDisp,nrGM,nrTPC,nrVoyage,nrFmt};
+if(typeof window!=='undefined')window.__nr=__nr;
+if(typeof module!=='undefined'&&module.exports)module.exports=__nr;
+
+if(typeof document!=='undefined'&&typeof $!=='undefined'&&$('#nr-panel')){
+function nrWire(key,ids,runBtn,copyBtn,statusId,outId,compute,okMsg){
+ let result='';
+ try{const saved=store.get('ml2_nr_'+key+'_'+p.id,null);
+  if(saved)ids.forEach(id=>{if(saved[id]!==undefined)$('#'+id).value=saved[id];});}catch(e){}
+ function run(auto){
+  const r=compute();
+  if(r&&typeof r==='object'&&r.error){
+   result='';$('#'+copyBtn).disabled=true;
+   $('#'+outId).textContent='❌ '+r.error;
+   $('#'+statusId).textContent='❌ '+r.error;return;}
+  result=r;
+  $('#'+outId).textContent=result;
+  $('#'+copyBtn).disabled=false;
+  try{const o={};ids.forEach(id=>o[id]=$('#'+id).value);store.set('ml2_nr_'+key+'_'+p.id,o);}catch(e){}
+  $('#'+statusId).textContent=okMsg+' 输入已按本作保存在本机。';
+  if(!auto)toast(okMsg);}
+ $('#'+runBtn).onclick=()=>run(false);
+ ids.forEach(id=>{
+  const el=$('#'+id);
+  el.addEventListener('input',()=>run(true));
+  el.addEventListener('change',()=>run(true));});
+ $('#'+copyBtn).onclick=()=>{
+  if(!result){$('#'+statusId).textContent='还没有可复制的结果：先完成一次计算。';return;}
+  copyText(result);};
+ return ()=>result;
+}
+const nrG=id=>$('#'+id).value;
+/* nr1 */
+nrWire('speed',['nr-speed-lwl'],'nr-speed-run','nr-speed-copy','nr-speed-status','nr-speed-out',()=>{
+ const r=nrSpeed(nrG('nr-speed-lwl'));
+ if(!r.ok)return{error:r.error};
+ return '船体速度（排水型）：v（kn）= 1.34 × √(Lwl 英尺)，1 m = 3.28084 ft，1 kn = 1.852 km/h\n'
+  +'水线长 Lwl = '+nrFmt(r.lwlM,4)+' m（'+nrFmt(r.lwlFt,4)+' ft）\n'
+  +'船体速度 v = 1.34 × √'+nrFmt(r.lwlFt,4)+' ≈ '+nrFmt(r.knots,4)+' kn（约 '+nrFmt(r.kmh,4)+' km/h）\n'
+  +(r.warning?'⚠️ '+r.warning+'\n':'')
+  +'注：经验公式，给出排水型船体兴波阻力陡增的大致界限，不是最高航速；滑行艇、水翼艇不适用，细长船体可超过，实际航速还受主机功率与海况限制。';
+},'船体速度计算完成。');
+/* nr2 */
+nrWire('disp',['nr-disp-l','nr-disp-b','nr-disp-d','nr-disp-cb','nr-disp-rho'],'nr-disp-run','nr-disp-copy','nr-disp-status','nr-disp-out',()=>{
+ const r=nrDisp(nrG('nr-disp-l'),nrG('nr-disp-b'),nrG('nr-disp-d'),nrG('nr-disp-cb'),nrG('nr-disp-rho'));
+ if(!r.ok)return{error:r.error};
+ return '排水量估算：排水体积 ∇ = L × B × d × Cb，排水量 Δ = ∇ × ρ\n'
+  +'船长 L = '+nrFmt(r.length,4)+' m，船宽 B = '+nrFmt(r.beam,4)+' m，吃水 d = '+nrFmt(r.draft,4)+' m，'
+  +'方形系数 Cb = '+nrFmt(r.cb,4)+'，水密度 ρ = '+nrFmt(r.rho,4)+' t/m³\n'
+  +'排水体积 ∇ = '+nrFmt(r.length,4)+' × '+nrFmt(r.beam,4)+' × '+nrFmt(r.draft,4)+' × '+nrFmt(r.cb,4)
+  +' = '+nrFmt(r.volume,4)+' m³\n'
+  +'排水量 Δ = '+nrFmt(r.volume,4)+' × '+nrFmt(r.rho,4)+' = '+nrFmt(r.displacement,4)+' t\n'
+  +(r.warning?'⚠️ '+r.warning+'\n':'')
+  +'注：L、B 应取同一吃水状态的水线尺度；海水 ρ 约 1.025、淡水 1.000，同一船由海水进入淡水吃水会加深。正式排水量须查静水力曲线，不代替船舶设计。';
+},'排水量计算完成。');
+/* nr3 */
+nrWire('gm',['nr-gm-kb','nr-gm-bm','nr-gm-kg','nr-gm-k'],'nr-gm-run','nr-gm-copy','nr-gm-status','nr-gm-out',()=>{
+ const r=nrGM(nrG('nr-gm-kb'),nrG('nr-gm-bm'),nrG('nr-gm-kg'),nrG('nr-gm-k'));
+ if(!r.ok)return{error:r.error};
+ return '初稳性高：GM = KB + BM − KG；横摇周期 T = 2πk/√(g·GM)（g = 9.81 m/s²）\n'
+  +'KB = '+nrFmt(r.kb,4)+' m，BM = '+nrFmt(r.bm,4)+' m，KG = '+nrFmt(r.kg,4)+' m，k = '+nrFmt(r.k,4)+' m\n'
+  +'GM = '+nrFmt(r.kb,4)+' + '+nrFmt(r.bm,4)+' − '+nrFmt(r.kg,4)+' = '+nrFmt(r.gm,4)+' m，判读：'+r.verdict+'\n'
+  +(r.period===null
+   ?'横摇周期：GM ≤ 0，不计算（公式在 GM ≤ 0 时无意义）\n'
+   :'横摇周期 T = 2π × '+nrFmt(r.k,4)+' / √(9.81 × '+nrFmt(r.gm,4)+') ≈ '+nrFmt(r.period,4)+' s\n')
+  +(r.warning?'⚠️ '+r.warning+'\n':'')
+  +'注：仅为初稳性判读，未计自由液面修正；规范对 GM 与复原力臂的要求随船型、航区与装载状态而异，不代替完整稳性校核。';
+},'初稳性高与横摇周期计算完成。');
+/* nr4 */
+nrWire('tpc',['nr-tpc-awp','nr-tpc-rho','nr-tpc-dw'],'nr-tpc-run','nr-tpc-copy','nr-tpc-status','nr-tpc-out',()=>{
+ const r=nrTPC(nrG('nr-tpc-awp'),nrG('nr-tpc-rho'),nrG('nr-tpc-dw'));
+ if(!r.ok)return{error:r.error};
+ return '每厘米吃水吨数：TPC = Awp × ρ/100；吃水变化 = ΔW/TPC\n'
+  +'水线面面积 Awp = '+nrFmt(r.awp,4)+' m²，水密度 ρ = '+nrFmt(r.rho,4)+' t/m³，'
+  +'装载变化量 ΔW = '+nrFmt(r.deltaW,4)+' t（'+(r.deltaW>0?'装载':r.deltaW<0?'卸载':'无变化')+'）\n'
+  +'TPC = '+nrFmt(r.awp,4)+' × '+nrFmt(r.rho,4)+' / 100 = '+nrFmt(r.tpc,4)+' t/cm\n'
+  +'吃水变化 = '+nrFmt(r.deltaW,4)+' / '+nrFmt(r.tpc,4)+' = '+nrFmt(r.draftChangeCm,4)+' cm'
+  +'（'+(r.draftChangeCm>0?'吃水加深':r.draftChangeCm<0?'吃水变浅':'吃水不变')
+  +' '+nrFmt(Math.abs(r.draftChangeCm),4)+' cm，约 '+nrFmt(Math.abs(r.draftChangeM),4)+' m）\n'
+  +(r.warning?'⚠️ '+r.warning+'\n':'')
+  +'注：按水线面面积不变的平行沉浮估算，未计纵倾与水密度变化；变化大时须查静水力曲线。';
+},'TPC 与吃水变化计算完成。');
+/* nr5 */
+nrWire('voyage',['nr-voyage-d','nr-voyage-v','nr-voyage-q'],'nr-voyage-run','nr-voyage-copy','nr-voyage-status','nr-voyage-out',()=>{
+ const r=nrVoyage(nrG('nr-voyage-d'),nrG('nr-voyage-v'),nrG('nr-voyage-q'));
+ if(!r.ok)return{error:r.error};
+ return '航程时间与燃油：时间 = D/V，总耗油 = q × 天数，CO₂ = 总耗油 × 3.114（IMO 常用因子，估算）\n'
+  +'航程 D = '+nrFmt(r.distance,4)+' n mile，航速 V = '+nrFmt(r.speed,4)+' kn，日耗油 q = '+nrFmt(r.dailyFuel,4)+' t/day\n'
+  +'航行时间 = '+nrFmt(r.distance,4)+' / '+nrFmt(r.speed,4)+' = '+nrFmt(r.hours,4)+' h（'+nrFmt(r.days,4)+' 天）\n'
+  +'总耗油 = '+nrFmt(r.dailyFuel,4)+' × '+nrFmt(r.days,4)+' ≈ '+nrFmt(r.fuel,4)+' t\n'
+  +'CO₂ 排放 ≈ '+nrFmt(r.fuel,4)+' × 3.114 ≈ '+nrFmt(r.co2,4)+' t\n'
+  +(r.warning?'⚠️ '+r.warning+'\n':'')
+  +'注：未计进出港机动、气象海况、洋流与等候时间；日耗油随航速、吃水与海况变化，须与所填航速对应，CO₂ 为按常用因子的估算。';
+},'航程时间与燃油计算完成。');
 }
 $$('#params input').forEach(inp=>inp.addEventListener('input',()=>{
  lxGuardSoon();

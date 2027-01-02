@@ -4135,6 +4135,52 @@
     "星形三角形"
    ],
    "tech": "原生 HTML / CSS / JavaScript + 三相平衡正弦稳态模型（S = √3UI、P = S·cosφ、Q = S·sinφ 滞后为正、星形/三角形相量换算、ns = 60f / p 与转差率、T = P / (2πn / 60) 电功率近似转矩、Qc = P (tanφ1 − tanφ2) 补偿容量与补偿后电流、星形每相电容 C = Qc / (3 · 2πf · Uph²) 估算）、Canvas 功率三角形随输入重绘并标 φ 角、cosφ 扫描表与四档工程预设、非法输入拦截与发电/无需补偿状态提示、JSON / CSV 导出与 URL 参数分享"
+  },
+  {
+   "added": "2027-01-02",
+   "adjustable": true,
+   "api": false,
+   "cat": "tools",
+   "copyable": true,
+   "desc": "两个颜色同台诊断：A/B 各用 HEX 文本（#RGB/#RRGGBB，非法明确报错不硬算）、原生取色器、RGB 数字与三滑杆输入，可一键交换；每色输出 sRGB（0–255）、线性 RGB、CIE XYZ（D65、Yn=100）、CIE Lab（D65/2°）、HSL、HSV 与 WCAG 相对亮度；两色对比给出 CIE76 ΔE*ab、CIEDE2000 ΔE00 及经验判读分档（<1 几乎不可辨/1–2 细微/2–3.5 可察觉/3.5–5 明显/>5 很大，注明经验参考）、WCAG 对比度与 AA/AAA 普通/大文本判定（4.5/7 与 3/4.5）；Lab 反算区输入两组 L*a*b* 反算 sRGB，通道越界明确提示超出 sRGB 色域并给出截断 HEX 与原始通道值；Canvas a*b* 平面散点随输入重绘，背景逐格反算画出 L=A 明度下近似 sRGB 色域；四档预设（纯红 vs 纯绿、品牌蓝 #2563EB vs #1D4ED8 ΔE00≈7.13、灰阶 #777777 vs #FFFFFF 对比度≈4.48、Sharma 标准 Lab 对 ΔE00=2.0425）；导出 JSON/CSV、复制摘要、分享链接 URL 参数回填、localStorage 保存；已知答案自检 26 项（#FF0000→Lab≈(53.24,80.09,67.20)、#FFFFFF→Lab(100,0,0) 与 XYZ≈(95.05,100,108.90)、黑白对比度=21、ΔE00 同色=0、Sharma 对 2.0425 容差 0.001、#777777 对白 4.48），明示 sRGB D65/2° 口径与屏幕未校准、ΔE 分档经验参考的边界，不代替印刷打样与色度计",
+   "difficulty": "进阶",
+   "engine": "color-lab",
+   "flagship": true,
+   "id": "color-lab",
+   "license": "MIT（自研实现）",
+   "name": "色彩空间与色差诊断台",
+   "params": [
+    {
+     "key": "hueA",
+     "label": "A 色相（0–360）",
+     "max": 360,
+     "min": 0,
+     "val": 217
+    },
+    {
+     "key": "hueOffset",
+     "label": "色相差（0–180）",
+     "max": 180,
+     "min": 0,
+     "val": 30
+    }
+   ],
+   "platform": [
+    "网页",
+    "移动端"
+   ],
+   "scene": "做 UI/品牌配色或核对文字可读性时：先拖 A 色相与色相差两个滑杆，看同明度两色 ΔE00 很大但对比度接近 1、根本读不了字，再进完整版把品牌色与背景色、文字色换成自己的 HEX，一次看清 Lab/XYZ 坐标、ΔE00 色差分档与 AA/AAA 是否通过；拿到印刷或设计稿给的 Lab 值时用反算区查是否超出 sRGB 色域，最后导出 JSON/CSV 或复制分享链接给同事复核同一组颜色",
+   "score": 92,
+   "sub": "科学计算",
+   "tags": [
+    "色彩空间",
+    "CIE Lab",
+    "CIEDE2000",
+    "色差",
+    "WCAG对比度",
+    "sRGB色域"
+   ],
+   "tech": "原生 HTML / CSS / JavaScript + 色彩科学标准公式（sRGB 分段线性化、线性 RGB→CIE XYZ 矩阵 D65、XYZ→Lab 立方根/线性分段、HSL/HSV 换算、WCAG 相对亮度与对比度、CIE76 与 CIEDE2000 完整加权公式、Lab→XYZ→线性 sRGB 反算与色域越界判定）、Canvas a*b* 平面散点与逐格反算的近似色域栅格、四档预设（含 Sharma 标准测试对）、非法 HEX 拦截、JSON / CSV 导出与 URL 参数分享"
   }
  ]
 }

@@ -3053,4 +3053,140 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
   if(np.powerFactorX100!=null)powerFactorX100=clampV(np.powerFactorX100,85,50,100);
   render();},destroy:function(){}};
 }
+,'color-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ function clampV(v,d,lo,hi){v=+v;if(!isFinite(v))v=d;return Math.max(lo,Math.min(hi,Math.round(v)));}
+ var hueA=clampV(p.hueA,217,0,360);
+ var hueOffset=clampV(p.hueOffset,30,0,180);
+ /* 固定场景：A、B 同饱和度 85%、同明度 55%（HSL），只差色相。
+    两个滑杆：A 色相 hueA（0–360，默认 217 品牌蓝附近）与色相差 hueOffset
+    （0–180，默认 30）。同明度时 WCAG 对比度接近 1（文字几乎不可读），
+    但 CIEDE2000 色差随色相差明显增大——色差大不等于对比度够。
+    Canvas 画 a*b* 平面两点连线，条形对比 ΔE00 与对比度。 */
+ function fmt(n,d){var s=n.toFixed(d==null?2:d);
+  if(s.indexOf('.')>=0)s=s.replace(/0+$/,'').replace(/\.$/,'');
+  return s==='-0'?'0':s;}
+ function hslToRgb(h,s,l){
+  h=((h%360)+360)%360;s/=100;l/=100;
+  var c=(1-Math.abs(2*l-1))*s,x=c*(1-Math.abs((h/60)%2-1)),m=l-c/2,r,g,b;
+  if(h<60){r=c;g=x;b=0;}else if(h<120){r=x;g=c;b=0;}
+  else if(h<180){r=0;g=c;b=x;}else if(h<240){r=0;g=x;b=c;}
+  else if(h<300){r=x;g=0;b=c;}else{r=c;g=0;b=x;}
+  return{r:Math.round((r+m)*255),g:Math.round((g+m)*255),b:Math.round((b+m)*255)};
+ }
+ function hexOf(c){
+  function q(v){v=Math.max(0,Math.min(255,Math.round(v)));return(v<16?'0':'')+v.toString(16).toUpperCase();}
+  return '#'+q(c.r)+q(c.g)+q(c.b);
+ }
+ function lin(v){var c=v/255;return c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4);}
+ function labOf(c){
+  var R=lin(c.r),G=lin(c.g),B=lin(c.b);
+  var X=(R*0.4124564+G*0.3575761+B*0.1804375)*100;
+  var Y=(R*0.2126729+G*0.7151522+B*0.0721750)*100;
+  var Z=(R*0.0193339+G*0.1191920+B*0.9503041)*100;
+  var d=6/29;
+  function f(t){return t>d*d*d?Math.cbrt(t):t/(3*d*d)+4/29;}
+  var fx=f(X/95.047),fy=f(Y/100),fz=f(Z/108.883);
+  return{L:116*fy-16,a:500*(fx-fy),b:200*(fy-fz)};
+ }
+ function lum(c){return 0.2126*lin(c.r)+0.7152*lin(c.g)+0.0722*lin(c.b);}
+ function deltaE00(l1,l2){
+  var rad=Math.PI/180;
+  var C1=Math.sqrt(l1.a*l1.a+l1.b*l1.b),C2=Math.sqrt(l2.a*l2.a+l2.b*l2.b);
+  var cBar=(C1+C2)/2,cBar7=Math.pow(cBar,7);
+  var G=0.5*(1-Math.sqrt(cBar7/(cBar7+Math.pow(25,7))));
+  var a1p=(1+G)*l1.a,a2p=(1+G)*l2.a;
+  var C1p=Math.sqrt(a1p*a1p+l1.b*l1.b),C2p=Math.sqrt(a2p*a2p+l2.b*l2.b);
+  function hue(ap,b){if(ap===0&&b===0)return 0;var h=Math.atan2(b,ap)/rad;return h<0?h+360:h;}
+  var h1p=hue(a1p,l1.b),h2p=hue(a2p,l2.b);
+  var dLp=l2.L-l1.L,dCp=C2p-C1p,dhp=0;
+  if(C1p*C2p!==0){dhp=h2p-h1p;if(dhp>180)dhp-=360;else if(dhp<-180)dhp+=360;}
+  var dHp=2*Math.sqrt(C1p*C2p)*Math.sin(dhp*rad/2);
+  var Lbar=(l1.L+l2.L)/2,CbarP=(C1p+C2p)/2,hbarP;
+  if(C1p*C2p===0)hbarP=h1p+h2p;
+  else if(Math.abs(h1p-h2p)<=180)hbarP=(h1p+h2p)/2;
+  else if(h1p+h2p<360)hbarP=(h1p+h2p+360)/2;
+  else hbarP=(h1p+h2p-360)/2;
+  var T=1-0.17*Math.cos((hbarP-30)*rad)+0.24*Math.cos(2*hbarP*rad)
+       +0.32*Math.cos((3*hbarP+6)*rad)-0.20*Math.cos((4*hbarP-63)*rad);
+  var dTheta=30*Math.exp(-Math.pow((hbarP-275)/25,2));
+  var cBarP7=Math.pow(CbarP,7);
+  var Rc=2*Math.sqrt(cBarP7/(cBarP7+Math.pow(25,7)));
+  var Sl=1+(0.015*Math.pow(Lbar-50,2))/Math.sqrt(20+Math.pow(Lbar-50,2));
+  var Sc=1+0.045*CbarP,Sh=1+0.015*CbarP*T;
+  var Rt=-Math.sin(2*dTheta*rad)*Rc;
+  var tL=dLp/Sl,tC=dCp/Sc,tH=dHp/Sh;
+  return Math.sqrt(Math.max(0,tL*tL+tC*tC+tH*tH+Rt*tC*tH));
+ }
+ function band(d){
+  if(d<1)return '几乎不可辨';if(d<2)return '细微';if(d<3.5)return '可察觉';
+  if(d<5)return '明显';return '很大';
+ }
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;max-width:100%">'
+ +'<div data-role="big" style="font-size:30px;font-weight:900;color:#1756a9;line-height:1.2;overflow-wrap:anywhere"></div>'
+ +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'
+ +'<div data-role="swA" style="height:56px;border-radius:14px;border:1px solid rgba(0,0,0,.18);display:flex;align-items:flex-end;padding:8px 10px;font-weight:900;font-size:14px"></div>'
+ +'<div data-role="swB" style="height:56px;border-radius:14px;border:1px solid rgba(0,0,0,.18);display:flex;align-items:flex-end;padding:8px 10px;font-weight:900;font-size:14px"></div></div>'
+ +'<canvas data-role="cv" width="640" height="400" style="width:100%;height:auto;border-radius:14px;border:1px solid rgba(23,86,169,.4);background:#fbfdff" role="img" aria-label="a 星 b 星平面：横轴 a 星红绿方向，纵轴 b 星黄蓝方向，两个点为颜色 A 与 B，连线越长色度差越大"></canvas>'
+ +'<div data-role="bars" style="display:flex;flex-direction:column;gap:6px;font-size:13.5px;font-weight:700"></div>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><a data-role="direct" href="works/color-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#eaf2fd;color:#174a86;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(23,86,169,.55)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">预览拖两个参数：A 色相（0–360，默认 217）与色相差（0–180，默认 30）。A、B 同饱和度 85%、同明度 55%，只差色相：大字为 CIEDE2000 色差 ΔE00，图为 a*b* 平面两点连线。注意同明度时 WCAG 对比度接近 1，色差再大也读不了字——色差与对比度是两回事。完整版可输入任意两色 HEX/取色器/RGB，换算 XYZ/Lab/HSL/HSV、ΔE76 与 ΔE00、AA/AAA 判定、Lab 反算色域检查与导出。sRGB D65/2° 口径，屏幕未校准时为理论值。</p></div>';
+ function q(role){return el.querySelector('[data-role="'+role+'"]');}
+ function bar(label,val,max,color,suffix){
+  return '<div style="display:grid;grid-template-columns:minmax(84px,130px) minmax(0,1fr) minmax(52px,auto);gap:8px;align-items:center">'
+   +'<span>'+label+'</span>'
+   +'<span style="height:16px;background:rgba(23,86,169,.14);border-radius:999px;overflow:hidden;display:block">'
+   +'<span style="display:block;height:100%;width:'+Math.max(0,Math.min(100,max>0?val/max*100:0)).toFixed(1)+'%;background:'+color+';border-radius:999px"></span></span>'
+   +'<span>'+fmt(val,2)+suffix+'</span></div>';
+ }
+ function render(){
+  var A=hslToRgb(hueA,85,55),B=hslToRgb(hueA+hueOffset,85,55);
+  var labA=labOf(A),labB=labOf(B);
+  var d00=deltaE00(labA,labB);
+  var lA=lum(A),lB=lum(B);
+  var cr=(Math.max(lA,lB)+0.05)/(Math.min(lA,lB)+0.05);
+  var cv=q('cv'),c=cv.getContext('2d'),Wpx=640,Hpx=400;
+  var range=115,pad=44;
+  function px(a){return pad+(a+range)/(2*range)*(Wpx-pad*2);}
+  function py(b){return pad+(range-b)/(2*range)*(Hpx-pad*2);}
+  c.clearRect(0,0,Wpx,Hpx);
+  c.strokeStyle='rgba(64,83,106,.28)';c.lineWidth=1;
+  [-100,-50,0,50,100].forEach(function(v){
+   c.beginPath();c.moveTo(px(v),pad);c.lineTo(px(v),Hpx-pad);c.stroke();
+   c.beginPath();c.moveTo(pad,py(v));c.lineTo(Wpx-pad,py(v));c.stroke();});
+  c.strokeStyle='#40536a';c.lineWidth=2;
+  c.beginPath();c.moveTo(px(0),pad);c.lineTo(px(0),Hpx-pad);c.stroke();
+  c.beginPath();c.moveTo(pad,py(0));c.lineTo(Wpx-pad,py(0));c.stroke();
+  c.fillStyle='#40536a';c.font='700 14px sans-serif';c.textAlign='center';
+  c.fillText('a*（绿 ← → 红）',Wpx/2,Hpx-10);
+  c.fillText('b*（黄 ↑）',pad+34,22);
+  var ax=px(labA.a),ay=py(labA.b),bx=px(labB.a),by=py(labB.b);
+  c.strokeStyle='#17202b';c.lineWidth=3;c.setLineDash([8,6]);
+  c.beginPath();c.moveTo(ax,ay);c.lineTo(bx,by);c.stroke();c.setLineDash([]);
+  [[ax,ay,A,'A'],[bx,by,B,'B']].forEach(function(pt){
+   c.beginPath();c.arc(pt[0],pt[1],14,0,Math.PI*2);
+   c.fillStyle=hexOf(pt[2]);c.fill();
+   c.lineWidth=3;c.strokeStyle='#17202b';c.stroke();
+   c.fillStyle='#17202b';c.font='900 18px sans-serif';
+   c.fillText(pt[3],pt[0],pt[1]-22);});
+  q('big').textContent='色差 ΔE00 = '+fmt(d00,4)+'（'+band(d00)+'）';
+  var swA=q('swA'),swB=q('swB');
+  swA.style.background=hexOf(A);swA.style.color='#fff';
+  swA.textContent='A 色相 '+hueA+'°  '+hexOf(A);
+  swB.style.background=hexOf(B);swB.style.color='#fff';
+  swB.textContent='B 色相 '+((hueA+hueOffset)%360)+'°  '+hexOf(B);
+  q('bars').innerHTML=bar('ΔE00 色差',d00,60,'#1756a9','')
+   +bar('WCAG 对比度',cr,21,'#d97706',' : 1');
+  q('status').textContent='A '+hexOf(A)+'（Lab '+fmt(labA.L,1)+', '+fmt(labA.a,1)+', '+fmt(labA.b,1)+
+   '）vs B '+hexOf(B)+'（Lab '+fmt(labB.L,1)+', '+fmt(labB.a,1)+', '+fmt(labB.b,1)+
+   '）：ΔE00='+fmt(d00,4)+'（'+band(d00)+'，经验分档），对比度仅 '+fmt(cr,2)+
+   ' : 1，AA 普通文本需 ≥4.5 : 1——'+(cr>=4.5?'已达标。':'远未达标，同明度配色不能当文字/背景。');
+  q('direct').href='works/color-lab/';}
+ render();
+ return{update:function(np){if(!np)return;
+  if(np.hueA!=null)hueA=clampV(np.hueA,217,0,360);
+  if(np.hueOffset!=null)hueOffset=clampV(np.hueOffset,30,0,180);
+  render();},destroy:function(){}};
+}
 };
