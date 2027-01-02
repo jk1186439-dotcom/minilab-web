@@ -1599,6 +1599,56 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<div id="lp-beau-status" class="gx-note" aria-live="polite">尚未计算。默认已填 v = 10.8 m/s、ρ = 1.225 kg/m³，应得蒲福 6 级强风、风压约 71.442 Pa；改动输入即自动重算。</div>'
 +'<div id="lp-beau-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">蒲福等级、名称与风压会出现在这里</div>'
 +'</div>'
++'<div class="panel" id="mq-panel"><h3>水利与给排水</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">圆管流量与流速、Hazen-Williams 沿程水头损失、矩形明渠曼宁公式、水泵功率、雷诺数与流态。五项都按公开公式计算，公式、单位与口径写在每项说明里；改动任意输入即自动重算，也可点按钮计算。输入按本作保存在本机。均为教学与方案估算，正式给排水与水利设计须按现行规范、管材参数与实测工况复核，本面板不代替设计审查。</p>'
++'<h3 data-mq="mq1" style="margin-top:6px">1. 圆管流量与流速</h3>'
++'<p class="gx-note" style="margin-top:0">满管圆管过流断面 A = πD²/4（D 为管内径，输入 mm、内部换算为 m），流量 Q = A·v（v 为断面平均流速，m/s），Q 输出 m³/s、m³/h 与 L/s 三种单位。已知答案：D = 100 mm、v = 1.5 m/s → A ≈ 0.007854 m²、Q ≈ 0.011781 m³/s = 42.4115 m³/h。注意 D 应填内径而非公称直径或外径。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">管内径 D（mm） <input id="mq-pipe-d" type="number" value="100" min="0" step="any" aria-label="管内径 D，单位毫米，如 100，须大于 0" class="gx-input" style="width:170px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">平均流速 v（m/s） <input id="mq-pipe-v" type="number" value="1.5" min="0" step="any" aria-label="平均流速 v，单位米每秒，如 1.5，须大于等于 0" class="gx-input" style="width:170px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="mq-pipe-run" style="min-height:48px">算圆管流量</button><button class="btn gx-btn" id="mq-pipe-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="mq-pipe-status" class="gx-note" aria-live="polite">尚未计算。默认已填 D = 100 mm、v = 1.5 m/s，应得 A 约 0.007854 m²、Q 约 0.011781 m³/s；改动输入即自动重算。</div>'
++'<div id="mq-pipe-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">过流断面与流量会出现在这里</div>'
++'<h3 data-mq="mq2" style="margin-top:22px">2. Hazen-Williams 沿程水头损失</h3>'
++'<p class="gx-note" style="margin-top:0">沿程水头损失 hf = 10.67·L·Q^1.852/(C^1.852·d^4.87)。L 为管长（m），Q 为流量（输入 L/s、内部换算为 m³/s），d 为管内径（输入 mm、内部换算为 m），C 为 Hazen-Williams 粗糙系数（无量纲，新塑料管约 140~150、普通钢管约 120~130，须按管材与老化程度取），hf 单位 m，另给单位长度损失（m/km）与折合压强 ρghf（kPa，ρ = 1000 kg/m³、g = 9.81 m/s²）。仅适用于水、紊流、常温工况。已知答案：L = 100 m、Q = 10 L/s、d = 100 mm、C = 130 → hf ≈ 1.9017 m。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">管长 L（m） <input id="mq-head-l" type="number" value="100" min="0" step="any" aria-label="管长 L，单位米，如 100，须大于 0" class="gx-input" style="width:150px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">流量 Q（L/s） <input id="mq-head-q" type="number" value="10" min="0" step="any" aria-label="流量 Q，单位升每秒，如 10，须大于 0" class="gx-input" style="width:150px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">管内径 d（mm） <input id="mq-head-d" type="number" value="100" min="0" step="any" aria-label="管内径 d，单位毫米，如 100，须大于 0" class="gx-input" style="width:160px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">粗糙系数 C <input id="mq-head-c" type="number" value="130" min="0" step="any" aria-label="Hazen-Williams 粗糙系数 C，无量纲，如 130，须大于 0" class="gx-input" style="width:150px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="mq-head-run" style="min-height:48px">算水头损失</button><button class="btn gx-btn" id="mq-head-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="mq-head-status" class="gx-note" aria-live="polite">尚未计算。默认已填 L = 100 m、Q = 10 L/s、d = 100 mm、C = 130，应得 hf 约 1.9017 m；改动输入即自动重算。</div>'
++'<div id="mq-head-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">沿程水头损失会出现在这里</div>'
++'<h3 data-mq="mq3" style="margin-top:22px">3. 矩形明渠曼宁公式</h3>'
++'<p class="gx-note" style="margin-top:0">矩形断面：过水断面 A = b·y，湿周 P = b + 2y，水力半径 R = A/P，平均流速 V = (1/n)·R^(2/3)·S^(1/2)，流量 Q = A·V。b 为渠宽（m），y 为水深（m），n 为曼宁糙率（无量纲，混凝土衬砌约 0.013、土渠约 0.025，须按渠面材料与维护状况取），S 为底坡（直接填小数，如 0.001 表示 1‰、即每千米落差 1 m，不要填 1）。已知答案：b = 0.5 m、y = 0.3 m、n = 0.013、S = 0.001 → A = 0.15 m²、R ≈ 0.13636 m、V ≈ 0.64445 m/s、Q ≈ 0.096667 m³/s。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">渠宽 b（m） <input id="mq-manning-b" type="number" value="0.5" min="0" step="any" aria-label="渠宽 b，单位米，如 0.5，须大于 0" class="gx-input" style="width:140px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">水深 y（m） <input id="mq-manning-y" type="number" value="0.3" min="0" step="any" aria-label="水深 y，单位米，如 0.3，须大于 0" class="gx-input" style="width:140px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">糙率 n <input id="mq-manning-n" type="number" value="0.013" min="0" step="any" aria-label="曼宁糙率 n，无量纲，如混凝土衬砌 0.013，须大于 0" class="gx-input" style="width:150px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">底坡 S（小数） <input id="mq-manning-s" type="number" value="0.001" min="0" step="any" aria-label="底坡 S，直接填小数，如 0.001 表示千分之一，须大于 0" class="gx-input" style="width:170px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="mq-manning-run" style="min-height:48px">算明渠流量</button><button class="btn gx-btn" id="mq-manning-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="mq-manning-status" class="gx-note" aria-live="polite">尚未计算。默认已填 b = 0.5 m、y = 0.3 m、n = 0.013、S = 0.001，应得 V 约 0.64445 m/s、Q 约 0.096667 m³/s；改动输入即自动重算。</div>'
++'<div id="mq-manning-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">明渠流速与流量会出现在这里</div>'
++'<h3 data-mq="mq4" style="margin-top:22px">4. 水泵功率</h3>'
++'<p class="gx-note" style="margin-top:0">水力功率 Ph = ρgQH（Q 输入 m³/h、内部换算为 m³/s；H 为扬程，m；ρ 为液体密度，kg/m³，水约 1000），轴功率 P = Ph/η（η 为泵效率，输入百分数，如 75 表示 75%），输出 kW 与马力（1 hp = 0.7457 kW）。g = 9.81 m/s²。已知答案：Q = 72 m³/h（即 0.02 m³/s）、H = 30 m、η = 75%、ρ = 1000 kg/m³ → Ph = 5.886 kW、轴功率 = 7.848 kW。扬程应含静扬程与管路损失，电机选型还须留裕量。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">流量 Q（m³/h） <input id="mq-pump-q" type="number" value="72" min="0" step="any" aria-label="流量 Q，单位立方米每小时，如 72，须大于 0" class="gx-input" style="width:160px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">扬程 H（m） <input id="mq-pump-h" type="number" value="30" min="0" step="any" aria-label="扬程 H，单位米，如 30，须大于 0" class="gx-input" style="width:140px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">效率 η（%） <input id="mq-pump-eta" type="number" value="75" min="0" max="100" step="any" aria-label="泵效率，百分数，如 75 表示 75%，须大于 0 且不超过 100" class="gx-input" style="width:140px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">密度 ρ（kg/m³） <input id="mq-pump-rho" type="number" value="1000" min="0" step="any" aria-label="液体密度，单位千克每立方米，水约 1000，须大于 0" class="gx-input" style="width:180px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="mq-pump-run" style="min-height:48px">算水泵功率</button><button class="btn gx-btn" id="mq-pump-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="mq-pump-status" class="gx-note" aria-live="polite">尚未计算。默认已填 Q = 72 m³/h、H = 30 m、η = 75%、ρ = 1000 kg/m³，应得水力功率 5.886 kW、轴功率 7.848 kW；改动输入即自动重算。</div>'
++'<div id="mq-pump-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">水力功率与轴功率会出现在这里</div>'
++'<h3 data-mq="mq5" style="margin-top:22px">5. 雷诺数与流态</h3>'
++'<p class="gx-note" style="margin-top:0">圆管雷诺数 Re = vD/ν。v 为平均流速（m/s），D 为管内径（输入 mm、内部换算为 m），ν 为运动黏度（输入 ×10⁻⁶ m²/s 的数值，如 20 °C 水约 1.004 就填 1.004）。判别：Re 小于 2300 为层流，2300~4000 为过渡区，大于 4000 为紊流。已知答案：v = 1.5 m/s、D = 100 mm、ν = 1.004×10⁻⁶ m²/s → Re ≈ 149402，为紊流。水温越低黏度越大，ν 须按实际水温取。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">平均流速 v（m/s） <input id="mq-reynolds-v" type="number" value="1.5" min="0" step="any" aria-label="平均流速 v，单位米每秒，如 1.5，须大于等于 0" class="gx-input" style="width:170px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">管内径 D（mm） <input id="mq-reynolds-d" type="number" value="100" min="0" step="any" aria-label="管内径 D，单位毫米，如 100，须大于 0" class="gx-input" style="width:170px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label>'
++'<label style="color:var(--sub);font-size:14px">运动黏度 ν（×10⁻⁶ m²/s） <input id="mq-reynolds-nu" type="number" value="1.004" min="0" step="any" aria-label="运动黏度，填乘十的负六次方平方米每秒的数值，20 摄氏度水约 1.004，须大于 0" class="gx-input" style="width:220px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px;font-size:16px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="mq-reynolds-run" style="min-height:48px">判雷诺流态</button><button class="btn gx-btn" id="mq-reynolds-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="mq-reynolds-status" class="gx-note" aria-live="polite">尚未计算。默认已填 v = 1.5 m/s、D = 100 mm、ν = 1.004×10⁻⁶ m²/s，应得 Re 约 149402、紊流；改动输入即自动重算。</div>'
++'<div id="mq-reynolds-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">雷诺数与流态判别会出现在这里</div>'
++'</div>'
 +'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
@@ -7715,6 +7765,256 @@ lpWire('beau',['lp-beau-v','lp-beau-rho'],'lp-beau-run','lp-beau-copy','lp-beau-
   +'风压 q = 0.5 × '+lpFmt(r.rho,4)+' × '+lpFmt(r.wind,2)+'² ≈ '+lpFmt(r.pressure,4)+' Pa\n'
   +'注：风压随风速平方增长，阵风瞬时风压远高于平均风；结构抗风设计须按规范取基本风压与阵风系数，本项只是动压估算。';
 },'蒲福风级与风压计算完成。');
+}
+/* ===== 水利与给排水：圆管流量与流速/Hazen-Williams 沿程水头损失/
+   矩形明渠曼宁公式/水泵功率/雷诺数与流态（2027-01-02 14点轮新增） =====
+   纯函数在前（可 node 直接 require 验证），DOM 绑定在后，仿 lp 面板结构：
+   输入变化即自动重算（input/change 监听，自动重算不弹 toast），手动点按钮才 toast。
+   口径：
+   mq1 圆管流量与流速：A = πD²/4（D 输入 mm、内部换 m），Q = A·v，
+   v 平均流速（m/s），Q 输出 m³/s、m³/h、L/s；同流量下管径减半流速变为 4 倍。
+   已知答案：D = 100 mm、v = 1.5 m/s → A ≈ 0.007854 m²、
+   Q ≈ 0.011781 m³/s = 42.4115 m³/h。校验 D > 0、v ≥ 0。
+   mq2 Hazen-Williams 沿程水头损失：
+   hf = 10.67·L·Q^1.852/(C^1.852·d^4.87)，L 管长（m），
+   Q 输入 L/s 内部换 m³/s，d 输入 mm 内部换 m，C 粗糙系数（无量纲），
+   另给单位长度损失（m/km）与折合压强 ρghf（kPa，ρ = 1000 kg/m³）。
+   仅适用水、紊流、常温，C 须按管材老化取。
+   已知答案：L = 100 m、Q = 10 L/s、d = 100 mm、C = 130 → hf ≈ 1.9017 m。
+   校验 L、Q、d、C 全 > 0。
+   mq3 矩形明渠曼宁公式：A = b·y、湿周 P = b + 2y、水力半径 R = A/P、
+   V = (1/n)·R^(2/3)·S^(1/2)、Q = A·V。b 渠宽（m）、y 水深（m）、
+   n 糙率（无量纲）、S 底坡（直接填小数，如 0.001 表示 1‰）。
+   已知答案：b = 0.5 m、y = 0.3 m、n = 0.013、S = 0.001 →
+   A = 0.15 m²、R ≈ 0.13636 m、V ≈ 0.64445 m/s、Q ≈ 0.096667 m³/s。
+   校验 b、y、n、S 全 > 0。
+   mq4 水泵功率：水力功率 Ph = ρgQH（Q 输入 m³/h 内部换 m³/s，
+   H 扬程 m，ρ 密度 kg/m³），轴功率 P = Ph/η（η 输入百分数），
+   输出 kW 与马力（1 hp = 0.7457 kW），g = 9.81 m/s²。
+   已知答案：Q = 72 m³/h、H = 30 m、η = 75%、ρ = 1000 →
+   Ph = 5.886 kW、轴功率 = 7.848 kW。校验 Q、H > 0、0 < η ≤ 100、ρ > 0。
+   mq5 雷诺数与流态：Re = vD/ν，v 平均流速（m/s），D 输入 mm 内部换 m，
+   ν 输入 ×10⁻⁶ m²/s 的数值（20 °C 水约 1.004）。
+   判层流 Re < 2300、过渡 2300~4000、紊流 Re > 4000。
+   已知答案：v = 1.5 m/s、D = 100 mm、ν = 1.004×10⁻⁶ m²/s →
+   Re ≈ 149402，紊流。校验 v ≥ 0、D、ν > 0。
+   均为教学与方案估算：正式设计须按现行规范、管材参数与实测工况复核。 */
+const mqErr=error=>({ok:false,error});
+function mqNum(v){if(v===null||v===undefined||String(v).trim()==='')return NaN;return Number(v);}
+function mqFmt(v,dec){return String(parseFloat(v.toFixed(dec===undefined?4:dec)));}
+const MQ_G=9.81;
+/* mq1 圆管流量与流速：dVal 管内径 D（mm），vVal 平均流速 v（m/s） */
+function mqPipe(dVal,vVal){
+ const dMm=mqNum(dVal),velocity=mqNum(vVal);
+ if(!isFinite(dMm)||dMm<=0)
+  return mqErr('管内径 D 无效：请填大于 0 的管内径（单位 mm，如 100；应填内径，不是公称直径或外径）。');
+ if(!isFinite(velocity)||velocity<0)
+  return mqErr('平均流速 v 无效：请填大于等于 0 的平均流速（单位 m/s，如 1.5）。');
+ const dM=dMm/1000;
+ const area=Math.PI*dM*dM/4;
+ const flow=area*velocity;
+ const warnings=[];
+ if(velocity>3)
+  warnings.push('流速 '+mqFmt(velocity,2)+' m/s 已超过 3 m/s：沿程损失随流速陡增，关阀水锤与噪声风险明显上升，给水管一般控制在约 2.5 m/s 以内，请考虑放大管径。');
+ if(velocity===0)
+  warnings.push('流速为 0，流量为 0：如非停水工况，请核对流速输入。');
+ else if(velocity<0.3)
+  warnings.push('流速仅 '+mqFmt(velocity,2)+' m/s，偏低：污水或含砂水易淤积沉降，请结合自清流速要求核对。');
+ return{ok:true,dMm,dM,velocity,area,flow,flowM3h:flow*3600,flowLs:flow*1000,
+  halfDiameterVelocity:velocity*4,warning:warnings.join(' ')};}
+/* mq2 Hazen-Williams：lVal 管长 L（m），qVal 流量 Q（L/s），
+   dVal 管内径 d（mm），cVal 粗糙系数 C（无量纲） */
+function mqHead(lVal,qVal,dVal,cVal){
+ const length=mqNum(lVal),flowLs=mqNum(qVal),dMm=mqNum(dVal),coef=mqNum(cVal);
+ if(!isFinite(length)||length<=0)
+  return mqErr('管长 L 无效：请填大于 0 的管长（单位 m，如 100）。');
+ if(!isFinite(flowLs)||flowLs<=0)
+  return mqErr('流量 Q 无效：请填大于 0 的流量（单位 L/s，如 10；注意不是 m³/h，m³/h 数值除以 3.6 才是 L/s）。');
+ if(!isFinite(dMm)||dMm<=0)
+  return mqErr('管内径 d 无效：请填大于 0 的管内径（单位 mm，如 100；应填内径，不是公称直径或外径）。');
+ if(!isFinite(coef)||coef<=0)
+  return mqErr('粗糙系数 C 无效：请填大于 0 的 Hazen-Williams 粗糙系数（无量纲，如新塑料管约 150、普通钢管约 130，须按管材与老化程度取）。');
+ const flow=flowLs/1000,dM=dMm/1000;
+ const headLoss=10.67*length*Math.pow(flow,1.852)/
+  (Math.pow(coef,1.852)*Math.pow(dM,4.87));
+ const perKm=headLoss/length*1000;
+ const pressureKpa=1000*MQ_G*headLoss/1000;
+ const velocity=flow/(Math.PI*dM*dM/4);
+ const warnings=[];
+ if(perKm>30)
+  warnings.push('单位长度损失约 '+mqFmt(perKm,2)+' m/km，偏大：能耗与水泵扬程负担高，通常说明管径偏小或流量偏大，请考虑放大管径。');
+ if(velocity>3)
+  warnings.push('管内平均流速约 '+mqFmt(velocity,2)+' m/s，超过 3 m/s：水锤与噪声风险上升，请考虑放大管径。');
+ if(coef<80||coef>160)
+  warnings.push('粗糙系数 C = '+mqFmt(coef,2)+' 超出常见取值范围（约 80~160）：请核对管材与老化程度，C 取错会直接放大或缩小损失。');
+ return{ok:true,length,flowLs,flow,dMm,dM,coef,headLoss,perKm,pressureKpa,
+  velocity,warning:warnings.join(' ')};}
+/* mq3 矩形明渠曼宁公式：bVal 渠宽 b（m），yVal 水深 y（m），
+   nVal 糙率 n（无量纲），sVal 底坡 S（小数，如 0.001 表示 1‰） */
+function mqManning(bVal,yVal,nVal,sVal){
+ const width=mqNum(bVal),depth=mqNum(yVal),roughness=mqNum(nVal),slope=mqNum(sVal);
+ if(!isFinite(width)||width<=0)
+  return mqErr('渠宽 b 无效：请填大于 0 的矩形渠宽（单位 m，如 0.5）。');
+ if(!isFinite(depth)||depth<=0)
+  return mqErr('水深 y 无效：请填大于 0 的水深（单位 m，如 0.3；是水面到渠底的深度，不是渠深）。');
+ if(!isFinite(roughness)||roughness<=0)
+  return mqErr('糙率 n 无效：请填大于 0 的曼宁糙率（无量纲，如混凝土衬砌约 0.013、土渠约 0.025，须按渠面材料取）。');
+ if(!isFinite(slope)||slope<=0)
+  return mqErr('底坡 S 无效：请填大于 0 的底坡小数（如 0.001 表示 1‰、每千米落差 1 m；不要把 1‰ 填成 1）。');
+ const area=width*depth;
+ const wettedPerimeter=width+2*depth;
+ const hydraulicRadius=area/wettedPerimeter;
+ const velocity=(1/roughness)*Math.pow(hydraulicRadius,2/3)*Math.sqrt(slope);
+ const flow=area*velocity;
+ const warnings=[];
+ if(velocity>2)
+  warnings.push('平均流速约 '+mqFmt(velocity,2)+' m/s，超过 2 m/s：土渠与一般衬砌易冲刷掏空，请核对渠面抗冲能力或设消能跌水。');
+ else if(velocity<0.3)
+  warnings.push('平均流速仅约 '+mqFmt(velocity,2)+' m/s，偏低：含砂水流易淤积，请结合不淤流速要求核对。');
+ if(slope>=0.1)
+  warnings.push('底坡 S = '+mqFmt(slope,4)+' 已达 10% 量级：请确认没有把百分数或千分数误填为小数，陡坡明渠还须校核急流与消能。');
+ return{ok:true,width,depth,roughness,slope,area,wettedPerimeter,
+  hydraulicRadius,velocity,flow,flowM3h:flow*3600,warning:warnings.join(' ')};}
+/* mq4 水泵功率：qVal 流量 Q（m³/h），hVal 扬程 H（m），
+   etaVal 效率 η（%，如 75 表示 75%），rhoVal 密度 ρ（kg/m³） */
+function mqPump(qVal,hVal,etaVal,rhoVal){
+ const flowM3h=mqNum(qVal),head=mqNum(hVal),etaPct=mqNum(etaVal),rho=mqNum(rhoVal);
+ if(!isFinite(flowM3h)||flowM3h<=0)
+  return mqErr('流量 Q 无效：请填大于 0 的流量（单位 m³/h，如 72；注意不是 L/s，L/s 数值乘 3.6 才是 m³/h）。');
+ if(!isFinite(head)||head<=0)
+  return mqErr('扬程 H 无效：请填大于 0 的扬程（单位 m，如 30；应含静扬程与管路损失）。');
+ if(!isFinite(etaPct)||etaPct<=0||etaPct>100)
+  return mqErr('效率 η 无效：请填大于 0 且不超过 100 的百分数（如 75 表示 75%；不要把 0.75 当百分数填）。');
+ if(!isFinite(rho)||rho<=0)
+  return mqErr('密度 ρ 无效：请填大于 0 的液体密度（单位 kg/m³，水约 1000）。');
+ const flow=flowM3h/3600,eta=etaPct/100;
+ const hydraulicKw=rho*MQ_G*flow*head/1000;
+ const shaftKw=hydraulicKw/eta;
+ const warnings=[];
+ if(etaPct===100)
+  warnings.push('效率取 100% 是理想上限，真实水泵达不到：轴功率会被低估，选型请按泵曲线效率并留裕量。');
+ else if(etaPct<50)
+  warnings.push('效率仅 '+mqFmt(etaPct,2)+'%，偏低：轴功率明显放大，请核对工况点是否偏离泵的高效区。');
+ return{ok:true,flowM3h,flow,head,etaPct,eta,rho,hydraulicKw,shaftKw,
+  hydraulicHp:hydraulicKw/0.7457,shaftHp:shaftKw/0.7457,
+  warning:warnings.join(' ')};}
+/* mq5 雷诺数与流态：vVal 平均流速 v（m/s），dVal 管内径 D（mm），
+   nuVal 运动黏度 ν（×10⁻⁶ m²/s 的数值，如 20 °C 水填 1.004） */
+function mqReynolds(vVal,dVal,nuVal){
+ const velocity=mqNum(vVal),dMm=mqNum(dVal),nuMicro=mqNum(nuVal);
+ if(!isFinite(velocity)||velocity<0)
+  return mqErr('平均流速 v 无效：请填大于等于 0 的平均流速（单位 m/s，如 1.5）。');
+ if(!isFinite(dMm)||dMm<=0)
+  return mqErr('管内径 D 无效：请填大于 0 的管内径（单位 mm，如 100；应填内径，不是公称直径或外径）。');
+ if(!isFinite(nuMicro)||nuMicro<=0)
+  return mqErr('运动黏度 ν 无效：请填大于 0 的数值（单位 ×10⁻⁶ m²/s，20 °C 水约 1.004 就填 1.004，不要填 0.000001004）。');
+ const dM=dMm/1000,nu=nuMicro*1e-6;
+ const reynolds=velocity*dM/nu;
+ let regime,warning='';
+ if(reynolds<2300)regime='层流';
+ else if(reynolds<=4000)regime='过渡区';
+ else regime='紊流';
+ if(regime==='过渡区')
+  warning='Re 处于 2300~4000 过渡区：层流与紊流交替出现、阻力规律不稳定，设计计算请避开或按不利情况取值。';
+ if(velocity===0)
+  warning=(warning?warning+' ':'')+'流速为 0，Re = 0：如非停水工况，请核对流速输入。';
+ if(velocity>3)
+  warning=(warning?warning+' ':'')+'流速超过 3 m/s：水锤与噪声风险上升，请考虑放大管径。';
+ return{ok:true,velocity,dMm,dM,nuMicro,nu,reynolds,regime,warning};}
+const __mq={mqPipe,mqHead,mqManning,mqPump,mqReynolds,mqFmt};
+if(typeof window!=='undefined')window.__mq=__mq;
+if(typeof module!=='undefined'&&module.exports)module.exports=__mq;
+
+if(typeof document!=='undefined'&&typeof $!=='undefined'&&$('#mq-panel')){
+function mqWire(key,ids,runBtn,copyBtn,statusId,outId,compute,okMsg){
+ let result='';
+ try{const saved=store.get('ml2_mq_'+key+'_'+p.id,null);
+  if(saved)ids.forEach(id=>{if(saved[id]!==undefined)$('#'+id).value=saved[id];});}catch(e){}
+ function run(auto){
+  const r=compute();
+  if(r&&typeof r==='object'&&r.error){
+   result='';$('#'+copyBtn).disabled=true;
+   $('#'+outId).textContent='❌ '+r.error;
+   $('#'+statusId).textContent='❌ '+r.error;return;}
+  result=r;
+  $('#'+outId).textContent=result;
+  $('#'+copyBtn).disabled=false;
+  try{const o={};ids.forEach(id=>o[id]=$('#'+id).value);store.set('ml2_mq_'+key+'_'+p.id,o);}catch(e){}
+  $('#'+statusId).textContent=okMsg+' 输入已按本作保存在本机。';
+  if(!auto)toast(okMsg);}
+ $('#'+runBtn).onclick=()=>run(false);
+ ids.forEach(id=>{
+  const el=$('#'+id);
+  el.addEventListener('input',()=>run(true));
+  el.addEventListener('change',()=>run(true));});
+ $('#'+copyBtn).onclick=()=>{
+  if(!result){$('#'+statusId).textContent='还没有可复制的结果：先完成一次计算。';return;}
+  copyText(result);};
+ return ()=>result;
+}
+const mqG=id=>$('#'+id).value;
+/* mq1 */
+mqWire('pipe',['mq-pipe-d','mq-pipe-v'],'mq-pipe-run','mq-pipe-copy','mq-pipe-status','mq-pipe-out',()=>{
+ const r=mqPipe(mqG('mq-pipe-d'),mqG('mq-pipe-v'));
+ if(!r.ok)return{error:r.error};
+ return '圆管流量与流速：A = πD²/4，Q = A·v\n'
+  +'管内径 D = '+mqFmt(r.dMm,2)+' mm（'+mqFmt(r.dM,4)+' m），平均流速 v = '+mqFmt(r.velocity,4)+' m/s\n'
+  +'过流断面 A = π × '+mqFmt(r.dM,4)+'² / 4 ≈ '+mqFmt(r.area,6)+' m²\n'
+  +'流量 Q = '+mqFmt(r.area,6)+' × '+mqFmt(r.velocity,4)+' ≈ '+mqFmt(r.flow,6)+' m³/s'
+  +'（'+mqFmt(r.flowM3h,4)+' m³/h，'+mqFmt(r.flowLs,4)+' L/s）\n'
+  +'提示：同一流量下若管径减半，断面变为 1/4，流速变为 4 倍（约 '+mqFmt(r.halfDiameterVelocity,4)+' m/s），损失与水锤风险随之陡增。\n'
+  +(r.warning?'⚠️ '+r.warning+'\n':'')
+  +'注：按满管、断面平均流速计算；D 须填内径，非满管或明渠请用本面板曼宁公式项。';
+},'圆管流量计算完成。');
+/* mq2 */
+mqWire('head',['mq-head-l','mq-head-q','mq-head-d','mq-head-c'],'mq-head-run','mq-head-copy','mq-head-status','mq-head-out',()=>{
+ const r=mqHead(mqG('mq-head-l'),mqG('mq-head-q'),mqG('mq-head-d'),mqG('mq-head-c'));
+ if(!r.ok)return{error:r.error};
+ return 'Hazen-Williams 沿程水头损失：hf = 10.67·L·Q^1.852/(C^1.852·d^4.87)\n'
+  +'管长 L = '+mqFmt(r.length,2)+' m，流量 Q = '+mqFmt(r.flowLs,4)+' L/s（'+mqFmt(r.flow,6)+' m³/s），'
+  +'管内径 d = '+mqFmt(r.dMm,2)+' mm（'+mqFmt(r.dM,4)+' m），粗糙系数 C = '+mqFmt(r.coef,2)+'\n'
+  +'沿程水头损失 hf ≈ '+mqFmt(r.headLoss,4)+' m；单位长度损失约 '+mqFmt(r.perKm,4)+' m/km\n'
+  +'折合压强 ρghf ≈ '+mqFmt(r.pressureKpa,4)+' kPa（ρ = 1000 kg/m³）；管内平均流速约 '+mqFmt(r.velocity,4)+' m/s\n'
+  +(r.warning?'⚠️ '+r.warning+'\n':'')
+  +'注：仅适用于水、紊流、常温；未含弯头阀门等局部损失，C 值须按管材与老化程度取，老管 C 更小、损失更大。';
+},'沿程水头损失计算完成。');
+/* mq3 */
+mqWire('manning',['mq-manning-b','mq-manning-y','mq-manning-n','mq-manning-s'],'mq-manning-run','mq-manning-copy','mq-manning-status','mq-manning-out',()=>{
+ const r=mqManning(mqG('mq-manning-b'),mqG('mq-manning-y'),mqG('mq-manning-n'),mqG('mq-manning-s'));
+ if(!r.ok)return{error:r.error};
+ return '矩形明渠曼宁公式：A = b·y，P = b + 2y，R = A/P，V = (1/n)·R^(2/3)·S^(1/2)，Q = A·V\n'
+  +'渠宽 b = '+mqFmt(r.width,4)+' m，水深 y = '+mqFmt(r.depth,4)+' m，糙率 n = '+mqFmt(r.roughness,4)
+  +'，底坡 S = '+mqFmt(r.slope,6)+'（'+mqFmt(r.slope*1000,4)+'‰）\n'
+  +'过水断面 A = '+mqFmt(r.area,6)+' m²，湿周 P = '+mqFmt(r.wettedPerimeter,4)+' m，水力半径 R ≈ '+mqFmt(r.hydraulicRadius,6)+' m\n'
+  +'平均流速 V ≈ '+mqFmt(r.velocity,6)+' m/s；流量 Q = A·V ≈ '+mqFmt(r.flow,6)+' m³/s（'+mqFmt(r.flowM3h,4)+' m³/h）\n'
+  +(r.warning?'⚠️ '+r.warning+'\n':'')
+  +'注：按均匀流估算，未计弯道、闸门与进出口局部影响；糙率与底坡取值对结果影响大，须按渠面实况核对。';
+},'明渠曼宁公式计算完成。');
+/* mq4 */
+mqWire('pump',['mq-pump-q','mq-pump-h','mq-pump-eta','mq-pump-rho'],'mq-pump-run','mq-pump-copy','mq-pump-status','mq-pump-out',()=>{
+ const r=mqPump(mqG('mq-pump-q'),mqG('mq-pump-h'),mqG('mq-pump-eta'),mqG('mq-pump-rho'));
+ if(!r.ok)return{error:r.error};
+ return '水泵功率：水力功率 Ph = ρgQH，轴功率 P = Ph/η（g = 9.81 m/s²，1 hp = 0.7457 kW）\n'
+  +'流量 Q = '+mqFmt(r.flowM3h,4)+' m³/h（'+mqFmt(r.flow,6)+' m³/s），扬程 H = '+mqFmt(r.head,4)+' m，'
+  +'效率 η = '+mqFmt(r.etaPct,2)+'%，密度 ρ = '+mqFmt(r.rho,2)+' kg/m³\n'
+  +'水力功率 Ph = '+mqFmt(r.rho,2)+' × 9.81 × '+mqFmt(r.flow,6)+' × '+mqFmt(r.head,4)
+  +' ≈ '+mqFmt(r.hydraulicKw,4)+' kW（约 '+mqFmt(r.hydraulicHp,4)+' hp）\n'
+  +'轴功率 P = Ph/η ≈ '+mqFmt(r.shaftKw,4)+' kW（约 '+mqFmt(r.shaftHp,4)+' hp）\n'
+  +(r.warning?'⚠️ '+r.warning+'\n':'')
+  +'注：轴功率是泵轴输入功率，电机额定功率还须计电机效率并留裕量；扬程应含静扬程与管路损失，效率随工况点变化。';
+},'水泵功率计算完成。');
+/* mq5 */
+mqWire('reynolds',['mq-reynolds-v','mq-reynolds-d','mq-reynolds-nu'],'mq-reynolds-run','mq-reynolds-copy','mq-reynolds-status','mq-reynolds-out',()=>{
+ const r=mqReynolds(mqG('mq-reynolds-v'),mqG('mq-reynolds-d'),mqG('mq-reynolds-nu'));
+ if(!r.ok)return{error:r.error};
+ return '雷诺数与流态：Re = vD/ν（层流 Re < 2300，过渡 2300~4000，紊流 Re > 4000）\n'
+  +'平均流速 v = '+mqFmt(r.velocity,4)+' m/s，管内径 D = '+mqFmt(r.dMm,2)+' mm（'+mqFmt(r.dM,4)+' m），'
+  +'运动黏度 ν = '+mqFmt(r.nuMicro,4)+'×10⁻⁶ m²/s\n'
+  +'雷诺数 Re = '+mqFmt(r.velocity,4)+' × '+mqFmt(r.dM,4)+' / ('+mqFmt(r.nuMicro,4)+'×10⁻⁶) ≈ '+mqFmt(r.reynolds,2)
+  +'（约 '+Math.round(r.reynolds)+'），流态：'+r.regime+'\n'
+  +(r.warning?'⚠️ '+r.warning+'\n':'')
+  +'注：判别界限为圆管工程常用值；ν 随水温变化明显（水温越低黏度越大），须按实际水温取，临界附近流态还受入口扰动影响。';
+},'雷诺数与流态判别完成。');
 }
 $$('#params input').forEach(inp=>inp.addEventListener('input',()=>{
  lxGuardSoon();

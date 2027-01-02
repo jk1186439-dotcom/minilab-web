@@ -2911,7 +2911,7 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
  +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">预览拖两个参数：奥托压缩比 r（4–20）与绝热指数 γ（×100，140 即空气约 1.40）。固定进气 300 K、100 kPa、吸热 20000 J/mol、1 mol 理想气体。大字为奥托热效率 η=1−r^(1−γ)（默认 r=8 时 56.47%），图为 P-V 闭合曲线（面积=净功），条形对比同 γ 下狄塞尔（截止比 2）与布雷顿（压比=r）效率。完整版可切换卡诺/奥托/狄塞尔/布雷顿四种循环，改全部 9 项参数，另有状态点表、数值积分 ∮P dV 交叉验证、第二定律检查、COP 与扫描表。理想气体定比热模型，非实测。</p></div>';
  function q(role){return el.querySelector('[data-role="'+role+'"]');}
  function bar(label,eta,color){
-  return '<div style="display:grid;grid-template-columns:minmax(120px,150px) 1fr minmax(58px,auto);gap:8px;align-items:center">'
+  return '<div style="display:grid;grid-template-columns:minmax(84px,130px) minmax(0,1fr) minmax(52px,auto);gap:8px;align-items:center">'
    +'<span>'+label+'</span>'
    +'<span style="height:16px;background:rgba(217,119,6,.14);border-radius:999px;overflow:hidden;display:block">'
    +'<span style="display:block;height:100%;width:'+Math.max(0,Math.min(100,eta*100)).toFixed(1)+'%;background:'+color+';border-radius:999px"></span></span>'
@@ -2979,6 +2979,78 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
  return{update:function(np){if(!np)return;
   if(np.compressionRatio!=null)compressionRatio=clampV(np.compressionRatio,8,4,20);
   if(np.gammaX100!=null)gammaX100=clampV(np.gammaX100,140,120,167);
+  render();},destroy:function(){}};
+}
+,'three-phase-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ function clampV(v,d,lo,hi){v=+v;if(!isFinite(v))v=d;return Math.max(lo,Math.min(hi,Math.round(v)));}
+ var lineCurrent=clampV(p.lineCurrent,10,1,50);
+ var powerFactorX100=clampV(p.powerFactorX100,85,50,100);
+ /* 固定场景：三相平衡、线电压 U=400 V、滞后、目标功率因数 0.95（与完整版教材例一致）。
+    两个滑杆：线电流 lineCurrent（A，1–50，默认 10）与功率因数 powerFactorX100
+    （cosφ×100，50–100，默认 85 即 0.85）。P=√3·U·I·cosφ，默认 5888.97 W；
+    Canvas 画功率三角形（P/Q/S 与 φ 角）；条形对比补偿到 0.95 前后线电流。 */
+ function fmt(n,d){var s=n.toFixed(d==null?2:d);
+  if(s.indexOf('.')>=0)s=s.replace(/0+$/,'').replace(/\.$/,'');
+  return s==='-0'?'0':s;}
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;max-width:100%">'
+ +'<div data-role="big" style="font-size:30px;font-weight:900;color:#1756a9;line-height:1.2;overflow-wrap:anywhere"></div>'
+ +'<canvas data-role="cv" width="640" height="400" style="width:100%;height:auto;border-radius:14px;border:1px solid rgba(23,86,169,.4);background:#fbfdff" role="img" aria-label="功率三角形：横边有功功率 P，竖边无功功率 Q，斜边视在功率 S，夹角为 φ"></canvas>'
+ +'<div data-role="bars" style="display:flex;flex-direction:column;gap:6px;font-size:13.5px;font-weight:700"></div>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><a data-role="direct" href="works/three-phase-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#eaf2fd;color:#174a86;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(23,86,169,.55)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">预览拖两个参数：线电流 I（1–50 A）与功率因数 cosφ（×100，85 即 0.85）。固定线电压 400 V、滞后、目标功率因数 0.95。大字为有功功率 P=√3·U·I·cosφ（默认 10 A、0.85 时 5888.97 W），图为功率三角形（P 横、Q 竖、S 斜边，φ 为功率因数角），条形对比无功补偿到 0.95 前后线电流（默认 10 A → 8.95 A，下降约 10.5%）。完整版可改 U/I/cosφ 滞后超前/f/极对数/转速/目标 pf/星形三角形，另有转差率、转矩估算、每相电容、扫描表与导出。三相平衡正弦稳态模型，忽略谐波与不平衡。</p></div>';
+ function q(role){return el.querySelector('[data-role="'+role+'"]');}
+ function bar(label,val,max,color,suffix){
+  return '<div style="display:grid;grid-template-columns:minmax(84px,130px) minmax(0,1fr) minmax(52px,auto);gap:8px;align-items:center">'
+   +'<span>'+label+'</span>'
+   +'<span style="height:16px;background:rgba(23,86,169,.14);border-radius:999px;overflow:hidden;display:block">'
+   +'<span style="display:block;height:100%;width:'+Math.max(0,Math.min(100,max>0?val/max*100:0)).toFixed(1)+'%;background:'+color+';border-radius:999px"></span></span>'
+   +'<span>'+fmt(val,2)+suffix+'</span></div>';
+ }
+ function render(){
+  var U=400,I=lineCurrent,pf=powerFactorX100/100,SQ3=Math.sqrt(3);
+  var S=SQ3*U*I,P=S*pf,Q=S*Math.sqrt(Math.max(0,1-pf*pf));
+  var phi=Math.acos(pf)*180/Math.PI;
+  var needComp=pf<0.95;
+  var Qc=needComp?P*(Math.tan(Math.acos(pf))-Math.tan(Math.acos(0.95))):0;
+  var I2=needComp?P/(SQ3*U*0.95):I;
+  var dropPct=I>0?(I-I2)/I*100:0;
+  var cv=q('cv'),c=cv.getContext('2d'),Wpx=640,Hpx=400;
+  c.clearRect(0,0,Wpx,Hpx);
+  c.font='700 15px sans-serif';c.textAlign='left';
+  var ox=80,oy=Hpx-70,maxW=Wpx-230,maxH=Hpx-150;
+  var scale=Math.min(maxW/Math.max(P,1),maxH/Math.max(Q,1));
+  if(!isFinite(scale)||scale<=0)scale=0;
+  var px=ox+P*scale,qy=oy-Q*scale;
+  c.strokeStyle='rgba(64,83,106,.25)';c.lineWidth=1;
+  c.beginPath();c.moveTo(30,oy);c.lineTo(Wpx-30,oy);c.stroke();
+  c.lineWidth=5;c.lineJoin='round';
+  c.strokeStyle='#1756a9';c.beginPath();c.moveTo(ox,oy);c.lineTo(px,oy);c.stroke();
+  c.strokeStyle='#d97706';c.beginPath();c.moveTo(px,oy);c.lineTo(px,qy);c.stroke();
+  c.strokeStyle='#b42318';c.beginPath();c.moveTo(ox,oy);c.lineTo(px,qy);c.stroke();
+  c.fillStyle='#1756a9';c.fillText('P = '+fmt(P)+' W',(ox+px)/2-60,oy+30);
+  c.fillStyle='#b45309';c.fillText('Q = '+fmt(Q)+' var',px+10,(oy+qy)/2);
+  c.fillStyle='#b42318';c.fillText('S = '+fmt(S)+' VA',(ox+px)/2-50,(oy+qy)/2-12);
+  c.strokeStyle='#40536a';c.lineWidth=2;c.beginPath();
+  var a=Math.atan2(oy-qy,px-ox);
+  c.arc(ox,oy,54,-a,0,false);c.stroke();
+  c.fillStyle='#17202b';c.fillText('φ='+fmt(phi,1)+'°',ox+62,oy-10);
+  [[ox,oy],[px,oy],[px,qy]].forEach(function(pt){
+   c.fillStyle='#17202b';c.beginPath();c.arc(pt[0],pt[1],6,0,Math.PI*2);c.fill();});
+  q('big').textContent='有功功率 P = '+fmt(P)+' W';
+  q('bars').innerHTML=bar('补偿前线电流',I,Math.max(I,I2),'#d97706',' A')
+   +bar('补偿到 0.95 后',I2,Math.max(I,I2),'#1756a9',' A');
+  q('status').textContent='U=400 V、I='+I+' A、cosφ='+fmt(pf,2)+'（滞后）：P='+fmt(P)+' W、Q='+fmt(Q)+
+   ' var、S='+fmt(S)+' VA，φ='+fmt(phi,1)+'°。'+
+   (needComp?'补偿到 0.95 需 Qc='+fmt(Qc)+' var，线电流 '+fmt(I,2)+' A → '+fmt(I2,2)+
+     ' A（下降 '+fmt(dropPct,1)+'%），同样的有功少占线路容量。'
+    :'cosφ 已不低于 0.95，无需再补偿，线电流保持 '+fmt(I,2)+' A。');
+  q('direct').href='works/three-phase-lab/';}
+ render();
+ return{update:function(np){if(!np)return;
+  if(np.lineCurrent!=null)lineCurrent=clampV(np.lineCurrent,10,1,50);
+  if(np.powerFactorX100!=null)powerFactorX100=clampV(np.powerFactorX100,85,50,100);
   render();},destroy:function(){}};
 }
 };

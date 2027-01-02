@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>三相交流与电机诊断台 · Three-Phase Lab</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="三相平衡负载有功/无功/视在功率、星形三角形相量、同步转速转差率转矩、无功补偿与每相电容估算，含功率三角形、扫描表与已知答案自检。">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f6f8fb;color:#17202b;line-height:1.6}
+main{max-width:980px;margin:0 auto;padding:18px 14px 48px}h1{font-size:clamp(24px,5vw,36px);margin:4px 0}h2{font-size:19px;margin:0 0 10px}
+.sub{color:#5b6b7d}.card{background:#fff;border:1px solid #dbe4ef;border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 4px 18px rgba(30,60,110,.06)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}label{font-size:13px;font-weight:700;color:#40536a;display:block}
+input,select{width:100%;min-height:48px;padding:10px 12px;border:1px solid #b9c9dc;border-radius:12px;font-size:16px;background:#fff;margin-top:4px}
+button,a.btn{min-height:48px;padding:11px 16px;border-radius:999px;border:1px solid #9db8d8;background:#eaf2fd;color:#174a86;font-weight:800;font-size:15px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:active{transform:scale(.98)}.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.big{font-size:clamp(26px,6vw,40px);font-weight:900;color:#1756a9;line-height:1.25;overflow-wrap:anywhere}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.kpi{background:#f2f7fd;border-radius:14px;padding:12px}.kpi b{display:block;font-size:20px}.kpi span{font-size:13px;color:#5b6b7d}
+canvas{width:100%;height:auto;background:#fbfdff;border:1px solid #dbe4ef;border-radius:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 7px;border-bottom:1px solid #e3ebf5;text-align:right}th:first-child,td:first-child{text-align:left}tr.hl{background:#fff3d6;font-weight:800}
+.err{background:#fdecec;border:1px solid #f2b8b8;color:#8c1d1d;border-radius:12px;padding:12px;font-weight:700}.warn{background:#fff6dd;border:1px solid #ecd28a;color:#6b5200;border-radius:12px;padding:12px;font-weight:700}
+.note{font-size:13.5px;color:#52667c}.ok{color:#137547;font-weight:900}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f2f7fd;border-radius:12px;padding:12px;font-size:13px}
+@media(max-width:480px){.card{padding:13px}th,td{padding:8px 4px;font-size:13px}}
+</style></head><body><main>
+<h1>⚡ 三相交流与电机诊断台</h1>
+<p class="sub">三相平衡负载：有功 P / 无功 Q / 视在 S、星形·三角形相电压相电流、同步转速与转差率、轴转矩估算、无功补偿容量与每相电容估算。改任意输入即时重算，可换成你自己的电机铭牌或配电数据。</p>
+
+<section class="card"><h2>预设（一键载入）</h2><div class="row" id="presets">
+<button data-preset="textbook">教材例 400V/10A/0.85</button>
+<button data-preset="pump">水泵电机 380V/15A/0.82</button>
+<button data-preset="lighting">三相平衡照明 400V/5A/0.98</button>
+<button data-preset="factory">低功率因数工厂 400V/100A/0.70</button>
+</div></section>
+
+<section class="card"><h2>输入</h2><div class="grid">
+<label>线电压 U（V）<input id="U" type="number" step="any" value="400"></label>
+<label>线电流 I（A）<input id="I" type="number" step="any" value="10"></label>
+<label>功率因数 cosφ（0.3–1）<input id="pf" type="number" step="0.01" min="0.3" max="1" value="0.85"></label>
+<label>滞后 / 超前<select id="leadLag"><option value="lag">滞后（感性，Q&gt;0）</option><option value="lead">超前（容性，Q&lt;0）</option></select></label>
+<label>频率 f（Hz）<input id="f" type="number" step="any" value="50"></label>
+<label>极对数 p<input id="p" type="number" step="1" min="1" value="2"></label>
+<label>转子转速 n（rpm）<input id="n" type="number" step="any" value="1440"></label>
+<label>目标功率因数（0.3–1）<input id="targetPf" type="number" step="0.01" min="0.3" max="1" value="0.95"></label>
+<label>接法<select id="conn"><option value="star">星形 Y</option><option value="delta">三角形 △</option></select></label>
+</div><div id="msg" style="margin-top:12px"></div></section>
+
+<section class="card"><div class="big" id="bigP">—</div><p class="note" id="formulaLine"></p>
+<div class="kpis" id="kpis"></div></section>
+
+<section class="card"><h2>功率三角形（P–Q–S，φ 为功率因数角）</h2>
+<canvas id="cv" width="880" height="520" role="img" aria-label="功率三角形：横边有功功率 P，竖边无功功率 Q，斜边视在功率 S，夹角为 φ"></canvas>
+<p class="note">滞后（感性）Q 向上为正；超前（容性）Q 向下为负。三角形随输入重绘，S=√(P²+Q²)。</p></section>
+
+<section class="card"><h2>电机与补偿诊断</h2><div id="diag"></div></section>
+
+<section class="card"><h2>扫描表：cosφ 0.60 → 1.00（步进 0.05，U、I 与目标 pf 不变）</h2>
+<div style="overflow-x:auto"><table><thead><tr><th>cosφ</th><th>P（W）</th><th>Q（var）</th><th>S（VA）</th><th>补偿到目标所需 Qc（var）</th></tr></thead><tbody id="scan"></tbody></table></div>
+<p class="note">当前 cosφ 最接近的一档高亮。Qc 按滞后口径 Qc=P·(tanφ−tanφ<sub>目标</sub>)，已达目标时记 0。</p></section>
+
+<section class="card"><h2>导出与分享</h2><div class="row">
+<button id="expJson">导出 JSON</button><button id="expCsv">导出 CSV（扫描表）</button>
+<button id="copyBtn">复制摘要</button><button id="shareBtn">复制分享链接</button>
+</div><p class="note" id="shareNote">参数自动存 localStorage；分享链接带 URL 参数，打开即回填同一组参数。</p>
+<pre id="summary"></pre></section>
+
+<section class="card"><h2>模型边界（必读）</h2><ul class="note">
+<li>三相<b>平衡</b>、正弦稳态模型；忽略谐波与三相不平衡，不平衡时须逐相计算。</li>
+<li>轴转矩 T=P/(2πn/60) 以<b>电功率近似</b>，未计电机效率与机械损耗，真实轴转矩更低。</li>
+<li>补偿电容为<b>估算</b>：星形每相 C=Qc/(3·2πf·U<sub>ph</sub>²)；实际选型须按电压等级、谐波、投切方式与厂家规格，不代替电气设计。</li>
+<li>示例预设为教材/典型量级数据，非某台真实设备的实测值。</li></ul></section>
+
+<section class="card"><h2>页面内自检（已知答案断言）</h2><div id="selfSummary"></div></section>
+</main>
+<script>
+"use strict";
+var SQ3=Math.sqrt(3);
+function compute(o){
+ var U=o.U,I=o.I,pf=o.pf,sign=o.leadLag==="lead"?-1:1;
+ var sinPhi=Math.sqrt(Math.max(0,1-pf*pf));
+ var S=SQ3*U*I,P=S*pf,Q=sign*S*sinPhi;
+ var phi=Math.acos(pf)*180/Math.PI;
+ var Uph=o.conn==="delta"?U:U/SQ3, Iph=o.conn==="delta"?I/SQ3:I;
+ var ns=60*o.f/o.p, s=(ns-o.n)/ns;
+ var T=o.n>0?P/(2*Math.PI*o.n/60):NaN;
+ var phi1=Math.acos(pf),phi2=Math.acos(o.targetPf);
+ var needComp=o.leadLag!=="lead"&&o.targetPf>pf;
+ var Qc=needComp?P*(Math.tan(phi1)-Math.tan(phi2)):0;
+ var I2=needComp?P/(SQ3*U*o.targetPf):I;
+ var dropPct=I>0?(I-I2)/I*100:0;
+ var UphStar=U/SQ3;
+ var Cstar=Qc>0?Qc/(3*2*Math.PI*o.f*UphStar*UphStar)*1e6:0; /* μF, star per-phase */
+ return {S:S,P:P,Q:Q,phiDeg:phi,sinPhi:sinPhi,Uph:Uph,Iph:Iph,ns:ns,s:s,T:T,
+  needComp:needComp,Qc:Qc,I2:I2,dropPct:dropPct,CstarUF:Cstar,UphStar:UphStar};
+}
+function validate(o){
+ var errs=[],warns=[];
+ if(!(o.U>0))errs.push("线电压 U 必须 > 0 V。");
+ if(!(o.I>=0))errs.push("线电流 I 不能为负。");
+ if(!(o.pf>=0.3&&o.pf<=1))errs.push("功率因数 cosφ 必须在 0.3–1 之间。");
+ if(!(o.targetPf>=0.3&&o.targetPf<=1))errs.push("目标功率因数必须在 0.3–1 之间。");
+ if(!(o.f>0))errs.push("频率 f 必须 > 0 Hz。");
+ if(!(o.p>=1&&Math.floor(o.p)===o.p))errs.push("极对数 p 必须是 ≥1 的整数。");
+ if(!(o.n>0))errs.push("转子转速 n 必须 > 0 rpm（n≤0 时转矩公式无意义）。");
+ if(errs.length)return{errs:errs,warns:warns};
+ var ns=60*o.f/o.p;
+ if(o.n>ns)warns.push("n（"+o.n+" rpm）> 同步转速 ns（"+ns.toFixed(0)+" rpm）：转差率 s 为负，电机处于发电（回馈）状态，下方按公式如实显示。");
+ if(o.n===ns)warns.push("n = ns：转差率 s=0，理想同步状态（感应电机无转矩）。");
+ if(o.leadLag==="lead")warns.push("当前为超前（容性）：Q 为负，无需再并联电容补偿，下方 Qc 记 0。");
+ else if(o.targetPf<=o.pf)warns.push("目标功率因数（"+o.targetPf+"）≤ 当前 cosφ（"+o.pf+"）：无需补偿，Qc 记 0、补偿后电流不变。如需提高目标请改大目标值。");
+ return{errs:errs,warns:warns};
+}
+function scanRows(o){
+ var rows=[];
+ for(var k=0;k<=8;k++){var pf=+(0.6+0.05*k).toFixed(2);
+  var S=SQ3*o.U*o.I,P=S*pf,Q=S*Math.sqrt(1-pf*pf);
+  var Qc=o.targetPf>pf?P*(Math.tan(Math.acos(pf))-Math.tan(Math.acos(o.targetPf))):0;
+  rows.push({pf:pf,P:P,Q:Q,S:S,Qc:Qc});}
+ return rows;
+}
+var $=function(id){return document.getElementById(id);};
+var FIELDS=["U","I","pf","f","p","n","targetPf"];
+function readInputs(){var o={leadLag:$("leadLag").value,conn:$("conn").value};
+ FIELDS.forEach(function(k){o[k]=parseFloat($(k).value);});return o;}
+function fmt(x,d){return isFinite(x)?x.toLocaleString("zh-CN",{minimumFractionDigits:d==null?2:d,maximumFractionDigits:d==null?2:d}):"—";}
+var last=null,lastInput=null;
+function drawTriangle(r){
+ var cv=$("cv"),c=cv.getContext("2d"),W=cv.width,H=cv.height;
+ c.clearRect(0,0,W,H);c.font="700 20px sans-serif";
+ var ox=110,oy=H/2,maxW=W-260,maxH=H/2-70;
+ var scale=Math.min(maxW/Math.max(r.P,1),maxH/Math.max(Math.abs(r.Q),1));
+ if(!isFinite(scale)||scale<=0)scale=0;
+ var px=ox+r.P*scale,qy=oy-r.Q*scale;
+ c.strokeStyle="#c7d6e8";c.lineWidth=1;
+ c.beginPath();c.moveTo(40,oy);c.lineTo(W-40,oy);c.stroke();
+ c.lineWidth=5;c.lineJoin="round";
+ c.strokeStyle="#1756a9";c.beginPath();c.moveTo(ox,oy);c.lineTo(px,oy);c.stroke();
+ c.strokeStyle=r.Q>=0?"#d97706":"#0d9488";c.beginPath();c.moveTo(px,oy);c.lineTo(px,qy);c.stroke();
+ c.strokeStyle="#b42318";c.beginPath();c.moveTo(ox,oy);c.lineTo(px,qy);c.stroke();
+ c.fillStyle="#1756a9";c.fillText("P = "+fmt(r.P)+" W",(ox+px)/2-70,oy+(r.Q>=0?34:-16));
+ c.fillStyle=r.Q>=0?"#b45309":"#0f766e";c.fillText("Q = "+fmt(r.Q)+" var",px+12,(oy+qy)/2);
+ c.fillStyle="#b42318";c.fillText("S = "+fmt(r.S)+" VA",(ox+px)/2-40,(oy+qy)/2-14);
+ /* phi arc */
+ c.strokeStyle="#40536a";c.lineWidth=2;c.beginPath();
+ var a=Math.atan2(oy-qy,px-ox);
+ c.arc(ox,oy,64,-a,0,a<0);c.stroke();
+ c.fillStyle="#17202b";c.fillText("φ="+fmt(r.phiDeg,1)+"°",ox+72,oy+(r.Q>=0?-12:26));
+ [[ox,oy],[px,oy],[px,qy]].forEach(function(pt){c.fillStyle="#17202b";c.beginPath();c.arc(pt[0],pt[1],6,0,7);c.fill();});
+}
+function render(){
+ var o=readInputs(),v=validate(o),msg=$("msg");
+ if(v.errs.length){msg.innerHTML='<div class="err">输入有误，未计算：<br>'+v.errs.join("<br>")+"</div>";
+  $("bigP").textContent="—";$("kpis").innerHTML="";$("diag").innerHTML="";$("scan").innerHTML="";$("summary").textContent="";last=null;return;}
+ msg.innerHTML=v.warns.length?'<div class="warn">'+v.warns.join("<br>")+"</div>":"";
+ var r=compute(o);last=r;lastInput=o;
+ $("bigP").textContent="有功功率 P = "+fmt(r.P)+" W";
+ $("formulaLine").textContent="P=√3·U·I·cosφ = √3×"+o.U+"×"+o.I+"×"+o.pf+"；φ="+fmt(r.phiDeg,2)+"°（"+(o.leadLag==="lead"?"超前":"滞后")+"），接法："+(o.conn==="delta"?"三角形 △":"星形 Y")+"。";
+ var kpis=[["视在功率 S=√3UI",fmt(r.S)+" VA"],["无功功率 Q=√3UI·sinφ",fmt(r.Q)+" var"],
+  ["相电压 Uph",fmt(r.Uph)+" V"],["相电流 Iph",fmt(r.Iph)+" A"],
+  ["同步转速 ns=60f/p",fmt(r.ns,0)+" rpm"],["转差率 s=(ns−n)/ns",fmt(r.s*100)+" %"],
+  ["轴转矩估算 T（电功率近似）",fmt(r.T)+" N·m"],["功率因数角 φ",fmt(r.phiDeg,2)+" °"]];
+ $("kpis").innerHTML=kpis.map(function(k){return '<div class="kpi"><span>'+k[0]+"</span><b>"+k[1]+"</b></div>";}).join("");
+ $("diag").innerHTML="<ul class='note'>"
+  +"<li>接法换算："+(o.conn==="delta"?"三角形 Uph=U="+fmt(r.Uph)+" V，Iph=I/√3="+fmt(r.Iph)+" A":"星形 Uph=U/√3="+fmt(r.Uph)+" V，Iph=I="+fmt(r.Iph)+" A")+"。</li>"
+  +"<li>电机：f="+o.f+" Hz、p="+o.p+" → ns="+fmt(r.ns,0)+" rpm；n="+o.n+" rpm → s="+fmt(r.s*100)+"%"+(r.s<0?"（发电状态）":"")+"；T=P/(2πn/60)≈"+fmt(r.T)+" N·m（以电功率近似，未计效率）。</li>"
+  +(r.needComp?"<li>无功补偿：cosφ "+o.pf+" → "+o.targetPf+"，Qc=P(tanφ1−tanφ2)="+fmt(r.Qc)+" var；补偿后线电流 I2=P/(√3U·cosφ2)="+fmt(r.I2)+" A，较补偿前下降 "+fmt(r.dropPct,1)+"%。</li>"
+    +"<li>每相电容估算（星形接法）：C=Qc/(3·2πf·Uph²)，Uph="+fmt(r.UphStar)+" V → C≈"+fmt(r.CstarUF,1)+" μF/相（估算口径，选型须按电压等级与谐波）。</li>"
+   :"<li>无功补偿：当前无需补偿（见上方提示），Qc=0 var，线电流保持 "+fmt(o.I)+" A。</li>")
+  +"</ul>";
+ drawTriangle(r);
+ var rows=scanRows(o),best=0,bd=9;
+ rows.forEach(function(row,i){var d=Math.abs(row.pf-o.pf);if(d<bd){bd=d;best=i;}});
+ $("scan").innerHTML=rows.map(function(row,i){
+  return "<tr"+(i===best?' class="hl"':"")+"><td>"+row.pf.toFixed(2)+"</td><td>"+fmt(row.P)+"</td><td>"+fmt(row.Q)+"</td><td>"+fmt(row.S)+"</td><td>"+fmt(row.Qc)+"</td></tr>";}).join("");
+ $("summary").textContent=summaryText(o,r);
+ try{localStorage.setItem("three-phase-lab",JSON.stringify(o));}catch(e){}
+}
+function summaryText(o,r){
+ return "三相诊断：U="+o.U+"V I="+o.I+"A cosφ="+o.pf+"（"+(o.leadLag==="lead"?"超前":"滞后")+"）"+(o.conn==="delta"?"△":"Y")
+ +" → P="+fmt(r.P)+"W Q="+fmt(r.Q)+"var S="+fmt(r.S)+"VA；Uph="+fmt(r.Uph)+"V Iph="+fmt(r.Iph)+"A；"
+ +"ns="+fmt(r.ns,0)+"rpm s="+fmt(r.s*100)+"% T≈"+fmt(r.T)+"N·m（电功率近似）；"
+ +(r.needComp?"补偿到 "+o.targetPf+" 需 Qc="+fmt(r.Qc)+"var，I2="+fmt(r.I2)+"A（下降 "+fmt(r.dropPct,1)+"%），星形每相电容约 "+fmt(r.CstarUF,1)+"μF（估算）。":"无需补偿。");
+}
+var PRESETS={textbook:{U:400,I:10,pf:0.85,f:50,p:2,n:1440,targetPf:0.95,leadLag:"lag",conn:"star"},
+ pump:{U:380,I:15,pf:0.82,f:50,p:2,n:1440,targetPf:0.95,leadLag:"lag",conn:"delta"},
+ lighting:{U:400,I:5,pf:0.98,f:50,p:2,n:1440,targetPf:0.99,leadLag:"lag",conn:"star"},
+ factory:{U:400,I:100,pf:0.70,f:50,p:2,n:1440,targetPf:0.95,leadLag:"lag",conn:"star"}};
+function apply(o){FIELDS.forEach(function(k){if(o[k]!=null)$(k).value=o[k];});
+ if(o.leadLag)$("leadLag").value=o.leadLag;if(o.conn)$("conn").value=o.conn;render();}
+document.querySelectorAll("[data-preset]").forEach(function(b){
+ b.addEventListener("click",function(){apply(PRESETS[b.getAttribute("data-preset")]);});});
+FIELDS.concat(["leadLag","conn"]).forEach(function(k){$(k).addEventListener("input",render);$(k).addEventListener("change",render);});
+function download(name,text,type){var a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([text],{type:type}));a.download=name;a.click();
+ setTimeout(function(){URL.revokeObjectURL(a.href);},500);}
+$("expJson").addEventListener("click",function(){if(!last)return;
+ download("three-phase-lab.json",JSON.stringify({input:lastInput,result:last,scan:scanRows(lastInput)},null,2),"application/json");});
+$("expCsv").addEventListener("click",function(){if(!last)return;
+ var csv="cosphi,P_W,Q_var,S_VA,Qc_var\n"+scanRows(lastInput).map(function(r){
+  return [r.pf.toFixed(2),r.P.toFixed(2),r.Q.toFixed(2),r.S.toFixed(2),r.Qc.toFixed(2)].join(",");}).join("\n");
+ download("three-phase-scan.csv",csv,"text/csv");});
+function copyText(t,note){function done(){$("shareNote").textContent=note;}
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,function(){fallback();});
+ else fallback();
+ function fallback(){var ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);
+  ta.select();try{document.execCommand("copy");}catch(e){}ta.remove();done();}}
+$("copyBtn").addEventListener("click",function(){if(last)copyText(summaryText(lastInput,last),"摘要已复制。");});
+$("shareBtn").addEventListener("click",function(){if(!lastInput)return;
+ var q=new URLSearchParams();Object.keys(lastInput).forEach(function(k){q.set(k,lastInput[k]);});
+ copyText(location.origin+location.pathname+"?"+q.toString(),"分享链接已复制（带全部参数）。");});
+/* init: URL params > localStorage > defaults */
+(function init(){
+ var q=new URLSearchParams(location.search),o=null;
+ if(q.has("U")){o={};FIELDS.forEach(function(k){if(q.has(k))o[k]=parseFloat(q.get(k));});
+  if(q.has("leadLag"))o.leadLag=q.get("leadLag");if(q.has("conn"))o.conn=q.get("conn");}
+ else{try{o=JSON.parse(localStorage.getItem("three-phase-lab")||"null");}catch(e){}}
+ if(o)apply(o);else render();
+})();
+/* ---- self test: known answers ---- */
+(function selfTest(){
+ var base={U:400,I:10,pf:0.85,leadLag:"lag",f:50,p:2,n:1440,targetPf:0.95,conn:"star"};
+ var r=compute(base),rd=compute(Object.assign({},base,{conn:"delta"}));
+ var r1=compute(Object.assign({},base,{pf:1})),rLead=compute(Object.assign({},base,{leadLag:"lead"}));
+ var pump=compute({U:380,I:15,pf:0.82,leadLag:"lag",f:50,p:2,n:1440,targetPf:0.95,conn:"delta"});
+ var rows=scanRows(base);
+ function near(a,b,t){return Math.abs(a-b)<=(t||0.01);}
+ var T=[
+  ["P=5888.97W",near(r.P,5888.97)],["S=6928.20VA",near(r.S,6928.20)],["Q=3649.66var",near(r.Q,3649.66)],
+  ["星形相电压230.94V",near(r.Uph,230.94)],["星形相电流=I=10A",near(r.Iph,10)],
+  ["三角形相电压=U=400V",near(rd.Uph,400)],["三角形相电流5.77A",near(rd.Iph,5.77)],
+  ["ns=1500rpm",near(r.ns,1500,1e-9)],["s=4.00%",near(r.s*100,4.00,1e-9)],
+  ["T≈39.05N·m",near(r.T,39.05)],["Qc≈1714.05var",near(r.Qc,1714.05)],["I2≈8.95A",near(r.I2,8.95)],
+  ["电流下降≈10.5%",near(r.dropPct,10.53,0.05)],["星形每相电容≈34.1μF",near(r.CstarUF,34.10,0.05)],
+  ["cosφ=1→Q=0",near(r1.Q,0,1e-9)],["cosφ=1→P=S",near(r1.P,r1.S,1e-9)],
+  ["超前Q为负",rLead.Q<0&&near(Math.abs(rLead.Q),3649.66)],["超前不补偿",rLead.Qc===0],
+  ["S²=P²+Q²",near(r.S*r.S,r.P*r.P+r.Q*r.Q,0.01)],["φ=acos0.85≈31.79°",near(r.phiDeg,31.79,0.01)],
+  ["水泵预设P≈8095.61W",near(pump.P,8095.61)],["扫描表9行",rows.length===9],
+  ["扫描首行cosφ=0.60",rows[0].pf===0.6],["扫描末行Q=0",near(rows[8].Q,0,1e-9)],
+  ["扫描S恒定",rows.every(function(x){return near(x.S,6928.20);})],
+  ["目标≤当前不补偿",compute(Object.assign({},base,{targetPf:0.8})).Qc===0],
+  ["n>ns时s<0",compute(Object.assign({},base,{n:1600})).s<0],
+  ["p=1→ns=3000",near(compute(Object.assign({},base,{p:1})).ns,3000,1e-9)],
+  ["I=0→P=0",near(compute(Object.assign({},base,{I:0})).P,0,1e-9)],
+  ["非法U≤0报错",validate(Object.assign({},base,{U:0})).errs.length>0],
+  ["非法cosφ>1报错",validate(Object.assign({},base,{pf:1.2})).errs.length>0],
+  ["非法cosφ<0.3报错",validate(Object.assign({},base,{pf:0.2})).errs.length>0],
+  ["非法n≤0报错",validate(Object.assign({},base,{n:0})).errs.length>0],
+  ["n>ns发电提示",validate(Object.assign({},base,{n:1600})).warns.length>0],
+  ["目标≤当前补偿提示",validate(Object.assign({},base,{targetPf:0.85})).warns.length>0],
+  ["合法输入无错误",validate(base).errs.length===0]
+ ];
+ var pass=T.filter(function(t){return t[1];}).length;
+ $("selfSummary").innerHTML='<p class="ok">自检通过 '+pass+" / "+T.length+" 项</p><p class='note'>"
+  +T.map(function(t){return (t[1]?"✓ ":"✗ ")+t[0];}).join("；")+"</p>";
+})();
+</script></body></html>
