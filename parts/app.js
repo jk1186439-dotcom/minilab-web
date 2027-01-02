@@ -1504,6 +1504,57 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<div id="jn-cu-status" class="gx-note" aria-live="polite">尚未计算。默认已填测点 10,12,14,16，应得均值 13、CU 约 84.6154%、DU_lq 约 76.9231%；改动输入即自动重算。</div>'
 +'<div id="jn-cu-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">均值、最小值、CU、DU_lq 与变异系数会出现在这里</div>'
 +'</div>'
++'<div class="panel" id="ko-panel"><h3>食品加工与保鲜</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">巴氏杀菌 F 值、微生物对数减少、牛顿冷却到达时间、含水率干湿基换算、盐水浓度与加盐量。五项都按公开公式计算，公式、单位与口径写在每项说明里；改动任意输入即自动重算，也可点按钮计算。输入按本作保存在本机。均为教学估算，食品安全须按适用规范实测食品中心（冷点）温度与时间，本面板不代替杀菌工艺验证、微生物检验与保质期试验。</p>'
++'<h3 style="margin-top:6px">巴氏杀菌 F 值（等效分钟）</h3>'
++'<p class="gx-note" style="margin-top:0">致死率 L = 10^((T − Tref) / z)，F = L × t。T 为食品冷点实际温度（°C，须实测中心温度），Tref 为参考温度（°C），z 为使 D 值变化 10 倍所需的温度变化（°C，随微生物与基质变化），t 为在温度 T 下的保持时间（min），F 为折算到 Tref 下的等效分钟数。默认 Tref = 70 °C、z = 7.5 °C 只是示例口径，须与目标微生物及工艺文件一致；升温与降温段须对 L 逐时积分，本项只算恒温保持段。已知答案：T = 77.5 °C、Tref = 70 °C、z = 7.5 °C → L = 10；t = 2 min → F = 20 min。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">冷点温度 T（°C） <input id="ko-past-t" type="number" value="77.5" step="any" aria-label="食品冷点实际温度 T，单位摄氏度，如 77.5，须实测中心温度" class="gx-input" style="width:170px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">参考温度 Tref（°C） <input id="ko-past-tref" type="number" value="70" step="any" aria-label="参考温度 Tref，单位摄氏度，如 70，F 值折算到该温度" class="gx-input" style="width:180px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">z 值（°C） <input id="ko-past-z" type="number" value="7.5" min="0" step="any" aria-label="z 值，单位摄氏度，如示例 7.5，须按目标微生物取值" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">保持时间 t（min） <input id="ko-past-time" type="number" value="2" min="0" step="any" aria-label="恒温保持时间 t，单位分钟，如 2" class="gx-input" style="width:160px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="ko-past-run" style="min-height:48px">算 F 值</button><button class="btn gx-btn" id="ko-past-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="ko-past-status" class="gx-note" aria-live="polite">尚未计算。默认已填 T = 77.5 °C、Tref = 70 °C、z = 7.5 °C、t = 2 min，应得 L = 10、F = 20 min；改动输入即自动重算。</div>'
++'<div id="ko-past-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">致死率 L 与 F 值会出现在这里</div>'
++'<h3 style="margin-top:22px">微生物对数减少</h3>'
++'<p class="gx-note" style="margin-top:0">对数减少值 = t / D，残存菌数 N = N0 × 10^(−t/D)。N0 为初始菌数（CFU，可填总数或每克/每毫升，N 与 N0 同口径，如 1000000 表示 10 的 6 次方），D 为该温度下菌数减少 90%（1 个对数）所需时间（min，随微生物、温度与基质变化），t 为冷点达到该温度后的加热时间（min）。N 小于 1 表示期望残存不足 1 个，不等于保证无菌。已知答案：N0 = 1000000、D = 0.5 min、t = 3 min → 6 个对数减少，N = 1。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">初始菌数 N0（CFU） <input id="ko-log-n0" type="number" value="1000000" min="0" step="any" aria-label="初始菌数 N0，单位 CFU，如 1000000，残存菌数与它同口径" class="gx-input" style="width:190px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">D 值（min） <input id="ko-log-d" type="number" value="0.5" min="0" step="any" aria-label="D 值，单位分钟，如 0.5，须按目标微生物取值" class="gx-input" style="width:140px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">加热时间 t（min） <input id="ko-log-time" type="number" value="3" min="0" step="any" aria-label="加热时间 t，单位分钟，如 3，为冷点保持时间" class="gx-input" style="width:170px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="ko-log-run" style="min-height:48px">算对数减少</button><button class="btn gx-btn" id="ko-log-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="ko-log-status" class="gx-note" aria-live="polite">尚未计算。默认已填 N0 = 1000000、D = 0.5 min、t = 3 min，应得 6 个对数减少、残存 N = 1；改动输入即自动重算。</div>'
++'<div id="ko-log-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">对数减少值、减少百分比与残存菌数会出现在这里</div>'
++'<h3 style="margin-top:22px">牛顿冷却到达时间</h3>'
++'<p class="gx-note" style="margin-top:0">T(t) = Ta + (T0 − Ta) × e^(−k·t)，到达目标温度的时间 t = ln((T0 − Ta) / (T目标 − Ta)) / k。T0 为初温、Ta 为环境或冷却介质温度、T目标 为目标温度（均 °C），k 为冷却系数（/min，由食品尺寸、包装、介质与搅拌决定，须用实测中心温度曲线标定）。目标等于或越过 Ta 时理论上永不到达，会明确报错；加热情形同式。已知答案：T0 = 90 °C、Ta = 4 °C、k = 0.05 /min、目标 21 °C → t = ln(86/17)/0.05 ≈ 32.4227 min。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">初温 T0（°C） <input id="ko-cool-t0" type="number" value="90" step="any" aria-label="食品初温 T0，单位摄氏度，如 90，应为中心温度" class="gx-input" style="width:150px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">环境温度 Ta（°C） <input id="ko-cool-ta" type="number" value="4" step="any" aria-label="环境或冷却介质温度 Ta，单位摄氏度，如冷藏 4" class="gx-input" style="width:180px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">冷却系数 k（/min） <input id="ko-cool-k" type="number" value="0.05" min="0" step="any" aria-label="冷却系数 k，单位每分钟，如 0.05，须实测标定" class="gx-input" style="width:180px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">目标温度（°C） <input id="ko-cool-target" type="number" value="21" step="any" aria-label="目标温度，单位摄氏度，如 21，须位于初温与环境温度之间" class="gx-input" style="width:160px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="ko-cool-run" style="min-height:48px">算冷却时间</button><button class="btn gx-btn" id="ko-cool-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="ko-cool-status" class="gx-note" aria-live="polite">尚未计算。默认已填 T0 = 90 °C、Ta = 4 °C、k = 0.05 /min、目标 21 °C，应得约 32.4227 min；改动输入即自动重算。</div>'
++'<div id="ko-cool-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">到达目标温度的时间、温差减半时间会出现在这里</div>'
++'<h3 style="margin-top:22px">含水率干湿基换算</h3>'
++'<p class="gx-note" style="margin-top:0">湿基含水率 = 水质量 / 湿物料总质量 × 100（%，必小于 100%），干基含水率 = 水质量 / 干物质质量 × 100（%，可超过 100%）。干基 = 湿基 / (100 − 湿基) × 100，湿基 = 干基 / (100 + 干基) × 100。用下拉切换所填口径，再填含水率与湿物料总质量（kg，只看比例填 100）。已知答案：湿基 60% ↔ 干基 150%；100 kg 湿物料含水 60 kg、干物质 40 kg。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">所填口径 <select id="ko-moist-mode" aria-label="所填含水率口径，湿基或干基" class="gx-input" style="width:200px;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="wet" selected>填湿基含水率</option><option value="dry">填干基含水率</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">含水率（%） <input id="ko-moist-value" type="number" value="60" min="0" step="any" aria-label="含水率百分数，口径由左侧下拉决定，如湿基 60 或干基 150" class="gx-input" style="width:150px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">湿物料总质量（kg） <input id="ko-moist-mass" type="number" value="100" min="0" step="any" aria-label="湿物料总质量，单位千克，如 100" class="gx-input" style="width:190px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="ko-moist-run" style="min-height:48px">换算含水率</button><button class="btn gx-btn" id="ko-moist-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="ko-moist-status" class="gx-note" aria-live="polite">尚未计算。默认已填湿基 60%、总质量 100 kg，应得干基 150%、水 60 kg、干物质 40 kg；改动输入即自动重算。</div>'
++'<div id="ko-moist-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">湿基、干基含水率与水和干物质质量会出现在这里</div>'
++'<h3 style="margin-top:22px">盐水浓度与加盐量</h3>'
++'<p class="gx-note" style="margin-top:0">浓度 c 为质量分数：盐占盐水总质量的百分数（不是盐占水的百分数）。清水配盐水需盐量 = 水质量 × c / (100 − c)；已有盐水加盐提浓需加盐 x = M × (c目标 − c当前) / (100 − c目标)，M 为现有盐水总质量（kg）。浓度须在 0~100 之间，目标 100% 需无穷多盐会报错；加盐不能降浓，目标低于当前浓度会报错。已知答案：水 10 kg、目标 5% → 盐 = 10 × 5 / 95 ≈ 0.5263 kg，盐水共约 10.5263 kg。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">配盐口径 <select id="ko-brine-mode" aria-label="配盐口径，清水配盐水或已有盐水加盐提浓" class="gx-input" style="width:230px;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="fresh" selected>清水配盐水</option><option value="boost">已有盐水加盐提浓</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">水或现有盐水质量（kg） <input id="ko-brine-mass" type="number" value="10" min="0" step="any" aria-label="清水配盐水时填水质量，已有盐水时填盐水总质量，单位千克，如 10" class="gx-input" style="width:220px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">当前浓度（%） <input id="ko-brine-current" type="number" value="2" min="0" max="100" step="any" aria-label="现有盐水当前浓度百分数，如 2，清水配盐水时忽略" class="gx-input" style="width:160px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">目标浓度（%） <input id="ko-brine-target" type="number" value="5" min="0" max="100" step="any" aria-label="目标浓度百分数，盐占盐水总质量，如 5" class="gx-input" style="width:160px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="ko-brine-run" style="min-height:48px">算加盐量</button><button class="btn gx-btn" id="ko-brine-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="ko-brine-status" class="gx-note" aria-live="polite">尚未计算。默认已填清水 10 kg、目标 5%，应得需盐约 0.5263 kg、盐水共约 10.5263 kg；改动输入即自动重算。</div>'
++'<div id="ko-brine-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">需加盐量、配好后总质量与复核浓度会出现在这里</div>'
++'</div>'
 +'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
@@ -7167,6 +7218,256 @@ jnWire('cu',['jn-cu-list'],'jn-cu-run','jn-cu-copy','jn-cu-status','jn-cu-out',(
   +'变异系数 CV = '+jnFmt(r.cv,4)+'%（总体标准差 '+jnFmt(r.std,4)+' ÷ 均值）\n'
   +'注：测点须为同一时段、同一量测口径；CU/DU_lq 越高越均匀，风速、喷头间距与工作压力都会影响实测均匀度，正式评价须按适用试验规范布点。';
 },'喷灌均匀度计算完成。');
+}
+/* ===== 食品加工与保鲜：巴氏杀菌 F 值/微生物对数减少/牛顿冷却/
+   含水率干湿基换算/盐水浓度与加盐量（2027-01-02 10点轮新增） =====
+   纯函数在前（可 node 直接 require 验证），DOM 绑定在后，仿 jn 面板结构：
+   输入变化即自动重算（input/change 监听，自动重算不弹 toast），手动点按钮才 toast。
+   口径：
+   K1 巴氏杀菌 F 值（等效杀菌时间）：致死率 L = 10^((T − Tref) / z)，
+   F = L × t。T 为食品冷点实际温度（°C），Tref 为参考温度（°C，本面板默认 70），
+   z 为使 D 值变化 10 倍所需的温度变化（°C，本面板默认 7.5，仅为示例口径，
+   实际 z 随微生物种类与食品基质变化），t 为在温度 T 下的保持时间（min），
+   F 为折算到 Tref 下的等效分钟数（min）。温度随时间变化时须对 L 逐时积分，
+   本项只算恒温保持段。已知答案：T = 77.5、Tref = 70、z = 7.5 → L = 10，
+   t = 2 min → F = 20 min。
+   K2 微生物对数减少：对数减少值 = t / D，残存菌数 N = N0 × 10^(−t/D)。
+   N0 为初始菌数（CFU，可填总数或每克/每毫升，N 与 N0 同口径），
+   D 为该温度下使菌数减少 90%（1 个对数）所需时间（min），t 为加热时间（min）。
+   N 小于 1 表示期望残存不足 1 个，不等于保证无菌。已知答案：N0 = 1000000、
+   D = 0.5 min、t = 3 min → 6 个对数减少，N = 1。
+   K3 牛顿冷却（加热同式）：T(t) = Ta + (T0 − Ta) × e^(−k·t)，
+   到达目标温度的时间 t = ln((T0 − Ta) / (T目标 − Ta)) / k。
+   T0 初温、Ta 环境温度、T目标 目标温度（均 °C），k 为冷却系数（/min，
+   由食品尺寸、包装、介质与搅拌决定，须实测标定）。目标温度等于或越过 Ta 时
+   理论上永不到达，明确报错；半衰温差时间 = ln2 / k。已知答案：T0 = 90、
+   Ta = 4、k = 0.05、目标 21 → t = ln(86/17)/0.05 ≈ 32.4227 min。
+   K4 含水率干湿基换算：湿基含水率 = 水质量 / 湿物料总质量 × 100（%），
+   干基含水率 = 水质量 / 干物质质量 × 100（%），可超过 100%。
+   干基 = 湿基 / (100 − 湿基) × 100；湿基 = 干基 / (100 + 干基) × 100。
+   可另填湿物料总质量（kg），算出其中水与干物质各多少 kg。
+   已知答案：湿基 60% ↔ 干基 150%；100 kg 湿物料含水 60 kg、干物质 40 kg。
+   K5 盐水浓度与加盐量（质量分数）：清水配盐水需盐量 = 水质量 × c / (100 − c)，
+   c 为目标浓度（%，盐占盐水总质量的百分数，不是盐占水的百分数）；
+   已有盐水加盐提浓需加盐 x = M × (c目标 − c当前) / (100 − c目标)，
+   M 为现有盐水质量（kg）。浓度须在 0~100 之间，目标 100% 需无穷多盐、报错；
+   加盐不能降浓，目标低于当前浓度时报错（须加水稀释，不在本项口径内）。
+   已知答案：水 10 kg、目标 5% → 盐 = 10 × 5 / 95 ≈ 0.5263 kg，盐水共约 10.5263 kg。
+   均为教学估算，食品安全须按适用规范实测食品中心（冷点）温度与时间，
+   本面板不代替杀菌工艺验证、微生物检验与保质期试验。 */
+const koErr=error=>({ok:false,error});
+function koNum(v){if(v===null||v===undefined||String(v).trim()==='')return NaN;return Number(v);}
+function koFmt(v,dec){return String(parseFloat(v.toFixed(dec===undefined?4:dec)));}
+/* K1 巴氏杀菌 F 值：tVal 温度 T（°C），trefVal 参考温度 Tref（°C），
+   zVal z 值（°C），timeVal 保持时间 t（min） */
+function koPasteur(tVal,trefVal,zVal,timeVal){
+ const temp=koNum(tVal),tref=koNum(trefVal),z=koNum(zVal),time=koNum(timeVal);
+ if(!isFinite(temp)||temp<-100||temp>400)
+  return koErr('温度 T 无效：请填食品冷点实际温度（单位 °C，如 77.5；须实测中心温度，不要填设备设定温度冒充冷点温度）。');
+ if(!isFinite(tref)||tref<-100||tref>400)
+  return koErr('参考温度 Tref 无效：请填参考温度（单位 °C，如 70；F 值即折算到该温度下的等效分钟数，口径须与工艺文件一致）。');
+ if(!isFinite(z)||z<=0)
+  return koErr('z 值无效：请填大于 0 的 z 值（单位 °C，如示例 7.5；z 随微生物种类与食品基质变化，须按目标微生物取值）。');
+ if(!isFinite(time)||time<0)
+  return koErr('保持时间 t 无效：请填大于等于 0 的保持时间（单位 min，如 2；升温与降温段的致死贡献须逐时积分，本项只算恒温段）。');
+ const delta=temp-tref;
+ const lethality=Math.pow(10,delta/z);
+ const fValue=lethality*time;
+ let warning='';
+ if(temp<tref)
+  warning='当前温度低于参考温度，致死率 L 小于 1：每保持 1 min 只折算 '+koFmt(lethality,4)+' min 的 F 值，请确认这段低温时间是否应计入杀菌工艺。';
+ else if(time===0)
+  warning='保持时间为 0，F 值为 0：仅有致死率 L 没有保持时间不构成杀菌处理。';
+ return{ok:true,temp,tref,z,time,delta,lethality,fValue,warning};}
+/* K2 微生物对数减少：n0Val 初始菌数 N0（CFU，与残存 N 同口径），
+   dVal D 值（min），timeVal 加热时间 t（min） */
+function koLogReduction(n0Val,dVal,timeVal){
+ const n0=koNum(n0Val),dValue=koNum(dVal),time=koNum(timeVal);
+ if(!isFinite(n0)||n0<=0)
+  return koErr('初始菌数 N0 无效：请填大于 0 的初始菌数（单位 CFU，可填总数或每克/每毫升，如 1000000 表示 10 的 6 次方；残存 N 与 N0 同口径）。');
+ if(!isFinite(dValue)||dValue<=0)
+  return koErr('D 值无效：请填大于 0 的 D 值（单位 min，如 0.5；D 为该温度下菌数减少 90% 所需时间，随微生物与基质变化，须按目标微生物取值）。');
+ if(!isFinite(time)||time<0)
+  return koErr('加热时间 t 无效：请填大于等于 0 的加热时间（单位 min，如 3；须为食品冷点达到该温度后的保持时间）。');
+ const logs=time/dValue;
+ const survivalFraction=Math.pow(10,-logs);
+ const survivors=n0*survivalFraction;
+ const reductionPct=(1-survivalFraction)*100;
+ let warning='';
+ if(survivors<1&&time>0)
+  warning='期望残存菌数小于 1，表示按此模型平均每份不足 1 个存活菌，不等于保证无菌；实际杀菌效果须按规范做工艺验证与微生物检验。';
+ else if(time===0)
+  warning='加热时间为 0，对数减少为 0，残存菌数等于初始菌数。';
+ return{ok:true,n0,dValue,time,logs,survivalFraction,survivors,
+  reductionPct,warning};}
+/* K3 牛顿冷却：t0Val 初温 T0（°C），taVal 环境温度 Ta（°C），
+   kVal 冷却系数 k（/min），targetVal 目标温度（°C）；
+   冷却与加热同式，目标必须位于初温与环境温度之间（含初温本身） */
+function koNewtonCool(t0Val,taVal,kVal,targetVal){
+ const t0=koNum(t0Val),ta=koNum(taVal),k=koNum(kVal),target=koNum(targetVal);
+ if(!isFinite(t0)||t0<-100||t0>400)
+  return koErr('初温 T0 无效：请填食品初始温度（单位 °C，如 90；应为食品中心温度）。');
+ if(!isFinite(ta)||ta<-100||ta>400)
+  return koErr('环境温度 Ta 无效：请填冷却介质或环境温度（单位 °C，如冷藏 4、冰水 0；冷却全程假定 Ta 不变）。');
+ if(!isFinite(k)||k<=0)
+  return koErr('冷却系数 k 无效：请填大于 0 的 k（单位 /min，如 0.05；k 由食品尺寸、包装、介质与搅拌决定，须用实测温度曲线标定，不要照抄示例值做工艺决定）。');
+ if(!isFinite(target)||target<-100||target>400)
+  return koErr('目标温度无效：请填要到达的食品温度（单位 °C，如 21；须位于初温与环境温度之间）。');
+ if(t0===ta)
+  return koErr('初温与环境温度相同（均为 '+koFmt(t0,4)+' °C）：食品温度不会变化、无冷却过程，请核对 T0 与 Ta 是否填反或填错。');
+ if(target===ta)
+  return koErr('目标温度等于环境温度 Ta（'+koFmt(ta,4)+' °C）：按牛顿冷却定律温度只能无限接近 Ta、理论上永不到达，请把目标设在 Ta 之上（冷却时）并留出余量。');
+ const ratio=(t0-ta)/(target-ta);
+ if(ratio<=0)
+  return koErr('目标温度已越过环境温度：初温 '+koFmt(t0,4)+' °C、环境 '+koFmt(ta,4)+' °C 时食品温度只能趋近环境温度、不能越过它，目标 '+koFmt(target,4)+' °C 无法到达，请核对三个温度。');
+ if(ratio<1)
+  return koErr('目标温度在初温的反方向：初温 '+koFmt(t0,4)+' °C 向环境温度 '+koFmt(ta,4)+' °C 变化时不会到达 '+koFmt(target,4)+' °C，请核对目标是否填反（冷却目标应低于初温、高于环境温度）。');
+ const minutes=Math.log(ratio)/k;
+ return{ok:true,t0,ta,k,target,ratio,minutes,
+  halfLifeMin:Math.LN2/k,timeConstantMin:1/k,
+  direction:t0>ta?'cooling':'heating'};}
+/* K4 含水率干湿基换算：mode wet 填湿基 / dry 填干基，
+   valueVal 所填含水率（%），massVal 湿物料总质量（kg，算水与干物质用） */
+function koMoisture(mode,valueVal,massVal){
+ if(mode!=='wet'&&mode!=='dry')
+  return koErr('含水率口径无效：请从下拉里选填湿基含水率，或填干基含水率。');
+ const value=koNum(valueVal),mass=koNum(massVal);
+ let wetPct,dryPct;
+ if(mode==='wet'){
+  if(!isFinite(value)||value<0||value>=100)
+   return koErr('湿基含水率无效：请填大于等于 0 且小于 100 的百分数（如 60 表示水占湿物料总质量的 60%；湿基 100% 意味着没有干物质、干基无穷大）。');
+  wetPct=value;
+  dryPct=value/(100-value)*100;
+ }else{
+  if(!isFinite(value)||value<0)
+   return koErr('干基含水率无效：请填大于等于 0 的百分数（如 150 表示水质量为干物质质量的 1.5 倍，干基可以超过 100%）。');
+  dryPct=value;
+  wetPct=value/(100+dryPct)*100;
+ }
+ if(!isFinite(mass)||mass<0)
+  return koErr('湿物料总质量无效：请填大于等于 0 的总质量（单位 kg，如 100；只看换算比例时填 100 即可）。');
+ const waterKg=mass*wetPct/100;
+ const solidsKg=mass-waterKg;
+ return{ok:true,mode,value,mass,wetPct,dryPct,
+  dryMatterPct:100-wetPct,waterKg,solidsKg};}
+/* K5 盐水浓度与加盐量：mode fresh 清水配盐水 / boost 已有盐水加盐提浓，
+   massVal 水质量或现有盐水质量（kg），currentVal 当前浓度（%，fresh 时忽略），
+   targetVal 目标浓度（%，盐占盐水总质量的百分数） */
+function koBrine(mode,massVal,currentVal,targetVal){
+ if(mode!=='fresh'&&mode!=='boost')
+  return koErr('配盐口径无效：请从下拉里选清水配盐水，或已有盐水加盐提浓。');
+ const mass=koNum(massVal),target=koNum(targetVal);
+ if(!isFinite(mass)||mass<=0)
+  return koErr(mode==='fresh'
+   ?'水质量无效：请填大于 0 的水质量（单位 kg，如 10；1 L 水约 1 kg）。'
+   :'现有盐水质量无效：请填大于 0 的现有盐水总质量（单位 kg，如 10；是盐加水的总质量，不是其中的水量）。');
+ if(!isFinite(target)||target<0||target>=100)
+  return koErr('目标浓度无效：请填大于等于 0 且小于 100 的百分数（如 5 表示盐占盐水总质量的 5%，不是盐占水的 5%；100% 意味着没有水、需无穷多盐）。');
+ let current=0;
+ if(mode==='boost'){
+  current=koNum(currentVal);
+  if(!isFinite(current)||current<0||current>=100)
+   return koErr('当前浓度无效：请填大于等于 0 且小于 100 的百分数（如 2 表示现有盐水中盐占总质量的 2%）。');
+  if(target<current)
+   return koErr('加盐不能降浓：目标浓度 '+koFmt(target,4)+'% 低于当前浓度 '+koFmt(current,4)+'%，加盐只会更咸；降浓须加水稀释，不在本项口径内，请核对两个浓度。');
+ }
+ const saltKg=mode==='fresh'
+  ?mass*target/(100-target)
+  :mass*(target-current)/(100-target);
+ const finalMassKg=mass+saltKg;
+ const existingSaltKg=mode==='boost'?mass*current/100:0;
+ const finalSaltKg=existingSaltKg+saltKg;
+ const checkPct=finalMassKg>0?finalSaltKg/finalMassKg*100:0;
+ return{ok:true,mode,mass,current,target,saltKg,finalMassKg,
+  existingSaltKg,finalSaltKg,checkPct,
+  saltGrams:saltKg*1000};}
+const __ko={koPasteur,koLogReduction,koNewtonCool,koMoisture,koBrine,koFmt};
+if(typeof window!=='undefined')window.__ko=__ko;
+if(typeof module!=='undefined'&&module.exports)module.exports=__ko;
+
+if(typeof document!=='undefined'&&typeof $!=='undefined'&&$('#ko-panel')){
+function koWire(key,ids,runBtn,copyBtn,statusId,outId,compute,okMsg){
+ let result='';
+ try{const saved=store.get('ml2_ko_'+key+'_'+p.id,null);
+  if(saved)ids.forEach(id=>{if(saved[id]!==undefined)$('#'+id).value=saved[id];});}catch(e){}
+ function run(auto){
+  const r=compute();
+  if(r&&typeof r==='object'&&r.error){
+   result='';$('#'+copyBtn).disabled=true;
+   $('#'+outId).textContent='❌ '+r.error;
+   $('#'+statusId).textContent='❌ '+r.error;return;}
+  result=r;
+  $('#'+outId).textContent=result;
+  $('#'+copyBtn).disabled=false;
+  try{const o={};ids.forEach(id=>o[id]=$('#'+id).value);store.set('ml2_ko_'+key+'_'+p.id,o);}catch(e){}
+  $('#'+statusId).textContent=okMsg+' 输入已按本作保存在本机。';
+  if(!auto)toast(okMsg);}
+ $('#'+runBtn).onclick=()=>run(false);
+ ids.forEach(id=>{
+  const el=$('#'+id);
+  el.addEventListener('input',()=>run(true));
+  el.addEventListener('change',()=>run(true));});
+ $('#'+copyBtn).onclick=()=>{
+  if(!result){$('#'+statusId).textContent='还没有可复制的结果：先完成一次计算。';return;}
+  copyText(result);};
+ return ()=>result;
+}
+const koG=id=>$('#'+id).value;
+/* K1 */
+koWire('past',['ko-past-t','ko-past-tref','ko-past-z','ko-past-time'],'ko-past-run','ko-past-copy','ko-past-status','ko-past-out',()=>{
+ const r=koPasteur(koG('ko-past-t'),koG('ko-past-tref'),koG('ko-past-z'),koG('ko-past-time'));
+ if(!r.ok)return{error:r.error};
+ return '巴氏杀菌 F 值：致死率 L = 10^((T − Tref) / z)，F = L × t（等效到 Tref 的分钟数）\n'
+  +'T = '+koFmt(r.temp,4)+' °C，Tref = '+koFmt(r.tref,4)+' °C，z = '+koFmt(r.z,4)+' °C，温差 = '+koFmt(r.delta,4)+' °C\n'
+  +'致死率 L = 10^('+koFmt(r.delta,4)+' / '+koFmt(r.z,4)+') = '+koFmt(r.lethality,4)+'（在 T 下每 1 min 相当于 Tref 下 '+koFmt(r.lethality,4)+' min）\n'
+  +'保持 t = '+koFmt(r.time,4)+' min → F 值 = '+koFmt(r.lethality,4)+' × '+koFmt(r.time,4)+' = '+koFmt(r.fValue,4)+' min\n'
+  +(r.warning?'⚠️ '+r.warning+'\n':'')
+  +'注：T 须为食品冷点实测温度，z 与 Tref 须与目标微生物及工艺文件口径一致（默认 Tref = 70 °C、z = 7.5 °C 只是示例）；升温/降温段须对 L 逐时积分，本项只算恒温保持段，食品安全须按规范实测中心温度。';
+},'巴氏杀菌 F 值计算完成。');
+/* K2 */
+koWire('log',['ko-log-n0','ko-log-d','ko-log-time'],'ko-log-run','ko-log-copy','ko-log-status','ko-log-out',()=>{
+ const r=koLogReduction(koG('ko-log-n0'),koG('ko-log-d'),koG('ko-log-time'));
+ if(!r.ok)return{error:r.error};
+ return '微生物对数减少：对数减少值 = t / D，残存 N = N0 × 10^(−t/D)\n'
+  +'初始菌数 N0 = '+koFmt(r.n0,4)+' CFU，D 值 = '+koFmt(r.dValue,4)+' min，加热 t = '+koFmt(r.time,4)+' min\n'
+  +'对数减少 = '+koFmt(r.time,4)+' / '+koFmt(r.dValue,4)+' = '+koFmt(r.logs,4)+' 个对数（菌数降为原来的 10 的负 '+koFmt(r.logs,4)+' 次方，减少 '+koFmt(r.reductionPct,4)+'%）\n'
+  +'残存菌数 N = '+koFmt(r.n0,4)+' × 10^(−'+koFmt(r.logs,4)+') = '+koFmt(r.survivors,6)+' CFU（与 N0 同口径）\n'
+  +(r.warning?'⚠️ '+r.warning+'\n':'')
+  +'注：D 值随微生物种类、温度与食品基质变化，须按目标微生物取值；模型假定对数线性死亡，实际可能有肩峰与拖尾，食品安全须按规范实测中心温度并做工艺验证。';
+},'微生物对数减少计算完成。');
+/* K3 */
+koWire('cool',['ko-cool-t0','ko-cool-ta','ko-cool-k','ko-cool-target'],'ko-cool-run','ko-cool-copy','ko-cool-status','ko-cool-out',()=>{
+ const r=koNewtonCool(koG('ko-cool-t0'),koG('ko-cool-ta'),koG('ko-cool-k'),koG('ko-cool-target'));
+ if(!r.ok)return{error:r.error};
+ return '牛顿'+(r.direction==='cooling'?'冷却':'加热')+'：t = ln((T0 − Ta) / (T目标 − Ta)) / k\n'
+  +'初温 T0 = '+koFmt(r.t0,4)+' °C，环境 Ta = '+koFmt(r.ta,4)+' °C，k = '+koFmt(r.k,6)+' /min，目标 = '+koFmt(r.target,4)+' °C\n'
+  +'温差比 = ('+koFmt(r.t0,4)+' − '+koFmt(r.ta,4)+') / ('+koFmt(r.target,4)+' − '+koFmt(r.ta,4)+') = '+koFmt(r.ratio,4)+'，ln(温差比) = '+koFmt(Math.log(r.ratio),4)+'\n'
+  +'到达目标约需 t = '+koFmt(r.minutes,4)+' min（约 '+koFmt(r.minutes/60,4)+' h）；温差减半约需 '+koFmt(r.halfLifeMin,4)+' min，时间常数 1/k = '+koFmt(r.timeConstantMin,4)+' min\n'
+  +'注：k 须用实测中心温度曲线标定（尺寸、包装、介质、搅拌都会改变 k），环境温度假定不变；冷却食品须按食品安全规范控制危险温度带停留时间并实测中心温度，本项只是估算。';
+},'牛顿冷却时间计算完成。');
+/* K4 */
+koWire('moist',['ko-moist-mode','ko-moist-value','ko-moist-mass'],'ko-moist-run','ko-moist-copy','ko-moist-status','ko-moist-out',()=>{
+ const r=koMoisture(koG('ko-moist-mode'),koG('ko-moist-value'),koG('ko-moist-mass'));
+ if(!r.ok)return{error:r.error};
+ return '含水率换算：干基 = 湿基 / (100 − 湿基) × 100，湿基 = 干基 / (100 + 干基) × 100\n'
+  +(r.mode==='wet'
+   ?'所填湿基含水率 = '+koFmt(r.wetPct,4)+'%（水占湿物料总质量）→ 干基含水率 = '+koFmt(r.wetPct,4)+' / (100 − '+koFmt(r.wetPct,4)+') × 100 = '+koFmt(r.dryPct,4)+'%（水为干物质质量的 '+koFmt(r.dryPct/100,4)+' 倍）\n'
+   :'所填干基含水率 = '+koFmt(r.dryPct,4)+'%（水为干物质质量的 '+koFmt(r.dryPct/100,4)+' 倍）→ 湿基含水率 = '+koFmt(r.dryPct,4)+' / (100 + '+koFmt(r.dryPct,4)+') × 100 = '+koFmt(r.wetPct,4)+'%（水占湿物料总质量）\n')
+  +'湿物料 '+koFmt(r.mass,4)+' kg 中：水约 '+koFmt(r.waterKg,4)+' kg，干物质约 '+koFmt(r.solidsKg,4)+' kg（干物质占湿基 '+koFmt(r.dryMatterPct,4)+'%）\n'
+  +'注：干基含水率可以超过 100%，湿基含水率必小于 100%；报告含水率时须注明干基还是湿基，干燥终点与保质期须按产品规范实测水分活度等指标。';
+},'含水率干湿基换算完成。');
+/* K5 */
+koWire('brine',['ko-brine-mode','ko-brine-mass','ko-brine-current','ko-brine-target'],'ko-brine-run','ko-brine-copy','ko-brine-status','ko-brine-out',()=>{
+ const r=koBrine(koG('ko-brine-mode'),koG('ko-brine-mass'),koG('ko-brine-current'),koG('ko-brine-target'));
+ if(!r.ok)return{error:r.error};
+ return (r.mode==='fresh'
+  ?'清水配盐水：需盐量 = 水质量 × c / (100 − c)（c 为盐占盐水总质量的百分数）\n'
+   +'水 '+koFmt(r.mass,4)+' kg，目标浓度 c = '+koFmt(r.target,4)+'% → 需盐 = '+koFmt(r.mass,4)+' × '+koFmt(r.target,4)+' / (100 − '+koFmt(r.target,4)+') = '+koFmt(r.saltKg,4)+' kg（约 '+koFmt(r.saltGrams,2)+' g）\n'
+  :'已有盐水加盐提浓：加盐 x = M × (c目标 − c当前) / (100 − c目标)\n'
+   +'现有盐水 M = '+koFmt(r.mass,4)+' kg（当前 '+koFmt(r.current,4)+'%，含盐 '+koFmt(r.existingSaltKg,4)+' kg），目标 '+koFmt(r.target,4)+'% → 需加盐 = '+koFmt(r.saltKg,4)+' kg（约 '+koFmt(r.saltGrams,2)+' g）\n')
+  +'配好后盐水共 '+koFmt(r.finalMassKg,4)+' kg，含盐 '+koFmt(r.finalSaltKg,4)+' kg，复核浓度 = '+koFmt(r.checkPct,4)+'%（应等于目标 '+koFmt(r.target,4)+'%）\n'
+  +'注：浓度为质量分数口径（盐占盐水总质量），与盐占水的比例不同；腌制用盐量还须考虑食品带入水分、盐的纯度与食品安全规范，本项只是配液估算。';
+},'盐水浓度与加盐量计算完成。');
 }
 $$('#params input').forEach(inp=>inp.addEventListener('input',()=>{
  lxGuardSoon();

@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔦</text></svg>">
+<title>光纤链路预算与色散诊断台 · Fiber Link Budget &amp; Dispersion Lab</title>
+<meta name="description" content="光纤链路功率预算（发射功率、接收灵敏度、光纤衰减、连接器/熔接损耗、安全裕量、最大可达距离反解）、色散展宽与 0.3 比特周期准则、上升时间 RSS 预算与 0.7/比特率准则、损耗构成与功率-距离曲线、距离扫描表，含已知答案自检。">
+<style>
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#e8f3ee,#f5faf7 55%,#eef3fd);color:#17263a;line-height:1.6}
+main{max-width:920px;margin:0 auto;padding:16px 14px 48px}
+h1{font-size:clamp(24px,6vw,36px);margin:8px 0 4px;line-height:1.2}
+.sub{color:#3d5268;margin:0 0 14px}
+.card{background:rgba(255,255,255,.92);border:1px solid rgba(13,148,136,.25);border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 8px 28px rgba(20,90,80,.08);backdrop-filter:blur(8px)}
+h2{font-size:19px;margin:0 0 10px}h3{font-size:16px;margin:14px 0 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px}
+label{display:block;font-size:13px;font-weight:700;color:#3d5268}
+input,select,textarea{width:100%;min-height:48px;margin-top:4px;padding:10px 12px;border:1px solid #a9c8c0;border-radius:12px;font-size:16px;background:#fff;color:#17263a;font-family:inherit}
+button{min-height:48px;padding:11px 16px;border-radius:999px;border:1px solid rgba(13,148,136,.5);background:#dff3ef;color:#0b5c53;font-weight:800;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+button:active{transform:scale(.98)}
+.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.big{font-size:clamp(20px,5.2vw,30px);font-weight:900;color:#0b766e;overflow-wrap:anywhere;line-height:1.3}
+.err{color:#b42318;font-weight:800;min-height:1.6em}
+.warn{color:#8a5a08;font-weight:700}
+.good{color:#0b7a43;font-weight:900}
+.bad{color:#b42318;font-weight:900}
+.note{color:#3d5268;font-size:13.5px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;font-size:13.5px}
+th,td{border-bottom:1px solid #d7e8e2;padding:6px 8px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:10px;margin-top:10px}
+.kv div{background:#eef7f4;border:1px solid #d7e8e2;border-radius:14px;padding:10px 12px;min-width:0}
+.kv b{display:block;font-size:12.5px;color:#3d5268}
+.kv span{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.canvasWrap{max-width:680px;margin:12px auto 0}
+canvas#curve{width:100%;height:auto;display:block;border-radius:14px;border:1px solid rgba(13,148,136,.35);background:#fcfffd}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:#3d5268;margin-top:8px;font-weight:700}
+.legend i{display:inline-block;width:22px;height:5px;border-radius:3px;vertical-align:middle;margin-right:5px}
+.barRow{display:grid;grid-template-columns:minmax(86px,120px) 1fr minmax(64px,auto);gap:8px;align-items:center;margin:7px 0;font-size:13.5px;font-weight:700;color:#3d5268}
+.barTrack{height:20px;background:#e6efec;border-radius:999px;overflow:hidden;min-width:0}
+.barFill{height:100%;border-radius:999px;min-width:0}
+.barVal{text-align:right;font-variant-numeric:tabular-nums;color:#17263a}
+</style></head>
+<body><main>
+<h1>🔦 光纤链路预算与色散诊断台</h1>
+<p class="sub">一条光纤链路能不能通，要同时过三关：<b>功率预算</b>（接收功率是否高于灵敏度并留足安全裕量）、
+<b>色散展宽</b>（脉冲展宽是否小于 0.3 个比特周期）、<b>上升时间预算</b>（发射+光纤+接收的 RSS 总上升时间
+是否小于 0.7/比特率）。本台把三关放在同一组输入下联动计算：改距离或衰减系数，接收功率、剩余裕量、
+最大可达距离、展宽占比与判定一起更新。默认参数即自检锁定的已知答案：
+发射 0 dBm、灵敏度 −28 dBm、40 km × 0.2 dB/km、连接器 4×0.5 dB、熔接 10×0.1 dB、裕量要求 3 dB。</p>
+
+<section class="card" aria-labelledby="h-in">
+<h2 id="h-in">① 链路参数</h2>
+<div class="row" style="margin-top:0">
+<button type="button" data-preset="metro">预设：城域 40 km · 10 Gbps</button>
+<button type="button" data-preset="long">预设：长距 80 km · 2.5 Gbps</button>
+<button type="button" data-preset="access">预设：接入 20 km · 1.25 Gbps</button>
+</div>
+<h3>功率侧</h3>
+<div class="grid">
+<label>发射功率（dBm）<input id="inTx" type="number" step="0.5" value="0" inputmode="decimal"></label>
+<label>接收灵敏度（dBm）<input id="inSens" type="number" step="0.5" value="-28" inputmode="decimal"></label>
+<label>光纤长度（km，≥0）<input id="inLen" type="number" step="1" value="40" inputmode="decimal"></label>
+<label>衰减系数（dB/km，≥0）<input id="inAlpha" type="number" step="0.01" value="0.2" inputmode="decimal"></label>
+<label>连接器个数（整数 ≥0）<input id="inConnN" type="number" step="1" value="4" inputmode="numeric"></label>
+<label>单连接器损耗（dB，≥0）<input id="inConnLoss" type="number" step="0.1" value="0.5" inputmode="decimal"></label>
+<label>熔接点个数（整数 ≥0）<input id="inSpliceN" type="number" step="1" value="10" inputmode="numeric"></label>
+<label>单熔接损耗（dB，≥0）<input id="inSpliceLoss" type="number" step="0.05" value="0.1" inputmode="decimal"></label>
+<label>安全裕量要求（dB，≥0）<input id="inMargin" type="number" step="0.5" value="3" inputmode="decimal"></label>
+</div>
+<h3>色散与速率侧</h3>
+<div class="grid">
+<label>色散系数 D（ps/(nm·km)，可负）<input id="inD" type="number" step="0.5" value="17" inputmode="decimal"></label>
+<label>光源谱宽 Δλ（nm，≥0）<input id="inDL" type="number" step="0.05" value="0.1" inputmode="decimal"></label>
+<label>比特率（Gbps，&gt;0）<input id="inBR" type="number" step="0.5" value="10" inputmode="decimal"></label>
+<label>发射上升时间（ns，≥0）<input id="inTRx" type="number" step="0.01" value="0.03" inputmode="decimal"></label>
+<label>接收上升时间（ns，≥0）<input id="inRRx" type="number" step="0.01" value="0.04" inputmode="decimal"></label>
+</div>
+<p class="err" id="inputErr" role="alert"></p>
+<p class="note">典型值参考（估算，须以器件手册与实测为准）：G.652 光纤 1550 nm 衰减约 0.2 dB/km、色散约
+17 ps/(nm·km)；1310 nm 衰减约 0.35 dB/km、色散接近 0。连接器单损常按 0.3–0.5 dB、熔接单损常按
+0.05–0.1 dB 预留——本台默认值取偏保守一端，实际工程应换成 OTDR/光功率计实测值。</p>
+</section>
+
+<section class="card" aria-labelledby="h-power">
+<h2 id="h-power">② 功率预算</h2>
+<p class="note">总损耗 = α·L + 连接器数×单损 + 熔接数×单损；接收功率 = 发射功率 − 总损耗；
+剩余裕量 = 接收功率 − 灵敏度 − 裕量要求，≥0 才算通过。最大可达距离由剩余裕量 = 0 反解：
+L<sub>max</sub> = (发射 − 灵敏度 − 固定损耗 − 裕量要求) / α；若固定损耗与裕量已吃掉全部预算
+（分子 &lt; 0），则即使长度为 0 也不通过，报「无解」；α = 0 且分子 ≥ 0 时距离不受功率限制（∞）。</p>
+<div class="big" id="powerBig" aria-live="polite"></div>
+<p id="powerText" aria-live="polite"></p>
+<div class="kv" id="powerKv"></div>
+<h3>损耗构成（相对可用预算）</h3>
+<div id="lossBars"></div>
+<p class="note" id="lossNote"></p>
+<div class="canvasWrap">
+<canvas id="curve" width="760" height="460" role="img" aria-label="接收功率随距离衰减曲线，含灵敏度线、灵敏度加裕量线与当前距离点"></canvas>
+<div class="legend">
+<span><i style="background:#0d9488"></i>接收功率 P(L)</span>
+<span><i style="background:#b42318"></i>接收灵敏度</span>
+<span><i style="background:#d97706"></i>灵敏度 + 裕量要求</span>
+<span><i style="background:#2563eb"></i>当前距离点 / 最大可达距离</span>
+</div>
+</div>
+</section>
+
+<section class="card" aria-labelledby="h-disp">
+<h2 id="h-disp">③ 色散展宽与上升时间</h2>
+<p class="note">色散展宽 Δτ = |D|·Δλ·L（ps）。比特周期 T = 1000/比特率（ps，比特率单位 Gbps）。
+工程常用准则：Δτ ≤ 0.3·T 时色散代价可接受；由此反解最大比特率 ≈ 300/Δτ（Gbps，Δτ 单位 ps）。
+上升时间：光纤上升时间近似取 t<sub>fiber</sub> ≈ Δτ（换算为 ns）——这是量级估算，真实系数随脉冲形状
+与展宽定义（RMS / FWHM）变化，见下方口径声明；总上升时间按平方和开根（RSS）：
+t<sub>sys</sub> = √(t<sub>tx</sub>² + t<sub>fiber</sub>² + t<sub>rx</sub>²)，
+NRZ 准则要求 t<sub>sys</sub> ≤ 0.7/比特率（ns，比特率单位 Gbps），反解最大比特率 ≈ 0.7/t<sub>sys</sub>。</p>
+<div class="big" id="dispBig" aria-live="polite"></div>
+<p id="dispText" aria-live="polite"></p>
+<div class="kv" id="dispKv"></div>
+</section>
+
+<section class="card" aria-labelledby="h-scan">
+<h2 id="h-scan">④ 距离扫描表</h2>
+<p class="note">固定其余参数，只变距离：看剩余裕量在哪一档由正转负、色散展宽占比在哪一档越过 30%。
+当前距离所在行高亮（取最接近的一档）。</p>
+<div class="scroll"><table id="scanTable"><thead><tr>
+<th>距离（km）</th><th>接收功率（dBm）</th><th>剩余裕量（dB）</th><th>功率判定</th>
+<th>色散展宽（ps）</th><th>占比特周期</th><th>色散判定</th>
+</tr></thead><tbody></tbody></table></div>
+</section>
+
+<section class="card" aria-labelledby="h-out">
+<h2 id="h-out">⑤ 导出与分享</h2>
+<div class="row">
+<button id="expJson" type="button">导出 JSON</button>
+<button id="expCsv" type="button">导出 CSV（摘要 + 扫描表）</button>
+<button id="copyBtn" type="button">复制摘要</button>
+<button id="shareBtn" type="button">复制分享链接</button>
+<button id="resetBtn" type="button">清除本机保存</button>
+</div>
+<p class="note" id="saveInfo" aria-live="polite">输入自动存入本机 localStorage，下次打开恢复；分享链接以 URL 参数编码当前设置，打开即回填。</p>
+</section>
+
+<section class="card" aria-labelledby="h-self">
+<h2 id="h-self">⑥ 已知答案自检</h2>
+<p class="note">页面加载时用同一套纯函数核心逐项核对：默认参数的总损耗/接收功率/剩余裕量/最大距离、
+色散展宽与 0.3 周期准则、最大比特率、上升时间 RSS 已知值、长度 0、固定损耗超预算无解、
+α = 0 时距离不限、负色散取绝对值、极高比特率、扫描表单调性、非法输入拦截。</p>
+<div class="big" id="selfBig" aria-live="polite"></div>
+<div class="row"><button id="selfBtn" type="button">重新运行自检</button></div>
+<div class="scroll"><table id="selfTable"><thead><tr><th>检查项</th><th>结果</th><th>实测 / 期望</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<p class="note">口径声明（诚实标注）：本台是<b>估算模型</b>。功率侧只含光纤衰减、连接器、熔接与安全裕量，
+不含分光器/波分复用器插损、弯曲损耗、老化与温度漂移的逐项建模（可并入裕量或连接器项近似）；
+连接器与熔接单损为典型预留值，<b>须实测</b>。色散侧只算色度色散的一阶展宽 |D|·Δλ·L，
+<b>不含偏振模色散（PMD）的统计分布、非线性效应（SPM/XPM/FWM）、啁啾与色散补偿器件</b>；
+0.3 周期与 0.7/比特率是工程经验准则，不是误码率的严格保证。光纤上升时间取 t ≈ Δτ 为量级近似。
+最终开通验收应以光功率计、OTDR 与误码仪实测为准。</p>
+</main>
+<script>
+/*CORE_START*/
+var FiberCore=(function(){
+'use strict';
+/* 光纤链路预算 + 色散 + 上升时间核心（纯函数，页面与自检共用）。
+   功率：fiberLoss = alpha*L；fixed = connN*connLoss + spliceN*spliceLoss；
+         totalLoss = fiberLoss + fixed；rxPower = tx - totalLoss；
+         remainingMargin = rxPower - sens - marginReq（>=0 通过）；
+         maxDistance = (tx - sens - fixed - marginReq)/alpha，
+           分子 < 0 -> 无解（null，0 km 也不通过）；
+           alpha = 0 且分子 >= 0 -> Infinity（功率不限制距离）。
+   色散：deltaTauPs = |D| * dLambda * L；periodPs = 1000 / bitrateGbps；
+         ratio = deltaTauPs / periodPs（<= 0.3 通过）；
+         maxBitrateDispGbps = 300 / deltaTauPs（deltaTau=0 -> Infinity）。
+   上升：tFiberNs = deltaTauPs / 1000（量级近似，见页面口径声明）；
+         tSysNs = sqrt(tTx^2 + tFiber^2 + tRx^2)；
+         limitNs = 0.7 / bitrateGbps（NRZ 准则，tSys <= limit 通过）；
+         maxBitrateRiseGbps = 0.7 / tSysNs（tSys=0 -> Infinity）。 */
+function powerBudget(v){
+ var fiberLoss=v.alpha*v.len;
+ var connLoss=v.connN*v.connLossEach;
+ var spliceLoss=v.spliceN*v.spliceLossEach;
+ var fixedLoss=connLoss+spliceLoss;
+ var totalLoss=fiberLoss+fixedLoss;
+ var totalWithMargin=totalLoss+v.marginReq;
+ var budget=v.tx-v.sens; /* 可用总预算（未扣裕量） */
+ var rxPower=v.tx-totalLoss;
+ var remainingMargin=rxPower-v.sens-v.marginReq;
+ var headroom=v.tx-v.sens-fixedLoss-v.marginReq; /* 留给光纤衰减的余量 */
+ var maxDistance,maxNote;
+ if(headroom<0){
+  maxDistance=null;
+  maxNote='固定损耗与裕量已超过总预算，即使长度为 0 也不通过';
+ }else if(v.alpha===0){
+  maxDistance=Infinity;
+  maxNote='衰减系数为 0，功率不限制距离（色散等其他因素仍限制）';
+ }else{
+  maxDistance=headroom/v.alpha;
+  maxNote='剩余裕量 = 0 的反解距离';
+ }
+ return {fiberLoss:fiberLoss,connLoss:connLoss,spliceLoss:spliceLoss,
+  fixedLoss:fixedLoss,totalLoss:totalLoss,totalWithMargin:totalWithMargin,
+  budget:budget,rxPower:rxPower,remainingMargin:remainingMargin,
+  pass:remainingMargin>=0,shortfall:remainingMargin<0?-remainingMargin:0,
+  headroom:headroom,maxDistance:maxDistance,maxNote:maxNote};
+}
+function dispersion(v){
+ var deltaTauPs=Math.abs(v.D)*v.dLambda*v.len;
+ var periodPs=1000/v.bitrate;
+ var ratio=deltaTauPs/periodPs;
+ return {deltaTauPs:deltaTauPs,periodPs:periodPs,ratio:ratio,
+  pass:ratio<=0.3,
+  maxBitrate:deltaTauPs>0?300/deltaTauPs:Infinity};
+}
+function riseTime(v,deltaTauPs){
+ var tFiberNs=deltaTauPs/1000;
+ var tSysNs=Math.sqrt(v.tTx*v.tTx+tFiberNs*tFiberNs+v.tRx*v.tRx);
+ var limitNs=0.7/v.bitrate;
+ return {tFiberNs:tFiberNs,tSysNs:tSysNs,limitNs:limitNs,
+  pass:tSysNs<=limitNs,
+  maxBitrate:tSysNs>0?0.7/tSysNs:Infinity};
+}
+function analyze(v){
+ var p=powerBudget(v),d=dispersion(v),r=riseTime(v,d.deltaTauPs);
+ return {power:p,dispersion:d,rise:r,
+  overallPass:p.pass&&d.pass&&r.pass,
+  maxBitrate:Math.min(d.maxBitrate,r.maxBitrate)};
+}
+function scanDistances(v,distances){
+ return distances.map(function(L){
+  var vv={};for(var k in v)vv[k]=v[k];vv.len=L;
+  var p=powerBudget(vv),d=dispersion(vv);
+  return {len:L,rxPower:p.rxPower,remainingMargin:p.remainingMargin,
+   powerPass:p.pass,deltaTauPs:d.deltaTauPs,ratio:d.ratio,dispPass:d.pass};
+ });
+}
+function validateInputs(v){
+ /* v 为原始数值（可为 NaN），返回错误字符串数组；负数/空输入在此拦截，绝不产生 NaN 结果 */
+ var errs=[];
+ function num(name,val){if(!isFinite(val))errs.push(name+' 不是有效数字（不能为空）');}
+ num('发射功率',v.tx);num('接收灵敏度',v.sens);num('光纤长度',v.len);
+ num('衰减系数',v.alpha);num('连接器个数',v.connN);num('单连接器损耗',v.connLossEach);
+ num('熔接点个数',v.spliceN);num('单熔接损耗',v.spliceLossEach);
+ num('安全裕量要求',v.marginReq);num('色散系数',v.D);num('光源谱宽',v.dLambda);
+ num('比特率',v.bitrate);num('发射上升时间',v.tTx);num('接收上升时间',v.tRx);
+ if(errs.length)return errs;
+ if(v.len<0)errs.push('光纤长度不能为负');
+ if(v.alpha<0)errs.push('衰减系数不能为负');
+ if(v.connN<0||Math.floor(v.connN)!==v.connN)errs.push('连接器个数须为非负整数');
+ if(v.spliceN<0||Math.floor(v.spliceN)!==v.spliceN)errs.push('熔接点个数须为非负整数');
+ if(v.connLossEach<0)errs.push('单连接器损耗不能为负');
+ if(v.spliceLossEach<0)errs.push('单熔接损耗不能为负');
+ if(v.marginReq<0)errs.push('安全裕量要求不能为负');
+ if(v.dLambda<0)errs.push('光源谱宽不能为负');
+ if(v.bitrate<=0)errs.push('比特率必须 > 0 Gbps');
+ if(v.tTx<0)errs.push('发射上升时间不能为负');
+ if(v.tRx<0)errs.push('接收上升时间不能为负');
+ if(v.len>1e6)errs.push('光纤长度超出合理范围（≤ 1e6 km）');
+ if(v.bitrate>1e6)errs.push('比特率超出合理范围（≤ 1e6 Gbps）');
+ return errs;
+}
+var DEFAULTS={tx:0,sens:-28,len:40,alpha:0.2,connN:4,connLossEach:0.5,
+ spliceN:10,spliceLossEach:0.1,marginReq:3,D:17,dLambda:0.1,bitrate:10,
+ tTx:0.03,tRx:0.04};
+function withDefaults(patch){
+ var v={};for(var k in DEFAULTS)v[k]=DEFAULTS[k];
+ if(patch)for(var k2 in patch)v[k2]=patch[k2];
+ return v;
+}
+function selfTest(){
+ var out=[];
+ function chk(name,cond,detail){out.push({name:name,pass:!!cond,detail:detail||''});}
+ function near(a,b,tol){return Math.abs(a-b)<=(tol==null?1e-9:tol);}
+ var a=analyze(withDefaults()),p=a.power,d=a.dispersion,r=a.rise;
+ /* 已知答案：默认参数 */
+ chk('光纤损耗 40 km × 0.2 = 8 dB',near(p.fiberLoss,8,1e-12),'实测 '+p.fiberLoss+' dB');
+ chk('连接器 4×0.5=2 dB、熔接 10×0.1=1 dB，固定损耗 3 dB',
+  near(p.connLoss,2,1e-12)&&near(p.spliceLoss,1,1e-12)&&near(p.fixedLoss,3,1e-12),
+  '固定 '+p.fixedLoss+' dB');
+ chk('总损耗 11 dB，含裕量要求共 14 dB',
+  near(p.totalLoss,11,1e-12)&&near(p.totalWithMargin,14,1e-12),
+  '总损耗 '+p.totalLoss+' dB，含裕量 '+p.totalWithMargin+' dB');
+ chk('接收功率 0 − 11 = −11 dBm',near(p.rxPower,-11,1e-12),'实测 '+p.rxPower+' dBm');
+ chk('剩余裕量 −11 − (−28) − 3 = 14 dB，功率判定通过',
+  near(p.remainingMargin,14,1e-12)&&p.pass,'剩余 '+p.remainingMargin+' dB');
+ chk('最大可达距离 (28 − 2 − 1 − 3)/0.2 = 110 km',
+  near(p.maxDistance,110,1e-9),'实测 '+p.maxDistance+' km');
+ var atMax=powerBudget(withDefaults({len:110}));
+ chk('在 110 km 处剩余裕量恰为 0（反解自洽）',
+  near(atMax.remainingMargin,0,1e-9),'剩余 '+atMax.remainingMargin.toExponential(2)+' dB');
+ /* 色散已知答案 */
+ chk('色散展宽 17 × 0.1 × 40 = 68 ps',near(d.deltaTauPs,68,1e-9),'实测 '+d.deltaTauPs+' ps');
+ chk('10 Gbps 比特周期 100 ps，展宽占比 68%，超 30% 准则判定不通过',
+  near(d.periodPs,100,1e-12)&&near(d.ratio,0.68,1e-12)&&!d.pass,
+  '占比 '+(d.ratio*100).toFixed(1)+'%');
+ chk('色散限定的最大比特率 300/68 ≈ 4.41 Gbps',
+  near(d.maxBitrate,300/68,1e-12)&&near(d.maxBitrate,4.41,0.01),
+  '实测 '+d.maxBitrate.toFixed(4)+' Gbps');
+ var dAtMax=dispersion(withDefaults({bitrate:300/68}));
+ chk('比特率取 4.41 Gbps 时展宽占比恰为 30%（反解自洽）',
+  near(dAtMax.ratio,0.3,1e-12),'占比 '+dAtMax.ratio);
+ /* 上升时间已知答案 */
+ var r0=riseTime(withDefaults({bitrate:10}),0);
+ chk('RSS 已知值：√(0.03² + 0.04²) = 0.05 ns（光纤项为 0 时）',
+  near(r0.tSysNs,0.05,1e-12),'实测 '+r0.tSysNs+' ns');
+ chk('0.05 ns 对应最大比特率 0.7/0.05 = 14 Gbps',
+  near(r0.maxBitrate,14,1e-9),'实测 '+r0.maxBitrate+' Gbps');
+ chk('默认参数光纤上升时间 ≈ 68 ps = 0.068 ns，总上升时间 √(0.03²+0.068²+0.04²) ≈ 0.0844 ns',
+  near(r.tFiberNs,0.068,1e-12)&&near(r.tSysNs,Math.sqrt(0.007124),1e-12),
+  '总上升 '+r.tSysNs.toFixed(4)+' ns');
+ chk('10 Gbps 上升时间限值 0.7/10 = 0.07 ns，默认参数判定不通过',
+  near(r.limitNs,0.07,1e-12)&&!r.pass,'限值 '+r.limitNs+' ns');
+ chk('综合判定：功率过、色散与上升不过 → 整体不通过，瓶颈比特率由色散决定 ≈4.41 Gbps',
+  !a.overallPass&&near(a.maxBitrate,300/68,1e-12),
+  '瓶颈 '+a.maxBitrate.toFixed(3)+' Gbps');
+ /* 边界 */
+ var p0=powerBudget(withDefaults({len:0}));
+ chk('长度 0：接收功率 = 0 − 3 = −3 dBm，剩余裕量 22 dB，色散展宽 0',
+  near(p0.rxPower,-3,1e-12)&&near(p0.remainingMargin,22,1e-12)&&
+  dispersion(withDefaults({len:0})).deltaTauPs===0,
+  '接收 '+p0.rxPower+' dBm');
+ var pOver=powerBudget(withDefaults({connN:100})); /* 固定 51 dB > 预算 28 */
+ chk('固定损耗超预算（连接器 100×0.5）：最大距离无解（null），判定不通过且差额为正',
+  pOver.maxDistance===null&&!pOver.pass&&pOver.shortfall>0,
+  '差额 '+pOver.shortfall.toFixed(1)+' dB');
+ var pNoAlpha=powerBudget(withDefaults({alpha:0}));
+ chk('衰减系数 0 且预算够：最大距离为 ∞（功率不限制）',
+  pNoAlpha.maxDistance===Infinity&&pNoAlpha.pass);
+ var dNeg=dispersion(withDefaults({D:-17}));
+ chk('负色散系数取绝对值：D=−17 展宽仍为 68 ps',near(dNeg.deltaTauPs,68,1e-9));
+ var dFast=dispersion(withDefaults({bitrate:400}));
+ chk('极高比特率 400 Gbps：周期 2.5 ps，占比 2720%，不通过且数值有限',
+  near(dFast.periodPs,2.5,1e-12)&&near(dFast.ratio,27.2,1e-9)&&!dFast.pass&&
+  isFinite(dFast.ratio),'占比 '+(dFast.ratio*100).toFixed(0)+'%');
+ var scan=scanDistances(withDefaults(),[0,10,40,110,150]);
+ var mono=true,i;
+ for(i=1;i<scan.length;i++)
+  if(!(scan[i].remainingMargin<scan[i-1].remainingMargin))mono=false;
+ chk('距离扫描：剩余裕量随距离严格递减，110 km 处为 0、150 km 处为负',
+  mono&&near(scan[3].remainingMargin,0,1e-9)&&scan[4].remainingMargin<0,
+  scan.map(function(s){return s.len+'km:'+s.remainingMargin.toFixed(1);}).join('，'));
+ chk('输入校验：空值（NaN）、负长度、负衰减、比特率 0、连接器非整数均被检出',
+  validateInputs(withDefaults({tx:NaN})).length>0&&
+  validateInputs(withDefaults({len:-1})).length>0&&
+  validateInputs(withDefaults({alpha:-0.2})).length>0&&
+  validateInputs(withDefaults({bitrate:0})).length>0&&
+  validateInputs(withDefaults({connN:2.5})).length>0&&
+  validateInputs(withDefaults()).length===0);
+ var pass=0;for(i=0;i<out.length;i++)if(out[i].pass)pass++;
+ return {pass:pass,total:out.length,rows:out};
+}
+return {powerBudget:powerBudget,dispersion:dispersion,riseTime:riseTime,
+ analyze:analyze,scanDistances:scanDistances,validateInputs:validateInputs,
+ DEFAULTS:DEFAULTS,withDefaults:withDefaults,selfTest:selfTest};
+})();
+/*CORE_END*/
+/* ---------- UI ---------- */
+function $(id){return document.getElementById(id);}
+var C=FiberCore;
+var FIELDS=[
+ ['tx','inTx'],['sens','inSens'],['len','inLen'],['alpha','inAlpha'],
+ ['connN','inConnN'],['connLossEach','inConnLoss'],
+ ['spliceN','inSpliceN'],['spliceLossEach','inSpliceLoss'],
+ ['marginReq','inMargin'],['D','inD'],['dLambda','inDL'],
+ ['bitrate','inBR'],['tTx','inTRx'],['tRx','inRRx']];
+var state={tx:'0',sens:'-28',len:'40',alpha:'0.2',connN:'4',connLossEach:'0.5',
+ spliceN:'10',spliceLossEach:'0.1',marginReq:'3',D:'17',dLambda:'0.1',
+ bitrate:'10',tTx:'0.03',tRx:'0.04'};
+var lastResult=null,lastSelf=null;
+var SCAN=[0,5,10,20,30,40,50,60,80,100,120,150];
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function fmt(n,d){
+ if(n===Infinity)return '∞';
+ if(n===-Infinity)return '−∞';
+ if(!isFinite(n))return '—';
+ var s=Number(n).toFixed(d==null?3:d);
+ if(s.indexOf('.')>=0)s=s.replace(/0+$/,'').replace(/\.$/,'');
+ return s==='-0'?'0':s;
+}
+function save(){try{localStorage.setItem('fiber-lab-v1',JSON.stringify(state));}catch(e){}}
+function readInputs(){
+ FIELDS.forEach(function(f){state[f[0]]=$(f[1]).value;});
+}
+function applyState(){
+ FIELDS.forEach(function(f){$(f[1]).value=state[f[0]];});
+}
+(function restore(){
+ try{
+  var saved=JSON.parse(localStorage.getItem('fiber-lab-v1')||'null');
+  if(saved)for(var k in state)if(saved[k]!=null)state[k]=String(saved[k]);
+ }catch(e){}
+ var qs=new URLSearchParams(location.search);
+ for(var q in state)if(qs.get(q)!=null)state[q]=qs.get(q);
+ applyState();
+})();
+function kvHtml(pairs){
+ return pairs.map(function(pr){
+  return '<div><b>'+esc(pr[0])+'</b><span>'+esc(pr[1])+'</span></div>';
+ }).join('');
+}
+function drawCurve(v,p){
+ var cv=$('curve'),g=cv.getContext('2d'),W=cv.width,H=cv.height;
+ var padL=78,padR=24,padT=34,padB=52;
+ var xMax=Math.max(10,v.len*1.4);
+ if(p.maxDistance!=null&&isFinite(p.maxDistance))
+  xMax=Math.max(xMax,Math.min(p.maxDistance*1.12,v.len*3+20));
+ var rxAt0=v.tx-p.fixedLoss;
+ var yTop=Math.max(v.tx,rxAt0)+2;
+ var yBot=Math.min(v.sens-4,v.tx-p.fixedLoss-v.alpha*xMax-1);
+ if(yTop-yBot<6)yBot=yTop-6;
+ function X(L){return padL+(W-padL-padR)*(L/xMax);}
+ function Y(pw){return padT+(H-padT-padB)*(yTop-pw)/(yTop-yBot);}
+ g.clearRect(0,0,W,H);
+ g.font='700 16px sans-serif';g.textAlign='left';
+ /* 网格与轴标注 */
+ g.strokeStyle='rgba(61,82,104,.18)';g.lineWidth=1;
+ var yStep=Math.max(2,Math.round((yTop-yBot)/6/2)*2),yv;
+ for(yv=Math.ceil(yBot/yStep)*yStep;yv<=yTop;yv+=yStep){
+  g.beginPath();g.moveTo(padL,Y(yv));g.lineTo(W-padR,Y(yv));g.stroke();
+  g.fillStyle='#3d5268';g.fillText(fmt(yv,0),padL-44,Y(yv)+5);
+ }
+ var xStep=xMax>100?25:(xMax>50?10:5),xv;
+ for(xv=0;xv<=xMax+1e-9;xv+=xStep){
+  g.fillStyle='#3d5268';g.fillText(fmt(xv,0),X(xv)-8,H-padB+26);
+ }
+ g.fillText('距离（km）',W-padR-96,H-8);
+ g.fillText('接收功率（dBm）',padL-64,20);
+ /* 灵敏度与灵敏度+裕量线 */
+ function hLine(pw,color,label){
+  if(pw<yBot||pw>yTop)return;
+  g.setLineDash([8,6]);g.strokeStyle=color;g.lineWidth=2.5;
+  g.beginPath();g.moveTo(padL,Y(pw));g.lineTo(W-padR,Y(pw));g.stroke();
+  g.setLineDash([]);g.fillStyle=color;
+  g.fillText(label,padL+8,Y(pw)-8);
+ }
+ hLine(v.sens+v.marginReq,'#d97706','灵敏度+裕量 '+fmt(v.sens+v.marginReq,1)+' dBm');
+ hLine(v.sens,'#b42318','灵敏度 '+fmt(v.sens,1)+' dBm');
+ /* 功率曲线：P(L) = tx - fixed - alpha*L */
+ g.strokeStyle='#0d9488';g.lineWidth=4;g.lineJoin='round';g.beginPath();
+ var i,L;
+ for(i=0;i<=60;i++){
+  L=xMax*i/60;
+  var pw=v.tx-p.fixedLoss-v.alpha*L;
+  if(i===0)g.moveTo(X(L),Y(pw));else g.lineTo(X(L),Y(pw));
+ }
+ g.stroke();
+ /* 最大可达距离竖线 */
+ if(p.maxDistance!=null&&isFinite(p.maxDistance)&&p.maxDistance<=xMax){
+  g.setLineDash([6,6]);g.strokeStyle='rgba(37,99,235,.7)';g.lineWidth=2.5;
+  g.beginPath();g.moveTo(X(p.maxDistance),padT);
+  g.lineTo(X(p.maxDistance),H-padB);g.stroke();g.setLineDash([]);
+  g.fillStyle='#2563eb';
+  g.fillText('最大可达 '+fmt(p.maxDistance,1)+' km',
+   Math.min(X(p.maxDistance)+8,W-padR-170),padT+18);
+ }
+ /* 当前距离点 */
+ g.fillStyle='#2563eb';g.strokeStyle='#ffffff';g.lineWidth=4;
+ g.beginPath();g.arc(X(v.len),Y(p.rxPower),11,0,Math.PI*2);g.fill();g.stroke();
+ g.fillStyle='#17263a';
+ g.fillText('当前 '+fmt(v.len,1)+' km，'+fmt(p.rxPower,2)+' dBm',
+  Math.min(X(v.len)+16,W-padR-230),Math.max(Y(p.rxPower)-16,padT+16));
+}
+function render(){
+ readInputs();save();
+ var v={};
+ FIELDS.forEach(function(f){v[f[0]]=parseFloat(state[f[0]]);});
+ var errs=C.validateInputs(v);
+ $('inputErr').textContent=errs.join('；');
+ if(errs.length){
+  $('powerBig').textContent='';$('powerText').textContent='';
+  $('powerKv').innerHTML='';$('lossBars').innerHTML='';$('lossNote').textContent='';
+  $('dispBig').textContent='';$('dispText').textContent='';$('dispKv').innerHTML='';
+  $('scanTable').querySelector('tbody').innerHTML='';
+  lastResult=null;return;
+ }
+ var a=C.analyze(v),p=a.power,d=a.dispersion,r=a.rise;
+ /* 功率区 */
+ $('powerBig').textContent=p.pass?
+  '✓ 功率通过 · 剩余裕量 '+fmt(p.remainingMargin,2)+' dB':
+  '✗ 功率不足 · 还差 '+fmt(p.shortfall,2)+' dB';
+ $('powerText').innerHTML='接收功率 <b>'+fmt(p.rxPower,2)+' dBm</b>，灵敏度 '+
+  fmt(v.sens,2)+' dBm，裕量要求 '+fmt(v.marginReq,2)+' dB。'+
+  (p.pass?'在留足裕量后仍剩 '+fmt(p.remainingMargin,2)+' dB，可用于老化/维修预留或适当延长距离。':
+   '接收功率距「灵敏度+裕量」门限还差 '+fmt(p.shortfall,2)+
+   ' dB：可缩短距离、换低损耗光纤/连接器、提高发射功率或放宽裕量要求（须评估风险）。')+
+  ' 最大可达距离：<b>'+(p.maxDistance===null?'无解':fmt(p.maxDistance,2)+' km')+
+  '</b>（'+esc(p.maxNote)+'）。';
+ $('powerKv').innerHTML=kvHtml([
+  ['光纤损耗 α·L',fmt(p.fiberLoss,2)+' dB'],
+  ['连接器损耗',fmt(p.connLoss,2)+' dB'],
+  ['熔接损耗',fmt(p.spliceLoss,2)+' dB'],
+  ['总损耗',fmt(p.totalLoss,2)+' dB'],
+  ['含裕量总需求',fmt(p.totalWithMargin,2)+' dB'],
+  ['可用预算（发射−灵敏度）',fmt(p.budget,2)+' dB'],
+  ['接收功率',fmt(p.rxPower,2)+' dBm'],
+  ['剩余裕量',fmt(p.remainingMargin,2)+' dB'],
+  ['最大可达距离',p.maxDistance===null?'无解':fmt(p.maxDistance,2)+' km']
+ ]);
+ /* 损耗构成条 */
+ var bars=[
+  ['光纤衰减',p.fiberLoss,'#0d9488'],
+  ['连接器',p.connLoss,'#2563eb'],
+  ['熔接',p.spliceLoss,'#7c3aed'],
+  ['安全裕量要求',v.marginReq,'#d97706']];
+ var denom=Math.max(p.budget,p.totalWithMargin,1e-9);
+ $('lossBars').innerHTML=bars.map(function(b){
+  var pct=Math.max(0,Math.min(100,b[1]/denom*100));
+  return '<div class="barRow"><span>'+esc(b[0])+'</span>'+
+   '<span class="barTrack"><span class="barFill" style="display:block;width:'+
+   pct.toFixed(1)+'%;background:'+b[2]+'"></span></span>'+
+   '<span class="barVal">'+fmt(b[1],2)+' dB</span></div>';
+ }).join('');
+ $('lossNote').textContent='条长按可用预算 '+fmt(p.budget,2)+
+  ' dB 归一化（需求超过预算时按需求归一化）；四项之和 = 含裕量总需求 '+
+  fmt(p.totalWithMargin,2)+' dB'+
+  (p.totalWithMargin<=p.budget?'，未超过可用预算。':'，已超过可用预算。');
+ drawCurve(v,p);
+ /* 色散 + 上升区 */
+ $('dispBig').textContent=(d.pass&&r.pass)?
+  '✓ 色散与上升时间通过':
+  '✗ '+(d.pass?'':'色散超标 ')+(r.pass?'':'上升时间超标');
+ $('dispText').innerHTML='色散展宽 <b>'+fmt(d.deltaTauPs,1)+' ps</b>，比特周期 '+
+  fmt(d.periodPs,1)+' ps，占比 <b>'+fmt(d.ratio*100,1)+'%</b>（准则 ≤30%）：'+
+  (d.pass?'通过。':'<span class="bad">不通过</span>，色散限定最大比特率约 '+
+   fmt(d.maxBitrate,2)+' Gbps。')+
+  ' 总上升时间（RSS）<b>'+fmt(r.tSysNs,4)+' ns</b>，限值 0.7/比特率 = '+
+  fmt(r.limitNs,4)+' ns：'+
+  (r.pass?'通过。':'<span class="bad">不通过</span>，上升时间限定最大比特率约 '+
+   fmt(r.maxBitrate,2)+' Gbps。')+
+  ' 两项共同限定的最大比特率约 <b>'+fmt(a.maxBitrate,2)+' Gbps</b>'+
+  '（当前 '+fmt(v.bitrate,3)+' Gbps）。改善手段：缩短距离、换窄谱宽光源（如 DFB）、'+
+  '用 1310 nm 窗口或色散补偿、降低比特率。';
+ $('dispKv').innerHTML=kvHtml([
+  ['色散展宽 Δτ',fmt(d.deltaTauPs,1)+' ps'],
+  ['比特周期',fmt(d.periodPs,1)+' ps'],
+  ['展宽占周期',fmt(d.ratio*100,1)+'%'],
+  ['色散最大比特率',fmt(d.maxBitrate,2)+' Gbps'],
+  ['光纤上升时间（≈Δτ）',fmt(r.tFiberNs,4)+' ns'],
+  ['总上升时间 RSS',fmt(r.tSysNs,4)+' ns'],
+  ['上升时间限值 0.7/B',fmt(r.limitNs,4)+' ns'],
+  ['上升最大比特率',fmt(r.maxBitrate,2)+' Gbps'],
+  ['综合判定',a.overallPass?'三关全过':'未全过（见上）']
+ ]);
+ /* 扫描表 */
+ var scan=C.scanDistances(v,SCAN);
+ var nearest=SCAN[0],bestDiff=Infinity;
+ SCAN.forEach(function(L){
+  var diff=Math.abs(L-v.len);
+  if(diff<bestDiff){bestDiff=diff;nearest=L;}
+ });
+ $('scanTable').querySelector('tbody').innerHTML=scan.map(function(s){
+  return '<tr'+(s.len===nearest?' style="background:#e6f4f1;font-weight:800"':'')+'>'+
+   '<td>'+fmt(s.len,0)+(s.len===nearest?'（当前档）':'')+'</td>'+
+   '<td>'+fmt(s.rxPower,2)+'</td><td>'+fmt(s.remainingMargin,2)+'</td>'+
+   '<td>'+(s.powerPass?'<span class="good">通过</span>':'<span class="bad">不足</span>')+'</td>'+
+   '<td>'+fmt(s.deltaTauPs,0)+'</td><td>'+fmt(s.ratio*100,1)+'%</td>'+
+   '<td>'+(s.dispPass?'<span class="good">通过</span>':'<span class="bad">超标</span>')+'</td></tr>';
+ }).join('');
+ lastResult={v:v,analysis:a,scan:scan};
+}
+function runSelf(){
+ lastSelf=C.selfTest();
+ $('selfBig').textContent='自检通过 '+lastSelf.pass+' / '+lastSelf.total+
+  (lastSelf.pass===lastSelf.total?' ✓':' ✗ 有失败项');
+ $('selfTable').querySelector('tbody').innerHTML=lastSelf.rows.map(function(r){
+  return '<tr><td>'+esc(r.name)+'</td><td>'+(r.pass?
+   '<span class="good">通过</span>':'<span class="bad">失败</span>')+
+   '</td><td class="mono">'+esc(r.detail)+'</td></tr>';
+ }).join('');
+}
+function download(name,text,type){
+ var blob=new Blob([text],{type:type});
+ var url=URL.createObjectURL(blob);
+ var a=document.createElement('a');
+ a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(function(){URL.revokeObjectURL(url);},1000);
+}
+function copyText(text,okMsg){
+ function done(){$('saveInfo').textContent=okMsg;}
+ function fallback(){
+  var ta=document.createElement('textarea');
+  ta.value=text;document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');done();}
+  catch(e){$('saveInfo').textContent='复制失败，请手动复制：'+text;}
+  ta.remove();
+ }
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(text).then(done,fallback);
+ }else fallback();
+}
+function summaryText(){
+ if(!lastResult)return '光纤链路预算与色散诊断台：当前输入无效，无可复制摘要。';
+ var v=lastResult.v,a=lastResult.analysis,p=a.power,d=a.dispersion,r=a.rise;
+ return [
+  '光纤链路预算与色散诊断台摘要',
+  '发射 '+fmt(v.tx,2)+' dBm，灵敏度 '+fmt(v.sens,2)+' dBm，长度 '+fmt(v.len,2)+
+   ' km，衰减 '+fmt(v.alpha,3)+' dB/km，连接器 '+v.connN+'×'+fmt(v.connLossEach,2)+
+   ' dB，熔接 '+v.spliceN+'×'+fmt(v.spliceLossEach,2)+' dB，裕量要求 '+
+   fmt(v.marginReq,2)+' dB',
+  '总损耗 '+fmt(p.totalLoss,2)+' dB（含裕量 '+fmt(p.totalWithMargin,2)+
+   ' dB），接收功率 '+fmt(p.rxPower,2)+' dBm，剩余裕量 '+
+   fmt(p.remainingMargin,2)+' dB，功率判定 '+(p.pass?'通过':'不足，差 '+
+   fmt(p.shortfall,2)+' dB')+'，最大可达距离 '+
+   (p.maxDistance===null?'无解':fmt(p.maxDistance,2)+' km'),
+  '色散 D='+fmt(v.D,2)+' ps/(nm·km)，谱宽 '+fmt(v.dLambda,3)+' nm，展宽 '+
+   fmt(d.deltaTauPs,1)+' ps，比特率 '+fmt(v.bitrate,3)+' Gbps 周期 '+
+   fmt(d.periodPs,1)+' ps，占比 '+fmt(d.ratio*100,1)+'%（准则 ≤30%）'+
+   (d.pass?' 通过':' 不通过')+'，色散最大比特率 '+fmt(d.maxBitrate,2)+' Gbps',
+  '上升时间 RSS '+fmt(r.tSysNs,4)+' ns，限值 '+fmt(r.limitNs,4)+' ns'+
+   (r.pass?' 通过':' 不通过')+'；综合 '+(a.overallPass?'三关全过':'未全过')+
+   '，瓶颈最大比特率约 '+fmt(a.maxBitrate,2)+' Gbps',
+  lastSelf?('已知答案自检：'+lastSelf.pass+'/'+lastSelf.total+' 通过'):''
+ ].filter(Boolean).join('\n');
+}
+function shareUrl(){
+ readInputs();
+ var qs=new URLSearchParams();
+ for(var k in state)qs.set(k,state[k]);
+ return location.origin+location.pathname+'?'+qs.toString();
+}
+FIELDS.forEach(function(f){
+ $(f[1]).addEventListener('input',render);
+ $(f[1]).addEventListener('change',render);
+});
+var PRESETS={
+ metro:{tx:'0',sens:'-28',len:'40',alpha:'0.2',connN:'4',connLossEach:'0.5',
+  spliceN:'10',spliceLossEach:'0.1',marginReq:'3',D:'17',dLambda:'0.1',
+  bitrate:'10',tTx:'0.03',tRx:'0.04'},
+ long:{tx:'3',sens:'-30',len:'80',alpha:'0.2',connN:'4',connLossEach:'0.5',
+  spliceN:'20',spliceLossEach:'0.1',marginReq:'3',D:'17',dLambda:'0.05',
+  bitrate:'2.5',tTx:'0.1',tRx:'0.12'},
+ access:{tx:'0',sens:'-24',len:'20',alpha:'0.35',connN:'6',connLossEach:'0.5',
+  spliceN:'6',spliceLossEach:'0.1',marginReq:'3',D:'1',dLambda:'0.2',
+  bitrate:'1.25',tTx:'0.2',tRx:'0.25'}
+};
+Array.prototype.forEach.call(document.querySelectorAll('[data-preset]'),function(btn){
+ btn.addEventListener('click',function(){
+  var preset=PRESETS[btn.getAttribute('data-preset')];
+  if(!preset)return;
+  for(var k in preset)state[k]=preset[k];
+  applyState();render();
+  $('saveInfo').textContent='已载入预设（典型估算值，可按实测修改）。';
+ });
+});
+$('selfBtn').addEventListener('click',runSelf);
+$('expJson').addEventListener('click',function(){
+ if(!lastResult){$('saveInfo').textContent='当前输入无效，未导出。';return;}
+ var v=lastResult.v,a=lastResult.analysis;
+ function fin(x){return isFinite(x)?x:null;}
+ var out={tool:'fiber-lab',exportedAt:new Date().toISOString(),
+  model:'power budget + chromatic dispersion (0.3 period) + rise-time RSS (0.7/B, NRZ); estimate only, no PMD/nonlinear',
+  inputs:v,
+  power:{fiberLossDb:a.power.fiberLoss,connLossDb:a.power.connLoss,
+   spliceLossDb:a.power.spliceLoss,fixedLossDb:a.power.fixedLoss,
+   totalLossDb:a.power.totalLoss,totalWithMarginDb:a.power.totalWithMargin,
+   budgetDb:a.power.budget,rxPowerDbm:a.power.rxPower,
+   remainingMarginDb:a.power.remainingMargin,pass:a.power.pass,
+   shortfallDb:a.power.shortfall,
+   maxDistanceKm:a.power.maxDistance===null?null:fin(a.power.maxDistance),
+   maxDistanceNote:a.power.maxNote},
+  dispersion:{deltaTauPs:a.dispersion.deltaTauPs,periodPs:a.dispersion.periodPs,
+   ratio:a.dispersion.ratio,pass:a.dispersion.pass,
+   maxBitrateGbps:fin(a.dispersion.maxBitrate)},
+  riseTime:{tFiberNs:a.rise.tFiberNs,tSysNs:a.rise.tSysNs,limitNs:a.rise.limitNs,
+   pass:a.rise.pass,maxBitrateGbps:fin(a.rise.maxBitrate)},
+  overallPass:a.overallPass,maxBitrateGbps:fin(a.maxBitrate),
+  distanceScan:lastResult.scan,
+  selfTest:lastSelf?{pass:lastSelf.pass,total:lastSelf.total}:null};
+ download('fiber-lab.json',JSON.stringify(out,null,2),'application/json');
+ $('saveInfo').textContent='已导出 JSON（输入、三关结果、距离扫描表）。';
+});
+$('expCsv').addEventListener('click',function(){
+ if(!lastResult){$('saveInfo').textContent='当前输入无效，未导出。';return;}
+ var v=lastResult.v,a=lastResult.analysis,p=a.power,d=a.dispersion,r=a.rise;
+ var lines=['key,value'];
+ FIELDS.forEach(function(f){lines.push('input_'+f[0]+','+v[f[0]]);});
+ lines.push('fiber_loss_dB,'+p.fiberLoss);
+ lines.push('connector_loss_dB,'+p.connLoss);
+ lines.push('splice_loss_dB,'+p.spliceLoss);
+ lines.push('total_loss_dB,'+p.totalLoss);
+ lines.push('total_with_margin_dB,'+p.totalWithMargin);
+ lines.push('rx_power_dBm,'+p.rxPower);
+ lines.push('remaining_margin_dB,'+p.remainingMargin);
+ lines.push('power_pass,'+(p.pass?1:0));
+ lines.push('max_distance_km,'+(p.maxDistance===null?'no_solution':
+  (isFinite(p.maxDistance)?p.maxDistance:'inf')));
+ lines.push('dispersion_broadening_ps,'+d.deltaTauPs);
+ lines.push('bit_period_ps,'+d.periodPs);
+ lines.push('broadening_ratio,'+d.ratio);
+ lines.push('dispersion_pass,'+(d.pass?1:0));
+ lines.push('rise_time_rss_ns,'+r.tSysNs);
+ lines.push('rise_time_limit_ns,'+r.limitNs);
+ lines.push('rise_pass,'+(r.pass?1:0));
+ lines.push('');
+ lines.push('distance_km,rx_power_dBm,remaining_margin_dB,power_pass,'+
+  'broadening_ps,broadening_ratio,dispersion_pass');
+ lastResult.scan.forEach(function(s){
+  lines.push([s.len,s.rxPower,s.remainingMargin,s.powerPass?1:0,
+   s.deltaTauPs,s.ratio,s.dispPass?1:0].join(','));
+ });
+ download('fiber-lab.csv',lines.join('\n'),'text/csv');
+ $('saveInfo').textContent='已导出 CSV（摘要键值 + 距离扫描表）。';
+});
+$('copyBtn').addEventListener('click',function(){copyText(summaryText(),'摘要已复制。');});
+$('shareBtn').addEventListener('click',function(){
+ copyText(shareUrl(),'分享链接已复制（打开即回填当前设置）。');
+});
+$('resetBtn').addEventListener('click',function(){
+ try{localStorage.removeItem('fiber-lab-v1');}catch(e){}
+ $('saveInfo').textContent='已清除本机保存；当前页面设置不变，刷新后恢复默认。';
+});
+render();
+runSelf();
+</script></body></html>

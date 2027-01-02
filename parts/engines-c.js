@@ -2795,4 +2795,98 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
   if(np.radiusRatio!=null)radiusRatio=clampV(np.radiusRatio,71,10,120);
   render();},destroy:function(){}};
 }
+,'fiber-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ function clampV(v,d,lo,hi){v=+v;if(!isFinite(v))v=d;return Math.max(lo,Math.min(hi,Math.round(v)));}
+ var distanceKm=clampV(p.distanceKm,40,0,150);
+ var alphaX100=clampV(p.alphaX100,20,5,100);
+ /* 固定场景：发射 0 dBm、接收灵敏度 −28 dBm、连接器 4×0.5=2 dB、熔接 10×0.1=1 dB、
+    安全裕量要求 3 dB（与完整版默认参数一致）。两个滑杆：距离 distanceKm（km）与
+    衰减系数 alphaX100（dB/km × 100，20 即 0.20 dB/km）。
+    接收功率 = 0 − 3 − α·L；剩余裕量 = 接收功率 − (−28) − 3 = 22 − α·L；
+    最大可达距离 = 22/α。默认 40 km、0.20 dB/km：接收 −11 dBm、剩余裕量 14 dB、
+    最大可达 110 km。色散不在预览内判定，完整版另有 0.3 周期与上升时间两关。 */
+ function fmt(n,d){var s=n.toFixed(d==null?2:d);
+  if(s.indexOf('.')>=0)s=s.replace(/0+$/,'').replace(/\.$/,'');
+  return s==='-0'?'0':s;}
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;max-width:100%">'
+ +'<div data-role="big" style="font-size:30px;font-weight:900;color:#0b766e;line-height:1.2;overflow-wrap:anywhere"></div>'
+ +'<canvas data-role="cv" width="640" height="420" style="width:100%;height:auto;border-radius:14px;border:1px solid rgba(13,148,136,.35);background:#fcfffd" role="img" aria-label="接收功率随距离衰减曲线，含灵敏度线、灵敏度加裕量线与当前距离点"></canvas>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><a data-role="direct" href="works/fiber-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#dff3ef;color:#0b5c53;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(13,148,136,.5)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">预览拖两个参数：光纤距离（0–150 km）与衰减系数（dB/km × 100，20 即 0.20 dB/km，G.652 光纤 1550 nm 典型值）。固定发射 0 dBm、灵敏度 −28 dBm、连接器 4×0.5 dB、熔接 10×0.1 dB、裕量要求 3 dB。大字为剩余裕量（接收功率高出「灵敏度+裕量」门限多少），曲线为接收功率随距离的衰减，蓝点为当前距离。把距离拖过最大可达距离（默认衰减下 110 km）裕量即转负。完整版可改全部 14 项参数，另有色散展宽 0.3 周期准则、上升时间 RSS 预算、损耗构成、距离扫描表与导出。估算模型，连接器/熔接损耗须实测。</p></div>';
+ function q(role){return el.querySelector('[data-role="'+role+'"]');}
+ function render(){
+  var alpha=alphaX100/100;
+  var fixed=3,tx=0,sens=-28,marginReq=3;
+  var rx=tx-fixed-alpha*distanceKm;
+  var remaining=rx-sens-marginReq;
+  var maxDist=(tx-sens-fixed-marginReq)/alpha;
+  var pass=remaining>=0;
+  var cv=q('cv'),g=cv.getContext('2d'),W=640,H=420;
+  var padL=66,padR=20,padT=30,padB=46;
+  var xMax=Math.max(60,distanceKm*1.3,Math.min(maxDist*1.12,220));
+  var yTop=2,yBot=Math.min(sens-4,tx-fixed-alpha*xMax-1);
+  function X(L){return padL+(W-padL-padR)*(L/xMax);}
+  function Y(pw){return padT+(H-padT-padB)*(yTop-pw)/(yTop-yBot);}
+  g.clearRect(0,0,W,H);
+  g.font='700 14px sans-serif';g.textAlign='left';
+  g.strokeStyle='rgba(61,82,104,.18)';g.lineWidth=1;
+  var yv;
+  for(yv=0;yv>=yBot;yv-=10){
+   g.beginPath();g.moveTo(padL,Y(yv));g.lineTo(W-padR,Y(yv));g.stroke();
+   g.fillStyle='#3d5268';g.fillText(String(yv),padL-38,Y(yv)+5);
+  }
+  var xStep=xMax>120?25:20,xv;
+  for(xv=0;xv<=xMax+1e-9;xv+=xStep){
+   g.fillStyle='#3d5268';g.fillText(String(xv),X(xv)-8,H-padB+24);
+  }
+  g.fillText('距离（km）',W-padR-84,H-6);
+  g.fillText('接收功率（dBm）',padL-58,18);
+  function hLine(pw,color,label){
+   if(pw<yBot||pw>yTop)return;
+   g.setLineDash([8,6]);g.strokeStyle=color;g.lineWidth=2.5;
+   g.beginPath();g.moveTo(padL,Y(pw));g.lineTo(W-padR,Y(pw));g.stroke();
+   g.setLineDash([]);g.fillStyle=color;g.fillText(label,padL+8,Y(pw)-7);
+  }
+  hLine(sens+marginReq,'#d97706','灵敏度+裕量 −25 dBm');
+  hLine(sens,'#b42318','灵敏度 −28 dBm');
+  g.strokeStyle='#0d9488';g.lineWidth=4;g.lineJoin='round';g.beginPath();
+  var i,L;
+  for(i=0;i<=60;i++){
+   L=xMax*i/60;
+   var pw=tx-fixed-alpha*L;
+   if(i===0)g.moveTo(X(L),Y(pw));else g.lineTo(X(L),Y(pw));
+  }
+  g.stroke();
+  if(maxDist<=xMax){
+   g.setLineDash([6,6]);g.strokeStyle='rgba(37,99,235,.7)';g.lineWidth=2.5;
+   g.beginPath();g.moveTo(X(maxDist),padT);g.lineTo(X(maxDist),H-padB);g.stroke();
+   g.setLineDash([]);g.fillStyle='#2563eb';
+   g.fillText('最大可达 '+fmt(maxDist,0)+' km',
+    Math.min(X(maxDist)+8,W-padR-150),padT+16);
+  }
+  g.fillStyle=pass?'#2563eb':'#b42318';g.strokeStyle='#ffffff';g.lineWidth=4;
+  g.beginPath();g.arc(X(distanceKm),Y(rx),11,0,Math.PI*2);g.fill();g.stroke();
+  g.fillStyle='#17263a';
+  g.fillText(distanceKm+' km，'+fmt(rx,1)+' dBm',
+   Math.min(X(distanceKm)+16,W-padR-170),Math.max(Y(rx)-16,padT+16));
+  q('big').textContent=pass?
+   '剩余裕量 '+fmt(remaining,1)+' dB · 功率通过':
+   '裕量不足 · 还差 '+fmt(-remaining,1)+' dB';
+  q('big').style.color=pass?'#0b766e':'#b42318';
+  q('status').textContent='距离 '+distanceKm+' km、衰减 '+fmt(alpha,2)+
+   ' dB/km：光纤损耗 '+fmt(alpha*distanceKm,1)+' dB，加连接器 2 dB、熔接 1 dB，'+
+   '接收功率 '+fmt(rx,1)+' dBm。灵敏度 −28 dBm 再留 3 dB 裕量，门限 −25 dBm，'+
+   (pass?'还剩 '+fmt(remaining,1)+' dB。':'已低于门限 '+fmt(-remaining,1)+' dB。')+
+   '该衰减下最大可达距离 '+fmt(maxDist,1)+' km'+
+   (distanceKm>maxDist?'，当前距离已超出。':'。')+
+   '注意：功率过关不等于能通，完整版还要过色散展宽与上升时间两关。';
+  q('direct').href='works/fiber-lab/';}
+ render();
+ return{update:function(np){if(!np)return;
+  if(np.distanceKm!=null)distanceKm=clampV(np.distanceKm,40,0,150);
+  if(np.alphaX100!=null)alphaX100=clampV(np.alphaX100,20,5,100);
+  render();},destroy:function(){}};
+}
 };
