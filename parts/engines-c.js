@@ -2691,4 +2691,108 @@ return{update:function(np){if(np&&np.level!=null){var l=Math.min(2,Math.max(0,Ma
   if(np.burstLen!=null)burstLen=clampV(np.burstLen,1,1,24);
   render();},destroy:function(){}};
 }
+,'ik-lab':function(el,p,ctx){
+ p=p||{};ctx=ctx||{toast:function(){},copy:function(){}};
+ function clampV(v,d,lo,hi){v=+v;if(!isFinite(v))v=d;return Math.max(lo,Math.min(hi,Math.round(v)));}
+ var targetAngle=clampV(p.targetAngle,45,-180,180);
+ var radiusRatio=clampV(p.radiusRatio,71,10,120);
+ /* 固定场景：L1 = L2 = 1 m，目标距离 r = 2 × radiusRatio%（即占 L1+L2 的比例），
+    方向角 targetAngle（度，逆时针为正）。解析逆解 cos θ2 = (r² − 2) / 2，
+    θ2 = ±acos(·)，θ1 = 方向角 − atan2(sin θ2, 1 + cos θ2)。
+    θ2 取正为肘下解（蓝），取负为肘上解（橙）。ratio=71 时 r≈1.42，
+    方向 45° 时目标约 (1.00, 1.00)，θ2≈±89°；ratio=100 时 r=2 手臂伸直奇异；
+    ratio>100 不可达。det J = sin θ2（L1=L2=1），可操作度 w = |det J|。 */
+ function fmt(n,d){var s=n.toFixed(d==null?2:d);
+  if(s.indexOf('.')>=0)s=s.replace(/0+$/,'').replace(/\.$/,'');
+  return s==='-0'?'0':s;}
+ el.innerHTML='<div style="padding:16px;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;max-width:100%">'
+ +'<div data-role="big" style="font-size:30px;font-weight:900;color:#1d4ed8;line-height:1.2;overflow-wrap:anywhere"></div>'
+ +'<canvas data-role="cv" width="640" height="520" style="width:100%;height:auto;border-radius:14px;border:1px solid rgba(37,99,235,.3);background:#fbfdff" role="img" aria-label="双连杆机械臂工作空间圆与肘上肘下两种姿态"></canvas>'
+ +'<div data-role="status" aria-live="polite" style="font-weight:800;font-size:15px;line-height:1.6"></div>'
+ +'<div style="display:flex;gap:9px;flex-wrap:wrap"><a data-role="direct" href="works/ik-lab/" style="flex:1;min-height:50px;padding:12px 18px;border-radius:999px;background:#e3edfd;color:#174a9e;font-weight:900;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(37,99,235,.45)">打开完整作品 →</a></div>'
+ +'<p style="margin:0;color:var(--sub);font-size:13px;line-height:1.65">预览拖两个参数：目标方向角（−180° 到 180°）与目标距离占 L1 + L2 的比例（10% 到 120%），固定 L1 = L2 = 1 m。蓝为肘下解（θ2 为正）、橙为肘上解（θ2 为负），大字为 θ2 与可达状态。比例拖到 100% 是伸直奇异（两解合并、det J = 0），超过 100% 不可达；拖到很小则手臂接近折叠。完整版可改 L1 / L2、拖动画布目标点、查雅可比与可操作度、设关节限位、对比关节插值与笛卡尔直线两条轨迹。只算平面运动学，不含动力学与碰撞。</p></div>';
+ function q(role){return el.querySelector('[data-role="'+role+'"]');}
+ function render(){
+  var r=2*radiusRatio/100;
+  var phi=targetAngle*Math.PI/180;
+  var tx=r*Math.cos(phi),ty=r*Math.sin(phi);
+  var reachable=r<=2+1e-9;
+  var cosT2=(r*r-2)/2;
+  var base=reachable?Math.acos(Math.max(-1,Math.min(1,cosT2)))*180/Math.PI:null;
+  var sols=[];
+  if(reachable){
+   [1,-1].forEach(function(sign){
+    var t2=sign*base;
+    var t1=targetAngle-Math.atan2(Math.sin(t2*Math.PI/180),
+      1+Math.cos(t2*Math.PI/180))*180/Math.PI;
+    var a=t1*Math.PI/180,b=(t1+t2)*Math.PI/180;
+    sols.push({branch:sign>0?'down':'up',theta1:t1,theta2:t2,
+     ex:Math.cos(a),ey:Math.sin(a),
+     tipx:Math.cos(a)+Math.cos(b),tipy:Math.sin(a)+Math.sin(b)});
+   });
+  }
+  var cv=q('cv'),g=cv.getContext('2d'),W=640,H=520;
+  var half=Math.max(2,r)*1.14,scale=(H/2)/half,cx=W/2,cy=H/2;
+  function X(wx){return cx+wx*scale;}
+  function Y(wy){return cy-wy*scale;}
+  g.clearRect(0,0,W,H);
+  g.beginPath();g.arc(cx,cy,2*scale,0,Math.PI*2);
+  g.fillStyle='rgba(37,99,235,.07)';g.fill();
+  g.strokeStyle='rgba(37,99,235,.55)';g.lineWidth=2;g.stroke();
+  g.strokeStyle='rgba(64,83,107,.35)';g.lineWidth=1.5;
+  g.beginPath();g.moveTo(0,cy);g.lineTo(W,cy);g.moveTo(cx,0);g.lineTo(cx,H);g.stroke();
+  g.fillStyle='#40536b';g.font='700 15px sans-serif';g.textAlign='left';
+  g.fillText('工作空间外圆 L1 + L2 = 2 m',cx+2*scale*0.62,cy-2*scale*0.72);
+  g.fillStyle='#2563eb';g.fillText('■ 肘下解',24,30);
+  g.fillStyle='#ea580c';g.fillText('■ 肘上解',116,30);
+  var colors={down:'#2563eb',up:'#ea580c'};
+  sols.forEach(function(s){
+   if(base<1e-9&&s.branch==='up')return;
+   g.strokeStyle=colors[s.branch];g.lineWidth=12;g.lineCap='round';g.lineJoin='round';
+   g.beginPath();g.moveTo(cx,cy);g.lineTo(X(s.ex),Y(s.ey));
+   g.lineTo(X(s.tipx),Y(s.tipy));g.stroke();
+   g.fillStyle='#ffffff';g.strokeStyle=colors[s.branch];g.lineWidth=4;
+   g.beginPath();g.arc(X(s.ex),Y(s.ey),10,0,Math.PI*2);g.fill();g.stroke();
+  });
+  g.fillStyle='#17263a';
+  g.beginPath();g.arc(cx,cy,9,0,Math.PI*2);g.fill();
+  if(!reachable){
+   var nx=tx*2/r,ny=ty*2/r;
+   g.setLineDash([8,7]);g.strokeStyle='rgba(180,35,24,.75)';g.lineWidth=3;
+   g.beginPath();g.moveTo(X(tx),Y(ty));g.lineTo(X(nx),Y(ny));g.stroke();g.setLineDash([]);
+   g.fillStyle='#ffffff';g.strokeStyle='#b42318';g.lineWidth=4;
+   g.beginPath();g.arc(X(nx),Y(ny),12,0,Math.PI*2);g.fill();g.stroke();
+   g.fillStyle='#b42318';g.font='700 15px sans-serif';
+   g.fillText('最近可达点',X(nx)+16,Y(ny)-12);
+  }
+  g.fillStyle='#dc2626';g.strokeStyle='#ffffff';g.lineWidth=4;
+  g.beginPath();g.arc(X(tx),Y(ty),15,0,Math.PI*2);g.fill();g.stroke();
+  g.fillStyle='#ffffff';
+  g.beginPath();g.arc(X(tx),Y(ty),5.5,0,Math.PI*2);g.fill();
+  if(!reachable){
+   q('big').textContent='不可达 · 超出 ' + fmt(r-2,3) + ' m';
+   q('status').textContent='目标距离 r = ' + fmt(r,3) + ' m，超过 L1 + L2 = 2 m，'+
+    '手臂伸直也够不到，超出 ' + fmt(r-2,3) + ' m。空心红圈为沿径向投影的最近可达点。'+
+    '把距离比例拖回 100% 以内即可恢复两组逆解。';
+  }else if(base<1e-9){
+   q('big').textContent='奇异 · θ2 = 0°，两解合并';
+   q('status').textContent='r = 2 m 恰在工作空间外圆上，手臂完全伸直，肘下 / 肘上两解合并，'+
+    'θ1 = ' + fmt(sols[0].theta1,1) + '°，det J = sin θ2 = 0：末端沿径向的速度能力为零。';
+  }else{
+   var det=Math.sin(base*Math.PI/180);
+   q('big').textContent='θ2 = ±' + fmt(base,1) + '° · 两组逆解';
+   q('status').textContent='r = ' + fmt(r,3) + ' m，目标 (' + fmt(tx,3) + ', ' + fmt(ty,3) +
+    ') m。肘下解 θ1 = ' + fmt(sols[0].theta1,1) + '°、θ2 = +' + fmt(base,1) +
+    '°；肘上解 θ1 = ' + fmt(sols[1].theta1,1) + '°、θ2 = −' + fmt(base,1) +
+    '°。det J = L1 · L2 · sin θ2，可操作度 w = ' + Math.abs(det).toFixed(4) +
+    (Math.abs(det)<0.05?'，接近奇异，κ 很大，笛卡尔运动需要很大的关节速度。':
+     '（θ2 = ±90° 时 w 最大，为 1）。');
+  }
+  q('direct').href='works/ik-lab/';}
+ render();
+ return{update:function(np){if(!np)return;
+  if(np.targetAngle!=null)targetAngle=clampV(np.targetAngle,45,-180,180);
+  if(np.radiusRatio!=null)radiusRatio=clampV(np.radiusRatio,71,10,120);
+  render();},destroy:function(){}};
+}
 };

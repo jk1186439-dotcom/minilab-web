@@ -1,0 +1,959 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦾</text></svg>">
+<title>双连杆机械臂逆运动学诊断台 · 2R Inverse Kinematics Lab</title>
+<meta name="description" content="平面双连杆（2R）机械臂逆运动学解析解：肘上/肘下两解、正运动学回代误差、可达环带与内孔/奇异诊断、最近可达点、雅可比行列式与可操作度、关节限位检查、关节空间插值 vs 笛卡尔直线插值轨迹对比，目标点可拖动，含已知答案自检。">
+<style>
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(160deg,#e9f0fb,#f6f9fd 55%,#fdf3e7);color:#17263a;line-height:1.6}
+main{max-width:920px;margin:0 auto;padding:16px 14px 48px}
+h1{font-size:clamp(24px,6vw,36px);margin:8px 0 4px;line-height:1.2}
+.sub{color:#40536b;margin:0 0 14px}
+.card{background:rgba(255,255,255,.92);border:1px solid rgba(37,99,235,.2);border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 8px 28px rgba(30,70,140,.08);backdrop-filter:blur(8px)}
+h2{font-size:19px;margin:0 0 10px}h3{font-size:16px;margin:14px 0 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label{display:block;font-size:13px;font-weight:700;color:#40536b}
+input,select,textarea{width:100%;min-height:48px;margin-top:4px;padding:10px 12px;border:1px solid #b9cbe6;border-radius:12px;font-size:16px;background:#fff;color:#17263a;font-family:inherit}
+button{min-height:48px;padding:11px 16px;border-radius:999px;border:1px solid rgba(37,99,235,.45);background:#e3edfd;color:#174a9e;font-weight:800;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+button:active{transform:scale(.98)}
+button.on{background:#2563eb;color:#fff}
+.row{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.big{font-size:clamp(20px,5.2vw,30px);font-weight:900;color:#1d4ed8;overflow-wrap:anywhere;line-height:1.3}
+.err{color:#b42318;font-weight:800;min-height:1.6em}
+.warn{color:#8a5a08;font-weight:700}
+.good{color:#0b7a43;font-weight:900}
+.bad{color:#b42318;font-weight:900}
+.note{color:#40536b;font-size:13.5px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;font-size:13.5px}
+th,td{border-bottom:1px solid #dbe6f5;padding:6px 8px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:10px}
+.kv div{background:#f2f7fe;border:1px solid #dbe6f5;border-radius:14px;padding:10px 12px;min-width:0}
+.kv b{display:block;font-size:12.5px;color:#40536b}
+.kv span{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.canvasWrap{max-width:600px;margin:12px auto 0}
+canvas#scene{width:100%;height:auto;display:block;border-radius:14px;border:1px solid rgba(37,99,235,.3);background:#fbfdff;touch-action:none}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:#40536b;margin-top:8px;font-weight:700}
+.legend i{display:inline-block;width:22px;height:5px;border-radius:3px;vertical-align:middle;margin-right:5px}
+.checkRow{display:flex;align-items:center;gap:10px;min-height:48px;font-size:14px;font-weight:700;color:#40536b}
+.checkRow input{width:26px;height:26px;min-height:26px;margin:0;accent-color:#2563eb}
+</style></head>
+<body><main>
+<h1>🦾 双连杆机械臂逆运动学诊断台</h1>
+<p class="sub">平面双连杆（2R）机械臂：给定连杆长 L1、L2 与目标点 (x, y)，用<b>解析公式</b>同时求出
+<b>肘下 / 肘上两组逆解</b>，并诊断可达性（外圆不可达、内孔不可达、奇异位形）、雅可比行列式与可操作度、
+关节限位越限量，再对比<b>关节空间线性插值</b>与<b>笛卡尔直线插值</b>两条轨迹。画布上的目标点可直接拖动。
+约定：θ1 为第一连杆相对 +x 轴的绝对角，θ2 为第二连杆相对第一连杆的<b>相对关节角</b>，逆时针为正；
+所有角度归一化到 <b>(−180°, 180°]</b> 显示。本台只算平面运动学，<b>不含动力学、碰撞检测与三维姿态</b>。</p>
+
+<section class="card" aria-labelledby="h-in">
+<h2 id="h-in">① 连杆、目标与工作空间</h2>
+<div class="grid">
+<label>连杆 1 长 L1（m，&gt;0）<input id="inL1" type="number" step="0.1" value="1" inputmode="decimal"></label>
+<label>连杆 2 长 L2（m，&gt;0）<input id="inL2" type="number" step="0.1" value="1" inputmode="decimal"></label>
+<label>目标 x（m）<input id="inX" type="number" step="0.1" value="1" inputmode="decimal"></label>
+<label>目标 y（m）<input id="inY" type="number" step="0.1" value="1" inputmode="decimal"></label>
+</div>
+<p class="err" id="inputErr" role="alert"></p>
+<div class="canvasWrap">
+<canvas id="scene" width="720" height="720" role="img" aria-label="工作空间环带、肘上肘下两种姿态与可拖动目标点"></canvas>
+<div class="legend">
+<span><i style="background:#2563eb"></i>肘下解（θ2 ≥ 0）</span>
+<span><i style="background:#ea580c"></i>肘上解（θ2 ≤ 0）</span>
+<span><i style="background:#7c3aed"></i>关节插值轨迹</span>
+<span><i style="background:#0b7a43"></i>笛卡尔直线轨迹</span>
+</div>
+</div>
+<p class="note">拖动红色目标点即可实时求解（触控把手命中半径 32px）。浅蓝环带为可达工作空间：
+外半径 L1+L2、内半径 |L1−L2|（L1=L2 时内半径为 0，环带退化为圆盘，但基座点本身是退化奇异点，见诊断）。
+紫色叉号为轨迹终点 (x2, y2)。</p>
+<div class="big" id="diagBig" aria-live="polite"></div>
+<p id="diagText" aria-live="polite"></p>
+<div class="row"><button id="jumpBtn" type="button" hidden>跳到最近可达点</button></div>
+<div class="kv" id="diagKv"></div>
+</section>
+
+<section class="card" aria-labelledby="h-sol">
+<h2 id="h-sol">② 两组逆解、雅可比与限位</h2>
+<p class="note">解析解：cos θ2 = (x² + y² − L1² − L2²) / (2·L1·L2)，θ2 = ±acos(·)；
+θ1 = atan2(y, x) − atan2(L2·sin θ2, L1 + L2·cos θ2)。
+θ2 取正号时肘部位于「基座→目标」连线的顺时针侧，本台称<b>肘下</b>；θ2 取负号称<b>肘上</b>
+（目标在 (1, 1)、L1=L2=1 时：肘下 θ1=0°、θ2=+90°，肘上 θ1=90°、θ2=−90°，自检已锁定）。
+雅可比 J 把关节角速度（rad/s）映射为末端线速度（m/s），其行列式恒为 det J = L1·L2·sin θ2；
+可操作度 w = |det J|（方阵情形），条件数 κ = σmax/σmin，1/σmin 为单位笛卡尔速度下
+关节角速度范数的最大值（rad/m）——接近奇异（|sin θ2| &lt; 0.05）时 κ 与 1/σmin 急剧放大，
+意味着某些方向上末端几乎动不了、或需要极大的关节速度。</p>
+<div class="checkRow"><input id="limOn" type="checkbox"><label for="limOn" style="font-size:14px">启用关节限位检查（角度按 (−180°, 180°] 归一化后比较）</label></div>
+<div class="grid">
+<label>θ1 下限（度）<input id="limT1Min" type="number" step="5" value="-170" inputmode="decimal"></label>
+<label>θ1 上限（度）<input id="limT1Max" type="number" step="5" value="170" inputmode="decimal"></label>
+<label>θ2 下限（度）<input id="limT2Min" type="number" step="5" value="-150" inputmode="decimal"></label>
+<label>θ2 上限（度）<input id="limT2Max" type="number" step="5" value="150" inputmode="decimal"></label>
+</div>
+<p class="err" id="limErr" role="alert"></p>
+<div class="scroll"><table id="solTable"><thead><tr>
+<th>解</th><th>θ1（度）</th><th>θ2（度）</th><th>肘部坐标（m）</th><th>FK 回代误差</th>
+<th>det J（m²）</th><th>可操作度 w</th><th>条件数 κ</th><th>1/σmin（rad/m）</th><th>限位</th>
+</tr></thead><tbody></tbody></table></div>
+<p id="solNote" aria-live="polite"></p>
+</section>
+
+<section class="card" aria-labelledby="h-traj">
+<h2 id="h-traj">③ 轨迹对比：关节插值 vs 笛卡尔直线</h2>
+<div class="grid">
+<label>终点 x2（m）<input id="inX2" type="number" step="0.1" value="1" inputmode="decimal"></label>
+<label>终点 y2（m）<input id="inY2" type="number" step="0.1" value="-1" inputmode="decimal"></label>
+<label>插值步数<select id="inSteps">
+<option value="20">20 步</option>
+<option value="50" selected>50 步</option>
+<option value="100">100 步</option>
+<option value="200">200 步</option>
+</select></label>
+<label>起始解支<select id="inBranch">
+<option value="down" selected>肘下（θ2 ≥ 0）</option>
+<option value="up">肘上（θ2 ≤ 0）</option>
+</select></label>
+</div>
+<p class="note">起点为当前目标 (x, y)。<b>关节插值</b>：起终点各取所选解支，θ1、θ2 线性变化
+（终点角先按 ±360° 等价表示对齐到起点附近，避免绕远路），末端一般走弧线；
+<b>笛卡尔插值</b>：末端沿直线等距采样，每步求逆解并选与上一步关节角最近的一解保持连续，
+但直线可能穿过内孔或伸出外圆，出现不可达步。关节角总行程 = Σ(|Δθ1| + |Δθ2|)。</p>
+<p class="err" id="trajErr" role="alert"></p>
+<div class="kv" id="trajKv"></div>
+<p id="trajNote" aria-live="polite"></p>
+</section>
+
+<section class="card" aria-labelledby="h-out">
+<h2 id="h-out">④ 导出与分享</h2>
+<div class="row">
+<button id="expJson" type="button">导出 JSON</button>
+<button id="expCsv" type="button">导出 CSV（摘要 + 轨迹）</button>
+<button id="copyBtn" type="button">复制摘要</button>
+<button id="shareBtn" type="button">复制分享链接</button>
+<button id="resetBtn" type="button">清除本机保存</button>
+</div>
+<p class="note" id="saveInfo" aria-live="polite">输入自动存入本机 localStorage，下次打开恢复；分享链接以 URL 参数编码当前设置，打开即回填。</p>
+</section>
+
+<section class="card" aria-labelledby="h-self">
+<h2 id="h-self">⑤ 已知答案自检</h2>
+<p class="note">页面加载时用同一套纯函数核心逐项核对：(1, 1) 两解的 θ1/θ2 与肘部坐标、
+(2, 0) 伸直奇异、内孔与外圆不可达的最近可达点、网格上两解正运动学回代误差、
+det J 解析式与有限差分雅可比对照、可操作度与条件数已知值、限位越限量、
+轨迹连续性与穿内孔不可达步、角度归一化。</p>
+<div class="big" id="selfBig" aria-live="polite"></div>
+<div class="row"><button id="selfBtn" type="button">重新运行自检</button></div>
+<div class="scroll"><table id="selfTable"><thead><tr><th>检查项</th><th>结果</th><th>实测 / 期望</th></tr></thead><tbody></tbody></table></div>
+</section>
+
+<p class="note">口径声明：平面 2R、刚性连杆、无关节弹性与间隙；θ2 为相对角。
+可达性只看几何环带，不查自碰撞、桌面/障碍物与线缆；奇异附近的数值解虽存在，
+真实控制器还需做速度限幅与轨迹平滑。方法来源见同目录 README。</p>
+</main>
+<script>
+/*CORE_START*/
+var IkCore=(function(){
+'use strict';
+/* 平面 2R 逆运动学核心（纯函数，页面与自检共用同一套）。
+   约定：θ1 为连杆 1 相对 +x 轴的绝对角，θ2 为连杆 2 相对连杆 1 的相对关节角，
+   逆时针为正；角度归一化到 (−180, 180] 度。
+   正运动学：肘部 = L1·(cosθ1, sinθ1)，末端 = 肘部 + L2·(cos(θ1+θ2), sin(θ1+θ2))。
+   逆解：cosθ2 = (x²+y²−L1²−L2²)/(2·L1·L2)，θ2 = ±acos(·)；
+         θ1 = atan2(y,x) − atan2(L2·sinθ2, L1+L2·cosθ2)。
+   θ2 ≥ 0 的解称「肘下」（肘部在基座→目标连线顺时针侧），θ2 ≤ 0 称「肘上」。
+   雅可比 det J = L1·L2·sinθ2（解析恒等式，自检用有限差分对照）。 */
+var D2R=Math.PI/180,R2D=180/Math.PI;
+function normDeg(a){
+ var r=((a+180)%360+360)%360-180;
+ return r===-180?180:r;
+}
+function wrapDeltaDeg(a){ /* 把角度差折到 (−180,180]，用于连续性距离 */
+ return normDeg(a);
+}
+function fk(L1,L2,t1,t2){
+ var a=t1*D2R,b=(t1+t2)*D2R;
+ var ex=L1*Math.cos(a),ey=L1*Math.sin(a);
+ return {elbow:{x:ex,y:ey},tip:{x:ex+L2*Math.cos(b),y:ey+L2*Math.sin(b)}};
+}
+function diagnose(L1,L2,x,y){
+ var r=Math.hypot(x,y),R=L1+L2,ri=Math.abs(L1-L2);
+ var eps=1e-9*Math.max(1,R);
+ var d={r:r,outerR:R,innerR:ri,eps:eps,status:'ok',
+        excess:0,shortfall:0,nearest:null,nearestNote:''};
+ if(r>R+eps){
+  d.status='outer';d.excess=r-R;
+  d.nearest={x:x*R/r,y:y*R/r};
+  d.nearestNote='沿径向投影到外圆';
+ }else if(r<ri-eps){
+  d.status='inner';d.shortfall=ri-r;
+  if(r>eps){d.nearest={x:x*ri/r,y:y*ri/r};d.nearestNote='沿径向投影到内圆';}
+  else{d.nearest={x:ri,y:0};d.nearestNote='目标在基座、方向未定，取 +x 方向内圆点';}
+ }else if(r<=eps&&ri<=eps){
+  d.status='base-degenerate';d.nearest={x:x,y:y};
+  d.nearestNote='L1=L2 且目标在基座：θ2=180°、θ1 任意，无穷多解';
+ }else if(Math.abs(r-R)<=eps){
+  d.status='singular-outer';d.nearest={x:x,y:y};
+  d.nearestNote='r≈L1+L2：手臂伸直，θ2≈0，两解合并';
+ }else if(Math.abs(r-ri)<=eps){
+  d.status='singular-inner';d.nearest={x:x,y:y};
+  d.nearestNote='r≈|L1−L2|：手臂折叠，θ2≈180°，两解合并';
+ }
+ return d;
+}
+function jacMetrics(L1,L2,t1,t2){
+ var a=t1*D2R,b=(t1+t2)*D2R;
+ var j11=-L1*Math.sin(a)-L2*Math.sin(b),j12=-L2*Math.sin(b);
+ var j21= L1*Math.cos(a)+L2*Math.cos(b),j22= L2*Math.cos(b);
+ var det=L1*L2*Math.sin(t2*D2R);
+ var detFromJ=j11*j22-j12*j21;
+ /* 奇异值：σ² 为 J·Jᵀ 的特征值，迹 = ‖J‖_F²，行列式 = (det J)² */
+ var T=j11*j11+j12*j12+j21*j21+j22*j22;
+ var disc=Math.sqrt(Math.max(0,T*T-4*det*det));
+ var sMax=Math.sqrt((T+disc)/2);
+ var sMin=Math.sqrt(Math.max(0,(T-disc)/2));
+ return {J:[[j11,j12],[j21,j22]],det:det,detFromJ:detFromJ,w:Math.abs(det),
+  sigmaMax:sMax,sigmaMin:sMin,
+  kappa:sMin>0?sMax/sMin:Infinity,
+  velAmp:sMin>0?1/sMin:Infinity,
+  sinT2:Math.sin(t2*D2R)};
+}
+function jacNumeric(L1,L2,t1,t2,hRad){
+ /* 中心有限差分雅可比（对弧度求导），仅供自检对照解析式 */
+ var h=hRad||1e-6,hd=h*R2D;
+ var p1=fk(L1,L2,t1+hd,t2).tip,m1=fk(L1,L2,t1-hd,t2).tip;
+ var p2=fk(L1,L2,t1,t2+hd).tip,m2=fk(L1,L2,t1,t2-hd).tip;
+ return [[(p1.x-m1.x)/(2*h),(p2.x-m2.x)/(2*h)],
+         [(p1.y-m1.y)/(2*h),(p2.y-m2.y)/(2*h)]];
+}
+function makeSolution(L1,L2,x,y,branch,t1,t2){
+ var f=fk(L1,L2,t1,t2);
+ var jm=jacMetrics(L1,L2,t1,t2);
+ return {branch:branch,theta1:normDeg(t1),theta2:normDeg(t2),
+  elbow:f.elbow,tip:f.tip,
+  fkErr:Math.hypot(f.tip.x-x,f.tip.y-y),
+  det:jm.det,w:jm.w,kappa:jm.kappa,velAmp:jm.velAmp,
+  sigmaMin:jm.sigmaMin,sigmaMax:jm.sigmaMax,sinT2:jm.sinT2,
+  nearSingular:Math.abs(jm.sinT2)<0.05};
+}
+function ik(L1,L2,x,y){
+ var d=diagnose(L1,L2,x,y);
+ var out={diagnosis:d,solutions:[],cosT2:null,merged:false};
+ if(d.status==='outer'||d.status==='inner')return out;
+ if(d.status==='base-degenerate'){
+  out.cosT2=-1;out.merged=true;
+  out.solutions=[makeSolution(L1,L2,x,y,'down',0,180)];
+  out.solutions[0].degenerate=true;
+  return out;
+ }
+ var cosT2=(x*x+y*y-L1*L1-L2*L2)/(2*L1*L2);
+ out.cosT2=cosT2;
+ var clamped=Math.max(-1,Math.min(1,cosT2));
+ var base=Math.acos(clamped)*R2D; /* [0,180] */
+ var phi=Math.atan2(y,x)*R2D;
+ [1,-1].forEach(function(sign){
+  var t2=sign*base;
+  var t1=phi-Math.atan2(L2*Math.sin(t2*D2R),L1+L2*Math.cos(t2*D2R))*R2D;
+  out.solutions.push(makeSolution(L1,L2,x,y,sign>0?'down':'up',t1,t2));
+ });
+ var a=out.solutions[0],b=out.solutions[1];
+ out.merged=Math.abs(wrapDeltaDeg(a.theta1-b.theta1))<1e-9&&
+            Math.abs(wrapDeltaDeg(a.theta2-b.theta2))<1e-9;
+ return out;
+}
+function checkLimits(sol,lim){
+ /* lim={t1min,t1max,t2min,t2max}（度），与归一化后的角度比较 */
+ var v=[];
+ if(sol.theta1<lim.t1min)v.push({joint:'θ1',value:sol.theta1,bound:'下限',limit:lim.t1min,excess:lim.t1min-sol.theta1});
+ if(sol.theta1>lim.t1max)v.push({joint:'θ1',value:sol.theta1,bound:'上限',limit:lim.t1max,excess:sol.theta1-lim.t1max});
+ if(sol.theta2<lim.t2min)v.push({joint:'θ2',value:sol.theta2,bound:'下限',limit:lim.t2min,excess:lim.t2min-sol.theta2});
+ if(sol.theta2>lim.t2max)v.push({joint:'θ2',value:sol.theta2,bound:'上限',limit:lim.t2max,excess:sol.theta2-lim.t2max});
+ return {ok:v.length===0,violations:v};
+}
+function distToSegment(px,py,ax,ay,bx,by){
+ var dx=bx-ax,dy=by-ay,len2=dx*dx+dy*dy,t=0;
+ if(len2>0)t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/len2));
+ return Math.hypot(px-(ax+t*dx),py-(ay+t*dy));
+}
+function pickBranch(solutions,branch){
+ for(var i=0;i<solutions.length;i++)
+  if(solutions[i].branch===branch)return solutions[i];
+ return solutions[0]||null;
+}
+function trajectory(L1,L2,start,end,steps,branch){
+ var ds=diagnose(L1,L2,start.x,start.y),de=diagnose(L1,L2,end.x,end.y);
+ function bad(d){return d.status==='outer'||d.status==='inner';}
+ if(bad(ds)||bad(de)){
+  return {error:(bad(ds)?'起点':'终点')+'不可达（'+
+   (bad(ds)?ds:de).status+'），轨迹对比需要起终点都在可达环带内',
+   startDiag:ds,endDiag:de};
+ }
+ var s0=pickBranch(ik(L1,L2,start.x,start.y).solutions,branch);
+ var s1=pickBranch(ik(L1,L2,end.x,end.y).solutions,branch);
+ /* 终点角按 ±360° 等价表示对齐到起点附近，避免关节插值绕远路 */
+ var e1=s0.theta1+wrapDeltaDeg(s1.theta1-s0.theta1);
+ var e2=s0.theta2+wrapDeltaDeg(s1.theta2-s0.theta2);
+ var jointPts=[],cartPts=[],i,t;
+ var jointTravel=0,jointMaxDev=0,prevJ=null;
+ for(i=0;i<=steps;i++){
+  t=i/steps;
+  var jt1=s0.theta1+(e1-s0.theta1)*t;
+  var jt2=s0.theta2+(e2-s0.theta2)*t;
+  var tip=fk(L1,L2,jt1,jt2).tip;
+  jointPts.push({t:t,theta1:jt1,theta2:jt2,x:tip.x,y:tip.y});
+  if(prevJ)jointTravel+=Math.abs(jt1-prevJ.theta1)+Math.abs(jt2-prevJ.theta2);
+  prevJ=jointPts[jointPts.length-1];
+  var dev=distToSegment(tip.x,tip.y,start.x,start.y,end.x,end.y);
+  if(dev>jointMaxDev)jointMaxDev=dev;
+ }
+ var cartTravel=0,cartMaxJump=0,unreachable=0,prevC=null,prevRaw=null;
+ for(i=0;i<=steps;i++){
+  t=i/steps;
+  var px=start.x+(end.x-start.x)*t,py=start.y+(end.y-start.y)*t;
+  var res=ik(L1,L2,px,py);
+  if(res.solutions.length===0){
+   unreachable++;
+   cartPts.push({t:t,x:px,y:py,reachable:false,theta1:null,theta2:null});
+   prevC=null; /* 不可达段两侧不计行程与跳变 */
+   continue;
+  }
+  var chosen;
+  if(prevRaw===null){
+   chosen=pickBranch(res.solutions,branch);
+  }else{
+   chosen=res.solutions[0];
+   var best=Infinity;
+   res.solutions.forEach(function(s){
+    var dd=Math.abs(wrapDeltaDeg(s.theta1-prevRaw.theta1))+
+           Math.abs(wrapDeltaDeg(s.theta2-prevRaw.theta2));
+    if(dd<best){best=dd;chosen=s;}
+   });
+  }
+  /* 展开为连续表示（相对上一点的折叠增量），行程与跳变按此计 */
+  var ct1=chosen.theta1,ct2=chosen.theta2;
+  if(prevC){
+   ct1=prevC.theta1+wrapDeltaDeg(chosen.theta1-prevRaw.theta1);
+   ct2=prevC.theta2+wrapDeltaDeg(chosen.theta2-prevRaw.theta2);
+   var jump=Math.abs(ct1-prevC.theta1)+Math.abs(ct2-prevC.theta2);
+   cartTravel+=jump;
+   if(jump>cartMaxJump)cartMaxJump=jump;
+  }
+  var pt={t:t,x:px,y:py,reachable:true,theta1:ct1,theta2:ct2,
+          branch:chosen.branch,fkErr:chosen.fkErr};
+  cartPts.push(pt);prevC=pt;prevRaw=chosen;
+ }
+ return {steps:steps,branch:branch,
+  startSolution:{theta1:s0.theta1,theta2:s0.theta2},
+  endSolution:{theta1:s1.theta1,theta2:s1.theta2},
+  joint:{points:jointPts,travelDeg:jointTravel,maxDev:jointMaxDev},
+  cart:{points:cartPts,travelDeg:cartTravel,maxJumpDeg:cartMaxJump,
+        unreachable:unreachable,samples:steps+1}};
+}
+function validateInputs(v){
+ /* v={L1,L2,x,y,x2,y2} 原始数值（可为 NaN），返回错误字符串数组 */
+ var errs=[];
+ function num(name,val){if(!isFinite(val))errs.push(name+' 不是有效数字（不能为空）');}
+ num('L1',v.L1);num('L2',v.L2);num('目标 x',v.x);num('目标 y',v.y);
+ num('终点 x2',v.x2);num('终点 y2',v.y2);
+ if(isFinite(v.L1)&&v.L1<=0)errs.push('L1 必须 > 0 m');
+ if(isFinite(v.L2)&&v.L2<=0)errs.push('L2 必须 > 0 m');
+ ['L1','L2','x','y','x2','y2'].forEach(function(k){
+  if(isFinite(v[k])&&Math.abs(v[k])>1e6)errs.push(k+' 超出合理范围（|值| ≤ 1e6）');
+ });
+ return errs;
+}
+function validateLimits(lim){
+ var errs=[];
+ ['t1min','t1max','t2min','t2max'].forEach(function(k){
+  if(!isFinite(lim[k]))errs.push('限位 '+k+' 不是有效数字');
+ });
+ if(errs.length)return errs;
+ if(lim.t1min>lim.t1max)errs.push('θ1 下限大于上限（'+lim.t1min+' > '+lim.t1max+'）');
+ if(lim.t2min>lim.t2max)errs.push('θ2 下限大于上限（'+lim.t2min+' > '+lim.t2max+'）');
+ return errs;
+}
+function selfTest(){
+ var out=[];
+ function chk(name,cond,detail){out.push({name:name,pass:!!cond,detail:detail||''});}
+ function near(a,b,tol){return Math.abs(a-b)<=(tol==null?1e-9:tol);}
+ /* 1) 已知答案 (1,1)，L1=L2=1 */
+ var r1=ik(1,1,1,1),down=r1.solutions[0],up=r1.solutions[1];
+ chk('L1=L2=1，目标 (1,1)：cosθ2=0',near(r1.cosT2,0,1e-12),'cosθ2='+r1.cosT2);
+ chk('肘下解 θ1=0°、θ2=+90°，肘部 (1, 0)',
+  near(down.theta1,0,1e-9)&&near(down.theta2,90,1e-9)&&
+  near(down.elbow.x,1,1e-12)&&near(down.elbow.y,0,1e-12),
+  'θ1='+down.theta1.toFixed(6)+'°，θ2='+down.theta2.toFixed(6)+'°');
+ chk('肘上解 θ1=90°、θ2=−90°，肘部 (0, 1)',
+  near(up.theta1,90,1e-9)&&near(up.theta2,-90,1e-9)&&
+  near(up.elbow.x,0,1e-12)&&near(up.elbow.y,1,1e-12),
+  'θ1='+up.theta1.toFixed(6)+'°，θ2='+up.theta2.toFixed(6)+'°');
+ chk('(1,1) 两解 FK 回代误差 < 1e-12 m',
+  down.fkErr<1e-12&&up.fkErr<1e-12,
+  down.fkErr.toExponential(2)+' / '+up.fkErr.toExponential(2)+' m');
+ /* 2) 伸直奇异 (2,0) */
+ var r2=ik(1,1,2,0);
+ chk('目标 (2,0)：外圆奇异、两解合并、θ1=θ2=0、det=0',
+  r2.diagnosis.status==='singular-outer'&&r2.merged&&
+  near(r2.solutions[0].theta1,0,1e-9)&&near(r2.solutions[0].theta2,0,1e-9)&&
+  near(r2.solutions[0].det,0,1e-12),
+  'status='+r2.diagnosis.status+'，det='+r2.solutions[0].det);
+ /* 3) 内孔不可达 (0,0)，L1=1.5 L2=0.5 */
+ var r3=ik(1.5,0.5,0,0);
+ chk('L1=1.5、L2=0.5，目标 (0,0)：内孔不可达（r=0 < 1.0），最近可达 (1, 0)',
+  r3.diagnosis.status==='inner'&&near(r3.diagnosis.innerR,1,1e-12)&&
+  near(r3.diagnosis.shortfall,1,1e-12)&&
+  near(r3.diagnosis.nearest.x,1,1e-12)&&near(r3.diagnosis.nearest.y,0,1e-12)&&
+  r3.solutions.length===0,
+  'shortfall='+r3.diagnosis.shortfall+' m');
+ /* 4) 外圆不可达 (3,0) */
+ var r4=ik(1,1,3,0);
+ chk('目标 (3,0)：不可达超出 1 m，最近可达 (2, 0)',
+  r4.diagnosis.status==='outer'&&near(r4.diagnosis.excess,1,1e-12)&&
+  near(r4.diagnosis.nearest.x,2,1e-12)&&near(r4.diagnosis.nearest.y,0,1e-12),
+  'excess='+r4.diagnosis.excess+' m');
+ /* 5) 折叠奇异：L1=1.5 L2=0.5，目标 (1,0)，r=|L1−L2| */
+ var r5=ik(1.5,0.5,1,0);
+ chk('L1=1.5、L2=0.5，目标 (1,0)：内圆奇异，θ1=0°、θ2=180°，两解合并',
+  r5.diagnosis.status==='singular-inner'&&r5.merged&&
+  near(r5.solutions[0].theta1,0,1e-9)&&near(r5.solutions[0].theta2,180,1e-9),
+  'θ2='+r5.solutions[0].theta2.toFixed(6)+'°');
+ /* 6) 基座退化 L1=L2=1，(0,0) */
+ var r6=ik(1,1,0,0);
+ chk('L1=L2=1，目标 (0,0)：退化（θ2=180°、θ1 任意），代表解回代误差为 0',
+  r6.diagnosis.status==='base-degenerate'&&r6.solutions.length===1&&
+  near(r6.solutions[0].theta2,180,1e-9)&&r6.solutions[0].fkErr<1e-12,
+  'status='+r6.diagnosis.status);
+ /* 7) 网格 FK 回代穷举 */
+ var gridN=0,gridMax=0,gx,gy;
+ for(gx=-1.9;gx<=1.901;gx+=0.19)for(gy=-1.9;gy<=1.901;gy+=0.19){
+  var rr=ik(1.3,0.7,gx,gy);
+  rr.solutions.forEach(function(s){
+   gridN++;if(s.fkErr>gridMax)gridMax=s.fkErr;
+  });
+ }
+ chk('网格回代 L1=1.3、L2=0.7：'+gridN+' 个解 FK 误差全 < 1e-9 m',
+  gridN>200&&gridMax<1e-9,'最大误差 '+gridMax.toExponential(2)+' m');
+ /* 8) det 解析式 vs 有限差分雅可比 */
+ var detMaxDiff=0,detN=0,a1,a2;
+ for(a1=-170;a1<=170;a1+=17)for(a2=-170;a2<=170;a2+=13){
+  var jm=jacMetrics(1.3,0.7,a1,a2),jn=jacNumeric(1.3,0.7,a1,a2);
+  var detNum=jn[0][0]*jn[1][1]-jn[0][1]*jn[1][0];
+  var diff=Math.abs(jm.det-detNum);
+  if(diff>detMaxDiff)detMaxDiff=diff;
+  detN++;
+ }
+ chk('det J = L1·L2·sinθ2 与有限差分雅可比对照（'+detN+' 组位形）',
+  detMaxDiff<1e-8,'最大差 '+detMaxDiff.toExponential(2)+' m²');
+ /* 9) 可操作度与条件数已知值：L1=L2=1，θ=(0°,90°) */
+ var jm9=jacMetrics(1,1,0,90);
+ chk('θ=(0°, 90°)：w=|det|=1，κ=φ²≈2.618，1/σmin=φ≈1.618',
+  near(jm9.w,1,1e-12)&&near(jm9.kappa,2.6180339887,1e-9)&&
+  near(jm9.velAmp,1.6180339887,1e-9),
+  'w='+jm9.w.toFixed(6)+'，κ='+jm9.kappa.toFixed(6));
+ var jm9b=jacMetrics(1,1,30,0);
+ chk('θ2=0（伸直）：σmin=0、κ=∞、w=0',
+  jm9b.sigmaMin<1e-12&&jm9b.kappa===Infinity&&near(jm9b.w,0,1e-12));
+ /* 10) 最近可达点投影 */
+ var d10=diagnose(1,1,0,3),d10b=diagnose(2,1,0.5,0);
+ chk('最近可达投影：(0,3)→(0,2)；L1=2、L2=1 时 (0.5,0)→(1,0)',
+  near(d10.nearest.x,0,1e-12)&&near(d10.nearest.y,2,1e-12)&&
+  near(d10b.nearest.x,1,1e-12)&&near(d10b.shortfall,0.5,1e-12));
+ /* 11) 限位越限量 */
+ var lim11=checkLimits(down,{t1min:-170,t1max:170,t2min:-150,t2max:80});
+ chk('限位 θ2 ≤ 80° 时肘下解（θ2=90°）越限 10°',
+  !lim11.ok&&lim11.violations.length===1&&
+  near(lim11.violations[0].excess,10,1e-9),
+  'excess='+lim11.violations[0].excess.toFixed(6)+'°');
+ /* 12) 角度归一化与第三象限目标 */
+ chk('角度归一化 (−180, 180]：270→−90，−180→180，540→180，−270→90',
+  normDeg(270)===-90&&normDeg(-180)===180&&normDeg(540)===180&&normDeg(-270)===90);
+ var r12=ik(1,1,-1,-1);
+ chk('目标 (−1,−1)：肘下 θ1=180°、θ2=90°；肘上 θ1=−90°、θ2=−90°',
+  near(r12.solutions[0].theta1,180,1e-9)&&near(r12.solutions[0].theta2,90,1e-9)&&
+  near(r12.solutions[1].theta1,-90,1e-9)&&near(r12.solutions[1].theta2,-90,1e-9),
+  'θ1='+r12.solutions[0].theta1.toFixed(6)+'° / '+r12.solutions[1].theta1.toFixed(6)+'°');
+ /* 13) 轨迹：(1,1)→(1,−1)，L1=L2=1，肘下，50 步 */
+ var tr13=trajectory(1,1,{x:1,y:1},{x:1,y:-1},50,'down');
+ chk('轨迹 (1,1)→(1,−1)：笛卡尔不可达 0 步，关节插值最大偏离 > 0.3 m',
+  !tr13.error&&tr13.cart.unreachable===0&&tr13.joint.maxDev>0.3,
+  '最大偏离 '+tr13.joint.maxDev.toFixed(4)+' m');
+ chk('轨迹关节总行程：关节插值 = 90°（θ1: 0→−90，θ2 恒 90）',
+  near(tr13.joint.travelDeg,90,1e-9),
+  tr13.joint.travelDeg.toFixed(6)+'°，笛卡尔法 '+tr13.cart.travelDeg.toFixed(2)+'°');
+ var cartFkMax=0;
+ tr13.cart.points.forEach(function(p){
+  if(p.reachable&&p.fkErr>cartFkMax)cartFkMax=p.fkErr;
+ });
+ chk('笛卡尔插值每步逆解回代误差 < 1e-9 m 且单步跳变有界',
+  cartFkMax<1e-9&&tr13.cart.maxJumpDeg<10,
+  '最大回代 '+cartFkMax.toExponential(2)+' m，最大单步跳变 '+
+  tr13.cart.maxJumpDeg.toFixed(3)+'°');
+ /* 14) 轨迹穿内孔：L1=1.5 L2=0.5，(1.8,0.6)→(−1.8,0.6) */
+ var tr14=trajectory(1.5,0.5,{x:1.8,y:0.6},{x:-1.8,y:0.6},50,'down');
+ chk('直线穿内孔（内半径 1.0）：笛卡尔法出现不可达步，关节法仍可走',
+  !tr14.error&&tr14.cart.unreachable>0&&tr14.joint.points.length===51,
+  '不可达 '+tr14.cart.unreachable+'/'+tr14.cart.samples+' 个采样点');
+ /* 15) 输入校验 */
+ chk('输入校验：L≤0、空值（NaN）、限位 min>max 均被检出',
+  validateInputs({L1:0,L2:1,x:0,y:0,x2:0,y2:0}).length>0&&
+  validateInputs({L1:1,L2:1,x:NaN,y:0,x2:0,y2:0}).length>0&&
+  validateLimits({t1min:10,t1max:-10,t2min:-150,t2max:150}).length>0&&
+  validateInputs({L1:1,L2:1,x:1,y:1,x2:1,y2:-1}).length===0);
+ var pass=0,i;for(i=0;i<out.length;i++)if(out[i].pass)pass++;
+ return {pass:pass,total:out.length,rows:out};
+}
+return {normDeg:normDeg,wrapDeltaDeg:wrapDeltaDeg,fk:fk,diagnose:diagnose,
+ jacMetrics:jacMetrics,jacNumeric:jacNumeric,ik:ik,checkLimits:checkLimits,
+ distToSegment:distToSegment,trajectory:trajectory,
+ validateInputs:validateInputs,validateLimits:validateLimits,selfTest:selfTest};
+})();
+/*CORE_END*/
+/* ---------- UI ---------- */
+function $(id){return document.getElementById(id);}
+var C=IkCore;
+var state={L1:'1',L2:'1',x:'1',y:'1',x2:'1',y2:'-1',steps:'50',branch:'down',
+ limOn:'0',t1min:'-170',t1max:'170',t2min:'-150',t2max:'150'};
+var lastResult=null,lastSelf=null,view=null;
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function fmt(n,d){
+ if(!isFinite(n))return '∞';
+ var s=Number(n).toFixed(d==null?3:d);
+ if(s.indexOf('.')>=0)s=s.replace(/0+$/,'').replace(/\.$/,'');
+ return s==='-0'?'0':s;
+}
+function fmtErr(e){
+ if(e===0)return '0 m';
+ if(e<1e-6)return e.toExponential(1)+' m';
+ return fmt(e,6)+' m';
+}
+function save(){try{localStorage.setItem('ik-lab-v1',JSON.stringify(state));}catch(e){}}
+function readInputs(){
+ state.L1=$('inL1').value;state.L2=$('inL2').value;
+ state.x=$('inX').value;state.y=$('inY').value;
+ state.x2=$('inX2').value;state.y2=$('inY2').value;
+ state.steps=$('inSteps').value;state.branch=$('inBranch').value;
+ state.limOn=$('limOn').checked?'1':'0';
+ state.t1min=$('limT1Min').value;state.t1max=$('limT1Max').value;
+ state.t2min=$('limT2Min').value;state.t2max=$('limT2Max').value;
+}
+function applyState(){
+ $('inL1').value=state.L1;$('inL2').value=state.L2;
+ $('inX').value=state.x;$('inY').value=state.y;
+ $('inX2').value=state.x2;$('inY2').value=state.y2;
+ $('inSteps').value=state.steps;$('inBranch').value=state.branch;
+ $('limOn').checked=state.limOn==='1';
+ $('limT1Min').value=state.t1min;$('limT1Max').value=state.t1max;
+ $('limT2Min').value=state.t2min;$('limT2Max').value=state.t2max;
+}
+(function restore(){
+ try{
+  var saved=JSON.parse(localStorage.getItem('ik-lab-v1')||'null');
+  if(saved)for(var k in state)if(saved[k]!=null)state[k]=String(saved[k]);
+ }catch(e){}
+ var qs=new URLSearchParams(location.search);
+ for(var q in state)if(qs.get(q)!=null)state[q]=qs.get(q);
+ if(['20','50','100','200'].indexOf(state.steps)<0)state.steps='50';
+ if(state.branch!=='up')state.branch='down';
+ applyState();
+})();
+function kvHtml(pairs){
+ return pairs.map(function(pr){
+  return '<div><b>'+esc(pr[0])+'</b><span>'+esc(pr[1])+'</span></div>';
+ }).join('');
+}
+function branchName(b){return b==='down'?'肘下':'肘上';}
+function drawScene(v,res,traj){
+ var cv=$('scene'),g=cv.getContext('2d'),W=cv.width,H=cv.height;
+ var R=v.L1+v.L2,ri=Math.abs(v.L1-v.L2);
+ var half=Math.max(R,Math.hypot(v.x,v.y),Math.hypot(v.x2,v.y2),0.5)*1.14;
+ var scale=(W/2)/half,cx=W/2,cy=H/2;
+ view={scale:scale,cx:cx,cy:cy,W:W};
+ function X(wx){return cx+wx*scale;}
+ function Y(wy){return cy-wy*scale;}
+ g.clearRect(0,0,W,H);
+ /* 可达环带 */
+ g.beginPath();g.arc(cx,cy,R*scale,0,Math.PI*2);
+ g.fillStyle='rgba(37,99,235,.07)';g.fill();
+ g.strokeStyle='rgba(37,99,235,.55)';g.lineWidth=2;g.stroke();
+ if(ri>1e-12){
+  g.beginPath();g.arc(cx,cy,ri*scale,0,Math.PI*2);
+  g.fillStyle='#fbfdff';g.fill();
+  g.setLineDash([7,6]);g.strokeStyle='rgba(180,35,24,.6)';g.stroke();g.setLineDash([]);
+ }
+ /* 坐标轴与刻度标注 */
+ g.strokeStyle='rgba(64,83,107,.35)';g.lineWidth=1.5;
+ g.beginPath();g.moveTo(0,cy);g.lineTo(W,cy);g.moveTo(cx,0);g.lineTo(cx,H);g.stroke();
+ g.fillStyle='#40536b';g.font='700 19px sans-serif';g.textAlign='left';
+ g.fillText('x',W-24,cy-10);g.fillText('y',cx+10,26);
+ g.fillText('外圆 L1+L2='+fmt(R,3)+' m',cx+R*scale*0.72,cy-R*scale*0.72-8);
+ if(ri>1e-12)g.fillText('内圆 |L1−L2|='+fmt(ri,3)+' m',cx+ri*scale*0.72+6,cy+ri*scale*0.72+22);
+ /* 轨迹（先画，姿态压在上面） */
+ if(traj&&!traj.error){
+  g.lineWidth=4;g.lineJoin='round';
+  g.strokeStyle='rgba(124,58,237,.85)';g.beginPath();
+  traj.joint.points.forEach(function(p,i){
+   if(i===0)g.moveTo(X(p.x),Y(p.y));else g.lineTo(X(p.x),Y(p.y));
+  });g.stroke();
+  g.strokeStyle='rgba(11,122,67,.9)';g.beginPath();
+  var pen=false;
+  traj.cart.points.forEach(function(p){
+   if(!p.reachable){pen=false;return;}
+   if(!pen){g.moveTo(X(p.x),Y(p.y));pen=true;}
+   else g.lineTo(X(p.x),Y(p.y));
+  });g.stroke();
+ }
+ /* 终点叉号 */
+ g.strokeStyle='#7c3aed';g.lineWidth=4;g.lineCap='round';
+ var ex=X(v.x2),ey=Y(v.y2),s=13;
+ g.beginPath();
+ g.moveTo(ex-s,ey-s);g.lineTo(ex+s,ey+s);
+ g.moveTo(ex+s,ey-s);g.lineTo(ex-s,ey+s);g.stroke();
+ /* 两解姿态 */
+ var colors={down:'#2563eb',up:'#ea580c'};
+ res.solutions.forEach(function(sol){
+  if(res.merged&&sol.branch==='up')return; /* 合并时只画一副 */
+  g.strokeStyle=colors[sol.branch];g.lineWidth=13;g.lineCap='round';g.lineJoin='round';
+  g.beginPath();g.moveTo(cx,cy);
+  g.lineTo(X(sol.elbow.x),Y(sol.elbow.y));
+  g.lineTo(X(sol.tip.x),Y(sol.tip.y));g.stroke();
+  g.fillStyle='#fff';g.strokeStyle=colors[sol.branch];g.lineWidth=4;
+  g.beginPath();g.arc(X(sol.elbow.x),Y(sol.elbow.y),11,0,Math.PI*2);g.fill();g.stroke();
+ });
+ /* 基座 */
+ g.fillStyle='#17263a';
+ g.beginPath();g.arc(cx,cy,10,0,Math.PI*2);g.fill();
+ /* 不可达：最近可达点与径向虚线 */
+ var d=res.diagnosis;
+ if((d.status==='outer'||d.status==='inner')&&d.nearest){
+  g.setLineDash([8,7]);g.strokeStyle='rgba(180,35,24,.75)';g.lineWidth=3;
+  g.beginPath();g.moveTo(X(v.x),Y(v.y));g.lineTo(X(d.nearest.x),Y(d.nearest.y));g.stroke();
+  g.setLineDash([]);
+  g.fillStyle='#fff';g.strokeStyle='#b42318';g.lineWidth=4;
+  g.beginPath();g.arc(X(d.nearest.x),Y(d.nearest.y),13,0,Math.PI*2);g.fill();g.stroke();
+  g.fillStyle='#b42318';g.font='700 19px sans-serif';
+  g.fillText('最近可达点',X(d.nearest.x)+18,Y(d.nearest.y)-14);
+ }
+ /* 目标把手（视觉半径约 17 CSS px，命中半径 32 CSS px） */
+ var rect=cv.getBoundingClientRect();
+ var ratio=rect.width>0?W/rect.width:2;
+ var hr=Math.max(15,17*ratio);
+ g.fillStyle='rgba(220,38,38,.16)';
+ g.beginPath();g.arc(X(v.x),Y(v.y),hr*1.7,0,Math.PI*2);g.fill();
+ g.fillStyle='#dc2626';g.strokeStyle='#fff';g.lineWidth=4;
+ g.beginPath();g.arc(X(v.x),Y(v.y),hr,0,Math.PI*2);g.fill();g.stroke();
+ g.fillStyle='#fff';
+ g.beginPath();g.arc(X(v.x),Y(v.y),hr*0.36,0,Math.PI*2);g.fill();
+}
+function diagSummary(v,res){
+ var d=res.diagnosis;
+ if(d.status==='ok')return {big:'✓ 可达 · 两组逆解',
+  text:'r = '+fmt(d.r,4)+' m 落在可达环带 ['+fmt(d.innerR,4)+', '+fmt(d.outerR,4)+
+   '] m 内，肘下/肘上两解都成立（见下表）。'};
+ if(d.status==='outer')return {big:'✗ 不可达 · 超出外圆 '+fmt(d.excess,4)+' m',
+  text:'r = '+fmt(d.r,4)+' m > L1+L2 = '+fmt(d.outerR,4)+' m，手臂伸直也够不到，超出 '+
+   fmt(d.excess,4)+' m。最近可达点 ('+fmt(d.nearest.x,4)+', '+fmt(d.nearest.y,4)+') m（'+
+   d.nearestNote+'），可点下方按钮跳过去。'};
+ if(d.status==='inner')return {big:'✗ 不可达 · 内孔差 '+fmt(d.shortfall,4)+' m',
+  text:'r = '+fmt(d.r,4)+' m < |L1−L2| = '+fmt(d.innerR,4)+' m，目标落在手臂折叠也进不去的内孔里，差 '+
+   fmt(d.shortfall,4)+' m。最近可达点 ('+fmt(d.nearest.x,4)+', '+fmt(d.nearest.y,4)+') m（'+
+   d.nearestNote+'）。'};
+ if(d.status==='singular-outer')return {big:'⚠ 奇异 · 手臂伸直，两解合并',
+  text:'r ≈ L1+L2 = '+fmt(d.outerR,4)+' m，θ2 ≈ 0°，肘下/肘上两解合并为一解，det J ≈ 0：'+
+   '末端沿径向的速度能力为零，κ→∞。'};
+ if(d.status==='singular-inner')return {big:'⚠ 奇异 · 手臂折叠，两解合并',
+  text:'r ≈ |L1−L2| = '+fmt(d.innerR,4)+' m，θ2 ≈ 180°，两解合并，det J ≈ 0。'};
+ return {big:'⚠ 退化 · 目标在基座，无穷多解',
+  text:'L1=L2 且目标在基座：θ2=180°（完全折叠）时 θ1 取任意值末端都在基座，'+
+   '下表显示代表解 θ1=0°。det J=0，为奇异位形。'};
+}
+function render(){
+ readInputs();save();
+ var v={L1:parseFloat(state.L1),L2:parseFloat(state.L2),
+  x:parseFloat(state.x),y:parseFloat(state.y),
+  x2:parseFloat(state.x2),y2:parseFloat(state.y2)};
+ var errs=C.validateInputs(v);
+ $('inputErr').textContent=errs.join('；');
+ var lim={t1min:parseFloat(state.t1min),t1max:parseFloat(state.t1max),
+  t2min:parseFloat(state.t2min),t2max:parseFloat(state.t2max)};
+ var limErrs=state.limOn==='1'?C.validateLimits(lim):[];
+ $('limErr').textContent=limErrs.join('；');
+ if(errs.length){
+  $('diagBig').textContent='';$('diagText').textContent='';
+  $('diagKv').innerHTML='';$('jumpBtn').hidden=true;
+  $('solTable').querySelector('tbody').innerHTML='';
+  $('solNote').textContent='';$('trajKv').innerHTML='';
+  $('trajErr').textContent='';$('trajNote').textContent='';
+  lastResult=null;return;
+ }
+ var res=C.ik(v.L1,v.L2,v.x,v.y);
+ var d=res.diagnosis;
+ var ds=diagSummary(v,res);
+ $('diagBig').textContent=ds.big;
+ $('diagText').textContent=ds.text;
+ $('jumpBtn').hidden=!(d.status==='outer'||d.status==='inner');
+ $('diagKv').innerHTML=kvHtml([
+  ['目标距离 r',fmt(d.r,4)+' m'],
+  ['可达环带','['+fmt(d.innerR,4)+', '+fmt(d.outerR,4)+'] m'],
+  ['cos θ2',res.cosT2==null?'—（不可达）':fmt(res.cosT2,6)],
+  ['诊断状态',d.status]
+ ]);
+ /* 两解表（含限位） */
+ var limOk=state.limOn==='1'&&limErrs.length===0;
+ var rows='',limitResults=[];
+ res.solutions.forEach(function(sol){
+  var limCell='未启用',lr=null;
+  if(limOk){
+   lr=C.checkLimits(sol,lim);
+   limCell=lr.ok?'<span class="good">✓ 未越限</span>':
+    '<span class="bad">✗ 越限</span> '+lr.violations.map(function(vi){
+     return vi.joint+' 超'+vi.bound+' '+fmt(vi.excess,2)+'°';
+    }).join('；');
+  }
+  limitResults.push(lr);
+  rows+='<tr><td><b>'+branchName(sol.branch)+'解</b>'+(sol.degenerate?'（代表解）':'')+
+   (sol.nearSingular?'<br><span class="warn">接近奇异 |sinθ2|='+fmt(Math.abs(sol.sinT2),4)+'</span>':'')+
+   '</td><td>'+fmt(sol.theta1,2)+'°</td><td>'+fmt(sol.theta2,2)+'°</td>'+
+   '<td>('+fmt(sol.elbow.x,4)+', '+fmt(sol.elbow.y,4)+')</td>'+
+   '<td>'+fmtErr(sol.fkErr)+'</td>'+
+   '<td>'+fmt(sol.det,5)+'</td><td>'+fmt(sol.w,5)+'</td>'+
+   '<td>'+fmt(sol.kappa,2)+'</td><td>'+fmt(sol.velAmp,3)+'</td>'+
+   '<td style="white-space:normal">'+limCell+'</td></tr>';
+ });
+ $('solTable').querySelector('tbody').innerHTML=rows||
+  '<tr><td colspan="10">目标不可达，无逆解（最近可达点见上方诊断）。</td></tr>';
+ var note='';
+ if(res.merged&&res.solutions.length===2)
+  note='两解已合并（θ2≈0° 或 180°），表中两行数值相同，画布只画一副姿态。';
+ if(limOk&&limitResults.length&&limitResults.every(function(lr){return lr&&!lr.ok;}))
+  note+=' <span class="bad">两组解都越限</span>：在当前限位下该目标无可行姿态，需放宽限位、移动基座或换目标。';
+ else if(limOk&&limitResults.some(function(lr){return lr&&!lr.ok;}))
+  note+=' 有一解越限，另一解可用——选解时须把限位算进去。';
+ if(res.solutions.some(function(s){return s.nearSingular;}))
+  note+=' <span class="warn">接近奇异</span>：|sinθ2| &lt; 0.05，κ 与 1/σmin 很大，'+
+   '笛卡尔直线运动在此附近需要很大的关节速度，真实控制器应限速或绕行。';
+ $('solNote').innerHTML=note;
+ /* 轨迹 */
+ var traj=C.trajectory(v.L1,v.L2,{x:v.x,y:v.y},{x:v.x2,y:v.y2},
+  parseInt(state.steps,10),state.branch);
+ if(traj.error){
+  $('trajErr').textContent=traj.error;
+  $('trajKv').innerHTML='';$('trajNote').textContent='';
+ }else{
+  $('trajErr').textContent='';
+  $('trajKv').innerHTML=kvHtml([
+   ['关节插值最大偏离直线',fmt(traj.joint.maxDev,4)+' m'],
+   ['笛卡尔法不可达采样点',traj.cart.unreachable+' / '+traj.cart.samples],
+   ['关节角总行程（关节法）',fmt(traj.joint.travelDeg,1)+'°'],
+   ['关节角总行程（笛卡尔法）',fmt(traj.cart.travelDeg,1)+'°'],
+   ['笛卡尔法最大单步跳变',fmt(traj.cart.maxJumpDeg,2)+'°'],
+   ['起 → 终（'+branchName(state.branch)+'支）',
+    '('+fmt(traj.startSolution.theta1,1)+'°, '+fmt(traj.startSolution.theta2,1)+'°) → ('+
+    fmt(traj.endSolution.theta1,1)+'°, '+fmt(traj.endSolution.theta2,1)+'°)']
+  ]);
+  var tn='紫线（关节插值）末端走弧线，最大偏离直线 '+fmt(traj.joint.maxDev,4)+
+   ' m；绿线（笛卡尔插值）末端严格走直线'+
+   (traj.cart.unreachable>0?
+    '，但有 '+traj.cart.unreachable+' 个采样点不可达（直线穿过内孔或伸出外圆，绿线在此断开），'+
+    '不可达段两侧的行程未计入总行程。':
+    '，全程可达。')+
+   '关节总行程对比：关节法 '+fmt(traj.joint.travelDeg,1)+'° vs 笛卡尔法 '+
+   fmt(traj.cart.travelDeg,1)+'°——走直线通常要多转关节，换来末端路径可控。';
+  $('trajNote').textContent=tn;
+ }
+ drawScene(v,res,traj);
+ lastResult={v:v,res:res,traj:traj,lim:limOk?lim:null,limitResults:limitResults};
+}
+function runSelf(){
+ lastSelf=C.selfTest();
+ $('selfBig').textContent='自检通过 '+lastSelf.pass+' / '+lastSelf.total+
+  (lastSelf.pass===lastSelf.total?' ✓':' ✗ 有失败项');
+ $('selfTable').querySelector('tbody').innerHTML=lastSelf.rows.map(function(r){
+  return '<tr><td>'+esc(r.name)+'</td><td>'+(r.pass?
+   '<span class="good">通过</span>':'<span class="bad">失败</span>')+
+   '</td><td class="mono">'+esc(r.detail)+'</td></tr>';
+ }).join('');
+}
+function download(name,text,type){
+ var blob=new Blob([text],{type:type});
+ var url=URL.createObjectURL(blob);
+ var a=document.createElement('a');
+ a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(function(){URL.revokeObjectURL(url);},1000);
+}
+function copyText(text,okMsg){
+ function done(){$('saveInfo').textContent=okMsg;}
+ function fallback(){
+  var ta=document.createElement('textarea');
+  ta.value=text;document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');done();}
+  catch(e){$('saveInfo').textContent='复制失败，请手动复制：'+text;}
+  ta.remove();
+ }
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(text).then(done,fallback);
+ }else fallback();
+}
+function summaryText(){
+ if(!lastResult)return '双连杆机械臂逆运动学诊断台：当前输入无效，无可复制摘要。';
+ var r=lastResult,v=r.v,d=r.res.diagnosis,lines=[];
+ lines.push('双连杆机械臂逆运动学诊断台摘要');
+ lines.push('L1='+v.L1+' m，L2='+v.L2+' m，目标 ('+v.x+', '+v.y+') m，r='+
+  fmt(d.r,4)+' m，可达环带 ['+fmt(d.innerR,4)+', '+fmt(d.outerR,4)+'] m');
+ lines.push('诊断：'+diagSummary(v,r.res).big);
+ r.res.solutions.forEach(function(sol,i){
+  var lr=r.limitResults[i];
+  lines.push(branchName(sol.branch)+'解：θ1='+fmt(sol.theta1,2)+'°，θ2='+
+   fmt(sol.theta2,2)+'°，肘部 ('+fmt(sol.elbow.x,4)+', '+fmt(sol.elbow.y,4)+
+   ') m，FK 回代误差 '+fmtErr(sol.fkErr)+'，det J='+fmt(sol.det,5)+
+   ' m²，w='+fmt(sol.w,5)+'，κ='+fmt(sol.kappa,2)+
+   (lr?(lr.ok?'，限位未越限':'，限位越限 '+lr.violations.map(function(vi){
+     return vi.joint+' 超'+vi.bound+' '+fmt(vi.excess,2)+'°';}).join('；')):''));
+ });
+ if(r.traj&&!r.traj.error){
+  lines.push('轨迹 ('+v.x+', '+v.y+') → ('+v.x2+', '+v.y2+')，'+r.traj.steps+
+   ' 步，'+branchName(state.branch)+'支：关节法最大偏离直线 '+
+   fmt(r.traj.joint.maxDev,4)+' m、总行程 '+fmt(r.traj.joint.travelDeg,1)+
+   '°；笛卡尔法不可达 '+r.traj.cart.unreachable+'/'+r.traj.cart.samples+
+   ' 个采样点、总行程 '+fmt(r.traj.cart.travelDeg,1)+'°');
+ }
+ if(lastSelf)lines.push('已知答案自检：'+lastSelf.pass+'/'+lastSelf.total+' 通过');
+ return lines.join('\n');
+}
+function shareUrl(){
+ readInputs();
+ var qs=new URLSearchParams();
+ for(var k in state)qs.set(k,state[k]);
+ return location.origin+location.pathname+'?'+qs.toString();
+}
+['inL1','inL2','inX','inY','inX2','inY2','inSteps','inBranch','limOn',
+ 'limT1Min','limT1Max','limT2Min','limT2Max'].forEach(function(id){
+ $(id).addEventListener('input',render);
+ $(id).addEventListener('change',render);
+});
+$('jumpBtn').addEventListener('click',function(){
+ if(!lastResult)return;
+ var n=lastResult.res.diagnosis.nearest;
+ if(!n)return;
+ state.x=String(Math.round(n.x*1e6)/1e6);
+ state.y=String(Math.round(n.y*1e6)/1e6);
+ applyState();render();
+});
+/* 目标点拖动（pointer events，命中半径 32 CSS px） */
+(function(){
+ var cv=$('scene'),dragging=false;
+ function toWorld(ev){
+  var rect=cv.getBoundingClientRect();
+  var px=(ev.clientX-rect.left)*(cv.width/rect.width);
+  var py=(ev.clientY-rect.top)*(cv.height/rect.height);
+  return {px:px,py:py,
+   x:(px-view.cx)/view.scale,y:(view.cy-py)/view.scale,
+   cssRatio:cv.width/rect.width};
+ }
+ cv.addEventListener('pointerdown',function(ev){
+  if(!view||!lastResult)return;
+  var p=toWorld(ev),v=lastResult.v;
+  var tx=view.cx+v.x*view.scale,ty=view.cy-v.y*view.scale;
+  var distCss=Math.hypot(p.px-tx,p.py-ty)/p.cssRatio;
+  if(distCss<=32){
+   dragging=true;
+   try{cv.setPointerCapture(ev.pointerId);}catch(e){}
+   ev.preventDefault();
+  }
+ });
+ cv.addEventListener('pointermove',function(ev){
+  if(!dragging)return;
+  var p=toWorld(ev);
+  state.x=String(Math.round(p.x*1e4)/1e4);
+  state.y=String(Math.round(p.y*1e4)/1e4);
+  $('inX').value=state.x;$('inY').value=state.y;
+  render();
+ });
+ function end(ev){
+  if(dragging){dragging=false;render();}
+ }
+ cv.addEventListener('pointerup',end);
+ cv.addEventListener('pointercancel',end);
+})();
+$('selfBtn').addEventListener('click',runSelf);
+$('expJson').addEventListener('click',function(){
+ if(!lastResult){$('saveInfo').textContent='当前输入无效，未导出。';return;}
+ var r=lastResult,v=r.v;
+ var out={tool:'ik-lab',exportedAt:new Date().toISOString(),
+  convention:'planar 2R, theta2 relative, CCW positive, angles in (-180,180] deg',
+  inputs:{L1:v.L1,L2:v.L2,target:{x:v.x,y:v.y},end:{x:v.x2,y:v.y2},
+   steps:parseInt(state.steps,10),branch:state.branch,limits:r.lim},
+  diagnosis:r.res.diagnosis,cosT2:r.res.cosT2,merged:r.res.merged,
+  solutions:r.res.solutions.map(function(sol,i){
+   return {branch:sol.branch,theta1Deg:sol.theta1,theta2Deg:sol.theta2,
+    elbow:sol.elbow,tip:sol.tip,fkErrM:sol.fkErr,detJ:sol.det,
+    manipulability:sol.w,kappa:isFinite(sol.kappa)?sol.kappa:null,
+    velAmpRadPerM:isFinite(sol.velAmp)?sol.velAmp:null,
+    nearSingular:sol.nearSingular,
+    limitCheck:r.limitResults[i]||null};
+  }),
+  trajectory:(r.traj&&!r.traj.error)?{
+   steps:r.traj.steps,branch:r.traj.branch,
+   joint:{travelDeg:r.traj.joint.travelDeg,maxDevM:r.traj.joint.maxDev,
+    points:r.traj.joint.points},
+   cart:{travelDeg:r.traj.cart.travelDeg,maxJumpDeg:r.traj.cart.maxJumpDeg,
+    unreachable:r.traj.cart.unreachable,samples:r.traj.cart.samples,
+    points:r.traj.cart.points}
+  }:{error:r.traj?r.traj.error:'n/a'},
+  selfTest:lastSelf?{pass:lastSelf.pass,total:lastSelf.total}:null};
+ download('ik-lab.json',JSON.stringify(out,null,2),'application/json');
+ $('saveInfo').textContent='已导出 JSON（输入、两解、诊断、轨迹全量点）。';
+});
+$('expCsv').addEventListener('click',function(){
+ if(!lastResult){$('saveInfo').textContent='当前输入无效，未导出。';return;}
+ var r=lastResult,v=r.v,d=r.res.diagnosis,lines=[];
+ lines.push('key,value');
+ lines.push('L1_m,'+v.L1);lines.push('L2_m,'+v.L2);
+ lines.push('target_x_m,'+v.x);lines.push('target_y_m,'+v.y);
+ lines.push('end_x2_m,'+v.x2);lines.push('end_y2_m,'+v.y2);
+ lines.push('r_m,'+d.r);
+ lines.push('reachable_annulus_m,"['+d.innerR+', '+d.outerR+']"');
+ lines.push('diagnosis_status,'+d.status);
+ lines.push('cos_theta2,'+(r.res.cosT2==null?'':r.res.cosT2));
+ r.res.solutions.forEach(function(sol){
+  var p=sol.branch+'_';
+  lines.push(p+'theta1_deg,'+sol.theta1);
+  lines.push(p+'theta2_deg,'+sol.theta2);
+  lines.push(p+'elbow_x_m,'+sol.elbow.x);
+  lines.push(p+'elbow_y_m,'+sol.elbow.y);
+  lines.push(p+'fk_err_m,'+sol.fkErr);
+  lines.push(p+'det_J_m2,'+sol.det);
+  lines.push(p+'manipulability_w,'+sol.w);
+  lines.push(p+'kappa,'+(isFinite(sol.kappa)?sol.kappa:'inf'));
+ });
+ if(r.traj&&!r.traj.error){
+  lines.push('traj_steps,'+r.traj.steps);
+  lines.push('joint_max_dev_m,'+r.traj.joint.maxDev);
+  lines.push('joint_travel_deg,'+r.traj.joint.travelDeg);
+  lines.push('cart_unreachable_samples,'+r.traj.cart.unreachable+'/'+r.traj.cart.samples);
+  lines.push('cart_travel_deg,'+r.traj.cart.travelDeg);
+  lines.push('');
+  lines.push('step,t,joint_theta1_deg,joint_theta2_deg,joint_tip_x_m,joint_tip_y_m,'+
+   'cart_x_m,cart_y_m,cart_reachable,cart_theta1_deg,cart_theta2_deg');
+  r.traj.joint.points.forEach(function(jp,i){
+   var cp=r.traj.cart.points[i];
+   lines.push([i,jp.t,jp.theta1,jp.theta2,jp.x,jp.y,cp.x,cp.y,
+    cp.reachable?1:0,
+    cp.theta1==null?'':cp.theta1,cp.theta2==null?'':cp.theta2].join(','));
+  });
+ }
+ download('ik-lab.csv',lines.join('\n'),'text/csv');
+ $('saveInfo').textContent='已导出 CSV（摘要键值 + 逐步轨迹表）。';
+});
+$('copyBtn').addEventListener('click',function(){copyText(summaryText(),'摘要已复制。');});
+$('shareBtn').addEventListener('click',function(){
+ copyText(shareUrl(),'分享链接已复制（打开即回填当前设置）。');
+});
+$('resetBtn').addEventListener('click',function(){
+ try{localStorage.removeItem('ik-lab-v1');}catch(e){}
+ $('saveInfo').textContent='已清除本机保存；当前页面设置不变，刷新后恢复默认。';
+});
+render();
+runSelf();
+</script></body></html>

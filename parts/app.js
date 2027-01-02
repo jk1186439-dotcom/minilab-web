@@ -1450,6 +1450,60 @@ $('#app').innerHTML='<div class="detail-head"><div class="crumb"><a href="#/cat/
 +'<div id="im-bod-status" class="gx-note" aria-live="polite">尚未计算。默认已填 L0 = 20 mg/L、kd = 0.2/d、ka = 0.4/d、D0 = 2 mg/L、DOsat = 9.1 mg/L、t = 5 d，应得 BOD 约 7.3576 mg/L、DO 约 4.1784 mg/L；改动输入即自动重算。</div>'
 +'<div id="im-bod-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">BOD、氧亏缺、DO 与临界点会出现在这里</div>'
 +'</div>'
++'<div class="panel" id="jn-panel"><h3>农业与灌溉</h3>'
++'<p style="color:var(--sub);line-height:1.65;margin:0 0 12px">作物需水量 ETc、土壤有效水与灌溉定额、滴灌流量与时长、施肥量折纯与实物量、喷灌均匀度 CU 与 DU_lq。五项都按公开公式计算，公式、单位与口径写在每项说明里；改动任意输入即自动重算，也可点按钮计算。输入按本作保存在本机。均为教学估算，正式灌溉与施肥设计须按当地作物、土壤实测与适用规范校核。</p>'
++'<h3 style="margin-top:6px">作物需水量 ETc = Kc × ET0</h3>'
++'<p class="gx-note" style="margin-top:0">ETc 为作物蒸腾蒸发需水（mm/d），ET0 为参考作物蒸散量（mm/d，由气象数据算得，本项不代替 ET0 计算），Kc 为作物系数（无量纲，随作物、生育期与气候变化）。预设 Kc 只是示例口径（玉米中期 1.20、小麦中期 1.15、番茄中期 1.15、草坪 0.80），切换预设会自动填入 Kc 框，Kc 框可手工改、计算以 Kc 框为准。期间总需水 = ETc × 天数；1 亩 = 666.67 m²，1 mm 水深 × 1 亩 = 0.66667 m³。已知答案：ET0 = 5 mm/d、Kc = 1.2 → ETc = 6 mm/d；10 天总需水 60 mm，折合约 40.0 m³/亩。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">作物预设 <select id="jn-etc-preset" aria-label="作物预设，切换后示例作物系数自动填入 Kc 框，Kc 框可手工改" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="maize" selected>玉米中期（示例 Kc 1.20）</option><option value="wheat">小麦中期（示例 Kc 1.15）</option><option value="tomato">番茄中期（示例 Kc 1.15）</option><option value="lawn">草坪（示例 Kc 0.80）</option><option value="custom">自定义 Kc</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">参考蒸散量 ET0（mm/d） <input id="jn-etc-et0" type="number" value="5" min="0" step="any" aria-label="参考作物蒸散量 ET0，单位毫米每天，如 5" class="gx-input" style="width:170px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">作物系数 Kc <input id="jn-etc-kc" type="number" value="1.2" min="0" step="any" aria-label="作物系数 Kc，无量纲，如玉米中期示例 1.2，可手工改" class="gx-input" style="width:140px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">天数（d） <input id="jn-etc-days" type="number" value="10" min="0" step="any" aria-label="天数，单位天，如 10，算单日需水填 1" class="gx-input" style="width:110px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="jn-etc-run" style="min-height:48px">算作物需水量</button><button class="btn gx-btn" id="jn-etc-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="jn-etc-status" class="gx-note" aria-live="polite">尚未计算。默认已填 ET0 = 5 mm/d、Kc = 1.2、10 天，应得 ETc = 6 mm/d、总需水 60 mm（约 40.0 m³/亩）；改动输入即自动重算。</div>'
++'<div id="jn-etc-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">ETc、期间总需水与折合立方米每亩会出现在这里</div>'
++'<h3 style="margin-top:22px">土壤有效水与灌溉定额</h3>'
++'<p class="gx-note" style="margin-top:0">总有效水量 TAW = 1000 × (θFC − θWP) × Zr，易利用水量 RAW = p × TAW。θFC 为田间持水量、θWP 为凋萎点含水量，均填体积含水量小数（如 0.32 表示 32%，不要填 32）；Zr 为根系层深度（m）；p 为允许消耗比例（0~1 小数，如 0.5）。当前储水亏缺可直接填 mm，或切换为填当前含水量 θnow 按亏缺 = 1000 × (θFC − θnow) × Zr 算。亏缺 ≥ RAW 视为已达灌溉触发点；建议灌溉定额为补到田间持水量的亏缺量（净定额，未计灌溉水利用系数与降雨）。已知答案：θFC = 0.32、θWP = 0.14、Zr = 0.6 m → TAW = 108 mm；p = 0.5 → RAW = 54 mm；θnow = 0.23 时亏缺恰为 54 mm、已达触发点。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">田间持水量 θFC（小数） <input id="jn-soil-fc" type="number" value="0.32" min="0" max="1" step="any" aria-label="田间持水量，体积含水量小数，如 0.32 表示百分之三十二" class="gx-input" style="width:180px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">凋萎点 θWP（小数） <input id="jn-soil-wp" type="number" value="0.14" min="0" max="1" step="any" aria-label="凋萎点含水量，体积含水量小数，如 0.14，必须小于田间持水量" class="gx-input" style="width:170px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">根深 Zr（m） <input id="jn-soil-zr" type="number" value="0.6" min="0" step="any" aria-label="根系层深度 Zr，单位米，如 0.6 表示六十厘米" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">消耗比例 p（0~1） <input id="jn-soil-p" type="number" value="0.5" min="0" max="1" step="any" aria-label="允许消耗比例 p，零到一之间的小数，如 0.5" class="gx-input" style="width:150px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">亏缺口径 <select id="jn-soil-mode" aria-label="亏缺口径，直接填亏缺或填当前含水量算亏缺" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="theta" selected>填当前含水量算亏缺</option><option value="deficit">直接填亏缺</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">当前含水量 θnow（小数） <input id="jn-soil-now" type="number" value="0.23" min="0" max="1" step="any" aria-label="当前体积含水量小数，如 0.23，直接填亏缺时忽略" class="gx-input" style="width:190px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">当前亏缺（mm） <input id="jn-soil-deficit" type="number" value="54" min="0" step="any" aria-label="当前储水亏缺，单位毫米，如 54，填当前含水量时忽略" class="gx-input" style="width:150px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="jn-soil-run" style="min-height:48px">算有效水与定额</button><button class="btn gx-btn" id="jn-soil-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="jn-soil-status" class="gx-note" aria-live="polite">尚未计算。默认已填 θFC = 0.32、θWP = 0.14、Zr = 0.6 m、p = 0.5、θnow = 0.23，应得 TAW = 108 mm、RAW = 54 mm、亏缺 54 mm 已达触发点；改动输入即自动重算。</div>'
++'<div id="jn-soil-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">TAW、RAW、亏缺、触发判断与建议定额会出现在这里</div>'
++'<h3 style="margin-top:22px">滴灌流量与时长</h3>'
++'<p class="gx-note" style="margin-top:0">单滴头控制面积 = 滴头间距 Se × 行距 Sr；灌水强度 I = q ÷ (Se × Sr)，q 为滴头流量（L/h），因 1 L/m² = 1 mm，I 的单位为 mm/h；灌到目标深度 d（mm）所需时长 t = d ÷ I（h）。每亩滴头数 = 666.67 ÷ (Se × Sr)，每亩总流量 = 每亩滴头数 × q。间距与行距均填 m（如 0.3 表示 30 cm）。已知答案：q = 2 L/h、Se = 0.3 m、Sr = 1.0 m → I ≈ 6.6667 mm/h；d = 20 mm → t = 3 h；每亩约 2222 个滴头、总流量约 4444 L/h。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">滴头流量 q（L/h） <input id="jn-drip-q" type="number" value="2" min="0" step="any" aria-label="滴头流量 q，单位升每小时，如 2" class="gx-input" style="width:160px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">滴头间距 Se（m） <input id="jn-drip-se" type="number" value="0.3" min="0" step="any" aria-label="滴头间距 Se，单位米，如 0.3 表示三十厘米" class="gx-input" style="width:160px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">行距 Sr（m） <input id="jn-drip-sr" type="number" value="1" min="0" step="any" aria-label="行距 Sr，单位米，如 1" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">目标灌水深度 d（mm） <input id="jn-drip-d" type="number" value="20" min="0" step="any" aria-label="目标灌水深度 d，单位毫米，如 20" class="gx-input" style="width:180px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="jn-drip-run" style="min-height:48px">算滴灌时长</button><button class="btn gx-btn" id="jn-drip-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="jn-drip-status" class="gx-note" aria-live="polite">尚未计算。默认已填 q = 2 L/h、Se = 0.3 m、Sr = 1.0 m、d = 20 mm，应得 I ≈ 6.6667 mm/h、t = 3 h、每亩约 2222 个滴头；改动输入即自动重算。</div>'
++'<div id="jn-drip-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">控制面积、灌水强度、时长与每亩流量会出现在这里</div>'
++'<h3 style="margin-top:22px">施肥量折纯与实物量</h3>'
++'<p class="gx-note" style="margin-top:0">实物肥料量 = 目标养分量 ÷ 养分含量，目标养分量填纯养分口径（kg/亩，如纯氮 10 kg/亩），含量填百分数（如尿素含 N 46% 填 46，不要填 0.46）。预设含量只是示例口径、以肥料包装标注为准（尿素含 N 46%、磷酸二铵含 N 18% 与 P2O5 46%、氯化钾含 K2O 60%、复合肥 15-15-15），切换预设会自动填入目标养分与含量框，含量框可手工改、计算以含量框为准。选磷酸二铵或复合肥时，附带带入的其它养分按预设示例含量另行算出，施肥计划须计入总量。已知答案：纯氮 10 kg/亩、尿素含 N 46% → 实物尿素约 21.739 kg/亩。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">肥料预设 <select id="jn-fert-preset" aria-label="肥料预设，切换后示例目标养分与含量自动填入，含量框可手工改，以包装标注为准" class="gx-input" style="width:210px;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="urea" selected>尿素（含 N 46% 示例）</option><option value="dap">磷酸二铵（N 18%·P2O5 46% 示例）</option><option value="kcl">氯化钾（含 K2O 60% 示例）</option><option value="compound">复合肥 15-15-15（示例）</option><option value="custom">自定义含量</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">目标养分 <select id="jn-fert-nutrient" aria-label="目标养分，氮磷钾，磷以五氧化二磷计，钾以氧化钾计" class="gx-input" style="width:auto;max-width:100%;display:inline-block;min-height:48px;box-sizing:border-box"><option value="N" selected>氮（N）</option><option value="P2O5">磷（P2O5）</option><option value="K2O">钾（K2O）</option></select></label>'
++'<label style="color:var(--sub);font-size:14px">目标养分量（kg/亩） <input id="jn-fert-target" type="number" value="10" min="0" step="any" aria-label="目标纯养分量，单位千克每亩，如纯氮 10" class="gx-input" style="width:180px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">养分含量（%） <input id="jn-fert-content" type="number" value="46" min="0" max="100" step="any" aria-label="肥料养分含量百分数，如尿素含氮百分之四十六填 46，以包装标注为准" class="gx-input" style="width:150px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label>'
++'<label style="color:var(--sub);font-size:14px">面积（亩） <input id="jn-fert-area" type="number" value="10" min="0" step="any" aria-label="施肥面积，单位亩，如 10，算每亩量填 1" class="gx-input" style="width:130px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="jn-fert-run" style="min-height:48px">算实物肥料量</button><button class="btn gx-btn" id="jn-fert-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="jn-fert-status" class="gx-note" aria-live="polite">尚未计算。默认已填尿素、纯氮 10 kg/亩、含量 46%、面积 10 亩，应得实物尿素约 21.739 kg/亩、共约 217.39 kg；改动输入即自动重算。</div>'
++'<div id="jn-fert-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">实物肥料每亩量、总量与附带养分会出现在这里</div>'
++'<h3 style="margin-top:22px">喷灌均匀度 CU 与 DU_lq</h3>'
++'<p class="gx-note" style="margin-top:0">克里斯琴森均匀系数 CU = 100 × (1 − Σ|xi − x̄| ÷ (n·x̄))（%），xi 为各测点水量、x̄ 为均值、n 为测点数；低四分之一均匀度 DU_lq = 最低 25% 测点均值 ÷ 总均值 × 100（%），最低测点个数取 floor(n/4)，测点数 n 小于 4 时无法算 DU_lq 并会提示；变异系数 CV = 总体标准差 ÷ 均值 × 100（%）。测点列表用逗号分隔，须为同一时段、同一量测口径（如接水杯水深 mm），未接到水的测点填 0。已知答案：测点 10,12,14,16 → 均值 13、Σ偏差 8、CU ≈ 84.6154%、DU_lq ≈ 76.9231%。</p>'
++'<div class="btn-row" style="align-items:center">'
++'<label style="color:var(--sub);font-size:14px">测点水量列表（逗号分隔） <input id="jn-cu-list" type="text" value="10,12,14,16" aria-label="各测点水量列表，多个用逗号分隔，如 10,12,14,16，同一量测口径" class="gx-input" style="width:260px;max-width:100%;box-sizing:border-box;display:inline-block;min-height:48px"></label></div>'
++'<div class="btn-row" style="margin-top:10px"><button class="btn primary gx-btn" id="jn-cu-run" style="min-height:48px">算均匀度</button><button class="btn gx-btn" id="jn-cu-copy" disabled style="min-height:48px">复制结果</button></div>'
++'<div id="jn-cu-status" class="gx-note" aria-live="polite">尚未计算。默认已填测点 10,12,14,16，应得均值 13、CU 约 84.6154%、DU_lq 约 76.9231%；改动输入即自动重算。</div>'
++'<div id="jn-cu-out" class="gx-out" style="margin-top:12px;white-space:pre-wrap;overflow-wrap:anywhere">均值、最小值、CU、DU_lq 与变异系数会出现在这里</div>'
++'</div>'
 +'</div>'
 +'<div class="panel"><h3>项目信息</h3>'
 +'<div class="kv"><span>主要分类</span><b>'+catById(p.cat).name+' / '+p.sub+'</b></div>'
@@ -6801,6 +6855,318 @@ imWire('bod',['im-bod-l0','im-bod-kd','im-bod-ka','im-bod-d0','im-bod-dosat','im
   +(r.warning?'⚠️ '+r.warning+'\n':'')
   +'注：教学简化模型（单一 BOD 衰减+复氧，未计硝化、沉降、光合与支流汇入）；DOsat 默认 9.1 mg/L 约 20℃ 清水量级，须按水温/盐度/气压修正，kd/ka 须按温度校正。';
 },'BOD 衰减与溶解氧亏缺计算完成。');
+}
+/* ===== 农业与灌溉：作物需水量 ETc/土壤有效水与灌溉定额/滴灌流量与时长/
+   施肥量折纯与实物量/喷灌均匀度 CU 与 DU_lq（2027-01-02 08点轮新增） =====
+   纯函数在前（可 node 直接 require 验证），DOM 绑定在后，仿 im 面板结构：
+   输入变化即自动重算（input/change 监听，自动重算不弹 toast），手动点按钮才 toast。
+   口径：
+   J1 作物需水量 ETc = Kc × ET0（ET0 参考作物蒸散量 mm/d，Kc 作物系数无量纲，
+   随作物/生育期/气候变化；预设 Kc 只是示例口径，切换预设填入 Kc 框，
+   Kc 框可手工改、计算以 Kc 框为准）。期间总需水 = ETc × 天数（mm）；
+   1 亩 = 666.67 m²，1 mm 水深 × 1 亩 = 0.66667 m³/亩。
+   J2 土壤有效水：总有效水量 TAW = 1000 × (θFC − θWP) × Zr（θ 为体积含水量小数，
+   如 0.32 表示 32%；Zr 根系层深度 m；系数 1000 把 m 换成 mm，TAW 单位 mm）；
+   易利用水量 RAW = p × TAW（p 为允许消耗比例 0~1）；当前储水亏缺可直接填 mm，
+   或填当前含水量 θnow 按 亏缺 = 1000 × (θFC − θnow) × Zr 算（θnow 高于 θFC 时
+   亏缺按 0 计并提示，低于 θWP 时提示已低于凋萎点）。亏缺 ≥ RAW 视为已达灌溉触发点；
+   建议灌溉定额 = 补到田间持水量的亏缺量（mm，及折合 m³/亩），未计灌溉水利用系数、
+   降雨与地下水补给，实际毛定额须除以灌溉水利用系数。
+   J3 滴灌：单滴头控制面积 = Se × Sr（Se 滴头间距 m，Sr 行距 m）；
+   灌水强度 I = q ÷ (Se × Sr)（q 滴头流量 L/h；因 1 L/m² = 1 mm，I 单位 mm/h）；
+   达到目标灌水深度 d（mm）所需时长 t = d ÷ I（h）；每亩滴头数 = 666.67 ÷ (Se × Sr)，
+   每亩总流量 = 每亩滴头数 × q（L/h）。未计压力偏差、堵塞与均匀度折减。
+   J4 施肥量折纯：实物肥料量 = 目标养分量 ÷ 养分含量（含量以百分数填，
+   如尿素含 N 46% 填 46）；预设含量只是示例口径、以肥料包装标注为准，
+   切换预设自动填入目标养分与含量框，含量框可手工改、计算以含量框为准；
+   选含多种养分的预设（磷酸二铵/复合肥）时，附带带入的其它养分按预设示例含量
+   另行算出（kg/亩与总 kg），施肥计划须把附带养分计入总量、避免重复施用。
+   J5 喷灌均匀度：克里斯琴森均匀系数 CU = 100 × (1 − Σ|xi − x̄| ÷ (n·x̄))（%）；
+   低四分之一均匀度 DU_lq = 最低 25% 测点均值 ÷ 总均值 × 100（%），
+   最低测点个数取 floor(n/4)，n < 4 时无法算 DU_lq 并提示；
+   变异系数 CV = 总体标准差 ÷ 均值 × 100（%）。测点水量须为同一时段、
+   同一量测口径（如接水杯水深 mm 或水量 mL），负数与非数明确报错。
+   均为教学估算，正式灌溉/施肥设计须按当地作物、土壤实测与适用规范校核。 */
+const jnErr=error=>({ok:false,error});
+function jnNum(v){if(v===null||v===undefined||String(v).trim()==='')return NaN;return Number(v);}
+function jnFmt(v,dec){return String(parseFloat(v.toFixed(dec===undefined?4:dec)));}
+const JN_M2_PER_MU=666.67; /* 1 亩 = 666.67 m² */
+const JN_M3_PER_MU_PER_MM=JN_M2_PER_MU/1000; /* 1 mm × 1 亩 = 0.66667 m³/亩 */
+/* J1 预设作物系数 Kc（示例口径，中期量级，实际随生育期/品种/气候变化） */
+const JN_KC_PRESETS={
+ maize:{label:'玉米中期（示例 Kc）',kc:1.20},
+ wheat:{label:'小麦中期（示例 Kc）',kc:1.15},
+ tomato:{label:'番茄中期（示例 Kc）',kc:1.15},
+ lawn:{label:'草坪（示例 Kc）',kc:0.80},
+ custom:{label:'自定义 Kc',kc:null}};
+/* J1 作物需水量：et0Val 参考蒸散量 ET0（mm/d），kcVal 作物系数（以 Kc 框为准），
+   daysVal 天数（d） */
+function jnCropWater(et0Val,kcVal,daysVal){
+ const et0=jnNum(et0Val),kc=jnNum(kcVal),days=jnNum(daysVal);
+ if(!isFinite(et0)||et0<0)
+  return jnErr('参考蒸散量 ET0 无效：请填大于等于 0 的 ET0（单位 mm/d，如 5；ET0 由气象数据按 Penman-Monteith 等方法算得，本项不代替 ET0 计算）。');
+ if(!isFinite(kc)||kc<=0)
+  return jnErr('作物系数 Kc 无效：请填大于 0 的 Kc（无量纲，如玉米中期示例 1.20，须按作物与生育期取值，可用上方预设填入后再改）。');
+ if(!isFinite(days)||days<=0)
+  return jnErr('天数无效：请填大于 0 的天数（单位 d，如 10；算单日需水填 1）。');
+ const etc=kc*et0;
+ const totalMm=etc*days;
+ return{ok:true,et0,kc,days,etc,totalMm,
+  m3PerMuPerDay:etc*JN_M3_PER_MU_PER_MM,
+  totalM3PerMu:totalMm*JN_M3_PER_MU_PER_MM,
+  m2PerMu:JN_M2_PER_MU,m3PerMuPerMm:JN_M3_PER_MU_PER_MM};}
+/* J2 土壤有效水与灌溉定额：thetaFCVal 田间持水量、thetaWPVal 凋萎点含水量
+   （均为体积含水量小数），zrVal 根深 Zr（m），pVal 允许消耗比例（0~1），
+   mode deficit 直接填亏缺 / theta 填当前含水量，deficitVal 当前储水亏缺（mm），
+   thetaNowVal 当前含水量（小数）；不用项忽略 */
+function jnSoilWater(thetaFCVal,thetaWPVal,zrVal,pVal,mode,deficitVal,thetaNowVal){
+ if(mode!=='deficit'&&mode!=='theta')
+  return jnErr('亏缺口径无效：请从下拉里选直接填当前储水亏缺，或填当前含水量由本项算亏缺。');
+ const thetaFC=jnNum(thetaFCVal),thetaWP=jnNum(thetaWPVal),
+  zr=jnNum(zrVal),p=jnNum(pVal);
+ if(!isFinite(thetaFC)||thetaFC<=0||thetaFC>1)
+  return jnErr('田间持水量 θFC 无效：请填 0~1 之间的小数（体积含水量，如 0.32 表示 32%，不要填 32）。');
+ if(!isFinite(thetaWP)||thetaWP<0||thetaWP>1)
+  return jnErr('凋萎点含水量 θWP 无效：请填 0~1 之间的小数（体积含水量，如 0.14 表示 14%，不要填 14）。');
+ if(thetaWP>=thetaFC)
+  return jnErr('θWP 必须小于 θFC：凋萎点含水量（当前 '+jnFmt(thetaWP,4)+'）不小于田间持水量（当前 '+jnFmt(thetaFC,4)+'）时有效水为零或为负，请核对两个含水量是否填反或单位是否用了百分数。');
+ if(!isFinite(zr)||zr<=0)
+  return jnErr('根系层深度 Zr 无效：请填大于 0 的根深（单位 m，如 0.6 表示 60 cm，不要填 60）。');
+ if(!isFinite(p)||p<=0||p>1)
+  return jnErr('允许消耗比例 p 无效：请填 0~1 之间的小数（如 0.5 表示消耗掉一半易利用水即灌溉，不要填 50）。');
+ const taw=1000*(thetaFC-thetaWP)*zr;
+ const raw=p*taw;
+ let deficit=null,thetaNow=null,warning='';
+ if(mode==='deficit'){
+  deficit=jnNum(deficitVal);
+  if(!isFinite(deficit)||deficit<0)
+   return jnErr('当前储水亏缺无效：请填大于等于 0 的亏缺（单位 mm，如 54；亏缺为补到田间持水量还差的水深）。');
+  if(deficit>taw)
+   warning='当前亏缺已超过总有效水量 TAW（'+jnFmt(taw,2)+' mm），意味着根层含水量已低于凋萎点，请核对亏缺数值；定额仍按所填亏缺算。';
+ }else{
+  thetaNow=jnNum(thetaNowVal);
+  if(!isFinite(thetaNow)||thetaNow<0||thetaNow>1)
+   return jnErr('当前含水量 θnow 无效：请填 0~1 之间的小数（体积含水量，如 0.23 表示 23%，不要填 23）。');
+  deficit=1000*(thetaFC-thetaNow)*zr;
+  if(thetaNow>thetaFC){deficit=0;
+   warning='当前含水量高于田间持水量，根层已满或有重力水下渗，储水亏缺按 0 计、无需灌溉。';}
+  else if(thetaNow<thetaWP)
+   warning='当前含水量已低于凋萎点 θWP，作物可能已受旱胁迫，请尽快灌溉并核对含水量实测值。';
+ }
+ const triggered=deficit>=raw;
+ return{ok:true,thetaFC,thetaWP,zr,p,mode,thetaNow,taw,raw,deficit,
+  triggered,quotaMm:deficit,
+  quotaM3PerMu:deficit*JN_M3_PER_MU_PER_MM,
+  remainingMm:taw-deficit,
+  triggerTheta:thetaFC-p*(thetaFC-thetaWP),
+  warning};}
+/* J3 滴灌流量与时长：qVal 滴头流量 q（L/h），seVal 滴头间距 Se（m），
+   srVal 行距 Sr（m），dVal 目标灌水深度 d（mm） */
+function jnDrip(qVal,seVal,srVal,dVal){
+ const q=jnNum(qVal),se=jnNum(seVal),sr=jnNum(srVal),d=jnNum(dVal);
+ if(!isFinite(q)||q<=0)
+  return jnErr('滴头流量 q 无效：请填大于 0 的滴头流量（单位 L/h，如 2；以滴头额定工作压力下的标称流量为准）。');
+ if(!isFinite(se)||se<=0)
+  return jnErr('滴头间距 Se 无效：请填大于 0 的间距（单位 m，如 0.3 表示 30 cm，不要填 30）。');
+ if(!isFinite(sr)||sr<=0)
+  return jnErr('行距 Sr 无效：请填大于 0 的行距（单位 m，如 1.0；一管一行时为毛管间距，一管两行等布置须按每滴头实际控制宽度折算）。');
+ if(!isFinite(d)||d<0)
+  return jnErr('目标灌水深度 d 无效：请填大于等于 0 的深度（单位 mm，如 20；可与土壤亏缺定额对应）。');
+ const areaPerEmitter=se*sr;
+ const intensity=q/areaPerEmitter; /* L/(h·m²) 数值上等于 mm/h */
+ const hours=d/intensity;
+ const emittersPerMu=JN_M2_PER_MU/areaPerEmitter;
+ const flowPerMu=emittersPerMu*q; /* L/h/亩 */
+ return{ok:true,q,se,sr,d,areaPerEmitter,intensity,hours,
+  emittersPerMu,flowPerMu,flowM3PerMuPerHour:flowPerMu/1000,
+  volumeM3PerMu:d*JN_M3_PER_MU_PER_MM};}
+/* J4 预设肥料养分含量（示例口径，百分数；以包装标注为准）：
+   nutrient 为切换预设时填入的目标养分，content 为该养分示例含量 %，
+   nutrients 为该肥料所含全部养分示例含量（算附带带入量用） */
+const JN_FERT_PRESETS={
+ urea:{label:'尿素（含 N 示例）',nutrient:'N',content:46,nutrients:{N:46}},
+ dap:{label:'磷酸二铵（含 N/P2O5 示例）',nutrient:'N',content:18,
+  nutrients:{N:18,P2O5:46}},
+ kcl:{label:'氯化钾（含 K2O 示例）',nutrient:'K2O',content:60,nutrients:{K2O:60}},
+ compound:{label:'复合肥 15-15-15（示例）',nutrient:'N',content:15,
+  nutrients:{N:15,P2O5:15,K2O:15}},
+ custom:{label:'自定义含量',nutrient:null,content:null,nutrients:{}}};
+const JN_NUTRIENT_LABELS={N:'氮（N）',P2O5:'磷（P2O5）',K2O:'钾（K2O）'};
+/* J4 施肥量折纯：targetVal 目标养分量（kg/亩，纯养分口径），
+   contentVal 肥料养分含量（%，以含量框为准），areaVal 面积（亩），
+   presetKey 预设键（算附带养分用），nutrient 目标养分键 N/P2O5/K2O */
+function jnFertilizer(targetVal,contentVal,areaVal,presetKey,nutrient){
+ const preset=JN_FERT_PRESETS[presetKey];
+ if(!preset)
+  return jnErr('肥料预设无效：请从下拉里选尿素、磷酸二铵、氯化钾、复合肥 15-15-15，或自定义含量。');
+ if(!JN_NUTRIENT_LABELS[nutrient])
+  return jnErr('目标养分无效：请从下拉里选氮（N）、磷（P2O5）或钾（K2O）。');
+ const target=jnNum(targetVal),content=jnNum(contentVal),area=jnNum(areaVal);
+ if(!isFinite(target)||target<0)
+  return jnErr('目标养分量无效：请填大于等于 0 的纯养分量（单位 kg/亩，如纯氮 10 kg/亩；注意是纯养分不是实物肥料量）。');
+ if(!isFinite(content)||content<=0||content>100)
+  return jnErr('肥料养分含量无效：请填大于 0 且不超过 100 的百分数（如尿素含 N 46% 填 46，不要填 0.46；以包装标注为准）。');
+ if(!isFinite(area)||area<=0)
+  return jnErr('面积无效：请填大于 0 的面积（单位亩，如 10；算每亩量填 1）。');
+ const presetNutrients=Object.keys(preset.nutrients);
+ if(presetNutrients.length>0&&!preset.nutrients[nutrient])
+  return jnErr('所选预设「'+preset.label+'」示例含量里不含'+JN_NUTRIENT_LABELS[nutrient]+'：请改选目标养分，或切换为自定义含量后手工填含量。');
+ const kgPerMu=target/(content/100);
+ const extras=presetNutrients.filter(k=>k!==nutrient).map(k=>({
+  nutrient:k,pct:preset.nutrients[k],
+  kgPerMu:kgPerMu*preset.nutrients[k]/100,
+  totalKg:kgPerMu*area*preset.nutrients[k]/100}));
+ return{ok:true,target,content,area,presetKey,nutrient,
+  kgPerMu,totalKg:kgPerMu*area,extras};}
+/* J5 喷灌均匀度：listVal 各测点水量列表（逗号/空格分隔，同一口径，
+   如接水杯水深 mm）；CU 克里斯琴森系数，DU_lq 低四分之一均匀度
+   （最低 floor(n/4) 个测点，n<4 时为 null），CV 变异系数（总体标准差口径） */
+function jnUniformity(listVal){
+ const raw=listVal===null||listVal===undefined?'':String(listVal).trim();
+ if(raw==='')
+  return jnErr('测点列表为空：请填各测点水量（多个用逗号分隔，如 10,12,14,16，单位同一口径，如接水杯水深 mm）。');
+ const tokens=raw.split(/[,，、;；\s]+/).filter(s=>s!=='');
+ if(tokens.length===0)
+  return jnErr('测点列表为空：请填各测点水量（多个用逗号分隔，如 10,12,14,16，单位同一口径，如接水杯水深 mm）。');
+ if(tokens.length>500)
+  return jnErr('测点个数过多：最多填 500 个测点，请分区分批计算后再汇总。');
+ const values=[];
+ for(let i=0;i<tokens.length;i++){
+  const v=Number(tokens[i]);
+  if(!isFinite(v))
+   return jnErr('测点列表第 '+(i+1)+' 项「'+tokens[i]+'」不是数值：每项须为同一口径的水量数值（如 12.5），请检查分隔符与数字。');
+  if(v<0)
+   return jnErr('测点列表第 '+(i+1)+' 项「'+tokens[i]+'」为负数：测点水量不能为负，请核对量测记录（未接到水的测点填 0）。');
+  values.push(v);}
+ const n=values.length;
+ const mean=values.reduce((a,b)=>a+b,0)/n;
+ if(mean===0)
+  return jnErr('测点均值为 0（全部测点均为 0）：均匀度公式分母为零、无法计算，请确认喷灌是否正常出水、测点记录是否填错。');
+ let sumAbsDev=0,sumSqDev=0,min=values[0],max=values[0];
+ values.forEach(v=>{const dev=v-mean;sumAbsDev+=Math.abs(dev);
+  sumSqDev+=dev*dev;if(v<min)min=v;if(v>max)max=v;});
+ const cu=100*(1-sumAbsDev/(n*mean));
+ const std=Math.sqrt(sumSqDev/n); /* 总体标准差 */
+ const cv=std/mean*100;
+ const sorted=values.slice().sort((a,b)=>a-b);
+ const median=n%2===1?sorted[(n-1)/2]:(sorted[n/2-1]+sorted[n/2])/2;
+ const lowCount=Math.floor(n/4);
+ let duLq=null,lowMean=null,duNote='';
+ if(lowCount>=1){
+  lowMean=sorted.slice(0,lowCount).reduce((a,b)=>a+b,0)/lowCount;
+  duLq=lowMean/mean*100;
+ }else{
+  duNote='测点数 n = '+n+' 小于 4，无法取低四分之一测点，DU_lq 无法计算（CU 与 CV 仍可参考，建议测点数不少于 16 个再评均匀度）。';
+ }
+ return{ok:true,values,n,mean,min,max,median,sumAbsDev,cu,std,cv,
+  lowCount,lowMean,duLq,duNote};}
+const __jn={jnCropWater,jnSoilWater,jnDrip,jnFertilizer,jnUniformity,
+ jnFmt,JN_KC_PRESETS,JN_FERT_PRESETS,JN_NUTRIENT_LABELS,
+ JN_M2_PER_MU,JN_M3_PER_MU_PER_MM};
+if(typeof window!=='undefined')window.__jn=__jn;
+if(typeof module!=='undefined'&&module.exports)module.exports=__jn;
+
+if(typeof document!=='undefined'&&typeof $!=='undefined'&&$('#jn-panel')){
+function jnWire(key,ids,runBtn,copyBtn,statusId,outId,compute,okMsg){
+ let result='';
+ try{const saved=store.get('ml2_jn_'+key+'_'+p.id,null);
+  if(saved)ids.forEach(id=>{if(saved[id]!==undefined)$('#'+id).value=saved[id];});}catch(e){}
+ function run(auto){
+  const r=compute();
+  if(r&&typeof r==='object'&&r.error){
+   result='';$('#'+copyBtn).disabled=true;
+   $('#'+outId).textContent='❌ '+r.error;
+   $('#'+statusId).textContent='❌ '+r.error;return;}
+  result=r;
+  $('#'+outId).textContent=result;
+  $('#'+copyBtn).disabled=false;
+  try{const o={};ids.forEach(id=>o[id]=$('#'+id).value);store.set('ml2_jn_'+key+'_'+p.id,o);}catch(e){}
+  $('#'+statusId).textContent=okMsg+' 输入已按本作保存在本机。';
+  if(!auto)toast(okMsg);}
+ $('#'+runBtn).onclick=()=>run(false);
+ ids.forEach(id=>{
+  const el=$('#'+id);
+  el.addEventListener('input',()=>run(true));
+  el.addEventListener('change',()=>run(true));});
+ $('#'+copyBtn).onclick=()=>{
+  if(!result){$('#'+statusId).textContent='还没有可复制的结果：先完成一次计算。';return;}
+  copyText(result);};
+ return ()=>result;
+}
+const jnG=id=>$('#'+id).value;
+/* J1 预设下拉先于 jnWire 注册监听：切换预设时先把示例 Kc 填入 Kc 框，
+   随后 jnWire 的 change 监听再自动重算；Kc 框可手工改，以 Kc 框为准 */
+$('#jn-etc-preset').addEventListener('change',()=>{
+ const preset=JN_KC_PRESETS[jnG('jn-etc-preset')];
+ if(preset&&preset.kc!==null)$('#jn-etc-kc').value=preset.kc;});
+jnWire('etc',['jn-etc-preset','jn-etc-et0','jn-etc-kc','jn-etc-days'],'jn-etc-run','jn-etc-copy','jn-etc-status','jn-etc-out',()=>{
+ const preset=JN_KC_PRESETS[jnG('jn-etc-preset')]||JN_KC_PRESETS.custom;
+ const r=jnCropWater(jnG('jn-etc-et0'),jnG('jn-etc-kc'),jnG('jn-etc-days'));
+ if(!r.ok)return{error:r.error};
+ return '作物需水量 ETc = Kc × ET0（'+preset.label+'，Kc 以 Kc 框为准）\n'
+  +'ETc = '+jnFmt(r.kc,4)+' × '+jnFmt(r.et0,4)+' mm/d = '+jnFmt(r.etc,4)+' mm/d（折合 '+jnFmt(r.m3PerMuPerDay,4)+' m³/亩·d）\n'
+  +jnFmt(r.days,4)+' 天总需水 = '+jnFmt(r.totalMm,4)+' mm，折合 '+jnFmt(r.totalM3PerMu,4)+' m³/亩（1 亩 = 666.67 m²，1 mm × 1 亩 = 0.66667 m³）\n'
+  +'注：预设 Kc 为示例口径（玉米中期 1.20/小麦中期 1.15/番茄中期 1.15/草坪 0.80），实际 Kc 随生育期、品种与气候变化；ETc 为作物蒸腾蒸发需水，未扣有效降雨、地下水补给与灌溉水利用系数，灌溉定额须另行折算。';
+},'作物需水量计算完成。');
+/* J2 */
+jnWire('soil',['jn-soil-fc','jn-soil-wp','jn-soil-zr','jn-soil-p','jn-soil-mode','jn-soil-deficit','jn-soil-now'],'jn-soil-run','jn-soil-copy','jn-soil-status','jn-soil-out',()=>{
+ const r=jnSoilWater(jnG('jn-soil-fc'),jnG('jn-soil-wp'),jnG('jn-soil-zr'),jnG('jn-soil-p'),jnG('jn-soil-mode'),jnG('jn-soil-deficit'),jnG('jn-soil-now'));
+ if(!r.ok)return{error:r.error};
+ return '土壤有效水：TAW = 1000 × (θFC − θWP) × Zr，RAW = p × TAW（θ 为体积含水量小数）\n'
+  +'θFC = '+jnFmt(r.thetaFC,4)+'，θWP = '+jnFmt(r.thetaWP,4)+'，Zr = '+jnFmt(r.zr,4)+' m，p = '+jnFmt(r.p,4)+'\n'
+  +'总有效水量 TAW = '+jnFmt(r.taw,2)+' mm，易利用水量 RAW = '+jnFmt(r.raw,2)+' mm（触发灌溉的含水量约 θ = '+jnFmt(r.triggerTheta,4)+'）\n'
+  +(r.mode==='theta'
+   ?'当前含水量 θnow = '+jnFmt(r.thetaNow,4)+'，储水亏缺 = 1000 × ('+jnFmt(r.thetaFC,4)+' − '+jnFmt(r.thetaNow,4)+') × '+jnFmt(r.zr,4)+' = '+jnFmt(r.deficit,2)+' mm\n'
+   :'当前储水亏缺 = '+jnFmt(r.deficit,2)+' mm（直接填）\n')
+  +(r.triggered
+   ?'⚠️ 亏缺已达到或超过 RAW（'+jnFmt(r.raw,2)+' mm），已达灌溉触发点，建议尽快灌溉。\n'
+   :'亏缺尚未达到 RAW（'+jnFmt(r.raw,2)+' mm），未达灌溉触发点，可继续监测含水量。\n')
+  +'建议灌溉定额（补到田间持水量）= '+jnFmt(r.quotaMm,2)+' mm，折合 '+jnFmt(r.quotaM3PerMu,4)+' m³/亩；根层剩余有效水约 '+jnFmt(r.remainingMm,2)+' mm\n'
+  +(r.warning?'⚠️ '+r.warning+'\n':'')
+  +'注：定额为净定额，未计灌溉水利用系数（毛定额 = 净定额 ÷ 利用系数）、降雨与地下水补给；θFC/θWP/Zr 须按当地土壤实测与作物根深取值。';
+},'土壤有效水与灌溉定额计算完成。');
+/* J3 */
+jnWire('drip',['jn-drip-q','jn-drip-se','jn-drip-sr','jn-drip-d'],'jn-drip-run','jn-drip-copy','jn-drip-status','jn-drip-out',()=>{
+ const r=jnDrip(jnG('jn-drip-q'),jnG('jn-drip-se'),jnG('jn-drip-sr'),jnG('jn-drip-d'));
+ if(!r.ok)return{error:r.error};
+ return '滴灌：灌水强度 I = q ÷ (Se × Sr)（1 L/m² = 1 mm），时长 t = d ÷ I\n'
+  +'滴头流量 q = '+jnFmt(r.q,4)+' L/h，滴头间距 Se = '+jnFmt(r.se,4)+' m，行距 Sr = '+jnFmt(r.sr,4)+' m，单滴头控制面积 = '+jnFmt(r.areaPerEmitter,4)+' m²\n'
+  +'灌水强度 I = '+jnFmt(r.intensity,4)+' mm/h，灌到目标深度 d = '+jnFmt(r.d,4)+' mm 需时长 t = '+jnFmt(r.hours,4)+' h（约 '+jnFmt(r.hours*60,2)+' 分钟）\n'
+  +'每亩滴头数约 '+jnFmt(r.emittersPerMu,2)+' 个（666.67 ÷ '+jnFmt(r.areaPerEmitter,4)+'），每亩总流量约 '+jnFmt(r.flowPerMu,2)+' L/h（约 '+jnFmt(r.flowM3PerMuPerHour,4)+' m³/h），本次每亩水量约 '+jnFmt(r.volumeM3PerMu,4)+' m³\n'
+  +'注：按滴头额定流量与均匀布置估算，未计压力偏差、滴头堵塞、坡地高差与均匀度折减；实际轮灌分组须校核水源流量与管网水力。';
+},'滴灌流量与时长计算完成。');
+/* J4 预设下拉先于 jnWire 注册监听：切换预设时先把示例目标养分与含量填入，
+   随后 jnWire 的 change 监听再自动重算；含量框可手工改，以含量框为准 */
+$('#jn-fert-preset').addEventListener('change',()=>{
+ const preset=JN_FERT_PRESETS[jnG('jn-fert-preset')];
+ if(preset&&preset.content!==null){
+  $('#jn-fert-nutrient').value=preset.nutrient;
+  $('#jn-fert-content').value=preset.content;}});
+jnWire('fert',['jn-fert-preset','jn-fert-nutrient','jn-fert-target','jn-fert-content','jn-fert-area'],'jn-fert-run','jn-fert-copy','jn-fert-status','jn-fert-out',()=>{
+ const preset=JN_FERT_PRESETS[jnG('jn-fert-preset')]||JN_FERT_PRESETS.custom;
+ const r=jnFertilizer(jnG('jn-fert-target'),jnG('jn-fert-content'),jnG('jn-fert-area'),jnG('jn-fert-preset'),jnG('jn-fert-nutrient'));
+ if(!r.ok)return{error:r.error};
+ return '施肥量折纯：实物肥料量 = 目标养分量 ÷ 养分含量（'+preset.label+'，含量以含量框为准）\n'
+  +'目标'+JN_NUTRIENT_LABELS[r.nutrient]+' '+jnFmt(r.target,4)+' kg/亩 ÷ '+jnFmt(r.content,4)+'% = 实物肥料 '+jnFmt(r.kgPerMu,4)+' kg/亩\n'
+  +'面积 '+jnFmt(r.area,4)+' 亩共需实物肥料 '+jnFmt(r.totalKg,4)+' kg\n'
+  +(r.extras.length>0
+   ?'附带带入其它养分（按预设示例含量）：'+r.extras.map(e=>JN_NUTRIENT_LABELS[e.nutrient]+' '+jnFmt(e.pct,2)+'% → '+jnFmt(e.kgPerMu,4)+' kg/亩（共 '+jnFmt(e.totalKg,4)+' kg）').join('；')+'，施肥计划须计入总量、避免重复施用\n'
+   :'')
+  +'注：预设含量为示例口径（尿素含 N 46%/磷酸二铵含 N 18%·P2O5 46%/氯化钾含 K2O 60%/复合肥 15-15-15），以肥料包装标注为准；目标养分量为纯养分口径，实际用量还须考虑土壤供肥、目标产量与肥料利用率。';
+},'施肥量折纯计算完成。');
+/* J5 */
+jnWire('cu',['jn-cu-list'],'jn-cu-run','jn-cu-copy','jn-cu-status','jn-cu-out',()=>{
+ const r=jnUniformity(jnG('jn-cu-list'));
+ if(!r.ok)return{error:r.error};
+ return '喷灌均匀度：CU = 100 × (1 − Σ|xi − x̄| ÷ (n·x̄))，DU_lq = 最低 25% 测点均值 ÷ 总均值 × 100\n'
+  +'测点 n = '+r.n+' 个，均值 x̄ = '+jnFmt(r.mean,4)+'，最小值 = '+jnFmt(r.min,4)+'，最大值 = '+jnFmt(r.max,4)+'，中位数 = '+jnFmt(r.median,4)+'（与测点同单位）\n'
+  +'Σ|xi − x̄| = '+jnFmt(r.sumAbsDev,4)+'，克里斯琴森均匀系数 CU = '+jnFmt(r.cu,4)+'%\n'
+  +(r.duLq!==null
+   ?'低四分之一均匀度 DU_lq = '+jnFmt(r.duLq,4)+'%（最低 '+r.lowCount+' 个测点均值 '+jnFmt(r.lowMean,4)+' ÷ 总均值 '+jnFmt(r.mean,4)+'）\n'
+   :'⚠️ '+r.duNote+'\n')
+  +'变异系数 CV = '+jnFmt(r.cv,4)+'%（总体标准差 '+jnFmt(r.std,4)+' ÷ 均值）\n'
+  +'注：测点须为同一时段、同一量测口径；CU/DU_lq 越高越均匀，风速、喷头间距与工作压力都会影响实测均匀度，正式评价须按适用试验规范布点。';
+},'喷灌均匀度计算完成。');
 }
 $$('#params input').forEach(inp=>inp.addEventListener('input',()=>{
  lxGuardSoon();
